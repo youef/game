@@ -1,0 +1,16 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const zlib=require('node:zlib');
+const project=path.resolve(__dirname,'..');
+const file=path.join(project,'index.html');
+const original=fs.readFileSync(file,'utf8');
+const pattern=/const G_STONE_MARKER="[A-Za-z0-9+/=]+";/g;
+if([...original.matchAll(pattern)].length!==1)throw Error('Marker declaration missing or duplicated');
+const data=zlib.gzipSync(fs.readFileSync(path.join(__dirname,'stone-marker.glb'))).toString('base64');
+const updated=original.replace(pattern,()=>`const G_STONE_MARKER="${data}";`);
+const backup=file+'.backup-'+Date.now();
+fs.copyFileSync(file,backup,fs.constants.COPYFILE_EXCL);
+const temp=file+'.tmp-'+Date.now();
+fs.writeFileSync(temp,updated,{flag:'wx'});
+fs.renameSync(temp,file);
+console.log('Updated marker. Backup:',backup);

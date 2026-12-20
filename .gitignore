@@ -1,0 +1,6 @@
+index.html.backup-*
+index.html.*-staged-*
+*.blend1
+*.blend2
+__pycache__/
+_site/
