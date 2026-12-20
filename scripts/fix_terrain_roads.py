@@ -1,4 +1,5 @@
 from pathlib import Path
+# Trigger the production repair workflow on the default branch.
 
 path = Path("index.html")
 source = path.read_text(encoding="utf-8")
