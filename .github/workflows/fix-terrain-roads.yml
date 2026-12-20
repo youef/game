@@ -1,0 +1,32 @@
+name: Fix terrain and road blending
+
+on:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: write
+
+jobs:
+  patch-game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Apply terrain and road repair
+        run: python scripts/fix_terrain_roads.py
+      - name: Commit repaired game
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "No game changes to commit."
+          else
+            git commit -m "Fix terrain and road height blending"
+            git push origin HEAD:main
+          fi
