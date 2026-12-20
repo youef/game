@@ -144,33 +144,60 @@ if(cityHighway){cityHighway.kind='highway';roads.push(cityHighway)}
 if(desertLink){desertLink.kind='highway';roads.push(desertLink)}
 if(cityStreet){cityStreet.kind='urban';roads.push(cityStreet)}
 // merge R1 = S->J->shore into one driving line when both exist
-roads.forEach(R=>{const raw=R.map(p=>hAt(p.x,p.z)),grade=R.kind==='highway'?7.5:R.kind==='urban'?5:3.6,edge=R.kind==='highway'?13:R.kind==='urban'?9:9;
- R.forEach((p,k)=>{let s=0,n=0;for(let d=-6;d<=6;d++){const q=raw[clamp(k+d,0,R.length-1)];s+=q;n++}p.h=s/n});
- R.forEach(p=>{const i0=Math.floor((p.x+HALF-edge)/CELL),i1=Math.ceil((p.x+HALF+edge)/CELL),j0=Math.floor((p.z+HALF-edge)/CELL),j1=Math.ceil((p.z+HALF+edge)/CELL);
-  for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(N-1,i1);i++){const d=Math.hypot(-HALF+i*CELL-p.x,-HALF+j*CELL-p.z);if(d<edge){const w=1-sst(grade,edge,d);HM[j*N+i]=lerp(HM[j*N+i],p.h,w)}}})});
+// ROADBED_V2: terrain and pavement share one final profile
 const ROAD_CELL=24,ROAD_QUERY=48,ROAD_LIFT=.14,ROAD_CROWN=.08;
 const roadWidth=R=>R.kind==='highway'?7:R.kind==='urban'?4.6:2.8,RG=new Map();
-// Keep the pavement above the sampled terrain across its width.
+
+// First calculate the complete road profile against the original terrain.
+// Only after road heights are final do we blend the terrain shoulders.
 roads.forEach(rd=>{
- const w=roadWidth(rd);
- rd.forEach((p,i)=>{
-  const a=rd[Math.max(0,i-1)],b=rd[Math.min(rd.length-1,i+1)];
-  const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;
-  let top=p.h;
-  for(const f of [-1,-.5,0,.5,1]){
-   const h=hAt(p.x+dz/l*w*f,p.z-dx/l*w*f);
-   top=Math.max(top,h+.035-ROAD_LIFT-ROAD_CROWN*(1-Math.abs(f)));
+ const raw=rd.map(p=>hAt(p.x,p.z)),w=roadWidth(rd);
+ rd.forEach((p,k)=>{
+  let sum=0,weight=0;
+  for(let d=-5;d<=5;d++){
+   const wt=6-Math.abs(d),h=raw[clamp(k+d,0,rd.length-1)];
+   sum+=h*wt;weight+=wt;
   }
-  p.h=top;
+  const a=rd[Math.max(0,k-1)],b=rd[Math.min(rd.length-1,k+1)];
+  const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+  let base=sum/weight;
+  // Keep the road deck just above the highest terrain sample under its width.
+  for(const f of [-1,-.75,-.5,-.25,0,.25,.5,.75,1]){
+   const h=hAt(p.x+dz/len*w*f,p.z-dx/len*w*f);
+   base=Math.max(base,h+.035-ROAD_LIFT-ROAD_CROWN*(1-Math.abs(f)));
+  }
+  p.h=base;
  });
- for(let i=1;i<rd.length;i++){
-  const a=rd[i-1],b=rd[i],rise=Math.hypot(b.x-a.x,b.z-a.z)*.055;
-  b.h=Math.max(b.h,a.h-rise);
- }
- for(let i=rd.length-2;i>=0;i--){
-  const a=rd[i+1],b=rd[i],rise=Math.hypot(b.x-a.x,b.z-a.z)*.055;
-  b.h=Math.max(b.h,a.h-rise);
- }
+ // Two-way grade limiting removes sudden steps without flattening long slopes.
+ for(let pass=0;pass<2;pass++){
+  const forward=pass===0;
+  for(let n=1;n<rd.length;n++){
+   const i=forward?n:rd.length-1-n,j=forward?i-1:i+1;
+   const a=rd[j],b=rd[i],limit=Math.hypot(b.x-a.x,b.z-a.z)*.085;
+   b.h=clamp(b.h,a.h-limit,a.h+limit);
+  }
+ });
+});
+
+// Blend the terrain into the finalized road profile with a soft shoulder.
+// This avoids the old mismatch where the road was raised after the ground
+// had already been graded to an earlier height.
+roads.forEach(rd=>{
+ const w=roadWidth(rd),edge=w+11;
+ rd.forEach(p=>{
+  const i0=Math.floor((p.x+HALF-edge)/CELL),i1=Math.ceil((p.x+HALF+edge)/CELL);
+  const j0=Math.floor((p.z+HALF-edge)/CELL),j1=Math.ceil((p.z+HALF+edge)/CELL);
+  for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++){
+   for(let i=Math.max(0,i0);i<=Math.min(N-1,i1);i++){
+    const d=Math.hypot(-HALF+i*CELL-p.x,-HALF+j*CELL-p.z);
+    if(d<edge){
+     const blend=1-sst(w*.85,edge,d);
+     const idx=j*N+i;
+     HM[idx]=lerp(HM[idx],p.h,blend);
+    }
+   }
+  }
+ });
 });
 roads.forEach(R=>{const width=roadWidth(R);for(let i=0;i<R.length-1;i++){
  const a=R[i],b=R[i+1],seg={ax:a.x,az:a.z,bx:b.x,bz:b.z,ah:a.h,bh:b.h,width};
