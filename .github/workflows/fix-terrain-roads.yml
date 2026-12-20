@@ -2,7 +2,7 @@ name: Fix terrain and road blending
 
 on:
   push:
-    branches: ["fix/terrain-road-blending"]
+    branches: ["main"]
 
 permissions:
   contents: write
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fix/terrain-road-blending
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
@@ -28,5 +28,5 @@ jobs:
             echo "No game changes to commit."
           else
             git commit -m "Fix terrain and road height blending"
-            git push origin HEAD:fix/terrain-road-blending
+            git push origin HEAD:main
           fi
