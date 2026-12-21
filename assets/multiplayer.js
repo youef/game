@@ -1,0 +1,168 @@
+/* Online multiplayer for Youef's desert world.
+ * Public Realtime room; no account, no chat, random per-tab player ID.
+ */
+(function () {
+  'use strict';
+  if (window.__youefMultiplayerLoaded) return;
+  window.__youefMultiplayerLoaded = true;
+
+  var SUPABASE_URL = 'https://qyzmlwtvzzgooccqxglq.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_Mcev7qFw9oLWgKO7GBT8Kg_nHvaQ3ES';
+  var ROOM = 'youef-game-global-v1';
+  var MAX_REMOTE = 16;
+  var id = (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : 'p-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  var shortId = id.replace(/[^a-z0-9]/gi, '').slice(0, 6).toUpperCase();
+  var nickname = 'لاعب-' + shortId.slice(0, 4);
+  var color = '#' + (Math.abs(hash(id)) & 0xffffff).toString(16).padStart(6, '0');
+  var channel = null, client = null, timer = 0, sceneRef = null, playerRef = null;
+  var remotes = new Map(), rendererHooked = false, lastSend = 0, online = false;
+
+  function hash(s) { var h = 2166136261; for (var i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i),16777619); return h|0; }
+  function status(text, count) {
+    var el = document.getElementById('youef-mp-status');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'youef-mp-status';
+      el.dir = 'rtl';
+      el.style.cssText = 'position:fixed;z-index:11;top:calc(9px + env(safe-area-inset-top,0px));left:10px;max-width:calc(100vw - 80px);padding:7px 10px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(13,24,29,.78);color:#fff;font:600 11px/1.5 system-ui,sans-serif;box-shadow:0 3px 14px rgba(0,0,0,.22);pointer-events:none;backdrop-filter:blur(8px);';
+      document.body.appendChild(el);
+    }
+    el.textContent = text + ' · ID ' + shortId + (typeof count === 'number' ? ' · ' + (count + 1) + ' لاعب' : '');
+    el.style.borderColor = online ? 'rgba(105,220,155,.45)' : 'rgba(255,255,255,.2)';
+  }
+  function makeAvatar(idValue, label, tint, scene) {
+    var T = window.THREE, root = new T.Group();
+    var baseColor = new T.Color(tint || '#6bb6ca');
+    var cloth = new T.MeshStandardMaterial({ color: baseColor, roughness: 1 });
+    var skin = new T.MeshStandardMaterial({ color: 0xc58f6b, roughness: 1 });
+    var dark = new T.MeshStandardMaterial({ color: 0x282b2d, roughness: 1 });
+    var body = new T.Mesh(new T.CylinderGeometry(.22,.29,.92,7), cloth);
+    body.position.y = .88; root.add(body);
+    var head = new T.Mesh(new T.SphereGeometry(.22,8,6), skin);
+    head.position.y = 1.53; root.add(head);
+    [-1,1].forEach(function (side) {
+      var leg = new T.Mesh(new T.CylinderGeometry(.075,.065,.48,6), dark);
+      leg.position.set(side*.105,.24,0); root.add(leg);
+      var arm = new T.Mesh(new T.CylinderGeometry(.055,.05,.55,6), cloth);
+      arm.position.set(side*.29,1.0,0); arm.rotation.z=side*.12; root.add(arm);
+    });
+    var c = document.createElement('canvas'); c.width=256; c.height=64;
+    var ctx=c.getContext('2d'); ctx.fillStyle='rgba(8,15,20,.78)';
+    ctx.beginPath(); ctx.roundRect(4,4,248,56,14); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 25px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(label).slice(0,18),128,32);
+    var tex=new T.CanvasTexture(c); tex.minFilter=T.LinearFilter;
+    var tag=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+    tag.position.y=2.08; tag.scale.set(2.5,.62,1); root.add(tag);
+    root.userData.__youefRemoteId=idValue;
+    root.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
+    scene.add(root);
+    return root;
+  }
+  function removeRemote(remoteId) {
+    var item=remotes.get(remoteId); if(!item)return;
+    if(item.group.parent)item.group.parent.remove(item.group);
+    item.group.traverse(function(o){if(o.material){if(Array.isArray(o.material))o.material.forEach(function(m){m.dispose()});else o.material.dispose()}if(o.geometry)o.geometry.dispose()});
+    remotes.delete(remoteId);
+  }
+  function acceptMove(p) {
+    if(!p || typeof p.id!=='string' || p.id===id || p.id.length>80) return;
+    var nums=[p.x,p.y,p.z,p.yaw];
+    if(!nums.every(Number.isFinite) || Math.abs(p.x)>700 || Math.abs(p.z)>700 || p.y < -30 || p.y > 150) return;
+    var item=remotes.get(p.id);
+    if(!item) {
+      if(remotes.size>=MAX_REMOTE)return;
+      item={group:makeAvatar(p.id,typeof p.name==='string'?p.name:'لاعب',typeof p.color==='string'&&/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#6bb6ca',sceneRef),target:{x:p.x,y:p.y,z:p.z,yaw:p.yaw}};
+      remotes.set(p.id,item);
+    }
+    item.target={x:p.x,y:p.y,z:p.z,yaw:p.yaw};
+  }
+  function findPlayer(scene) {
+    if(playerRef && playerRef.parent===scene)return playerRef;
+    var found=null;
+    for(var i=0;i<scene.children.length&&!found;i++) {
+      var child=scene.children[i], hasRig=false;
+      child.traverse(function(o){if(o.isSkinnedMesh)hasRig=true});
+      if(hasRig)found=child;
+    }
+    playerRef=found; return found;
+  }
+  function tickRemotes() {
+    if(!sceneRef)return;
+    remotes.forEach(function(item) {
+      var p=item.target,g=item.group;
+      g.position.x+=(p.x-g.position.x)*.28;
+      g.position.y+=(p.y-g.position.y)*.28;
+      g.position.z+=(p.z-g.position.z)*.28;
+      var d=Math.atan2(Math.sin(p.yaw-g.rotation.y),Math.cos(p.yaw-g.rotation.y));
+      g.rotation.y+=d*.28;
+    });
+  }
+  function sendPosition(now) {
+    if(!online || !channel || !playerRef || now-lastSend<100)return;
+    lastSend=now;
+    var p=playerRef.position, yaw=playerRef.rotation.y;
+    channel.send({type:'broadcast',event:'move',payload:{
+      id:id,name:nickname,color:color,x:p.x,y:p.y,z:p.z,yaw:yaw
+    }}).catch(function(){});
+  }
+  function installRendererHook() {
+    var T=window.THREE;
+    if(!T || !T.WebGLRenderer || rendererHooked)return false;
+    var proto=T.WebGLRenderer.prototype, original=proto.render;
+    if(typeof original!=='function')return false;
+    proto.render=function(scene,camera) {
+      if(scene && scene.isScene) {
+        if(sceneRef!==scene)sceneRef=scene;
+        findPlayer(scene);
+        tickRemotes();
+        sendPosition(performance.now());
+      }
+      return original.apply(this,arguments);
+    };
+    rendererHooked=true; return true;
+  }
+  function connect() {
+    if(!window.supabase || !window.supabase.createClient) { status('تعذر تحميل الاتصال'); return; }
+    try {
+      client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+      channel=client.channel(ROOM,{config:{presence:{key:id}}});
+      channel.on('broadcast',{event:'move'},function(message){acceptMove(message && message.payload)});
+      channel.on('presence',{event:'leave'},function(message){
+        var left=message && message.leftPresences || [];
+        left.forEach(function(p){if(p && p.id)removeRemote(p.id)});
+      });
+      channel.on('presence',{event:'sync'},function(){
+        var state=channel.presenceState(), active=new Set();
+        Object.keys(state).forEach(function(key){
+          (state[key]||[]).forEach(function(p){if(p && p.id && p.id!==id)active.add(p.id)});
+        });
+        remotes.forEach(function(_,key){if(!active.has(key))removeRemote(key)});
+      });
+      channel.subscribe(async function(state) {
+        if(state==='SUBSCRIBED') {
+          online=true; status('متصل باللعب الجماعي',remotes.size);
+          try { await channel.track({id:id,name:nickname,color:color}); } catch(e) {}
+          if(!timer)timer=setInterval(function(){status(online?'متصل باللعب الجماعي':'جارٍ الاتصال',remotes.size)},2500);
+        } else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'||state==='CLOSED') {
+          online=false;status('الاتصال غير متاح');
+        }
+      });
+    } catch(e) { online=false;status('تعذر بدء اللعب الجماعي'); }
+  }
+  function loadClient() {
+    var s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+    s.onload=connect;s.onerror=function(){status('تعذر تحميل خدمة اللعب الجماعي')};
+    document.head.appendChild(s);
+  }
+  status('جارٍ الاتصال باللعب الجماعي');
+  var tries=0,hook=setInterval(function(){tries++;if(installRendererHook()||tries>80)clearInterval(hook)},250);
+  loadClient();
+  window.addEventListener('pagehide',function(){
+    if(timer)clearInterval(timer);
+    if(channel && client)client.removeChannel(channel);
+  });
+})();
