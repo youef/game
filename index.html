@@ -108,6 +108,26 @@ function hAt(x,z){const m=(N-1)*CELL,lx=clamp(x+HALF,0,m),lz=clamp(z+HALF,0,m),f
 function avgH(x,z,r){let s=0,n=0;for(let u=-r;u<=r;u+=r/2)for(let v=-r;v<=r;v+=r/2){s+=hAt(x+u,z+v);n++}return s/n}
 function flat(x,z,r,bw,h){const R2=r+bw,i0=Math.floor((x+HALF-R2)/CELL),i1=Math.ceil((x+HALF+R2)/CELL),j0=Math.floor((z+HALF-R2)/CELL),j1=Math.ceil((z+HALF+R2)/CELL);
  for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(N-1,i1);i++){const d=Math.hypot(-HALF+i*CELL-x,-HALF+j*CELL-z);if(d<R2)HM[j*N+i]=lerp(HM[j*N+i],h,1-sst(r,R2,d))}}
+// Multiscale landforms and two dry wadis.
+function landNoise(x,z,seed){
+ const ix=Math.floor(x),iz=Math.floor(z),u=x-ix,v=z-iz;
+ const a=u*u*(3-2*u),b=v*v*(3-2*v);
+ return lerp(lerp(rnd(ix,iz,seed),rnd(ix+1,iz,seed),a),
+             lerp(rnd(ix,iz+1,seed),rnd(ix+1,iz+1,seed),a),b);
+}
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+ const x=-HALF+i*CELL,z=-HALF+j*CELL,k=j*N+i;
+ const protect=1-sst(110,165,Math.hypot(x-470,z-450));
+ const n1=landNoise(x/85,z/85,1601),n2=landNoise(x/27,z/27,1602);
+ const ridge=1-Math.abs(2*landNoise((x+z*.3)/14,z/19,1603)-1);
+ const relief=(n1-.5)*6+(n2-.5)*2.8+(ridge-.55)*1.1;
+ HM[k]+=relief*(1-protect);
+ const w1=(1-sst(10,32,Math.abs(x-(235+12*Math.sin(z/47)))))*
+  sst(-170,-135,z)*(1-sst(95,130,z));
+ const w2=(1-sst(8,24,Math.abs(z-(16+10*Math.sin((x+148)/42)))))*
+  sst(-250,-215,x)*(1-sst(-78,-45,x));
+ HM[k]-=Math.max(13*w1,9*w2);
+}
 // ---- sea carve
 const SEA={x:-160,z:330,rx:280,rz:110};
 const seaR=(x,z)=>Math.hypot((x-SEA.x)/SEA.rx,(z-SEA.z)/SEA.rz);
@@ -136,8 +156,25 @@ const PS=[77.8,40],PJ=[-2.8,170],PH=[-160,205],PG=[-300,-170],PD=[368,-36];
 const CITY={x:470,z:450},cityBoxes=[],cityDoors=[],cityPlaces=[],CITY_PASS=[525,155],CITY_JUNCTION=[405,5],DESERT_LOOKOUT=[500,-120];
 CITY.h=avgH(CITY.x,CITY.z,50);flat(CITY.x,CITY.z,155,35,CITY.h);
 const CITY_JUNCTION_H=avgH(CITY_JUNCTION[0],CITY_JUNCTION[1],8);flat(CITY_JUNCTION[0],CITY_JUNCTION[1],11,13,CITY_JUNCTION_H);
-const roads=[route(PS,PJ),route(PJ,PH),route(PS,PD),route(PJ,PG)].filter(r=>r&&r.length>8);
 const joinRoutes=parts=>{if(parts.some(part=>!part||part.length<2))return null;const out=[];parts.forEach((part,i)=>out.push(...(i?part.slice(1):part)));return out.length>8?out:null};
+const bridges=[];
+function bridgeRoute(start,a,b,end){
+ const approach=route(start,a),depart=route(b,end);
+ if(!approach||!depart)return route(start,end);
+ const p=approach[approach.length-1],q=depart[0],count=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/3);
+ let deck=-Infinity;
+ for(let i=0;i<=count;i++)deck=Math.max(deck,hAt(lerp(p.x,q.x,i/count),lerp(p.z,q.z,i/count))+1.15);
+ const span=[];
+ for(let i=0;i<=count;i++){
+  const t=i/count,pt=i===0?p:i===count?q:{x:lerp(p.x,q.x,t),z:lerp(p.z,q.z,t)};
+  pt.bridge=true;pt.deck=deck;span.push(pt);
+ }
+ bridges.push(span);
+ return [...approach,...span.slice(1),...depart.slice(1)];
+}
+const roads=[route(PS,PJ),route(PJ,PH),bridgeRoute(PS,[192,8],[280,-16],PD),
+ bridgeRoute(PJ,[-120,48],[-176,-16],PG)].filter(r=>r&&r.length>8);
+if(roads[2])roads[2].kind='highway';
 const cityHighway=joinRoutes([route(PD,CITY_JUNCTION),route(CITY_JUNCTION,CITY_PASS),route(CITY_PASS,[CITY.x,CITY.z-96])]);
 const desertLink=cityHighway?route(CITY_JUNCTION,DESERT_LOOKOUT):null,cityStreet=null;
 if(cityHighway){cityHighway.kind='highway';roads.push(cityHighway)}
@@ -151,7 +188,7 @@ const roadWidth=R=>R.kind==='highway'?7:R.kind==='urban'?4.6:2.8,RG=new Map();
 // First calculate the complete road profile against the original terrain.
 // Only after road heights are final do we blend the terrain shoulders.
 roads.forEach(rd=>{
- const raw=rd.map(p=>hAt(p.x,p.z)),w=roadWidth(rd);
+ const raw=rd.map(p=>p.bridge?p.deck:hAt(p.x,p.z)),w=roadWidth(rd);
  rd.forEach((p,k)=>{
   let sum=0,weight=0;
   for(let d=-5;d<=5;d++){
@@ -166,7 +203,7 @@ roads.forEach(rd=>{
    const h=hAt(p.x+dz/len*w*f,p.z-dx/len*w*f);
    base=Math.max(base,h+.035-ROAD_LIFT-ROAD_CROWN*(1-Math.abs(f)));
   }
-  p.h=base;
+  p.h=p.bridge?Math.max(p.deck,base):base;
  });
  // Two-way grade limiting removes sudden steps without flattening long slopes.
  for(let pass=0;pass<2;pass++){
@@ -174,9 +211,9 @@ roads.forEach(rd=>{
   for(let n=1;n<rd.length;n++){
    const i=forward?n:rd.length-1-n,j=forward?i-1:i+1;
    const a=rd[j],b=rd[i],limit=Math.hypot(b.x-a.x,b.z-a.z)*.085;
-   b.h=clamp(b.h,a.h-limit,a.h+limit);
+   b.h=Math.max(b.h,a.h-limit,b.bridge?b.deck:-Infinity);
   }
- });
+ }
 });
 
 // Blend the terrain into the finalized road profile with a soft shoulder.
@@ -184,7 +221,7 @@ roads.forEach(rd=>{
 // had already been graded to an earlier height.
 roads.forEach(rd=>{
  const w=roadWidth(rd),edge=w+11;
- rd.forEach(p=>{
+ rd.forEach(p=>{if(p.bridge)return;
   const i0=Math.floor((p.x+HALF-edge)/CELL),i1=Math.ceil((p.x+HALF+edge)/CELL);
   const j0=Math.floor((p.z+HALF-edge)/CELL),j1=Math.ceil((p.z+HALF+edge)/CELL);
   for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++){
@@ -200,18 +237,24 @@ roads.forEach(rd=>{
  });
 });
 roads.forEach(R=>{const width=roadWidth(R);for(let i=0;i<R.length-1;i++){
- const a=R[i],b=R[i+1],seg={ax:a.x,az:a.z,bx:b.x,bz:b.z,ah:a.h,bh:b.h,width};
+ const a=R[i],b=R[i+1],seg={ax:a.x,az:a.z,bx:b.x,bz:b.z,ah:a.h,bh:b.h,width,bridge:!!(a.bridge||b.bridge)};
  const x0=Math.floor((Math.min(a.x,b.x)-ROAD_QUERY)/ROAD_CELL),x1=Math.floor((Math.max(a.x,b.x)+ROAD_QUERY)/ROAD_CELL),z0=Math.floor((Math.min(a.z,b.z)-ROAD_QUERY)/ROAD_CELL),z1=Math.floor((Math.max(a.z,b.z)+ROAD_QUERY)/ROAD_CELL);
  for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const k=x+','+z;let list=RG.get(k);if(!list)RG.set(k,list=[]);list.push(seg)}
 }});
 function roadInfo(x,z){const list=RG.get(Math.floor(x/ROAD_CELL)+','+Math.floor(z/ROAD_CELL));if(!list)return null;let best=null,bestD=ROAD_QUERY;
  for(const s of list){const dx=s.bx-s.ax,dz=s.bz-s.az,l2=dx*dx+dz*dz,t=l2?clamp(((x-s.ax)*dx+(z-s.az)*dz)/l2,0,1):0,px=s.ax+dx*t,pz=s.az+dz*t,ex=x-px,ez=z-pz,d=Math.hypot(ex,ez);
-  if(d<bestD){const l=Math.sqrt(l2)||1;bestD=d;best={distance:d,width:s.width,height:lerp(s.ah,s.bh,t),lateral:(ex*dz-ez*dx)/l,tx:dx/l,tz:dz/l}}
+  if(d<bestD){const l=Math.sqrt(l2)||1;bestD=d;best={distance:d,width:s.width,height:lerp(s.ah,s.bh,t),bridge:s.bridge,lateral:(ex*dz-ez*dx)/l,tx:dx/l,tz:dz/l}}
  }
  return best
 }
 function roadDist(x,z){const r=roadInfo(x,z);return r?r.distance:Infinity}
-function surfaceAt(x,z){const r=roadInfo(x,z);if(r&&r.distance<=r.width+.5)return r.height+ROAD_LIFT+ROAD_CROWN*(1-Math.min(1,Math.abs(r.lateral)/r.width));const ax=Math.abs(x-CITY.x),az=Math.abs(z-CITY.z);
+function shoulderReach(h,x,z){return clamp(1.05+Math.max(0,h-hAt(x,z))*1.7,1.05,9)}
+ function surfaceAt(x,z){const r=roadInfo(x,z);
+ if(r&&r.distance<=r.width)return r.height+ROAD_LIFT+ROAD_CROWN*(1-Math.min(1,Math.abs(r.lateral)/r.width));
+ if(r&&!r.bridge){
+  const cx=x-r.lateral*r.tz,cz=z+r.lateral*r.tx,reach=shoulderReach(r.height,cx,cz);
+  if(r.distance<r.width+reach)return lerp(r.height+ROAD_LIFT-.025,hAt(x,z)+.055,clamp((r.distance-r.width)/reach,0,1));
+ }const ax=Math.abs(x-CITY.x),az=Math.abs(z-CITY.z);
  if(ax<=106&&az<=106){
   const nearBlock=v=>Math.abs(v)<90&&Math.abs(v-(Math.floor(v/48)*48+24))<18;
   return CITY.h+(nearBlock(x-CITY.x)&&nearBlock(z-CITY.z)?.35:.045);
@@ -292,10 +335,30 @@ const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferA
 const tmap=new THREE.Texture(texI);tmap.flipY=false;tmap.encoding=THREE.sRGBEncoding;tmap.anisotropy=8;tmap.generateMipmaps=true;tmap.minFilter=THREE.LinearMipmapLinearFilter;tmap.needsUpdate=true;
 const dc=document.createElement('canvas');dc.width=dc.height=256;const dx=dc.getContext('2d'),di=dx.createImageData(256,256);for(let i=0;i<65536;i++){const v=150+Math.random()*105;di.data.set([v,v,v,255],i*4)}dx.putImageData(di,0,0);
 const dtex=new THREE.CanvasTexture(dc);dtex.wrapS=dtex.wrapT=THREE.RepeatWrapping;
-const tmat=new THREE.MeshStandardMaterial({map:tmap,roughness:1,metalness:0});
+const terrainTint=new Float32Array(NG*NG*3);
+ for(let k=0;k<NG*NG;k++){
+  const slope=1-nor[k*3+1],x=pos[k*3],z=pos[k*3+2];
+  const rock=sst(.025,.32,slope),patch=landNoise(x/38,z/38,1604);
+  const v=.88+.12*patch;
+  terrainTint.set([v*(1-.03*rock),v*(1-.12*rock),v*(1-.16*rock)],k*3);
+ }
+ tg.setAttribute('color',new THREE.BufferAttribute(terrainTint,3));
+ const tmat=new THREE.MeshStandardMaterial({map:tmap,vertexColors:true,roughness:1,metalness:0});
 tmat.onBeforeCompile=sh=>{sh.uniforms.uD={value:dtex};sh.uniforms.uWet=WET;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW2;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW2=(modelMatrix*vec4(position,1.)).xz;');
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vW2;uniform sampler2D uD;uniform float uWet;').replace('#include <map_fragment>','#include <map_fragment>\nfloat dn=texture2D(uD,vW2*.33).r*.55+texture2D(uD,vW2*.05).r*.45;diffuseColor.rgb*=(.5+.95*dn)*(1.-.42*uWet);')};
-const terrain=new THREE.Mesh(tg,tmat);terrain.receiveShadow=true;terrain.frustumCulled=false;scene.add(terrain);
+const baseTerrainCompile=tmat.onBeforeCompile;
+ tmat.onBeforeCompile=sh=>{
+  baseTerrainCompile(sh);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vRockInfo;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvRockInfo=vec2(position.y,1.-normal.y);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vRockInfo;')
+   .replace('#include <color_fragment>','#include <color_fragment>\n'+
+    'float cliff=smoothstep(.035,.28,vRockInfo.y);'+
+    'float warp=texture2D(uD,vW2*.00036).r*5.+sin(vW2.x*.07+vW2.y*.04)*.6;'+
+    'float band=sin(vRockInfo.x*1.55+warp);float seam=smoothstep(.74,.98,band);'+
+    'diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.96,.94,.92),vec3(1.04,1.02,.99),band*.5+.5)*(1.-seam*.025),cliff);');
+ };
+ const terrain=new THREE.Mesh(tg,tmat);terrain.receiveShadow=true;terrain.frustumCulled=false;scene.add(terrain);
 // water
 const wd=new Uint8Array(N*N);for(let i=0;i<N*N;i++)wd[i]=clamp((-HM[i]+2)/12,0,1)*255;
 const wt=new THREE.DataTexture(wd,N,N,THREE.LuminanceFormat,THREE.UnsignedByteType);wt.unpackAlignment=1;wt.minFilter=wt.magFilter=THREE.LinearFilter;wt.needsUpdate=true;
@@ -375,6 +438,143 @@ roads.forEach(Rd=>{
  const key=Rd.kind||'local';if(!paintCache.has(key))paintCache.set(key,roadPaint(key,W));
  const markings=new THREE.Mesh(pg,paintCache.get(key));markings.receiveShadow=true;scene.add(markings);
 });
+// Bridge decks follow the same height profile used by vehicles and walkers.
+{
+ const concrete=new THREE.MeshStandardMaterial({color:0x9c978a,roughness:.88});
+ const steel=new THREE.MeshStandardMaterial({color:0x75868b,roughness:.38,metalness:.67});
+ const darkSteel=new THREE.MeshStandardMaterial({color:0x46575d,roughness:.48,metalness:.55});
+ const batches=new Map(),unit=new THREE.BoxGeometry(1,1,1);
+ const axis=new THREE.Vector3(0,0,1),dummy=new THREE.Object3D();
+ function strut(mat,a,b,w,h){
+  const p=new THREE.Vector3(...a),q=new THREE.Vector3(...b),dir=q.clone().sub(p),len=dir.length();
+  if(len<.001)return;
+  dummy.position.copy(p).addScaledVector(dir,.5);
+  dummy.quaternion.setFromUnitVectors(axis,dir.normalize());dummy.scale.set(w,h,len+.025);dummy.updateMatrix();
+  let list=batches.get(mat);if(!list)batches.set(mat,list=[]);list.push(dummy.matrix.clone());
+ }
+ for(const span of bridges){
+  const rd=roads.find(r=>r.includes(span[0]));if(!rd)continue;
+  const w=roadWidth(rd);
+  const at=(p,off,y)=>[p.x+p.tz*off,p.h+y,p.z-p.tx*off];
+  for(let i=0;i<span.length;i++){
+   const p=span[i];
+   for(const side of [-1,1]){
+    const off=side*(w+.12);
+    if(i%2===0||i===span.length-1)
+     strut(steel,at(p,off,.13),at(p,off,1.18),.13,.13);
+    if(i<span.length-1){
+     const q=span[i+1];
+     strut(steel,at(p,off,.93),at(q,off,.93),.16,.22);
+     strut(concrete,at(p,side*(w-.12),-.14),at(q,side*(w-.12),-.14),.43,.42);
+     strut(darkSteel,at(p,side*w*.57,-.48),at(q,side*w*.57,-.48),.35,.66);
+    }
+   }
+   if(i%4===0||i===span.length-1){
+    strut(concrete,at(p,-w,-.48),at(p,w,-.48),.65,.55);
+    for(const side of [-1,1]){
+     const x=p.x+p.tz*w*.55*side,z=p.z-p.tx*w*.55*side;
+     const bottom=hAt(x,z)-.8,top=p.h-.72;
+     if(top>bottom+.4){
+      strut(concrete,[x,bottom,z],[x,top,z],1.15,1.15);
+      strut(concrete,[x,bottom,z],[x,bottom+.55,z],2.3,2.3);
+     }
+    }
+   }
+  }
+ }
+ for(const [mat,matrices] of batches){
+  const mesh=new THREE.InstancedMesh(unit,mat,matrices.length);
+  matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;
+  mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);
+ }
+ // Gravel shoulders meet the terrain and stop at bridge abutments.
+ const c=document.createElement('canvas');c.width=c.height=256;
+ const cx=c.getContext('2d'),im=cx.createImageData(256,256);
+ for(let i=0;i<65536;i++){
+  const v=100+Math.floor(rnd(i%256,i>>8,1701)*58);
+  im.data.set([v+16,v+9,v,255],i*4);
+ }
+ cx.putImageData(im,0,0);
+ const gravelTex=new THREE.CanvasTexture(c);gravelTex.encoding=THREE.sRGBEncoding;
+ gravelTex.wrapS=gravelTex.wrapT=THREE.RepeatWrapping;gravelTex.anisotropy=8;
+ const gravel=new THREE.MeshStandardMaterial({map:gravelTex,color:0xc8b39a,roughness:1,side:THREE.DoubleSide});
+ for(const rd of roads){
+  const w=roadWidth(rd),v=[],uv=[],idx=[];
+  for(let i=0;i<rd.length;i++){
+   const p=rd[i];
+   for(const side of [-1,1]){
+    const off=side*(w+shoulderReach(p.h,p.x,p.z)),x=p.x+p.tz*off,z=p.z-p.tx*off;
+    v.push(p.x+p.tz*w*side,p.h+ROAD_LIFT-.025,p.z-p.tx*w*side,x,hAt(x,z)+.055,z);
+    uv.push(0,p.s/3,.36,p.s/3);
+   }
+   if(i<rd.length-1&&!p.bridge&&!rd[i+1].bridge){
+    const a=i*4,b=a+4;idx.push(a,b,a+1,a+1,b,b+1,a+2,a+3,b+2,a+3,b+3,b+2);
+   }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,gravel);m.receiveShadow=true;scene.add(m);
+ }
+ // Direction signs face approaching traffic.
+ const signMetal=new THREE.MeshStandardMaterial({color:0x576367,metalness:.6,roughness:.4});
+ const post=new THREE.CylinderGeometry(.095,.12,3.5,8);
+ const labels=['ملتقى الوادي','الشاطئ','قمة كثيب','الطريق الغربي','المدينة الحديثة','المطلات'];
+ function directionSign(p,label,number,warning=false){
+  const c=document.createElement('canvas');c.width=512;c.height=224;
+  const ctx=c.getContext('2d');ctx.fillStyle=warning?'#785519':'#17434b';ctx.fillRect(0,0,512,224);
+  ctx.strokeStyle='#f2dfaa';ctx.lineWidth=7;ctx.strokeRect(7,7,498,210);
+  ctx.fillStyle='#fff4d9';ctx.textAlign='right';ctx.direction='rtl';ctx.font='bold 43px sans-serif';ctx.fillText(label,465,90);
+  ctx.direction='ltr';ctx.textAlign='left';ctx.font='bold 29px sans-serif';ctx.fillText(warning?'BRIDGE':'ROUTE '+number,36,177);
+  ctx.beginPath();ctx.moveTo(405,165);ctx.lineTo(464,165);ctx.lineTo(446,148);ctx.moveTo(464,165);ctx.lineTo(446,182);
+  ctx.strokeStyle='#fff4d9';ctx.lineWidth=8;ctx.stroke();
+  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
+  const face=new THREE.MeshStandardMaterial({map:tex,roughness:.62});
+  const g=new THREE.Group(),off=roadWidth(roads[number-1]||roads[0])+2.1;
+  const x=p.x+p.tz*off,z=p.z-p.tx*off,y=hAt(x,z);
+  for(const dx of [-1.25,1.25]){
+   const m=new THREE.Mesh(post,signMetal);m.position.set(dx,1.75,0);m.castShadow=true;g.add(m);
+  }
+  const backing=new THREE.Mesh(new THREE.BoxGeometry(3.9,1.7,.15),signMetal);
+  backing.position.y=3.15;g.add(backing);
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(3.8,1.6),face);
+  panel.position.set(0,3.15,.081);g.add(panel);
+  g.position.set(x,y,z);g.rotation.y=Math.atan2(-p.tx,-p.tz);scene.add(g);
+  OB.push([x,z,.45]);
+ }
+ roads.forEach((rd,k)=>{
+  for(const f of [.18,.72]){
+   const p=rd[Math.min(rd.length-1,Math.floor(rd.length*f))];
+   if(!p.bridge&&Math.abs(p.x-CITY.x)>115||!p.bridge&&Math.abs(p.z-CITY.z)>115)
+    directionSign(p,labels[k]||'الطريق',k+1);
+  }
+ });
+ for(const span of bridges){
+  const p=span[0],k=roads.findIndex(r=>r.includes(p));
+  if(k>=0)directionSign(p,'جسر الوادي',k+1,true);
+ }
+ // Exposed sandstone beds along the wadi banks.
+ const ledges=[];
+ for(let i=0;i<76;i++){
+  const side=i%2?1:-1,second=i>=44,t=second?(i-44)/31:i/43;
+  const x=second?lerp(-220,-72,t):235+12*Math.sin(lerp(-145,110,t)/47)+side*(16+rnd(i,1,1801)*14);
+  const z=second?16+10*Math.sin((x+148)/42)+side*(12+rnd(i,2,1802)*10):lerp(-145,110,t);
+  if(roadDist(x,z)<19||nearSite(x,z,5))continue;
+  const y=hAt(x,z),size=1.4+rnd(i,3,1803)*2.6,angle=rnd(i,4,1804)*.7;
+  for(let layer=0;layer<3;layer++){
+   dummy.position.set(x+layer*.2,y-.5+layer*.48,z);
+   dummy.rotation.set(0,angle,0);dummy.scale.set(size*(1-layer*.17),.55,size*.72*(1-layer*.14));
+   dummy.updateMatrix();const tone=.8+layer*.12+rnd(i,layer,1805)*.13;
+   ledges.push([dummy.matrix.clone(),new THREE.Color().setRGB(.26*tone,.17*tone,.10*tone)]);
+  }
+  OB.push([x,z,size*.6]);
+ }
+ const outcrops=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),
+  new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),ledges.length);
+ ledges.forEach(([matrix,color],i)=>{outcrops.setMatrixAt(i,matrix);outcrops.setColorAt(i,color)});
+ outcrops.instanceMatrix.needsUpdate=true;outcrops.castShadow=outcrops.receiveShadow=true;scene.add(outcrops);
+}
+
 if(reflectors.length){
  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.075,.26),new THREE.MeshStandardMaterial({color:0xf7d681,roughness:.24,metalness:.12}),reflectors.length);
  const dummy=new THREE.Object3D();
