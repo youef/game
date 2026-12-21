@@ -146,6 +146,7 @@ window.createDesertQuests=function(api){
   button.onclick=use;
   addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat)use()});
   function step(dt,tm){
+    multiplayerStep(dt);
     if(S.paused)return;
     if(S.car){
       if(lastPos){const d=Math.hypot(S.x-lastPos.x,S.z-lastPos.z);if(d<5)state.driven+=d}
@@ -214,5 +215,104 @@ window.createDesertQuests=function(api){
     hint.textContent='اقترب واضغط H للتفاعل. أسعار السوق 45 ريالاً للفقع و80 ريالاً للضب. يتجدد الجمع بعد 3 دقائق.';
     body.append(hint);return true;
   }
+
+  // Lightweight online multiplayer: anonymous presence + position broadcasts.
+  const MP_URL='https://qyzmlwtvzzgooccqxglq.supabase.co';
+  const MP_KEY='sb_publishable_Mcev7qFw9oLWgKO7GBT8Kg_nHvaQ3ES';
+  const mpId=(()=>{
+    try{
+      let id=sessionStorage.getItem('desert-mp-id');
+      if(!id){id=window.crypto&&crypto.randomUUID?crypto.randomUUID():'p'+Math.random().toString(36).slice(2)+Date.now().toString(36);sessionStorage.setItem('desert-mp-id',id)}
+      return id;
+    }catch{return 'p'+Math.random().toString(36).slice(2)+Date.now().toString(36)}
+  })();
+  const mpNick='ضيف '+String(100+Math.floor(Math.random()*900));
+  const mpPlayers=new Map();
+  let mpChannel=null,mpStatus='جارٍ الاتصال',mpSendClock=0,mpUiClock=0;
+  const mpPanel=document.createElement('div');
+  mpPanel.style.cssText='position:fixed;top:12px;right:12px;z-index:8;direction:rtl;background:#173c3be8;color:#fff;border:1px solid #78c9b7;border-radius:12px;padding:7px 11px;font:600 12px system-ui;pointer-events:none';
+  mpPanel.textContent='🌐 جارٍ الاتصال باللاعبين…';document.body.append(mpPanel);
+  function mpAvatar(id,nickname){
+    let p=mpPlayers.get(id);if(p)return p;
+    if(mpPlayers.size>=24)return null;
+    let hash=0;for(let i=0;i<id.length;i++)hash=(hash*31+id.charCodeAt(i))|0;
+    const color=new THREE.Color().setHSL((Math.abs(hash)%360)/360,.55,.52);
+    const g=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(.25,.31,.82,7),new THREE.MeshStandardMaterial({color,roughness:.9}));
+    body.position.y=1.03;g.add(body);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.23,8,6),new THREE.MeshStandardMaterial({color:0xd5aa83,roughness:.95}));
+    head.position.y=1.62;g.add(head);
+    const limbMat=new THREE.MeshStandardMaterial({color:0x34434a,roughness:.95});
+    for(const side of [-1,1]){
+      const arm=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.58,6),limbMat);
+      arm.position.set(side*.34,1.06,0);arm.rotation.z=side*-.18;g.add(arm);
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.58,6),limbMat);
+      leg.position.set(side*.13,.36,0);g.add(leg);
+    }
+    const cv=document.createElement('canvas');cv.width=256;cv.height=64;
+    const cx=cv.getContext('2d');cx.fillStyle='rgba(12,35,35,.82)';cx.fillRect(4,4,248,56);
+    cx.direction='rtl';cx.textAlign='center';cx.textBaseline='middle';cx.font='bold 30px system-ui';cx.fillStyle='#fff';cx.fillText(String(nickname||'لاعب').slice(0,16),128,33);
+    const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));
+    label.position.y=2.28;label.scale.set(2.7,.68,1);g.add(label);
+    scene.add(g);p={id,g,target:{x:S.x,y:S.y,z:S.z,yaw:0},nickname:nickname||'لاعب',last:Date.now()};mpPlayers.set(id,p);return p;
+  }
+  function mpRemoveMissing(){
+    if(!mpChannel)return;
+    const state=mpChannel.presenceState(),online=new Set();
+    Object.values(state).forEach(list=>(list||[]).forEach(v=>{
+      if(!v||!v.id||v.id===mpId)return;
+      online.add(v.id);mpAvatar(v.id,v.nickname);
+    }));
+    for(const [id,p] of mpPlayers){if(!online.has(id)){scene.remove(p.g);p.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});mpPlayers.delete(id)}}
+  }
+  function mpConnect(){
+    const old=document.querySelector('script[data-desert-mp]');
+    const start=()=>{
+      if(!window.supabase||!window.supabase.createClient){mpStatus='الاتصال غير متاح';return}
+      try{
+        const client=window.supabase.createClient(MP_URL,MP_KEY,{realtime:{params:{eventsPerSecond:20}}});
+        mpChannel=client.channel('family-world',{config:{broadcast:{self:false},presence:{key:mpId}}});
+        mpChannel.on('broadcast',{event:'player_state'},({payload})=>{
+          if(!payload||payload.id===mpId||typeof payload.id!=='string'||!Number.isFinite(payload.x)||!Number.isFinite(payload.y)||!Number.isFinite(payload.z)||!Number.isFinite(payload.yaw))return;
+          if(Math.abs(payload.x)>HALF+100||Math.abs(payload.z)>HALF+100)return;
+          const p=mpAvatar(payload.id,payload.nickname);if(!p)return;
+          p.nickname=String(payload.nickname||'لاعب').slice(0,16);
+          p.target={x:payload.x,y:payload.y,z:payload.z,yaw:payload.yaw};p.last=Date.now();
+        });
+        mpChannel.on('presence',{event:'sync'},mpRemoveMissing);
+        mpChannel.subscribe(async status=>{
+          if(status==='SUBSCRIBED'){
+            mpStatus='متصل';await mpChannel.track({id:mpId,nickname:mpNick});
+            mpRemoveMissing();
+          }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')mpStatus='الاتصال انقطع';
+        });
+      }catch(e){mpStatus='تعذر الاتصال'}
+    };
+    if(window.supabase){start();return}
+    if(old){old.addEventListener('load',start,{once:true});return}
+    const script=document.createElement('script');script.dataset.desertMp='1';
+    script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+    script.async=true;script.onload=start;script.onerror=()=>{mpStatus='تعذر تحميل الاتصال'};document.head.append(script);
+  }
+  mpConnect();
+  function multiplayerStep(dt){
+    for(const p of mpPlayers.values()){
+      const k=Math.min(1,dt*12);
+      p.g.position.x+=(p.target.x-p.g.position.x)*k;
+      p.g.position.z+=(p.target.z-p.g.position.z)*k;
+      p.g.position.y+=(p.target.y-p.g.position.y)*k;
+      p.g.rotation.y=p.target.yaw;
+    }
+    if(!mpChannel)return;
+    mpSendClock+=dt;mpUiClock+=dt;
+    if(mpSendClock>=.12){
+      mpSendClock=0;
+      if(mpChannel.state==='joined'){
+        mpChannel.send({type:'broadcast',event:'player_state',payload:{id:mpId,nickname:mpNick,x:S.x,y:S.y,z:S.z,yaw:S.fa||S.yaw}}).catch(()=>{});
+      }
+    }
+    if(mpUiClock>=.7){mpUiClock=0;mpPanel.textContent='🌐 '+(mpStatus==='متصل'?'متصل':'')+' · '+(mpPlayers.size+1)+' لاعب';}
+  }
+
   return {step,render};
 };
