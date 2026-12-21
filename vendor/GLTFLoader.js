@@ -3672,3 +3672,14 @@
     });
   };
 })();
+
+
+/* Load the optional multiplayer layer after Three.js is available. */
+(function loadYouefMultiplayer(){
+  if (typeof document === 'undefined' || window.__youefMultiplayerLoaderAdded) return;
+  window.__youefMultiplayerLoaderAdded = true;
+  var script = document.createElement('script');
+  script.src = './assets/multiplayer.js';
+  script.async = true;
+  document.head.appendChild(script);
+})();
