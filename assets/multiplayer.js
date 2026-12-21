@@ -50,7 +50,7 @@
     });
     var c = document.createElement('canvas'); c.width=256; c.height=64;
     var ctx=c.getContext('2d'); ctx.fillStyle='rgba(8,15,20,.78)';
-    ctx.beginPath(); ctx.roundRect(4,4,248,56,14); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(18,4); ctx.lineTo(238,4); ctx.quadraticCurveTo(252,4,252,18); ctx.lineTo(252,46); ctx.quadraticCurveTo(252,60,238,60); ctx.lineTo(18,60); ctx.quadraticCurveTo(4,60,4,46); ctx.lineTo(4,18); ctx.quadraticCurveTo(4,4,18,4); ctx.closePath(); ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle='#fff';ctx.font='bold 25px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(label).slice(0,18),128,32);
     var tex=new T.CanvasTexture(c); tex.minFilter=T.LinearFilter;
