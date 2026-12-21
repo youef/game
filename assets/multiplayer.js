@@ -9,7 +9,7 @@
   var SUPABASE_URL = 'https://qyzmlwtvzzgooccqxglq.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_Mcev7qFw9oLWgKO7GBT8Kg_nHvaQ3ES';
   var ROOM = 'youef-game-global-v1';
-  var MAX_REMOTE = 16;
+  var MAX_REMOTE = 5;
   var id = (window.crypto && crypto.randomUUID)
     ? crypto.randomUUID()
     : 'p-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -132,16 +132,20 @@
     });
   }
   function sendPosition(now) {
-    if(!online || !channel || !playerRef || now-lastSend<100)return;
+    if(!online || !channel || !playerRef || now-lastSend<250)return;
     lastSend=now;
     var game=window.__youefGameState, vehicle=game&&game.car;
-    var p=vehicle?vehicle.g.position:playerRef.position;
-    var yaw=vehicle?vehicle.th:playerRef.rotation.y;
+    var p=vehicle&&vehicle.g&&vehicle.g.position?vehicle.g.position:playerRef.position;
+    var yaw=vehicle&&Number.isFinite(vehicle.th)?vehicle.th:playerRef.rotation.y;
+    if(!p || ![p.x,p.y,p.z,yaw].every(Number.isFinite))return;
     var selected=document.querySelector('.character-selected .menu-card-label');
     var character=selected?selected.textContent.slice(0,24):'شخصية';
-    channel.send({type:'broadcast',event:'move',payload:{
-      id:id,name:nickname,color:color,character:character,driving:!!vehicle,x:p.x,y:p.y,z:p.z,yaw:yaw
-    }}).catch(function(){});
+    try {
+      var sent=channel.send({type:'broadcast',event:'move',payload:{
+        id:id,name:nickname,color:color,character:character,driving:!!(vehicle&&vehicle.g),x:p.x,y:p.y,z:p.z,yaw:yaw
+      }});
+      if(sent && typeof sent.catch==='function')sent.catch(function(){});
+    } catch(e) {}
   }
   function installRendererHook() {
     var T=window.THREE;
@@ -151,9 +155,11 @@
     proto.render=function(scene,camera) {
       if(scene && scene.isScene) {
         if(sceneRef!==scene)sceneRef=scene;
-        findPlayer(scene);
-        tickRemotes();
-        sendPosition(performance.now());
+        try {
+          findPlayer(scene);
+          tickRemotes();
+          sendPosition(performance.now());
+        } catch(e) { /* multiplayer must never interrupt the main game renderer */ }
       }
       return original.apply(this,arguments);
     };
