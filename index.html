@@ -65,7 +65,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/free-models.js"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/arabic-grocery.js"></script></head><body>
+</style><script src="./assets/free-models.js"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/arabic-grocery.js"></script></head><body>
 <canvas id="cv"></canvas>
 <div id="load" class="ui">جارٍ تحميل العالم والمجسمات…</div>
 <div id="top" class="ui"></div>
@@ -1553,7 +1553,7 @@ function renderMenu(){
 function setOver(v){S.over=v;ob.classList.toggle('on',v);S.dist=v?1500:(S.car?12:7);S.pitch=v?1:.32}
 function nearestVeh(){let b=null,m=12;VEH.forEach(V=>{const d=Math.hypot(V.x-S.x,V.z-S.z);if(d<m){m=d;b=V}});return b}
 function enterCar(V=nearestVeh()){if(!V){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}V.ai=null;V.vx=V.vz=0;S.car=V;player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),'تفحيط','brake');setControl($('br'),'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=12;if(menuOpen)renderMenu()}
-function exitCar(){const V=S.car;if(!V)return;S.car=null;player.visible=true;S.x=V.x+Math.cos(V.th)*3.4;S.z=V.z-Math.sin(V.th)*3.4;V.vx=V.vz=0;unstick();bd.classList.remove('on');setControl(bd,'ركوب','car');setControl($('bj'),'قفز','jump');setControl($('br'),'ركض','run');$('br').classList.remove('on');S.dist=7;S.run=false;if(menuOpen)renderMenu()}
+function exitCar(){const V=S.car;if(!V)return;S.car=null;player.visible=true;player.scale.setScalar(1);S.x=V.x+Math.cos(V.th)*3.4;S.z=V.z-Math.sin(V.th)*3.4;V.vx=V.vz=0;unstick();bd.classList.remove('on');setControl(bd,'ركوب','car');setControl($('bj'),'قفز','jump');setControl($('br'),'ركض','run');$('br').classList.remove('on');S.dist=7;S.run=false;if(menuOpen)renderMenu()}
 bd.onclick=()=>{if(toggleBoat())return;S.car?exitCar():enterCar()};
 function clearInput(){
  for(const code of Object.keys(keys))keys[code]=0;
@@ -1837,17 +1837,22 @@ function boatStep(dt,f,r,tm){
  b.wake.material.opacity=Math.min(.38,Math.abs(b.speed)*.035);
  S.x=b.x;S.z=b.z;S.y=.5;S.yaw=Math.PI-b.th;
 }
+let driverFit=null,driverVehicle=null,driverRig=null;
 function seatDriver(){
- if(!S.car)return;
- const v=S.car,s=Math.sin(v.th),c=Math.cos(v.th);
- player.position.set(v.x+c*.42+s*.05,v.g.position.y+.13,v.z-s*.42+c*.05);
- player.rotation.set(0,v.th,0);
- poseBone('Root',0,0,0);poseBone('Body',-.08,0,0);poseBone('Head',.08,0,0);
+ const v=S.car;if(!v)return;
+ poseBone('Root',0,0,0);poseBone('Body',-.7,0,0);poseBone('Head',.35,0,0);
  for(const side of ['L','R']){
-  poseBone('Thigh.'+side,-1.25,0,0);poseBone('Shin.'+side,1.45,0,0);poseBone('Foot.'+side,-.2,0,0);
+  poseBone('Thigh.'+side,-1.7,0,0);poseBone('Shin.'+side,2.15,0,0);poseBone('Foot.'+side,-.2,0,0);
   poseBone('Arm.'+side,-.7,0,side==='L'?.08:-.08);
   poseBone('Forearm.'+side,-.55,0,0);poseBone('Hand.'+side,0,0,0);
  }
+ if(!driverFit||driverVehicle!==v||driverRig!==rig){
+  driverFit=window.measureDriverFit(THREE,player,v);driverVehicle=v;driverRig=rig;
+ }
+ const f=driverFit;
+ v.g.updateMatrix();
+ player.position.set(f.x,f.y,f.z).applyMatrix4(v.g.matrix);
+ player.quaternion.copy(v.g.quaternion);player.scale.setScalar(f.scale);
 }
 function frame(t){requestAnimationFrame(frame);const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
  fishStep(tm);harborStep(tm);if(window.updateArabicGrocery)window.updateArabicGrocery(S.x,S.z);if(cityServices)cityServices.step();
