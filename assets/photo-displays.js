@@ -2,7 +2,10 @@ window.createPhotoDisplays = function({THREE,scene,CITY,roads,roadWidth,hAt,isW,
   const ratios=[1448/1086,1,900/1600];
   const textures=ratios.map((_,i)=>{
     const t=new THREE.TextureLoader().load('./assets/photos/photo-'+(i+1)+'.jpg');
-    t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;
+    t.encoding=THREE.sRGBEncoding;
+    // Keep every billboard and vehicle ad visible; use lighter texture filtering on touch devices.
+    const touchDevice=(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)||/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    t.anisotropy=touchDevice?2:4;return t;
   });
   const photos=textures.map(map=>new THREE.MeshStandardMaterial({
     map,roughness:.72,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2
