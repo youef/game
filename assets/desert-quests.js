@@ -228,7 +228,7 @@ window.createDesertQuests=function(api){
   })();
   const mpNick='ضيف '+String(100+Math.floor(Math.random()*900));
   const mpPlayers=new Map();
-  let mpChannel=null,mpStatus='جارٍ الاتصال',mpSendClock=0,mpUiClock=0;
+  let mpChannel=null,mpConnected=false,mpStatus='جارٍ الاتصال',mpSendClock=0,mpUiClock=0;
   const mpPanel=document.createElement('div');
   mpPanel.style.cssText='position:fixed;top:12px;right:12px;z-index:8;direction:rtl;background:#173c3be8;color:#fff;border:1px solid #78c9b7;border-radius:12px;padding:7px 11px;font:600 12px system-ui;pointer-events:none';
   mpPanel.textContent='🌐 جارٍ الاتصال باللاعبين…';document.body.append(mpPanel);
@@ -282,9 +282,9 @@ window.createDesertQuests=function(api){
         mpChannel.on('presence',{event:'sync'},mpRemoveMissing);
         mpChannel.subscribe(async status=>{
           if(status==='SUBSCRIBED'){
-            mpStatus='متصل';await mpChannel.track({id:mpId,nickname:mpNick});
-            mpRemoveMissing();
-          }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')mpStatus='الاتصال انقطع';
+            mpConnected=true;mpStatus='متصل';
+            try{await mpChannel.track({id:mpId,nickname:mpNick});mpRemoveMissing()}catch(e){mpConnected=false;mpStatus='تعذر دخول العالم'}
+          }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){mpConnected=false;mpStatus='الاتصال انقطع'}
         });
       }catch(e){mpStatus='تعذر الاتصال'}
     };
@@ -303,15 +303,16 @@ window.createDesertQuests=function(api){
       p.g.position.y+=(p.target.y-p.g.position.y)*k;
       p.g.rotation.y=p.target.yaw;
     }
-    if(!mpChannel)return;
-    mpSendClock+=dt;mpUiClock+=dt;
+    mpUiClock+=dt;
+    if(mpUiClock>=.7){mpUiClock=0;mpPanel.textContent='🌐 '+mpStatus+' · '+(mpPlayers.size+1)+' لاعب'}
+    if(!mpChannel||!mpConnected)return;
+    mpSendClock+=dt;
     if(mpSendClock>=.12){
       mpSendClock=0;
-      if(mpChannel.state==='joined'){
+      if(mpConnected){
         mpChannel.send({type:'broadcast',event:'player_state',payload:{id:mpId,nickname:mpNick,x:S.x,y:S.y,z:S.z,yaw:S.fa||S.yaw}}).catch(()=>{});
       }
     }
-    if(mpUiClock>=.7){mpUiClock=0;mpPanel.textContent='🌐 '+(mpStatus==='متصل'?'متصل':'')+' · '+(mpPlayers.size+1)+' لاعب';}
   }
 
   return {step,render};
