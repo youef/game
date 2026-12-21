@@ -68,7 +68,7 @@
     remotes.delete(remoteId);
   }
   function acceptMove(p) {
-    if(!p || typeof p.id!=='string' || p.id===id || p.id.length>80) return;
+    if(!sceneRef || !p || typeof p.id!=='string' || p.id===id || p.id.length>80) return;
     var nums=[p.x,p.y,p.z,p.yaw];
     if(!nums.every(Number.isFinite) || Math.abs(p.x)>700 || Math.abs(p.z)>700 || p.y < -30 || p.y > 150) return;
     var item=remotes.get(p.id);
