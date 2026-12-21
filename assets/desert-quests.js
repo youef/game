@@ -250,11 +250,11 @@ window.createDesertQuests=function(api){
       leg.position.set(side*.13,.36,0);g.add(leg);
     }
     const cv=document.createElement('canvas');cv.width=256;cv.height=64;
-    const cx=cv.getContext('2d');cx.fillStyle='rgba(12,35,35,.82)';cx.beginPath();cx.roundRect(4,4,248,56,16);cx.fill();
+    const cx=cv.getContext('2d');cx.fillStyle='rgba(12,35,35,.82)';cx.fillRect(4,4,248,56);
     cx.direction='rtl';cx.textAlign='center';cx.textBaseline='middle';cx.font='bold 30px system-ui';cx.fillStyle='#fff';cx.fillText(String(nickname||'لاعب').slice(0,16),128,33);
     const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));
     label.position.y=2.28;label.scale.set(2.7,.68,1);g.add(label);
-    scene.add(g);p={id,g,target:{x:S.x,z:S.z,yaw:0},nickname:nickname||'لاعب',last:Date.now()};mpPlayers.set(id,p);return p;
+    scene.add(g);p={id,g,target:{x:S.x,y:S.y,z:S.z,yaw:0},nickname:nickname||'لاعب',last:Date.now()};mpPlayers.set(id,p);return p;
   }
   function mpRemoveMissing(){
     if(!mpChannel)return;
@@ -273,11 +273,11 @@ window.createDesertQuests=function(api){
         const client=window.supabase.createClient(MP_URL,MP_KEY,{realtime:{params:{eventsPerSecond:20}}});
         mpChannel=client.channel('family-world',{config:{broadcast:{self:false},presence:{key:mpId}}});
         mpChannel.on('broadcast',{event:'player_state'},({payload})=>{
-          if(!payload||payload.id===mpId||typeof payload.id!=='string'||!Number.isFinite(payload.x)||!Number.isFinite(payload.z)||!Number.isFinite(payload.yaw))return;
+          if(!payload||payload.id===mpId||typeof payload.id!=='string'||!Number.isFinite(payload.x)||!Number.isFinite(payload.y)||!Number.isFinite(payload.z)||!Number.isFinite(payload.yaw))return;
           if(Math.abs(payload.x)>HALF+100||Math.abs(payload.z)>HALF+100)return;
           const p=mpAvatar(payload.id,payload.nickname);if(!p)return;
           p.nickname=String(payload.nickname||'لاعب').slice(0,16);
-          p.target={x:payload.x,z:payload.z,yaw:payload.yaw};p.last=Date.now();
+          p.target={x:payload.x,y:payload.y,z:payload.z,yaw:payload.yaw};p.last=Date.now();
         });
         mpChannel.on('presence',{event:'sync'},mpRemoveMissing);
         mpChannel.subscribe(async status=>{
@@ -300,7 +300,7 @@ window.createDesertQuests=function(api){
       const k=Math.min(1,dt*12);
       p.g.position.x+=(p.target.x-p.g.position.x)*k;
       p.g.position.z+=(p.target.z-p.g.position.z)*k;
-      p.g.position.y=hAt(p.g.position.x,p.g.position.z);
+      p.g.position.y+=(p.target.y-p.g.position.y)*k;
       p.g.rotation.y=p.target.yaw;
     }
     if(!mpChannel)return;
@@ -308,7 +308,7 @@ window.createDesertQuests=function(api){
     if(mpSendClock>=.12){
       mpSendClock=0;
       if(mpChannel.state==='joined'){
-        mpChannel.send({type:'broadcast',event:'player_state',payload:{id:mpId,nickname:mpNick,x:S.x,z:S.z,yaw:S.fa||S.yaw}}).catch(()=>{});
+        mpChannel.send({type:'broadcast',event:'player_state',payload:{id:mpId,nickname:mpNick,x:S.x,y:S.y,z:S.z,yaw:S.fa||S.yaw}}).catch(()=>{});
       }
     }
     if(mpUiClock>=.7){mpUiClock=0;mpPanel.textContent='🌐 '+(mpStatus==='متصل'?'متصل':'')+' · '+(mpPlayers.size+1)+' لاعب';}
