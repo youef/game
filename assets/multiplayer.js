@@ -61,7 +61,7 @@
     scene.add(root);
     return root;
   }
-  function makeRemoteCar(scene, tint) {
+  function makeRemoteCar(scene, tint, label) {
     var T=window.THREE, g=new T.Group();
     var paint=new T.MeshStandardMaterial({color:tint||0x477d9b,roughness:.65,metalness:.12});
     var glass=new T.MeshStandardMaterial({color:0x243d4c,roughness:.25});
@@ -72,6 +72,11 @@
     [-1,1].forEach(function(x){[-1,1].forEach(function(z){
       var w=new T.Mesh(new T.CylinderGeometry(.34,.34,.2,12),tire);w.rotation.z=Math.PI/2;w.position.set(x*.88,.34,z*1.05);g.add(w);
     })});
+    var c=document.createElement('canvas');c.width=320;c.height=64;
+    var ctx=c.getContext('2d');ctx.fillStyle='rgba(8,15,20,.82)';ctx.fillRect(2,2,316,60);
+    ctx.fillStyle='#fff';ctx.font='bold 25px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(label||'لاعب').slice(0,22),160,32);
+    var tex=new T.CanvasTexture(c),tag=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+    tag.position.y=1.95;tag.scale.set(3.2,.64,1);g.add(tag);
     scene.add(g);return g;
   }
   function removeRemote(remoteId) {
@@ -94,7 +99,7 @@
       remotes.set(p.id,item);
     }
     item.target={x:p.x,y:p.y,z:p.z,yaw:p.yaw,driving:!!p.driving};
-    if(item.target.driving && !item.car)item.car=makeRemoteCar(sceneRef,typeof p.color==='string'?p.color:'#477d9b');
+    if(item.target.driving && !item.car)item.car=makeRemoteCar(sceneRef,typeof p.color==='string'?p.color:'#477d9b',caption);
     if(!item.target.driving && item.car){if(item.car.parent)item.car.parent.remove(item.car);item.car=null;}
   }
   function findPlayer(scene) {
