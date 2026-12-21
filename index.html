@@ -143,6 +143,16 @@ const isW=(x,z)=>(seaR(x,z)<1.2||cityCoastD(x,z)>0)&&hAt(x,z)<-.25;
 const groundAt=(x,z)=>isW(x,z)?-.8:hAt(x,z);
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,r=seaR(x,z);if(r>1.6)continue;const k=j*N+i;let h=HM[k];
  h=lerp(h,-9+7*sst(.3,1,r),1-sst(.65,1.15,r));if(r>.9)h=Math.max(h,1.1*sst(.95,1.12,r)*(1-sst(1.2,1.55,r)));HM[k]=h}
+// Activity island, with a continuous sandy slope into the seabed.
+const ISLE={x:-160,z:345,rx:46,rz:33};
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+ const x=-HALF+i*CELL,z=-HALF+j*CELL,dx=(x-ISLE.x)/ISLE.rx,dz=(z-ISLE.z)/ISLE.rz;
+ const r=Math.hypot(dx,dz)*(1+.035*Math.sin(Math.atan2(dz,dx)*5));
+ if(r>1.55)continue;
+ const top=6.8*(1-r*r)+.45*(landNoise(x/12,z/12,1801)-.5);
+ const k=j*N+i;
+ HM[k]=Math.max(HM[k],lerp(top,HM[k],sst(1.22,1.55,r)));
+}
 // Join the terrain to the sea at every map boundary.
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){
  const edge=HALF-Math.max(Math.abs(-HALF+i*CELL),Math.abs(-HALF+j*CELL));
@@ -1436,6 +1446,8 @@ function drawMini(){
  roads.forEach(rd=>{if(!rd||rd.length<2)return;const p0=rd[0];c.moveTo(mapX(p0.x),mapY(p0.z));for(let i=1;i<rd.length;i++)c.lineTo(mapX(rd[i].x),mapY(rd[i].z))});c.stroke();
  c.fillStyle='rgba(70,145,175,.95)';
  c.beginPath();c.ellipse(mapX(SEA.x),mapY(SEA.z),SEA.rx*scale,SEA.rz*scale,0,0,Math.PI*2);c.fill();
+ c.fillStyle='#dfc481';c.beginPath();c.ellipse(mapX(ISLE.x),mapY(ISLE.z),ISLE.rx*scale,ISLE.rz*scale,0,0,Math.PI*2);c.fill();
+ c.fillStyle='#fff1a0';c.beginPath();c.arc(mapX(ISLE.x),mapY(ISLE.z),5,0,Math.PI*2);c.fill();
  c.fillStyle='#f5c542';SITES.camps.forEach(camp=>{c.beginPath();c.arc(mapX(camp.x),mapY(camp.z),5,0,Math.PI*2);c.fill()});
  c.fillStyle='#63e4d1';c.fillRect(mapX(CITY.x)-4,mapY(CITY.z)-4,8,8);c.fillStyle='#ff8d48';c.beginPath();c.arc(mapX(CITY_JUNCTION[0]),mapY(CITY_JUNCTION[1]),4,0,Math.PI*2);c.fill();
  const yaw=S.car?S.car.th:S.face;
@@ -1484,6 +1496,95 @@ for(let k=0;k<18;k++){
  }
  group.position.set(x,y,z);scene.add(group);
 }
+// Activity island landmarks and interactions.
+const islandGroup=new THREE.Group();scene.add(islandGroup);
+const ix=ISLE.x,iz=ISLE.z;
+const gold=mat(.92,.61,.13),wood=mat(.32,.16,.065),teal=mat(.05,.62,.66);
+function islandMesh(g,m,x,y,z,parent=islandGroup){
+ const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o
+}
+function palm(x,z,n){
+ const y=hAt(x,z),p=new THREE.Group();p.position.set(x,y,z);islandGroup.add(p);
+ p.rotation.y=n*2.4;
+ for(let k=0;k<6;k++){
+  const trunk=islandMesh(CYL(.14+k*.006,.19+k*.008,.78,7),wood,k*k*.012,k*.75+.35,0,p);
+  trunk.rotation.z=-.12*k/6;
+ }
+ const crown=new THREE.Group();crown.position.set(.4,4.65,0);p.add(crown);
+ for(let k=0;k<8;k++){
+  const frond=new THREE.Group();frond.rotation.y=k*Math.PI/4;crown.add(frond);
+  const leaf=islandMesh(new THREE.SphereGeometry(1,6,4),mat(.12,.38,.12),1.05,0,0,frond);
+  leaf.scale.set(1.35,.16,.32);leaf.rotation.z=-.22;
+ }
+}
+for(let k=0;k<14;k++){
+ const a=k*2.39996,r=.53+(k%3)*.085,x=ix+Math.cos(a)*ISLE.rx*r,z=iz+Math.sin(a)*ISLE.rz*r;
+ palm(x,z,k);
+}
+const treasures=[];
+for(const [dx,dz] of [[-28,1],[22,10],[-10,-17],[8,16],[3,-3]]){
+ const x=ix+dx,z=iz+dz,y=hAt(x,z),g=new THREE.Group();g.position.set(x,y,z);islandGroup.add(g);
+ islandMesh(new THREE.BoxGeometry(1.2,.62,.8),wood,0,.34,0,g);
+ const lid=islandMesh(new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2),wood,0,.62,0,g);lid.scale.set(.61,.34,.41);
+ for(const d of [-.36,.36])islandMesh(new THREE.BoxGeometry(.10,.72,.83),gold,d,.4,0,g);
+ islandMesh(new THREE.BoxGeometry(.22,.22,.12),gold,0,.55,.43,g);
+ const marker=islandMesh(new THREE.OctahedronGeometry(.19),gold,0,1.4,0,g);
+ treasures.push({x,z,g,marker,found:false});
+}
+const course=[[-22,-8],[-5,-13],[22,-5],[19,12],[-3,13]];
+const rings=course.map(([dx,dz],i)=>{
+ const x=ix+dx,z=iz+dz,y=hAt(x,z);
+ const ring=islandMesh(new THREE.TorusGeometry(1.5,.15,8,32),teal,x,y+1.5,z);
+ ring.rotation.y=i*.7;return {x,z,ring};
+});
+const start={x:ix-30,z:iz-12},pad={x:ix+29,z:iz-3};
+function groundPad(p,color){
+ islandMesh(new THREE.CylinderGeometry(2,2,.14,24),mat(.1,.2,.23),p.x,hAt(p.x,p.z)+.08,p.z);
+ const rim=islandMesh(new THREE.TorusGeometry(1.7,.13,8,32),color,p.x,hAt(p.x,p.z)+.2,p.z);rim.rotation.x=Math.PI/2;
+}
+groundPad(start,teal);groundPad(pad,gold);
+// A stone arch marks the island from the water.
+const archX=ix-3,archZ=iz+21,archY=hAt(archX,archZ);
+for(const d of [-2,2])islandMesh(new THREE.BoxGeometry(1.2,4,1.3),mat(.58,.45,.29),archX+d,archY+2,archZ);
+islandMesh(new THREE.BoxGeometry(5.6,1.2,1.5),mat(.58,.45,.29),archX,archY+4,archZ);
+let race=-1,raceTime=0,bestTime=Infinity,finished=0;
+const islandPanel=document.createElement('div');
+islandPanel.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:4;background:#103b42e8;color:#fff;padding:8px 14px;border:1px solid #86d7ce;border-radius:12px;text-align:center;direction:rtl;font: bold 14px system-ui;pointer-events:none;display:none';
+document.body.appendChild(islandPanel);
+const islandAction=document.createElement('button');
+islandAction.style.cssText='position:fixed;bottom:calc(190px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:6;background:#126c69;color:white;border:1px solid #8de0cd;border-radius:14px;padding:11px 18px;font:bold 15px system-ui;display:none;touch-action:manipulation';
+document.body.appendChild(islandAction);
+let islandUse=null;
+function islandInteract(){if(islandUse&&!S.paused&&!menuOpen){islandUse();return true}return false}
+islandAction.onclick=islandInteract;
+addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)islandInteract()});
+function islandStep(dt,tm){
+ const dist=p=>Math.hypot(S.x-p.x,S.z-p.z);
+ const near=Math.hypot(S.x-ix,S.z-iz)<230;
+ islandPanel.style.display=near?'block':'none';islandUse=null;let label='';
+ let count=0;
+ for(const t of treasures){
+  if(t.found){count++;continue}
+  t.marker.position.y=1.4+Math.sin(tm*2+t.x)*.14;t.marker.rotation.y=tm;
+  if(!S.car&&!aboard&&dist(t)<2.5){label='فتح الكنز';islandUse=()=>{t.found=true;t.g.visible=false;msg('وجدت كنزاً!')}}
+ }
+ if(!S.car&&!aboard&&!islandUse&&dist(start)<2.8){
+  label='بدء السباق';islandUse=()=>{race=0;raceTime=0;msg('اتبع الحلقات بالترتيب')};
+ }
+ if(!S.car&&!aboard&&!islandUse&&dist(pad)<2.6){
+  label='قفزة الجزيرة';islandUse=()=>{S.vy=14;S.grounded=false;msg('قفزة!')};
+ }
+ if(race>=0&&!S.paused){
+  raceTime+=dt;
+  if(!S.car&&!aboard&&dist(rings[race])<2.8){
+   race++;if(race===rings.length){bestTime=Math.min(bestTime,raceTime);finished++;race=-1;msg('أكملت سباق الجزيرة!')}
+  }
+ }
+ rings.forEach((r,i)=>{r.ring.visible=race<0||i>=race;r.ring.material=race===i?gold:teal});
+ islandAction.style.display=islandUse?'block':'none';islandAction.textContent=label+' [G]';
+ if(near)islandPanel.textContent='🏝 جزيرة الأنشطة | الكنوز '+count+'/'+treasures.length+' | '+(race>=0?'السباق '+(race+1)+'/'+rings.length+' · '+raceTime.toFixed(1)+' ث':finished?'أفضل وقت '+bestTime.toFixed(1)+' ث':'السباق متاح');
+}
+POI.push(['جزيرة الأنشطة',ix,iz]);
 // Small motorboats with a floating hull, seating and a wake.
 const boats=[];
 function makeBoat(x,z,angle){
@@ -1505,6 +1606,11 @@ for(const [tx,tz] of [[-160,245],[-330,270],[-40,260]]){
  }
  if(best)makeBoat(best[0],best[1],Math.PI);
 }
+// A boat waits off the island's western shore.
+for(let d=55;d<75;d+=2){
+ const x=ix-d,z=iz-5;
+ if(isW(x,z)&&hAt(x,z)<-1.6){makeBoat(x,z,Math.PI/2);break}
+}
 let aboard=null;
 function nearbyBoat(){let best=null,d=5;for(const b of boats){const q=Math.hypot(b.x-S.x,b.z-S.z);if(q<d){best=b;d=q}}return best}
 function toggleBoat(){
@@ -1525,7 +1631,7 @@ function boatStep(dt,f,r,tm){
 }
 function frame(t){requestAnimationFrame(frame);const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
  const f=J.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=J.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
- if(!S.paused){cityDoorStep(dt);if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt)}
+ if(!S.paused){islandStep(dt,tm);cityDoorStep(dt);if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt)}
  aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt);atmStep(dt)}
  if(S.car&&lid===null&&!S.over){const d=Math.atan2(Math.sin(S.car.th+Math.PI-S.yaw),Math.cos(S.car.th+Math.PI-S.yaw));S.yaw+=d*Math.min(1,dt*2)}
  if(!S.paused&&Math.hypot(S.x-gCx,S.z-gCz)>6)rebuildGrass(S.x,S.z);
