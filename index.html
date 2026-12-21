@@ -255,26 +255,90 @@ roads.forEach(rd=>{
  }
 });
 
-// Blend the terrain into the finalized road profile with a soft shoulder.
-// This avoids the old mismatch where the road was raised after the ground
-// had already been graded to an earlier height.
-roads.forEach(rd=>{
- const w=roadWidth(rd),edge=w+11;
- rd.forEach(p=>{if(p.bridge)return;
-  const i0=Math.floor((p.x+HALF-edge)/CELL),i1=Math.ceil((p.x+HALF+edge)/CELL);
-  const j0=Math.floor((p.z+HALF-edge)/CELL),j1=Math.ceil((p.z+HALF+edge)/CELL);
-  for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++){
-   for(let i=Math.max(0,i0);i<=Math.min(N-1,i1);i++){
-    const d=Math.hypot(-HALF+i*CELL-p.x,-HALF+j*CELL-p.z);
-    if(d<edge){
-     const blend=1-sst(w*.85,edge,d);
-     const idx=j*N+i;
-     HM[idx]=lerp(HM[idx],p.h,blend);
-    }
+// Match elevations at at-grade crossings and connecting road ends.
+const junctions=[],crossGrid=new Map(),JG=20;
+function cross2(ax,az,bx,bz){return ax*bz-az*bx}
+for(let ri=0;ri<roads.length;ri++){
+ const rd=roads[ri];
+ for(let i=0;i<rd.length-1;i++){
+  const a=rd[i],b=rd[i+1],dx=b.x-a.x,dz=b.z-a.z;
+  const cells=[];
+  for(let z=Math.floor((Math.min(a.z,b.z)-4)/JG);z<=Math.floor((Math.max(a.z,b.z)+4)/JG);z++)
+   for(let x=Math.floor((Math.min(a.x,b.x)-4)/JG);x<=Math.floor((Math.max(a.x,b.x)+4)/JG);x++)cells.push(x+','+z);
+  const seen=new Set();
+  for(const cell of cells)for(const other of crossGrid.get(cell)||[]){
+   if(other.ri===ri||seen.has(other))continue;seen.add(other);
+   const c=other.a,d=other.b;
+   if(!!(a.bridge||b.bridge)!==!!(c.bridge||d.bridge))continue;
+   const ex=d.x-c.x,ez=d.z-c.z,den=cross2(dx,dz,ex,ez);
+   let t,u;
+   if(Math.abs(den)>.001){
+    t=cross2(c.x-a.x,c.z-a.z,ex,ez)/den;
+    u=cross2(c.x-a.x,c.z-a.z,dx,dz)/den;
    }
+   if(t===undefined||t<0||t>1||u<0||u>1){
+    // Connect endpoints that finish close to another centerline.
+    let best=4.2,hit=null;
+    for(const tt of [0,1]){
+     const px=a.x+dx*tt,pz=a.z+dz*tt,ll=ex*ex+ez*ez||1;
+     const uu=clamp(((px-c.x)*ex+(pz-c.z)*ez)/ll,0,1);
+     const dist=Math.hypot(px-c.x-ex*uu,pz-c.z-ez*uu);
+     if(dist<best){best=dist;hit=[tt,uu]}
+    }
+    for(const uu of [0,1]){
+     const px=c.x+ex*uu,pz=c.z+ez*uu,ll=dx*dx+dz*dz||1;
+     const tt=clamp(((px-a.x)*dx+(pz-a.z)*dz)/ll,0,1);
+     const dist=Math.hypot(px-a.x-dx*tt,pz-a.z-dz*tt);
+     if(dist<best){best=dist;hit=[tt,uu]}
+    }
+    if(!hit)continue;[t,u]=hit;
+   }
+   const x=(a.x+dx*t+c.x+ex*u)/2,z=(a.z+dz*t+c.z+ez*u)/2;
+   junctions.push({x,z,a,b,c,d,t,u,r:Math.max(roadWidth(rd),roadWidth(roads[other.ri]))+2});
   }
- });
-});
+  const seg={a,b,ri};
+  for(const cell of cells){let list=crossGrid.get(cell);if(!list)crossGrid.set(cell,list=[]);list.push(seg)}
+ }
+}
+for(let pass=0;pass<4;pass++){
+ for(const j of junctions){
+  const h=Math.max(lerp(j.a.h,j.b.h,j.t),lerp(j.c.h,j.d.h,j.u));
+  for(const p of [j.a,j.b,j.c,j.d])p.h=Math.max(p.h,h);
+ }
+ for(const rd of roads)for(const dir of [1,-1]){
+  for(let n=1;n<rd.length;n++){
+   const i=dir===1?n:rd.length-1-n,a=rd[i-dir],b=rd[i];
+   b.h=Math.max(b.h,a.h-Math.hypot(b.x-a.x,b.z-a.z)*.085);
+  }
+ }
+}
+// Grade each terrain vertex once against the closest road segment.
+const gradeGrid=new Map(),GG=24;
+for(const rd of roads)for(let i=0;i<rd.length-1;i++){
+ const a=rd[i],b=rd[i+1],w=roadWidth(rd),reach=w+24;
+ const seg={a,b,w,bridge:!!(a.bridge||b.bridge)};
+ for(let z=Math.floor((Math.min(a.z,b.z)-reach)/GG);z<=Math.floor((Math.max(a.z,b.z)+reach)/GG);z++)
+  for(let x=Math.floor((Math.min(a.x,b.x)-reach)/GG);x<=Math.floor((Math.max(a.x,b.x)+reach)/GG);x++){
+   const key=x+','+z;let list=gradeGrid.get(key);if(!list)gradeGrid.set(key,list=[]);list.push(seg);
+  }
+}
+const beforeGrade=HM.slice();
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+ const x=-HALF+i*CELL,z=-HALF+j*CELL,k=j*N+i;
+ const list=gradeGrid.get(Math.floor(x/GG)+','+Math.floor(z/GG));if(!list)continue;
+ let best=null,score=Infinity;
+ for(const seg of list){
+  const {a,b,w}=seg,dx=b.x-a.x,dz=b.z-a.z;
+  const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+  const d=Math.hypot(x-a.x-dx*t,z-a.z-dz*t),q=d-w;
+  if(q<score){score=q;best={seg,t,d}}
+ }
+ if(!best||best.seg.bridge)continue;
+ const {seg,t,d}=best,h=lerp(seg.a.h,seg.b.h,t),delta=Math.abs(h-beforeGrade[k]);
+ const reach=clamp(7+delta*1.8,7,24);
+ const weight=1-sst(seg.w+1,seg.w+reach,d);
+ HM[k]=lerp(beforeGrade[k],h,weight);
+}
 roads.forEach(R=>{const width=roadWidth(R);for(let i=0;i<R.length-1;i++){
  const a=R[i],b=R[i+1],seg={ax:a.x,az:a.z,bx:b.x,bz:b.z,ah:a.h,bh:b.h,width,bridge:!!(a.bridge||b.bridge)};
  const x0=Math.floor((Math.min(a.x,b.x)-ROAD_QUERY)/ROAD_CELL),x1=Math.floor((Math.max(a.x,b.x)+ROAD_QUERY)/ROAD_CELL),z0=Math.floor((Math.min(a.z,b.z)-ROAD_QUERY)/ROAD_CELL),z1=Math.floor((Math.max(a.z,b.z)+ROAD_QUERY)/ROAD_CELL);
@@ -609,6 +673,13 @@ roads.forEach(Rd=>{
  g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
  const m=new THREE.Mesh(g,asphalt);m.receiveShadow=true;scene.add(m);
  const pg=g.clone();pg.setAttribute('uv',new THREE.BufferAttribute(paintUV,2));
+ const paintIndices=[];
+ for(let k=0;k<n-1;k++){
+  const p=Rd[k];
+  if(junctions.some(j=>Math.hypot(p.x-j.x,p.z-j.z)<j.r+2))continue;
+  const a=k*3,b=(k+1)*3;paintIndices.push(a,b,a+1,a+1,b,b+1,a+1,b+1,a+2,a+2,b+1,b+2);
+ }
+ pg.setIndex(paintIndices);
  const pp=pg.attributes.position;for(let i=0;i<pp.count;i++)pp.setY(i,pp.getY(i)+.014);
  const key=Rd.kind||'local';if(!paintCache.has(key))paintCache.set(key,roadPaint(key,W));
  const markings=new THREE.Mesh(pg,paintCache.get(key));markings.receiveShadow=true;scene.add(markings);
@@ -657,6 +728,32 @@ roads.forEach(Rd=>{
    }
   }
  }
+ // Expansion joints at the bridge ends and along long spans.
+ const jointMat=new THREE.MeshStandardMaterial({color:0x303638,roughness:.8});
+ for(const span of bridges){
+  for(let i=0;i<span.length;i++){
+   if(i!==0&&i!==span.length-1&&i%7!==0)continue;
+   const p=span[i],rd=roads.find(r=>r.includes(p));if(!rd||!Number.isFinite(p.tx))continue;
+   const w=roadWidth(rd),y=p.h+ROAD_LIFT+ROAD_CROWN+.018;
+   strut(jointMat,[p.x-p.tz*w,y,p.z+p.tx*w],[p.x+p.tz*w,y,p.z-p.tx*w],.07,.022);
+  }
+ }
+ // Protect exposed embankments with continuous roadside rails.
+ for(const rd of roads){
+  const w=roadWidth(rd);
+  for(let i=0;i<rd.length-1;i++){
+   const p=rd[i],q=rd[i+1];
+   if(p.bridge||q.bridge||junctions.some(j=>Math.hypot(p.x-j.x,p.z-j.z)<j.r+7))continue;
+   for(const side of [-1,1]){
+    const off=side*(w+.45),x=p.x+p.tz*off,z=p.z-p.tx*off;
+    const farX=p.x+p.tz*side*(w+10),farZ=p.z-p.tx*side*(w+10);
+    if(p.h-hAt(farX,farZ)<1.4)continue;
+    const a=[x,p.h+.78,z],b=[q.x+q.tz*off,q.h+.78,q.z-q.tx*off];
+    strut(steel,a,b,.13,.23);
+    strut(darkSteel,[x,p.h-.16,z],[x,p.h+.84,z],.11,.11);
+   }
+  }
+ }
  for(const [mat,matrices] of batches){
   const mesh=new THREE.InstancedMesh(unit,mat,matrices.length);
   matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.instanceMatrix.needsUpdate=true;
@@ -682,7 +779,7 @@ roads.forEach(Rd=>{
     v.push(p.x+p.tz*w*side,p.h+ROAD_LIFT-.025,p.z-p.tx*w*side,x,hAt(x,z)+.055,z);
     uv.push(0,p.s/3,.36,p.s/3);
    }
-   if(i<rd.length-1&&!p.bridge&&!rd[i+1].bridge){
+   if(i<rd.length-1&&!p.bridge&&!rd[i+1].bridge&&!junctions.some(j=>Math.hypot(p.x-j.x,p.z-j.z)<j.r+3)){
     const a=i*4,b=a+4;idx.push(a,b,a+1,a+1,b,b+1,a+2,a+3,b+2,a+3,b+3,b+2);
    }
   }
