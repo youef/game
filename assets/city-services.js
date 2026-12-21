@@ -102,5 +102,6 @@ window.createCityServices = function(api) {
     }
     if(tab!=='plan')body.append(grid);return true;
   }
-  return {registerVehicle,render,step,summon};
+  function earn(amount){if(Number.isFinite(amount)&&amount>0){saved.credits+=Math.floor(amount);save()}}
+  return {registerVehicle,render,step,summon,earn,balance:()=>saved.credits};
 };
