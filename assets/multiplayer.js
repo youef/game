@@ -61,9 +61,23 @@
     scene.add(root);
     return root;
   }
+  function makeRemoteCar(scene, tint) {
+    var T=window.THREE, g=new T.Group();
+    var paint=new T.MeshStandardMaterial({color:tint||0x477d9b,roughness:.65,metalness:.12});
+    var glass=new T.MeshStandardMaterial({color:0x243d4c,roughness:.25});
+    var tire=new T.MeshStandardMaterial({color:0x17191b,roughness:1});
+    var chassis=new T.Mesh(new T.BoxGeometry(1.75,.48,3.35),paint);chassis.position.y=.58;g.add(chassis);
+    var cabin=new T.Mesh(new T.BoxGeometry(1.38,.58,1.62),glass);cabin.position.set(0,1.04,-.12);g.add(cabin);
+    var hood=new T.Mesh(new T.BoxGeometry(1.68,.18,.88),paint);hood.position.set(0,.82,1.12);g.add(hood);
+    [-1,1].forEach(function(x){[-1,1].forEach(function(z){
+      var w=new T.Mesh(new T.CylinderGeometry(.34,.34,.2,12),tire);w.rotation.z=Math.PI/2;w.position.set(x*.88,.34,z*1.05);g.add(w);
+    })});
+    scene.add(g);return g;
+  }
   function removeRemote(remoteId) {
     var item=remotes.get(remoteId); if(!item)return;
     if(item.group.parent)item.group.parent.remove(item.group);
+    if(item.car && item.car.parent)item.car.parent.remove(item.car);
     item.group.traverse(function(o){if(o.material){if(Array.isArray(o.material))o.material.forEach(function(m){m.dispose()});else o.material.dispose()}if(o.geometry)o.geometry.dispose()});
     remotes.delete(remoteId);
   }
@@ -74,10 +88,14 @@
     var item=remotes.get(p.id);
     if(!item) {
       if(remotes.size>=MAX_REMOTE)return;
-      item={group:makeAvatar(p.id,typeof p.name==='string'?p.name:'لاعب',typeof p.color==='string'&&/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#6bb6ca',sceneRef),target:{x:p.x,y:p.y,z:p.z,yaw:p.yaw}};
+      var tint=typeof p.color==='string'&&/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#6bb6ca';
+      var caption=(typeof p.name==='string'?p.name:'لاعب')+(typeof p.character==='string'?' · '+p.character:'');
+      item={group:makeAvatar(p.id,caption,tint,sceneRef),car:null,target:{x:p.x,y:p.y,z:p.z,yaw:p.yaw,driving:!!p.driving}};
       remotes.set(p.id,item);
     }
-    item.target={x:p.x,y:p.y,z:p.z,yaw:p.yaw};
+    item.target={x:p.x,y:p.y,z:p.z,yaw:p.yaw,driving:!!p.driving};
+    if(item.target.driving && !item.car)item.car=makeRemoteCar(sceneRef,typeof p.color==='string'?p.color:'#477d9b');
+    if(!item.target.driving && item.car){if(item.car.parent)item.car.parent.remove(item.car);item.car=null;}
   }
   function findPlayer(scene) {
     if(playerRef && playerRef.parent===scene)return playerRef;
@@ -98,14 +116,26 @@
       g.position.z+=(p.z-g.position.z)*.28;
       var d=Math.atan2(Math.sin(p.yaw-g.rotation.y),Math.cos(p.yaw-g.rotation.y));
       g.rotation.y+=d*.28;
+      g.visible=!p.driving;
+      if(item.car){
+        item.car.position.x+=(p.x-item.car.position.x)*.28;
+        item.car.position.y+=(p.y-item.car.position.y)*.28;
+        item.car.position.z+=(p.z-item.car.position.z)*.28;
+        var cd=Math.atan2(Math.sin(p.yaw-item.car.rotation.y),Math.cos(p.yaw-item.car.rotation.y));
+        item.car.rotation.y+=cd*.28;
+      }
     });
   }
   function sendPosition(now) {
     if(!online || !channel || !playerRef || now-lastSend<100)return;
     lastSend=now;
-    var p=playerRef.position, yaw=playerRef.rotation.y;
+    var game=window.__youefGameState, vehicle=game&&game.car;
+    var p=vehicle?vehicle.g.position:playerRef.position;
+    var yaw=vehicle?vehicle.th:playerRef.rotation.y;
+    var selected=document.querySelector('.character-selected .menu-card-label');
+    var character=selected?selected.textContent.slice(0,24):'شخصية';
     channel.send({type:'broadcast',event:'move',payload:{
-      id:id,name:nickname,color:color,x:p.x,y:p.y,z:p.z,yaw:yaw
+      id:id,name:nickname,color:color,character:character,driving:!!vehicle,x:p.x,y:p.y,z:p.z,yaw:yaw
     }}).catch(function(){});
   }
   function installRendererHook() {
