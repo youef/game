@@ -18,4 +18,21 @@
 blender -b -P blender/arabic-grocery/build.py
 ```
 
-ينشئ البناء ملفي Blender وGLB ويعيد تصيير المعاينات. النموذج مستقل ولم يُدمج في ملف اللعبة `index.html`.
+ينشئ البناء ملفي Blender وGLB ويعيد تصيير المعاينات.
+
+## داخل اللعبة
+
+تظهر البقالة في المدينة الحديثة شمال ساحة المدينة. للوصول إليها اختر **بقالة الواحة** من قائمة المواقع. افتح الباب بزر E أو بالضغط على زر الباب، ثم تحرك عبر المدخل.
+
+تستخدم اللعبة نسخة مبسطة من المجسم في `assets/models/arabic-grocery.glb` وتحملها عند الاقتراب من المدينة. تصادمات الرفوف مستخرجة من المشهد في ملف JSON المجاور.
+
+بعد تعديل ملف Blender، أعد تصدير المجسم والتصادمات من جذر المشروع
+
+```powershell
+blender -b blender/arabic-grocery/ArabicGrocery.blend --python-exit-code 1 -P blender/arabic-grocery/export-game.py
+blender -b blender/arabic-grocery/ArabicGrocery.blend --python-exit-code 1 -P blender/arabic-grocery/export-colliders.py
+blender -b --python-exit-code 1 -P blender/arabic-grocery/check-game-export.py
+node blender/arabic-grocery/test-game.cjs
+```
+
+يستثني التصدير باب Blender الأصلي لتستخدم اللعبة بابها التفاعلي.

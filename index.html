@@ -65,7 +65,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/free-models.js"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script></head><body>
+</style><script src="./assets/free-models.js"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/arabic-grocery.js"></script></head><body>
 <canvas id="cv"></canvas>
 <div id="load" class="ui">جارٍ تحميل العالم والمجسمات…</div>
 <div id="top" class="ui"></div>
@@ -414,6 +414,7 @@ const mx4=(x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE
 const wool=(sd,rad=1)=>{const g=new THREE.IcosahedronGeometry(rad,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.12*Math.sin(x*9+sd)*Math.cos(z*8+y*5);p.setXYZ(i,x*k,y*k,z*k)}return g};
 const OB=[];function resolve(p,rad){let hit=false;
  if(Math.abs(p.x-CITY.x)<115&&Math.abs(p.z-CITY.z)<115)for(const b of cityBoxes){
+  if(b.cameraOnly)continue;
   const dx=p.x-b.x,dz=p.z-b.z,hw=b.w/2,hd=b.d/2;
   const qx=clamp(dx,-hw,hw),qz=clamp(dz,-hd,hd),ux=dx-qx,uz=dz-qz,dist=Math.hypot(ux,uz);
   if(dist>=rad)continue;
@@ -1262,6 +1263,12 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
    const x=X+dx,z=Z+dz;
    box(curb,x,Y+.14,z,36,.28,36);
    box(pave,x,Y+.29,z,34.9,.12,34.9);
+   // The neighborhood grocery faces the street north of the public square.
+   if(dx===24&&dz===72){
+    bi++;
+    window.addArabicGrocery({THREE,city,loadGLBFile,cityBoxes,cityDoors,cityPlaces,standard},x,z,Y+.36);
+    continue;
+   }
    // A public square with a fountain occupies one block.
    if(dx===24&&dz===24){
     const basin=new THREE.Mesh(new THREE.CylinderGeometry(7,7.4,.5,48),curb);
@@ -1350,7 +1357,7 @@ function toggleCityDoor(){
 }
 function cityDoorStep(dt){
  for(const d of cityDoors){
-  const target=d.open?-Math.PI*.48:0;
+  const target=d.open?(d.swing||-1)*Math.PI*.48:0;
   d.angle+=clamp(target-d.angle,-dt*2.8,dt*2.8);d.mesh.rotation.y=d.angle;
  }
 }
@@ -1486,8 +1493,8 @@ const wb=document.createElement('button');wb.textContent=PRE.clear.n;wb.onclick=
 const bf=document.createElement('button');bf.id='bf';bf.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:5;padding:10px 18px;font-size:15px;border-radius:14px;border:0;background:#e8761a;color:#fff';document.body.appendChild(bf);
 let nearF=null;bf.onclick=()=>{if(!nearF)return;if(!nearF.on&&TGT.rain>.5){msg('المطر يمنع إشعال النار');return}nearF.on=!nearF.on;msg(nearF.on?'تم إشعال النار 🔥':'تم إطفاء النار')};
 function unstick(){for(let i=0;i<4;i++){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.5);resolveV(tmp,.5,null);S.x=tmp.x;S.z=tmp.z}S.y=surfaceAt(S.x,S.z);S.vy=0;S.grounded=true}
-function tp(x,z){exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false)}
-const POI=[["نقطة البداية",PS[0],PS[1]],["الشاطئ",PH[0],PH[1]],["ملتقى الوادي",PJ[0],PJ[1]],["قمة كثيب",PD[0],PD[1]],["المدينة الحديثة",CITY.x,CITY.z],["ساحة المدينة",CITY.x+24,CITY.z+24],["كورنيش المدينة",500,573],...cityPlaces,["تقاطع البر والمدينة",CITY_JUNCTION[0],CITY_JUNCTION[1]],["ممر الجبال",CITY_PASS[0],CITY_PASS[1]],...SITES.camps.map((c,i)=>{const [x,z]=c.L(8,15);return["بيت شعر "+(i+1),x,z]})];
+function tp(x,z){exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false);if(window.grocerySpawn&&Math.hypot(x-window.grocerySpawn.x,z-window.grocerySpawn.z)<.01){S.yaw=0;S.face=Math.PI;S.fa=Math.PI}}
+const POI=[["نقطة البداية",PS[0],PS[1]],["الشاطئ",PH[0],PH[1]],["ملتقى الوادي",PJ[0],PJ[1]],["قمة كثيب",PD[0],PD[1]],["المدينة الحديثة",CITY.x,CITY.z],...cityPlaces.slice(0,1),["ساحة المدينة",CITY.x+24,CITY.z+24],["كورنيش المدينة",500,573],...cityPlaces.slice(1),["تقاطع البر والمدينة",CITY_JUNCTION[0],CITY_JUNCTION[1]],["ممر الجبال",CITY_PASS[0],CITY_PASS[1]],...SITES.camps.map((c,i)=>{const [x,z]=c.L(8,15);return["بيت شعر "+(i+1),x,z]})];
 const iconPaths={menu:'M4 6h16M4 12h16M4 18h16',close:'M6 6l12 12M18 6 6 18',play:'M8 5v14l11-7z',pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z M12 10a2.5 2.5 0 1 0 0-.01Z',car:'M5 17h14l1-6-2-5H6l-2 5 1 6ZM5 11h14M7 17v2m10-2v2M7 14h.01M17 14h.01',weather:'M20 16.2A4.2 4.2 0 0 0 18 8.3 6 6 0 0 0 6.4 9.7 3.5 3.5 0 0 0 7 16.5h12M8 20l-1 2m6-2-1 2m6-2-1 2',camera:'M3 7h4l2-3h6l2 3h4v13H3z M12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15m6-12v15',compass:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM15.5 8.5l-2 5-5 2 2-5z',pause:'M8 5v14M16 5v14',flame:'M12 22a7 7 0 0 0 7-7c0-4-3-6-3-10-2 2-3 3-3 6-2-2-3-4-3-7-1 3-5 7-5 11a7 7 0 0 0 7 7Z M12 22a3 3 0 0 0 3-3c0-1.6-1-2.5-2-3.5-.3 1.4-1.4 2-2 2.8-.5 1.4-.2 3.7 1 3.7Z',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.9.4l-.1.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.7-1.1l-.2.1-3.1-1.8.1-.2a1.7 1.7 0 0 0-.4-1.9l-.1-.1v-3.6l.2-.1a1.7 1.7 0 0 0 1.1-1.7l-.1-.2L9.7 6.8l.2.1a1.7 1.7 0 0 0 1.9-.4l.1-.1h3.6l.1.2a1.7 1.7 0 0 0 1.7 1.1l.2-.1 3.1 1.8-.1.2a1.7 1.7 0 0 0 .4 1.9l.1.1v3.6z',target:'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z M9 12l2 2 4-4',jump:'M12 3v10m-5-5 5 5 5-5M5 19h14',run:'M13 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM6 12l4-3 4 2 3 4m-7-6-2 6-4 3m7-5 4 2-1 5m-2-10 3-3 3 1',exit:'M10 17l5-5-5-5m5 5H3m9-9h8v18h-8',brake:'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0ZM8 12h8',nitro:'M13 2 4 14h7l-1 8 10-13h-7z'};
 const svgIcon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(iconPaths[name]||iconPaths.settings)+'"/></svg>';
 function setControl(button,label,icon){button.innerHTML=svgIcon(icon)+'<span class="control-label"></span>';button.querySelector('.control-label').textContent=label;button.setAttribute('aria-label',label);button.title=label}
@@ -1843,7 +1850,7 @@ function seatDriver(){
  }
 }
 function frame(t){requestAnimationFrame(frame);const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
- fishStep(tm);harborStep(tm);if(cityServices)cityServices.step();
+ fishStep(tm);harborStep(tm);if(window.updateArabicGrocery)window.updateArabicGrocery(S.x,S.z);if(cityServices)cityServices.step();
  const f=J.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=J.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
  if(!S.paused){islandStep(dt,tm);cityDoorStep(dt);if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt)}
  if(S.car)seatDriver();
@@ -1852,7 +1859,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min((t-last)/1000,.
  if(!S.paused&&Math.hypot(S.x-gCx,S.z-gCz)>6)rebuildGrass(S.x,S.z);
  const cp=Math.cos(S.pitch),tx=S.x,tz=S.z,ty=S.y+(S.car?1.6:1.3);let ex=tx+Math.sin(S.yaw)*cp*S.dist,ez=tz+Math.cos(S.yaw)*cp*S.dist,ey=S.y+1.5+Math.sin(S.pitch)*S.dist;ey=Math.max(ey,hAt(ex,ez)+1,isW(ex,ez)?.8:-1e9);
  if(!S.car&&!S.over){const k=clipCityCamera(tx,tz,ex,ez);ex=lerp(tx,ex,k);ez=lerp(tz,ez,k);ey=lerp(ty,ey,k)}
- cam.position.set(ex,ey,ez);cam.lookAt(tx,ty,tz);sky.position.copy(cam.position);
+ cam.position.set(ex,ey,ez);cam.lookAt(tx,ty,tz);sky.position.copy(cam.position);if(!S.car&&!aboard)player.visible=Math.hypot(cam.position.x-S.x,cam.position.z-S.z)>2.2;
  sun.position.set(tx+SUN.x*130,ty+SUN.y*130,tz+SUN.z*130);sun.target.position.set(tx,ty,tz);
  SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=tm;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
  lantern.position.set(S.x,S.y+1.8,S.z);lantern.intensity=S.car?0:A.lamp*1.5;
