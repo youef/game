@@ -1,6 +1,7 @@
 // Desert exploration, gathering, market and missions.
 window.createDesertQuests=function(api){
   const {THREE,scene,S,PS,CITY,HALF,hAt,isW,roadDist,nearSite,OB,rnd,msg,POI}=api;
+  window.__youefGameState=S;
   const prices={truffle:45,lizard:80},capacity=40;
   const fresh=()=>({truffles:0,lizards:0,sold:0,driven:0,visits:0,earned:0,mission:0,base:0,cool:{}});
   let state=fresh();
