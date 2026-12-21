@@ -47,5 +47,5 @@ window.measureDriverFit = function(THREE,player,car) {
   const scale=Math.max(.15,Math.min(1,(ceiling-floor)/Math.max(.1,b.y),
     size.x*.36/Math.max(.1,b.x),size.z*.40/Math.max(.1,b.z))*.94);
   return {scale,x:center.x+size.x*.19-bc.x*scale,
-    y:floor-body.min.y*scale,z:roofZ-bc.z*scale};
+    y:floor-body.min.y*scale,z:roofZ+size.z*.035-bc.z*scale};
 };
