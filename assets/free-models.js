@@ -62,6 +62,7 @@ window.installFreeModels = async function installFreeModels(api) {
         const proto=new THREE.Group();
         if(size.x>size.z)root.rotation.y=Math.PI/2;
         proto.add(root);
+        if(api.registerVehicle)api.registerVehicle(file,label,proto);
         const v=mkVeh(proto,site.x,site.z,Math.atan2(site.r.tx,site.r.tz));
         if(file==='kodiak')v.big=true;
         models.push(v.g);
