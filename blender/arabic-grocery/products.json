@@ -1,0 +1,8 @@
+[
+  {"id":"rice","text":"أرز بسمتي","color":"#B68940"},
+  {"id":"coffee","text":"قهوة عربية","color":"#70432D"},
+  {"id":"dates","text":"تمر سكري","color":"#805532"},
+  {"id":"milk","text":"حليب كامل","color":"#287B91"},
+  {"id":"tea","text":"شاي أحمر","color":"#A24C37"},
+  {"id":"sugar","text":"سكر ناعم","color":"#78658C"}
+]
