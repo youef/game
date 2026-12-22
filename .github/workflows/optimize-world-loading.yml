@@ -1,0 +1,72 @@
+name: Optimize world loading
+on:
+  push:
+    paths:
+      - "assets/world-multiplayer.css"
+permissions:
+  contents: write
+jobs:
+  patch-world:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Defer distant world assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text()
+          marker = "const cover=await loadGLB(G_GROUND_COVER)"
+          if marker in s and "const scheduleDistantDetails=" not in s:
+              start = s.rfind("try {", 0, s.index(marker))
+              end = s.index("cityServices=window.createCityServices", start)
+              replacement = """// Distant vegetation loads after the first playable frame, in small batches.
+          const loadDistantDetails=async()=>{
+           try {
+            const cover=await loadGLB(G_GROUND_COVER);
+            cover.scene.updateMatrixWorld(true);
+            const sites=GROUND_SITES.filter(([x,z])=>!isW(x,z)&&!inLandmark(x,z));
+            const dummy=new THREE.Object3D(),parts=[];
+            cover.scene.traverse(part=>{if(part.isMesh)parts.push(part)});
+            for(const part of parts){
+             const batch=new THREE.InstancedMesh(part.geometry,part.material,sites.length);
+             batch.count=0;batch.frustumCulled=true;scene.add(batch);
+             for(let start=0;start<sites.length;start+=180){
+              const finish=Math.min(sites.length,start+180);
+              for(let i=start;i<finish;i++){
+               const [x,z,rot,scale]=sites[i];
+               dummy.position.set(x,hAt(x,z)-.08,z);dummy.rotation.y=rot;dummy.scale.setScalar(scale);dummy.updateMatrix();
+               batch.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(dummy.matrix,part.matrixWorld));
+              }
+              batch.count=finish;batch.instanceMatrix.needsUpdate=true;
+              await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+             }
+            }
+           } catch(error){console.warn('Ground cover could not be loaded',error)}
+           try {
+            const treeAsset=await loadGLB(G_ACACIA);
+            const sites=[[105,53],[21,157],[-141,191],[-282,-160],[344,-20]];
+            for(let i=0;i<sites.length;i++){
+             const [x,z]=sites[i];
+             if(!isW(x,z)){const tree=treeAsset.scene.clone(true),scale=i===0?1:.85+(i%3)*.12;tree.position.set(x,hAt(x,z)-.08,z);tree.rotation.y=i*1.3;tree.scale.setScalar(scale);scene.add(tree)}
+             await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+            }
+           } catch(error){console.warn('Acacia could not be loaded',error)}
+          };
+          const scheduleDistantDetails=()=>('requestIdleCallback'in window?requestIdleCallback(()=>loadDistantDetails(),{timeout:1800}):setTimeout(loadDistantDetails,900));
+          """
+              s = s[:start] + replacement + s[end:]
+          old = "requestAnimationFrame(frame);const l=$('load');if(l)l.remove()}"
+          if old in s and "scheduleDistantDetails();" not in s:
+              s = s.replace(old, "requestAnimationFrame(frame);scheduleDistantDetails();const l=$('load');if(l)l.remove()}")
+          s = s.replace('./assets/world-multiplayer.css">', './assets/world-multiplayer.css?v=20261222d">')
+          p.write_text(s)
+          PY
+      - name: Commit optimized world
+        run: |
+          if git diff --quiet; then echo "No changes to apply"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Load distant world vegetation after gameplay starts"
+          git push
