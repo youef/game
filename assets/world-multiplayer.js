@@ -1,3 +1,9 @@
+/* Full-bleed layout guard for iOS Safari and installed web apps. */
+(function(){
+ const style=document.createElement('style');
+ style.textContent=':root{box-sizing:border-box;padding-top:0!important}html,body{width:100%;height:100%;min-height:100%;margin:0!important;padding:0!important;overflow:hidden;background:#101b1d}canvas{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}#gameLobby{position:fixed!important;inset:0!important;min-height:100dvh;box-sizing:border-box;padding-top:calc(14px + env(safe-area-inset-top,0px))!important;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}';
+ document.head.appendChild(style);
+})();
 /* Shared game rooms using the project's existing realtime service. */
 window.createWorldMultiplayer=function(){
   const publicRooms=['1','2','3'],maxVisible=24;
