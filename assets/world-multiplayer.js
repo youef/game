@@ -183,5 +183,5 @@ window.createWorldMultiplayer=function(){
   window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
   window.addEventListener('pageshow',e=>{if(e.persisted){closed=false;start()}});
   draw();start();
-  return {bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby()},step};
+  return {bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step};
 };
