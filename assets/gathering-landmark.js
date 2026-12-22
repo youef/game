@@ -1,15 +1,18 @@
 window.findGatheringSite=function({hAt,roadDist,isW,spawn}){
+ // Relocate the landmark tower to the quiet eastern pocket of the small beach.
+ // Keep the entire 25 m platform on dry, gently sloping ground.
+ const target={x:580,z:520};
  let best=null;
- for(let x=spawn[0]-65;x<=spawn[0]+65;x+=5)for(let z=spawn[1]-65;z<=spawn[1]+65;z+=5){
+ for(let x=target.x-15;x<=target.x+15;x+=2.5)for(let z=target.z-15;z<=target.z+15;z+=2.5){
   if(roadDist(x,z)<29||isW(x,z))continue;
   let lo=Infinity,hi=-Infinity,valid=true;
-  for(let a=0;a<16;a++){
-   const xx=x+25*Math.cos(a*Math.PI/8),zz=z+25*Math.sin(a*Math.PI/8);
+  for(let a=0;a<24;a++){
+   const angle=a*Math.PI/12,xx=x+25*Math.cos(angle),zz=z+25*Math.sin(angle);
    if(isW(xx,zz)||roadDist(xx,zz)<8){valid=false;break}
    const h=hAt(xx,zz);lo=Math.min(lo,h);hi=Math.max(hi,h);
   }
-  if(!valid)continue;
-  const score=Math.hypot(x-spawn[0],z-spawn[1])+12*(hi-lo);
+  if(!valid||hi-lo>3.5)continue;
+  const score=Math.hypot(x-target.x,z-target.z)+14*(hi-lo);
   if(!best||score<best.score)best={x,z,lo,hi,score};
  }
  return best;
@@ -33,7 +36,7 @@ window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,OB,tp,P
  OB.push([x,z,5.8]);
  const entry=[x-17,z-17];
  POI.push(['ساحة برج السكون',entry[0],entry[1]]);
- loadGLBFile('./assets/GatheringLandmark.glb').then(g=>{
+ return loadGLBFile('./assets/GatheringLandmark.glb').then(g=>{
   group.add(g.scene);g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   const light=new T.PointLight(0x37ffdf,110,32);light.position.set(0,2,0);group.add(light);
   tp(entry[0],entry[1]);S.yaw=Math.atan2(entry[0]-x,entry[1]-z);S.face=S.fa=S.yaw+Math.PI;S.dist=20;S.pitch=.1;
