@@ -1,4 +1,49 @@
 /* Adaptive rendering for desktop and touch devices. */
+
+/* Startup loading experience: keep the world hidden until the first scene is ready. */
+(function(){
+  const tips=[
+    'يتم تجهيز التضاريس والمباني والشخصيات.',
+    'نصيحة: اختر الجودة التلقائية للحصول على توازن أفضل.',
+    'يتم تحميل تفاصيل البيئة لأول مرة على هذا الجهاز.',
+    'اترك اللعبة مفتوحة حتى يكتمل تجهيز العالم.'
+  ];
+  let timer=null,tipIndex=0,started=false;
+  function mount(){
+    if(started)return;started=true;
+    const el=document.getElementById('load');if(!el)return;
+    const style=document.createElement('style');
+    style.textContent=`
+      #load{position:fixed!important;inset:0!important;z-index:9999!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;padding:22px!important;background:radial-gradient(ellipse at 50% 35%,#30484a 0%,#17282b 55%,#0b1518 100%)!important;color:#fff!important;direction:rtl!important;text-align:center!important;font:14px system-ui,sans-serif!important;opacity:1;transition:opacity .45s ease}
+      #load .gl-load-card{width:min(390px,100%);box-sizing:border-box;padding:28px 24px 22px;border:1px solid #ffffff24;border-radius:22px;background:linear-gradient(145deg,#1c3032ed,#101a1ded);box-shadow:0 24px 80px #0009;backdrop-filter:blur(18px)}
+      #load .gl-load-logo{width:58px;height:58px;margin:0 auto 18px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#f7d58a,#c88c3c);color:#17211e;font-size:29px;box-shadow:0 8px 25px #d9a34c35}
+      #load .gl-load-title{font-size:20px;font-weight:850}
+      #load .gl-load-sub{margin-top:8px;color:#b4c2be;font-size:12px;line-height:1.8}
+      #load .gl-load-track{height:7px;margin:23px 0 11px;border-radius:99px;background:#ffffff17;overflow:hidden}
+      #load .gl-load-bar{height:100%;width:34%;border-radius:99px;background:linear-gradient(90deg,#bd8138,#f8dc9a);box-shadow:0 0 17px #e4b15b77;animation:glLoadMove 1.55s ease-in-out infinite}
+      #load .gl-load-state{display:flex;justify-content:center;align-items:center;gap:9px;color:#e3e8e2;font-size:11px}
+      #load .gl-load-spin{width:14px;height:14px;border:2px solid #ffffff35;border-top-color:#f3ca7b;border-radius:50%;animation:glLoadSpin .8s linear infinite}
+      #load .gl-load-tip{margin-top:20px;padding-top:14px;border-top:1px solid #ffffff18;color:#9eaeaa;font-size:11px;line-height:1.8;min-height:38px}
+      @keyframes glLoadSpin{to{transform:rotate(360deg)}}
+      @keyframes glLoadMove{0%{transform:translateX(210%)}100%{transform:translateX(-310%)}}
+      @media(prefers-reduced-motion:reduce){#load .gl-load-bar,#load .gl-load-spin{animation:none}}
+    `;
+    document.head.append(style);
+    el.innerHTML='<div class="gl-load-card"><div class="gl-load-logo">✦</div><div class="gl-load-title">جارٍ تجهيز عالم مغامرة البر</div><div class="gl-load-sub">نحمّل العالم والمجسمات ونجهّز تجربة اللعب…</div><div class="gl-load-track"><div class="gl-load-bar"></div></div><div class="gl-load-state"><span class="gl-load-spin"></span><span>يرجى الانتظار، لا تغلق اللعبة</span></div><div class="gl-load-tip" id="glLoadTip"></div></div>';
+    const tip=document.getElementById('glLoadTip');if(tip)tip.textContent=tips[0];
+    timer=setInterval(()=>{tipIndex=(tipIndex+1)%tips.length;if(tip)tip.textContent=tips[tipIndex]},4200);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+  window.finishGameLoading=function(){
+    if(timer){clearInterval(timer);timer=null}
+    const el=document.getElementById('load');if(!el)return;
+    const sub=el.querySelector('.gl-load-sub');if(sub)sub.textContent='اكتمل تجهيز العالم، استمتع برحلتك!';
+    const state=el.querySelector('.gl-load-state');if(state)state.textContent='العالم جاهز';
+    const bar=el.querySelector('.gl-load-bar');if(bar){bar.style.animation='none';bar.style.transform='none';bar.style.width='100%'}
+    setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),480)},420);
+  };
+})();
+
 window.createWorldQuality=function(renderer){
   const touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>1;
   let mode='auto',ratio=0,average=0,samples=0,elapsed=0,previous=0,stable=0,lastRender=0;
