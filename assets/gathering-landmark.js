@@ -35,10 +35,11 @@ window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,OB,tp,P
  };
  OB.push([x,z,5.8]);
  const entry=[x-17,z-17];
- POI.push(['ساحة برج السكون',entry[0],entry[1]]);
+ POI.push(['برج الشاطئ الصغير',entry[0],entry[1]]);
+ // Place the player immediately; do not wait for the distant GLB request.
+ tp(entry[0],entry[1]);S.yaw=Math.atan2(entry[0]-x,entry[1]-z);S.face=S.fa=S.yaw+Math.PI;S.dist=20;S.pitch=.1;
  return loadGLBFile('./assets/GatheringLandmark.glb').then(g=>{
   group.add(g.scene);g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   const light=new T.PointLight(0x37ffdf,110,32);light.position.set(0,2,0);group.add(light);
-  tp(entry[0],entry[1]);S.yaw=Math.atan2(entry[0]-x,entry[1]-z);S.face=S.fa=S.yaw+Math.PI;S.dist=20;S.pitch=.1;
  }).catch(e=>console.warn('Landmark could not be loaded',e));
 };
