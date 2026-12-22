@@ -16,9 +16,9 @@ window.createWorldMultiplayer=function(){
   let lastSend=0,lastTick=0,lastStatus=0,closed=false;
   const peers=new Map();
   const toggle=document.createElement('button'),panel=document.createElement('section');
-  toggle.type='button';toggle.className='world-room-toggle';toggle.textContent='🌐 غرف اللعب';
+  toggle.type='button';toggle.className='world-room-toggle';toggle.textContent='🌐 غرف اللعب';toggle.setAttribute('aria-hidden','true');
   panel.className='world-room-panel';panel.hidden=true;panel.dir='rtl';
-  document.body.append(toggle,panel);
+  document.body.append(panel);
   const element=(tag,txt)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;return e};
   const roomLabel=r=>r.startsWith('public-')?'السيرفر '+r.slice(7):'غرفة '+r.slice(8);
   function draw(){
@@ -167,17 +167,17 @@ window.createWorldMultiplayer=function(){
       <div class="gl-bottom"><div class="gl-mode"><small>وضع اللعب</small><b>العالم المفتوح</b><span>استكشاف حر · لعب فردي أو جماعي</span></div><div class="gl-server"><small>غرفة اللعب المختارة</small><b id="glRoomName">السيرفر 1</b><span id="glConnection">جارٍ الاتصال…</span></div><div class="gl-controls-hint">WASD للحركة　 E للتفاعل　 M للقائمة</div></div>
       <div class="gl-settings" id="glSettingsPanel" hidden><div class="gl-settings-head"><div><b>إعدادات اللعبة</b><small>اضبط تجربتك قبل الدخول</small></div><button id="glCloseSettings" aria-label="إغلاق">✕</button></div>
       <div class="gl-setting-group"><label>سيرفر / غرفة اللعب</label><div class="gl-server-options"><button data-room="public-1" class="selected">السيرفر 1 <small>الغرفة العامة</small></button><button data-room="public-2">السيرفر 2 <small>الغرفة العامة</small></button><button data-room="public-3">السيرفر 3 <small>الغرفة العامة</small></button></div><p class="gl-note">هذه غرف لعب مستقلة، وليست مناطق استضافة جغرافية.</p></div>
-      <div class="gl-setting-group"><label for="glQuality">جودة الرسوميات</label><select id="glQuality"><option value="auto">تلقائي — يوازن الأداء والجودة</option><option value="low">خفيف — أداء أفضل</option><option value="high">عالٍ — تفاصيل وظلال أكثر</option></select></div>
+      <div class="gl-setting-group"><label for="glQuality">جودة الرسوميات</label><select id="glQuality"><option value="low">اقتصادي — أداء أخف</option><option value="auto">متوازن — تلقائي</option><option value="high">مرتفع — تفاصيل وظلال</option></select></div><div class="gl-setting-group"><label for="glFPS">معدل الإطارات</label><select id="glFPS"><option value="30">30 إطاراً — ثبات وحرارة أقل</option><option value="60">60 إطاراً — حركة أنعم</option></select></div>
       <div class="gl-setting-group"><label>اسم اللاعب</label><input id="glName" maxlength="20" placeholder="اسمك داخل اللعبة"></div>
       <div class="gl-settings-footer"><button id="glSave" class="gl-play">حفظ الإعدادات</button><button id="glCancel" class="gl-secondary">رجوع</button></div></div>`;
     document.body.append(lobby);
     const $el=id=>lobby.querySelector('#'+id);
-    const sync=()=>{$el('glPlayerName').textContent=name;$el('glName').value=name;$el('glRoomName').textContent=roomLabel(room);$el('glConnection').textContent=connection;$el('glQuality').value=game?.quality?.getMode?.()||'auto';lobby.querySelectorAll('[data-room]').forEach(b=>b.classList.toggle('selected',b.dataset.room===room))};
+    const sync=()=>{$el('glPlayerName').textContent=name;$el('glName').value=name;$el('glRoomName').textContent=roomLabel(room);$el('glConnection').textContent=connection;$el('glQuality').value=game?.quality?.getMode?.()||'auto';$el('glFPS').value=String(game?.quality?.getTargetFPS?.()||30);lobby.querySelectorAll('[data-room]').forEach(b=>b.classList.toggle('selected',b.dataset.room===room))};
     $el('glPlay').onclick=()=>{lobby.classList.add('leaving');setTimeout(()=>{lobby.hidden=true;lobby.classList.remove('leaving')},240)};
     $el('glSettings').onclick=()=>{$el('glSettingsPanel').hidden=false;sync()};
     $el('glCloseSettings').onclick=$el('glCancel').onclick=()=>{$el('glSettingsPanel').hidden=true};
     lobby.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{switchRoom(b.dataset.room);sync()});
-    $el('glSave').onclick=()=>{const n=$el('glName').value.trim().slice(0,20);if(n){name=n;write('world-player-name',name)}if(game?.quality?.setMode)game.quality.setMode($el('glQuality').value);$el('glSettingsPanel').hidden=true;sync();draw()};
+    $el('glSave').onclick=()=>{const n=$el('glName').value.trim().slice(0,20);if(n){name=n;write('world-player-name',name)}if(game?.quality?.setMode)game.quality.setMode($el('glQuality').value);if(game?.quality?.setTargetFPS)game.quality.setTargetFPS($el('glFPS').value);$el('glSettingsPanel').hidden=true;sync();draw()};
     sync();
   }
   window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
