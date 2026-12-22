@@ -65,7 +65,8 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/free-models.js"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js"></script><script src="./assets/arabic-grocery.js"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css"><script src="./assets/world-quality.js"></script><script src="./assets/world-multiplayer.js"></script></head><body>
+</style><script src="./assets/free-models.js"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js"></script><script src="./assets/arabic-grocery.js"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css"><script src="./assets/land-plans.js"></script>
+<script src="./assets/world-quality.js"></script><script src="./assets/world-multiplayer.js"></script></head><body>
 <canvas id="cv"></canvas>
 <div id="load" class="ui">جارٍ تحميل العالم والمجسمات…</div>
 <div id="top" class="ui"></div>
@@ -171,6 +172,11 @@ function route(a,b){const G=8,M=161,wx=i=>-HALF+i*G,H=new Float32Array(M*M),V=ne
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const i=ci+di,j=cj+dj,n=j*M+i;if(i<0||j<0||i>=M||j>=M||!V[n]||cl[n])continue;
    const d=Math.hypot(di,dj)*G,sl=Math.abs(H[n]-H[c])/d;if(sl>.4)continue;const ng=g[c]+d*(1+Math.pow(sl*9,2)*3);if(ng<g[n]){g[n]=ng;fr[n]=c;hp(ng+Math.hypot(i-ex,j-ej)*G,n)}}}
  if(!found)return null;let pts=[],c=E0;while(c>=0){pts.push([wx(c%M),wx((c/M)|0)]);c=fr[c]}pts.reverse();
+ // Prefer long, traversable straight sections before rounding corners.
+ const clearLine=(a,b)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4);let prev=hAt(a[0],a[1]);
+  for(let k=1;k<=n;k++){const x=lerp(a[0],b[0],k/n),z=lerp(a[1],b[1],k/n),h=hAt(x,z);
+   if(seaR(x,z)<=1.12||h<=-8||Math.abs(h-prev)>1.6)return false;prev=h}return true};
+ const simple=[pts[0]];for(let i=0;i<pts.length-1;){let j=Math.min(pts.length-1,i+16);while(j>i+1&&!clearLine(pts[i],pts[j]))j--;simple.push(pts[j]);i=j}pts=simple;
  for(let it=0;it<3;it++){const o=[pts[0]];for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1];o.push([.75*p[0]+.25*q[0],.75*p[1]+.25*q[1]],[.25*p[0]+.75*q[0],.25*p[1]+.75*q[1]])}o.push(pts[pts.length-1]);pts=o}
  const out=[],stp=3;let acc=0,cur=pts[0];out.push({x:cur[0],z:cur[1]});
  for(let i=1;i<pts.length;i++){let p=cur,q=pts[i],d=Math.hypot(q[0]-p[0],q[1]-p[1]);while(acc+d>=stp){const t=(stp-acc)/d;p=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];out.push({x:p[0],z:p[1]});d=Math.hypot(q[0]-p[0],q[1]-p[1]);acc=0}acc+=d;cur=q}
@@ -228,7 +234,7 @@ if(cityStreet){cityStreet.kind='urban';roads.push(cityStreet)}
 // merge R1 = S->J->shore into one driving line when both exist
 // ROADBED_V2: terrain and pavement share one final profile
 const ROAD_CELL=24,ROAD_QUERY=48,ROAD_LIFT=.14,ROAD_CROWN=.08;
-const roadWidth=R=>R.kind==='highway'?7:R.kind==='urban'?4.6:2.8,RG=new Map();
+const roadWidth=R=>R.kind==='highway'?12:R.kind==='urban'?9:6,RG=new Map();
 
 // First calculate the complete road profile against the original terrain.
 // Only after road heights are final do we blend the terrain shoulders.
@@ -1907,6 +1913,7 @@ try {
 } catch(error){console.warn('Acacia could not be loaded',error)}
 cityServices=window.createCityServices({THREE,scene,CITY,PS,S,VEH,OB,player,gmcP,nisP,mkVeh,enterCar,exitCar,isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard,refreshMenu:()=>renderMenu(),closeMenu:()=>setMenuOpen(false),isAboard:()=>!!aboard,leaveBoat:()=>toggleBoat()});
 harborStep=window.createHarbor({THREE,scene});
+window.createLandPlans({THREE,scene,roads,roadWidth,hAt,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
 photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,OB});VEH.forEach(v=>photoDisplays.decorate(v.g));
 POI.push(['مرسى الشرق',620,397],['مرسى العبّارات',525,620],['الكورنيش الشرقي',590,505]);
 window.installFreeModels({registerVehicle:cityServices.registerVehicle,THREE,scene,loadGLBFile,hAt,surfaceAt,roadInfo,roadDist,isW,nearSite,OB,mkVeh,VEH,POI,CITY,PS,HALF}).then(result=>{VEH.forEach(v=>photoDisplays.decorate(v.g));window.freeModelStatus=result}).catch(error=>{window.freeModelStatus={error:String(error)}});
