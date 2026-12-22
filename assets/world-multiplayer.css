@@ -53,3 +53,18 @@
 #gameLobby .gl-note{font-size:10px;color:#aab7b0;line-height:1.7}
 #gameLobby .gl-settings-footer{display:flex;gap:9px;margin-top:25px}
 @media(max-width:650px){#gameLobby{padding:calc(15px + env(safe-area-inset-top,0px)) 16px calc(14px + env(safe-area-inset-bottom,0px))}#gameLobby .gl-brand b{font-size:16px}#gameLobby .gl-emblem{width:38px;height:38px}#gameLobby .gl-profile{display:none}#gameLobby .gl-center{padding:25px 0}#gameLobby h1{font-size:42px}#gameLobby .gl-center p{font-size:13px}#gameLobby .gl-bottom{gap:7px}#gameLobby .gl-mode,#gameLobby .gl-server{min-width:0;flex:1;padding:9px}#gameLobby .gl-controls-hint{display:none}#gameLobby .gl-settings{padding:18px}}
+
+/* Minimal gameplay HUD: only essential controls and contextual feedback. */
+.world-room-toggle{display:none!important}
+#hud{min-width:0!important;max-width:min(72vw,340px);bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;padding:7px 13px!important;border:1px solid #ffffff24;background:rgba(12,20,23,.78)!important;border-radius:12px!important;font-size:12px!important;backdrop-filter:blur(12px);pointer-events:none}
+#hud:empty{display:none!important}
+#top .menu-toggle{width:42px;height:42px}
+#gameMenu{width:min(390px,calc(100vw - 20px))}
+#gameMenu .menu-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#gameMenu .menu-tab{min-height:42px}
+.menu-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin:8px 0;border:1px solid #ffffff12;border-radius:13px;background:#ffffff08}
+.menu-setting-row>span{font-size:12px;font-weight:700}
+.menu-setting-options{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.menu-setting-options button{padding:8px 10px;border-radius:9px;font-size:11px;background:#ffffff0b;border:1px solid #ffffff20}
+.menu-setting-options button.active{background:#b8863b35;border-color:#e8bd70;color:#ffdb98}
+@media(max-width:600px){#hud{bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;font-size:11px!important}#gameMenu{width:min(370px,calc(100vw - 20px))}}
