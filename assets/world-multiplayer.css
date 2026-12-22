@@ -1,0 +1,17 @@
+.world-room-toggle,.world-room-panel button,.world-room-panel input,.world-room-panel select{
+  font:600 13px/1.5 system-ui,sans-serif;color:#eef7f1;background:#263d38;
+  border:1px solid #66887c;border-radius:10px;padding:8px 12px
+}
+.world-room-toggle{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:12;cursor:pointer}
+.world-room-panel[hidden]{display:none}
+.world-room-panel{
+  position:fixed;top:calc(54px + env(safe-area-inset-top,0px));left:10px;z-index:30;
+  width:min(320px,calc(100vw - 44px));max-height:calc(100dvh - 90px);overflow:auto;
+  box-sizing:content-box;padding:15px;background:#172b28f5;border:1px solid #73968a;
+  border-radius:16px;color:#f1f5eb;box-shadow:0 8px 30px #0007;touch-action:pan-y
+}
+.world-room-panel h2{font-size:18px;margin:0 0 5px}
+.world-room-panel p,.world-room-panel label{display:block;font-size:13px;margin:8px 0;color:#d4e5d8}
+.world-room-panel input,.world-room-panel select{box-sizing:border-box;width:100%;margin-top:5px;background:#1c302c}
+.world-room-panel button{cursor:pointer;margin:4px 0}
+.world-room-list{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}

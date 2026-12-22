@@ -1,0 +1,162 @@
+/* Shared game rooms using the project's existing realtime service. */
+window.createWorldMultiplayer=function(){
+  const publicRooms=['1','2','3'],maxVisible=24;
+  const read=(key,fallback)=>{try{return localStorage.getItem(key)||fallback}catch{return fallback}};
+  const write=(key,value)=>{try{localStorage.setItem(key,value)}catch{}};
+  const random=()=>window.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36);
+  const id=random(),defaultName='ضيف '+id.replace(/[^a-z0-9]/gi,'').slice(0,4).toUpperCase();
+  let name=read('world-player-name',defaultName),room=read('world-room','public-1');
+  const invite=new URL(location.href).searchParams.get('room');
+  if(invite&&/^[A-Z0-9]{6}$/.test(invite.toUpperCase())){
+    room='private-'+invite.toUpperCase();write('world-room',room);
+    const url=new URL(location.href);url.searchParams.delete('room');history.replaceState(null,'',url);
+  }
+  if(!/^(public-[123]|private-[A-Z0-9]{6})$/.test(room))room='public-1';
+  let game=null,client=null,channel=null,generation=0,connection='جارٍ الاتصال',count=1;
+  let lastSend=0,lastTick=0,lastStatus=0,closed=false;
+  const peers=new Map();
+  const toggle=document.createElement('button'),panel=document.createElement('section');
+  toggle.type='button';toggle.className='world-room-toggle';toggle.textContent='🌐 غرف اللعب';
+  panel.className='world-room-panel';panel.hidden=true;panel.dir='rtl';
+  document.body.append(toggle,panel);
+  const element=(tag,txt)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;return e};
+  const roomLabel=r=>r.startsWith('public-')?'السيرفر '+r.slice(7):'غرفة '+r.slice(8);
+  function draw(){
+    toggle.textContent='🌐 '+roomLabel(room)+' · '+(connection==='متصل'?count:'…');
+    if(panel.hidden)return;
+    if(panel.dataset.room===room&&panel.firstChild){
+      const status=panel.querySelector('.world-room-status');
+      if(status)status.textContent=connection+' · '+roomLabel(room)+' · '+count+' لاعب';
+      return;
+    }
+    panel.dataset.room=room;
+    panel.replaceChildren();
+    const title=element('h2','غرف اللعب الجماعي');panel.append(title);
+    const status=element('p',connection+' · '+roomLabel(room)+' · '+count+' لاعب');status.className='world-room-status';panel.append(status);
+    const label=element('label','اسمك في اللعبة'),input=element('input');
+    input.value=name;input.maxLength=20;input.setAttribute('aria-label','اسم اللاعب');label.append(input);panel.append(label);
+    const save=element('button','حفظ الاسم');save.onclick=()=>{name=input.value.trim().slice(0,20)||defaultName;write('world-player-name',name);draw()};panel.append(save);
+    const list=element('div');list.className='world-room-list';
+    publicRooms.forEach(n=>{const r='public-'+n,b=element('button',roomLabel(r)+(room===r?' · الحالية':''));b.onclick=()=>switchRoom(r);list.append(b)});panel.append(list);
+    const code=element('input');code.placeholder='رمز غرفة خاصة من 6 أحرف';code.maxLength=6;code.dir='ltr';code.setAttribute('aria-label','رمز الغرفة الخاصة');panel.append(code);
+    const join=element('button','دخول الغرفة الخاصة');join.onclick=()=>{const c=code.value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(c))switchRoom('private-'+c);else{code.setCustomValidity('أدخل 6 أحرف أو أرقام');code.reportValidity()}};code.oninput=()=>code.setCustomValidity('');panel.append(join);
+    const create=element('button','إنشاء غرفة خاصة');create.onclick=()=>{const c=random().replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase();switchRoom('private-'+c)};panel.append(create);
+    if(room.startsWith('private-')){
+      panel.append(element('p','شارك الرمز مع أصدقائك · '+room.slice(8)));
+      const copy=element('button','نسخ رابط الدعوة');copy.onclick=async()=>{
+        const url=new URL(location.href);url.searchParams.set('room',room.slice(8));
+        try{await navigator.clipboard.writeText(url.href);copy.textContent='تم نسخ الرابط'}
+        catch{const field=element('input');field.value=url.href;field.readOnly=true;copy.after(field);field.select()}
+      };panel.append(copy);
+    }
+    if(game?.quality){
+      const qLabel=element('label','جودة العرض'),select=element('select');
+      [['auto','تلقائي'],['low','خفيفة'],['high','عالية']].forEach(([v,t])=>{const opt=element('option',t);opt.value=v;select.append(opt)});
+      select.value=game.quality.getMode();select.onchange=()=>game.quality.setMode(select.value);qLabel.append(select);panel.append(qLabel);
+    }
+    const retry=element('button','إعادة الاتصال');retry.onclick=()=>connect();panel.append(retry);
+    const close=element('button','إغلاق');close.onclick=()=>{panel.hidden=true};panel.append(close);
+  }
+  toggle.onclick=()=>{panel.hidden=!panel.hidden;draw()};
+  function disposePeer(p){if(p.root)game?.scene.remove(p.root);if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose()}}
+  function remove(k){const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
+  function clear(){for(const k of [...peers.keys()])remove(k);count=1}
+  function switchRoom(r){if(room===r&&connection==='متصل')return;room=r;write('world-room',r);connect()}
+  function tagFor(label){
+    const T=window.THREE,c=document.createElement('canvas');c.width=384;c.height=80;
+    const ctx=c.getContext('2d');ctx.fillStyle='rgba(15,28,34,.84)';ctx.fillRect(2,2,380,76);
+    ctx.strokeStyle='#a6d5c4';ctx.lineWidth=3;ctx.strokeRect(3,3,378,74);
+    ctx.fillStyle='#fff';ctx.font='bold 29px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,192,40,360);
+    const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));
+    tag.scale.set(2.8,.58,1);return tag;
+  }
+  function receive(v){
+    if(!game||!v||v.id===id||typeof v.id!=='string'||v.id.length>80)return;
+    if(![v.x,v.y,v.z,v.yaw].every(Number.isFinite)||Math.abs(v.x)>700||Math.abs(v.z)>700||Math.abs(v.y)>160)return;
+    let p=peers.get(v.id);
+    if(!p){
+      if(peers.size>=maxVisible)return;
+      const T=window.THREE,root=new T.Group();game.scene.add(root);
+      p={root,body:null,tag:null,version:0,last:0};peers.set(v.id,p);
+      root.position.set(v.x,v.y,v.z);root.rotation.y=v.yaw;
+      count=Math.max(count,peers.size+1);
+    }
+    const character=game.characters.includes(v.character)?v.character:game.characters[0];
+    const kind=v.vehicle==='gmc'||v.vehicle==='nissan'?v.vehicle:'';
+    const label=(typeof v.name==='string'?v.name.slice(0,20):'لاعب')+' · '+game.characterName(character);
+    if(label!==p.label){
+      if(p.tag){p.root.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}
+      p.tag=tagFor(label);p.root.add(p.tag);p.label=label;
+    }
+    const appearance=kind||character;
+    if(appearance!==p.appearance){
+      p.appearance=appearance;const version=++p.version;
+      if(p.body){p.root.remove(p.body);p.body=null}
+      Promise.resolve(kind?game.vehicle(kind):game.avatar(character)).then(body=>{
+        if(peers.get(v.id)!==p||version!==p.version)return;
+        p.body=body;p.root.add(body);
+      }).catch(()=>{});
+    }
+    p.tag.position.y=kind?2.35:2.08;
+    p.target={x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving};p.last=performance.now();
+  }
+  async function connect(){
+    const g=++generation,old=channel;channel=null;clear();connection='جارٍ الاتصال';lastSend=0;draw();
+    if(old&&client){try{await client.removeChannel(old)}catch{}}
+    if(g!==generation)return;
+    if(closed)return;
+    if(!window.supabase?.createClient){connection='خدمة الاتصال غير متاحة';draw();return}
+    try{
+      client??=window.supabase.createClient('https://qyzmlwtvzzgooccqxglq.supabase.co','sb_publishable_Mcev7qFw9oLWgKO7GBT8Kg_nHvaQ3ES');
+      const ch=client.channel('youef-world-v2-'+room,{config:{presence:{key:id}}});channel=ch;
+      ch.on('broadcast',{event:'move'},m=>{if(g===generation)receive(m.payload)});
+      ch.on('presence',{event:'leave'},m=>{
+        if(g!==generation)return;
+        (m.leftPresences||[]).forEach(p=>{if(p.id)remove(p.id)});
+        count=Math.max(1,peers.size+1);draw();
+      });
+      ch.on('presence',{event:'sync'},()=>{
+        if(g!==generation)return;
+        const active=new Set();
+        Object.values(ch.presenceState()).flat().forEach(p=>{if(p.id)active.add(p.id)});
+        count=Math.max(1,active.size);for(const k of peers.keys())if(!active.has(k))remove(k);draw();
+      });
+      ch.subscribe(async state=>{
+        if(g!==generation)return;
+        if(state==='SUBSCRIBED'){connection='متصل';try{await ch.track({id})}catch{}}
+        else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(state)){connection='الاتصال منقطع';clear()}
+        draw();
+      });
+    }catch{connection='تعذر الاتصال';draw()}
+  }
+  function step(now){
+    if(!game)return;
+    const dt=Math.min(.1,Math.max(0,(now-(lastTick||now))/1000));lastTick=now;
+    const blend=1-Math.exp(-12*dt);
+    for(const [k,p] of peers){
+      if(now-p.last>15000){remove(k);continue}
+      if(!p.target)continue;
+      const t=p.target,r=p.root;
+      if(Math.hypot(r.position.x-t.x,r.position.y-t.y,r.position.z-t.z)>25)r.position.set(t.x,t.y,t.z);
+      else {r.position.x+=(t.x-r.position.x)*blend;r.position.y+=(t.y-r.position.y)*blend;r.position.z+=(t.z-r.position.z)*blend}
+      r.rotation.y+=Math.atan2(Math.sin(t.yaw-r.rotation.y),Math.cos(t.yaw-r.rotation.y))*blend;
+      if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving);
+    }
+    if(connection==='متصل'&&channel&&now-lastSend>=100){
+      lastSend=now;const v=game.snapshot();
+      if(v&&[v.x,v.y,v.z,v.yaw].every(Number.isFinite))channel.send({type:'broadcast',event:'move',payload:{...v,id,name}}).catch(()=>{});
+    }
+    if(now-lastStatus>2500){lastStatus=now;draw()}
+  }
+  function start(){
+    const load=()=>{if(!closed)connect()};
+    if(window.supabase?.createClient){load();return}
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+    script.onload=load;script.onerror=()=>{connection='تعذر تحميل خدمة الاتصال';draw()};document.head.append(script);
+  }
+  window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
+  window.addEventListener('pageshow',e=>{if(e.persisted){closed=false;start()}});
+  draw();start();
+  return {bindGame:g=>{game=g;panel.replaceChildren();draw()},step};
+};
