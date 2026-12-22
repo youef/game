@@ -76,3 +76,35 @@
 .gl-ingame-settings{width:36px;height:36px;display:grid;place-items:center;padding:0;border-radius:10px;color:#f6cf82;background:#ffffff0b;border:1px solid #ffffff20;font-size:18px}
 .gl-ingame-settings:active{background:#b8863b45}
 #gameMenu .menu-head{gap:8px}
+
+/* Full-bleed lobby and iPhone safe-area correction. */
+:root{box-sizing:border-box;padding:0!important}
+html,body{width:100%;height:100%;min-height:100%;margin:0!important;padding:0!important;overflow:hidden;background:#172322!important}
+#cv{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;display:block}
+#gameLobby{
+ position:fixed!important;inset:0!important;top:0!important;right:0!important;bottom:0!important;left:0!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100svh!important;box-sizing:border-box!important;
+ padding-top:calc(16px + env(safe-area-inset-top,0px))!important;
+ padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;
+ background-color:#14201f!important;
+ background-image:linear-gradient(90deg,rgba(5,13,15,.78),rgba(5,13,15,.20) 70%,rgba(5,13,15,.38)),linear-gradient(0deg,rgba(5,11,12,.76),transparent 38%,rgba(5,11,12,.28))!important;
+}
+#gameLobby .gl-top,#gameLobby .gl-center,#gameLobby .gl-bottom{position:relative;z-index:1}
+#gameLobby .gl-center{width:min(780px,100%);margin:auto 0;padding:clamp(22px,5vh,54px) 0}
+#gameLobby h1{max-width:100%;font-size:clamp(40px,7.2vw,82px);overflow-wrap:anywhere}
+#gameLobby .gl-center p{max-width:680px}
+#gameLobby .gl-actions{gap:12px}
+#gameLobby .gl-play,#gameLobby .gl-secondary{min-height:54px}
+@media(max-width:650px){
+ #gameLobby{padding-left:16px!important;padding-right:16px!important}
+ #gameLobby .gl-center{padding:22px 0}
+ #gameLobby h1{font-size:clamp(38px,10vw,54px);letter-spacing:-1px}
+ #gameLobby .gl-actions{display:grid;grid-template-columns:1fr 1fr}
+ #gameLobby .gl-play,#gameLobby .gl-secondary{padding:12px 10px;font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #gameLobby{padding-top:calc(8px + env(safe-area-inset-top,0px))!important;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+ #gameLobby .gl-center{padding:10px 0}
+ #gameLobby h1{font-size:clamp(32px,6vh,48px);margin:8px 0}
+ #gameLobby .gl-center p{margin-bottom:12px;font-size:12px}
+}
