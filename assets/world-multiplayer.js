@@ -157,7 +157,7 @@ window.createWorldMultiplayer=function(){
   }
 
   /* Main lobby: a clean pre-game layer over the existing 3D world. */
-  let lobby=null,lobbySettings=null;
+  let lobby=null,lobbySettings=null,playing=false;
   function buildLobby(){
     if(lobby||!document.body)return;
     lobby=document.createElement('section');lobby.id='gameLobby';lobby.dir='rtl';
@@ -173,12 +173,18 @@ window.createWorldMultiplayer=function(){
     document.body.append(lobby);
     const $el=id=>lobby.querySelector('#'+id);
     const sync=()=>{$el('glPlayerName').textContent=name;$el('glName').value=name;$el('glRoomName').textContent=roomLabel(room);$el('glConnection').textContent=connection;$el('glQuality').value=game?.quality?.getMode?.()||'auto';$el('glFPS').value=String(game?.quality?.getTargetFPS?.()||30);lobby.querySelectorAll('[data-room]').forEach(b=>b.classList.toggle('selected',b.dataset.room===room))};
-    $el('glPlay').onclick=()=>{lobby.classList.add('leaving');setTimeout(()=>{lobby.hidden=true;lobby.classList.remove('leaving')},240)};
+    $el('glPlay').onclick=()=>{playing=true;lobby.classList.add('leaving');setTimeout(()=>{lobby.hidden=true;lobby.classList.remove('leaving')},240)};
     $el('glSettings').onclick=()=>{$el('glSettingsPanel').hidden=false;sync()};
-    $el('glCloseSettings').onclick=$el('glCancel').onclick=()=>{$el('glSettingsPanel').hidden=true};
+    $el('glCloseSettings').onclick=$el('glCancel').onclick=()=>{$el('glSettingsPanel').hidden=true;if(playing)lobby.hidden=true};
     lobby.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{switchRoom(b.dataset.room);sync()});
-    $el('glSave').onclick=()=>{const n=$el('glName').value.trim().slice(0,20);if(n){name=n;write('world-player-name',name)}if(game?.quality?.setMode)game.quality.setMode($el('glQuality').value);if(game?.quality?.setTargetFPS)game.quality.setTargetFPS($el('glFPS').value);$el('glSettingsPanel').hidden=true;sync();draw()};
+    $el('glSave').onclick=()=>{const n=$el('glName').value.trim().slice(0,20);if(n){name=n;write('world-player-name',name)}if(game?.quality?.setMode)game.quality.setMode($el('glQuality').value);if(game?.quality?.setTargetFPS)game.quality.setTargetFPS($el('glFPS').value);$el('glSettingsPanel').hidden=true;sync();draw();if(playing)lobby.hidden=true};
     sync();
+    const menuHead=document.querySelector('#gameMenu .menu-head');
+    if(menuHead&&!menuHead.querySelector('.gl-ingame-settings')){
+      const settingsButton=element('button','⚙');settingsButton.type='button';settingsButton.className='gl-ingame-settings';settingsButton.title='إعدادات اللعبة';settingsButton.setAttribute('aria-label','إعدادات اللعبة');
+      settingsButton.onclick=()=>{lobby.hidden=false;lobby.classList.remove('leaving');$el('glSettingsPanel').hidden=false;sync()};
+      menuHead.append(settingsButton);
+    }
   }
   window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
   window.addEventListener('pageshow',e=>{if(e.persisted){closed=false;start()}});
