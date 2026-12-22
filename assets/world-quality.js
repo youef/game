@@ -47,9 +47,9 @@
 
 window.createWorldQuality=function(renderer){
   const touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>1;
-  let mode='auto',ratio=0,average=0,samples=0,elapsed=0,previous=0,stable=0,lastRender=0;
+  let mode='auto',ratio=0,average=0,samples=0,elapsed=0,previous=0,stable=0,lastRender=0,targetFPS=matchMedia('(pointer: coarse)').matches?30:60;
   try{mode=localStorage.getItem('world-quality')||'auto'}catch{}
-  if(!['auto','low','high'].includes(mode))mode='auto';
+  if(!['auto','low','high'].includes(mode))mode='auto';try{targetFPS=Number(localStorage.getItem('world-fps'))===60?60:30}catch{}
   const ceiling=()=>Math.min(devicePixelRatio||1,touch?1.35:1.75);
   function apply(n){ratio=Math.max(.7,Math.min(ceiling(),n));renderer.setPixelRatio(ratio)}
   function reset(){average=0;samples=0;elapsed=0;previous=0;stable=0}
@@ -72,9 +72,9 @@ window.createWorldQuality=function(renderer){
     average=0;samples=0;elapsed=0;
   }
   function shouldRender(now){
-    if(touch&&mode!=='high'&&lastRender&&now-lastRender<32.5)return false;
+    if(lastRender&&now-lastRender<1000/targetFPS)return false;
     lastRender=now;return true;
   }
   setMode(mode);
-  return {step,setMode,shouldRender,getMode:()=>mode};
+  function setTargetFPS(value){targetFPS=Number(value)===60?60:30;try{localStorage.setItem('world-fps',String(targetFPS))}catch{}lastRender=0}return {step,setMode,shouldRender,getMode:()=>mode,setTargetFPS,getTargetFPS:()=>targetFPS};
 };
