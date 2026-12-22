@@ -8,9 +8,9 @@
     'يتم تحميل تفاصيل البيئة لأول مرة على هذا الجهاز.',
     'اترك اللعبة مفتوحة حتى يكتمل تجهيز العالم.'
   ];
-  let timer=null,tipIndex=0,started=false;
+  let timer=null,tipIndex=0,started=false,finished=false;
   function mount(){
-    if(started)return;started=true;
+    if(started||finished)return;started=true;
     const el=document.getElementById('load');if(!el)return;
     const style=document.createElement('style');
     style.textContent=`
@@ -35,6 +35,7 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
   window.finishGameLoading=function(){
+    finished=true;
     if(timer){clearInterval(timer);timer=null}
     const el=document.getElementById('load');if(!el)return;
     const sub=el.querySelector('.gl-load-sub');if(sub)sub.textContent='اكتمل تجهيز العالم، استمتع برحلتك!';
@@ -49,14 +50,14 @@ window.createWorldQuality=function(renderer){
   let mode='auto',ratio=0,average=0,samples=0,elapsed=0,previous=0,stable=0,lastRender=0;
   try{mode=localStorage.getItem('world-quality')||'auto'}catch{}
   if(!['auto','low','high'].includes(mode))mode='auto';
-  const ceiling=()=>Math.min(devicePixelRatio||1,touch?1.5:2);
+  const ceiling=()=>Math.min(devicePixelRatio||1,touch?1.35:1.75);
   function apply(n){ratio=Math.max(.7,Math.min(ceiling(),n));renderer.setPixelRatio(ratio)}
   function reset(){average=0;samples=0;elapsed=0;previous=0;stable=0}
   function setMode(m){
     if(!['auto','low','high'].includes(m))return;
     mode=m;try{localStorage.setItem('world-quality',m)}catch{}
     renderer.shadowMap.enabled=m==='high'||(!touch&&m!=='low');
-    apply(m==='low'?.85:m==='high'?ceiling():Math.min(ceiling(),touch?1.1:1.5));reset();
+    apply(m==='low'?.8:m==='high'?ceiling():Math.min(ceiling(),touch?1.0:1.35));reset();
   }
   function step(now){
     if(!previous){previous=now;return}
