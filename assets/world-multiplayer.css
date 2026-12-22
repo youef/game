@@ -68,3 +68,11 @@
 .menu-setting-options button{padding:8px 10px;border-radius:9px;font-size:11px;background:#ffffff0b;border:1px solid #ffffff20}
 .menu-setting-options button.active{background:#b8863b35;border-color:#e8bd70;color:#ffdb98}
 @media(max-width:600px){#hud{bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;font-size:11px!important}#gameMenu{width:min(370px,calc(100vw - 20px))}}
+
+/* Keep the live play screen clean: no duplicate room chip or permanent location ticker. */
+.world-room-toggle{display:none!important}
+#hud{display:none!important}
+#compass{display:none!important}
+.gl-ingame-settings{width:36px;height:36px;display:grid;place-items:center;padding:0;border-radius:10px;color:#f6cf82;background:#ffffff0b;border:1px solid #ffffff20;font-size:18px}
+.gl-ingame-settings:active{background:#b8863b45}
+#gameMenu .menu-head{gap:8px}
