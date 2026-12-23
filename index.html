@@ -414,9 +414,9 @@ const SITES={camps:[]};
 {const c=[];for(let k=0;k<900;k++){const a=rnd(k,1,501)*6.28,d=90+rnd(k,2,502)*380,x=PS[0]+Math.cos(a)*d,z=PS[1]+Math.sin(a)*d;if(!landOK(x,z,40))continue;c.push({x,z,r:rangeH(x,z,22)})}
  c.sort((p,q)=>p.r-q.r);for(const p of c){if(SITES.camps.length>=3)break;if(SITES.camps.every(q=>Math.hypot(p.x-q.x,p.z-q.z)>170)){p.h=avgH(p.x,p.z,20);p.yaw=rnd(p.x|0,p.z|0,503)*6.28;SITES.camps.push(p);flat(p.x,p.z,28,14,p.h)}}}
 const nearOldSite=(x,z,m)=>SITES.camps.some(c=>Math.hypot(x-c.x,z-c.z)<42+m);
-const landmarkSite=window.findGatheringSite({hAt,roadDist,isW,spawn:PS});
-const inLandmark=(x,z)=>landmarkSite&&Math.hypot(x-landmarkSite.x,z-landmarkSite.z)<28;
-const nearSite=(x,z,m)=>!inLandmark(x,z)&&(nearOldSite(x,z,m)||Math.hypot(x-CITY.x,z-CITY.z)<158+m||Math.hypot(x-CITY_JUNCTION[0],z-CITY_JUNCTION[1])<18+m);
+const landmarkSite=window.findGatheringSite({hAt,roadInfo,isW,sea:SEA});
+const inLandmark=(x,z)=>landmarkSite&&Math.hypot(x-landmarkSite.x,z-landmarkSite.z)<48;
+const nearSite=(x,z,m)=>inLandmark(x,z)||nearOldSite(x,z,m)||Math.hypot(x-CITY.x,z-CITY.z)<158+m||Math.hypot(x-CITY_JUNCTION[0],z-CITY_JUNCTION[1])<18+m;
 function mergeG(list){const P=[],N3=[],C=[];list.forEach(({g,m,c})=>{g=g.index?g.toNonIndexed():g;g.applyMatrix4(m);g.computeVertexNormals();const p=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<p.length;i+=3){P.push(p[i],p[i+1],p[i+2]);N3.push(n[i],n[i+1],n[i+2]);C.push(...c)}});
  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N3,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return G}
 const mx4=(x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(sx,sy,sz));
@@ -1628,12 +1628,12 @@ function updateCompass(){
  const i=Math.round(heading/45)%8;
  compass.textContent=dirs[i]+'  '+Math.round(heading).toString().padStart(3,'0')+'°';
 }
-function walk(dt,f,r,tm){const mag=Math.min(1,Math.hypot(f,r)),inW=isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null;let mv=false;
+function walk(dt,f,r,tm){const mag=Math.min(1,Math.hypot(f,r)),inW=isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null&&window.landmarkSurface?.(S.x,S.z)==null;let mv=false;
  if(mag>.05){const sy=Math.sin(S.yaw),cy=Math.cos(S.yaw);let dx=-sy*f+cy*r,dz=-cy*f-sy*r;const l=Math.hypot(dx,dz);dx/=l;dz/=l; const sp=((S.run||keys.ShiftLeft)?9:4.5)*mag*(S.over?6:1)*(inW?0.5:1);
   S.x=clamp(S.x+dx*sp*dt,-HALF+4,HALF-4);S.z=clamp(S.z+dz*sp*dt,-HALF+4,HALF-4);S.face=Math.atan2(dx,dz);mv=true}
  if(!S.over){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.45);resolveV(tmp,.45,null);S.x=tmp.x;S.z=tmp.z}
  const gy=surfaceAt(S.x,S.z);
- if(isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null){S.vy=0;S.y=lerp(S.y,-.95+Math.sin(tm*2+S.x*.3)*.08,Math.min(1,dt*5));S.grounded=false}
+ if(isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null&&window.landmarkSurface?.(S.x,S.z)==null){S.vy=0;S.y=lerp(S.y,-.95+Math.sin(tm*2+S.x*.3)*.08,Math.min(1,dt*5));S.grounded=false}
  else {S.vy-=18*dt;S.y+=S.vy*dt;if(S.y<=gy){S.y=gy;S.vy=0;S.grounded=true}else S.grounded=false;}
  let da=S.face-S.fa;da=Math.atan2(Math.sin(da),Math.cos(da));S.fa+=da*Math.min(1,dt*12);player.position.set(S.x,S.y,S.z);
  let pitch=0,roll=0;if(!inW){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
