@@ -2,10 +2,10 @@
 window.installFreeModels=async function(api){
  const {THREE,scene,loadGLBFile,hAt,roadInfo,roadDist,isW,nearSite,OB,mkVeh,VEH,POI,CITY,PS,HALF}=api;
  const mobile=!!window.frontierMobile;
- const cars=[['blazer','Chevrolet Blazer'],['corvette','Chevrolet Corvette'],['porsche','Porsche 911'],['kodiak','Chevrolet Kodiak']];
+ const cars=[['blazer','شيفروليه بليزر'],['corvette','شيفروليه كورفيت'],['porsche','بورش 911'],['kodiak','شيفروليه كودياك']];
  const places=[
-  ['parking','Parking',22],['supermarket','Supermarket',24],['office','Office',20],['buildify','City building',23],
-  ['banyan','Banyan tree',13],['dead-oak','Oak tree',8],['palm','Palm tree',9],['mossy-tree','Mossy tree',8],['stones','Rock formation',3]
+  ['parking','مواقف السيارات',22],['supermarket','السوبرماركت',24],['office','مبنى المكاتب',20],['buildify','مبنى المدينة',23],
+  ['banyan','شجرة البانيان',13],['dead-oak','شجرة البلوط',8],['palm','نخلة',9],['mossy-tree','شجرة طحلبية',8],['stones','تكوين الصخور',3]
  ];
  const placed=[],active=new Map(),loading=new Set(),failed=new Set();
  const url=id=>'./assets/models'+(mobile?'-mobile':'')+'/'+id+'.glb';

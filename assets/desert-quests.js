@@ -98,10 +98,10 @@ window.createDesertQuests=function(api){
   box(stall,cloth,0,2.85,0,3.9,.18,2.1);
   for(let k=0;k<8;k++)mesh(stall,sphere,truffleMat,-1.25+(k%4)*.42,.96,(k<4?-.3:.25),.19,.14,.18);
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=160;
-  const ctx=canvas.getContext('2d');ctx.fillStyle='#25483c';ctx.fillRect(0,0,512,160);
+  const ctx=canvas.getContext('2d');function draw(){ctx.fillStyle='#25483c';ctx.fillRect(0,0,512,160);
   ctx.strokeStyle='#d8bb7a';ctx.lineWidth=8;ctx.strokeRect(5,5,502,150);
-  ctx.direction='rtl';ctx.textAlign='center';ctx.font='bold 64px sans-serif';ctx.fillStyle='#fff0cb';ctx.fillText('سوق البر',256,102);
-  const tex=new THREE.CanvasTexture(canvas);tex.encoding=THREE.sRGBEncoding;
+  ctx.direction='rtl';ctx.textAlign='center';ctx.font='bold 64px sans-serif';ctx.fillStyle='#fff0cb';ctx.fillText(window.GameI18n.t('سوق البر','Desert Market'),256,102)}
+  const tex=new THREE.CanvasTexture(canvas);tex.encoding=THREE.sRGBEncoding;window.GameI18n.bindCanvas(tex,draw);
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.9,.9),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
   sign.position.set(0,2.28,.78);stall.add(sign);
   OB.push([market.x,market.z,1.65]);POI.push(['سوق البر',market.x+3,market.z]);

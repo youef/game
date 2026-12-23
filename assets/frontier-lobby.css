@@ -7,6 +7,8 @@
 #frontierLobby button:disabled{cursor:default;opacity:.48}
 .fl-top,.fl-brand,.fl-foot,.fl-panel-head,.fl-tabs,.fl-actions{display:flex;align-items:center;gap:12px}
 .fl-top,.fl-panel-head{justify-content:space-between}
+.fl-top-actions{display:flex;align-items:center;gap:8px}
+#frontierLobby .fl-top-actions select{padding:9px 10px;cursor:pointer}
 .fl-top{padding:calc(18px + env(safe-area-inset-top,0px)) clamp(20px,4vw,72px) 16px;border-bottom:1px solid #e2ca9c35;background:#13233360}
 .fl-brand{font-weight:850;letter-spacing:2px;font-size:15px}
 .fl-brand i{font-style:normal;color:#24303a;background:#e9c480;padding:7px 12px;border-radius:9px;font-size:23px}
@@ -52,3 +54,13 @@
  .fl-caption strong{font-size:17px}.fl-caption span,.fl-hint{display:none}
  .fl-actions{margin-top:12px}.fl-top{padding-top:12px}.fl-brand{font-size:11px}
 }
+html[lang="ar"] #frontierLobby{background-image:linear-gradient(270deg,#101e2beb 0%,#152535b8 34%,#14263515 70%),linear-gradient(0deg,#10202be8,transparent 22%),url('./frontier-backdrop.svg')}
+html[lang="ar"] #frontierLobby .fl-brand,
+html[lang="ar"] #frontierLobby small,
+html[lang="ar"] #frontierLobby .fl-label span,
+html[lang="ar"] #frontierLobby .fl-kicker,
+html[lang="ar"] #frontierLobby .fl-content h1,
+html[lang="ar"] #frontierLobby #flPlay{letter-spacing:normal}
+html[lang="ar"] #frontierLobby .fl-content h1{line-height:1.12}
+html[lang="ar"] #frontierLobby #flPanel{right:auto;left:0;border-left:0;border-right:1px solid #b99b6166}
+@media(max-width:420px){.fl-top-actions{gap:4px}#frontierLobby .fl-top-actions button,#frontierLobby .fl-top-actions select{font-size:12px;padding:8px}}

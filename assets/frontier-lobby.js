@@ -1,7 +1,7 @@
 window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,quality,player,play,pause}){
- const el=document.createElement('section');el.id='frontierLobby';el.dir='ltr';
+ const el=document.createElement('section');el.id='frontierLobby';el.dir=window.GameI18n?.get()==='ar'?'rtl':'ltr';
  el.innerHTML=
- '<header class="fl-top"><div class="fl-brand"><i>✦</i><span>DESERT FRONTIER<small>OPEN WORLD EXPERIENCE</small></span></div><button id="flSettings">⚙ &nbsp; Settings</button></header>'+
+ '<header class="fl-top"><div class="fl-brand"><i>✦</i><span>DESERT FRONTIER<small>OPEN WORLD EXPERIENCE</small></span></div><div class="fl-top-actions"><select id="flLanguage" data-no-i18n aria-label="Language"><option value="ar">العربية</option><option value="en">English</option></select><button id="flSettings">⚙ &nbsp; Settings</button></div></header>'+
  '<main class="fl-stage"><div class="fl-content"><div class="fl-kicker"><i></i> WORLD ONLINE</div>'+
  '<h1>DESERT<br><em>FRONTIER</em></h1><p class="fl-intro">Choose your explorer, customize their outfit, and begin your journey.</p>'+
  '<div class="fl-label"><span>01 / CHARACTER</span><b>Select explorer</b></div><div id="flProfiles" class="fl-profiles"></div>'+
@@ -13,7 +13,7 @@ window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,qu
  '<footer class="fl-foot"><div><small>SESSION</small><b id="flRoom"></b> <span id="flStatus"></span></div><div class="fl-hint">WASD · Move &nbsp; E · Interact &nbsp; M · Menu</div></footer>'+
  '<aside id="flPanel" hidden><div class="fl-panel-head"><div><small>CONTROL CENTER</small><h2>Settings</h2></div><button id="flClose" aria-label="Close settings">✕</button></div>'+
  '<nav class="fl-tabs"><button data-section="general">General</button><button data-section="graphics">Graphics</button><button data-section="world">World tools</button></nav>'+
- '<section data-page="general"><h3>Player profile</h3><label>Display name<input id="flName" maxlength="20"></label>'+
+ '<section data-page="general"><h3>Language</h3><label>Interface language<select id="flSettingsLanguage" data-no-i18n><option value="ar">العربية</option><option value="en">English</option></select></label><h3>Player profile</h3><label>Display name<input id="flName" maxlength="20"></label>'+
  '<h3>Multiplayer</h3><label>Public session<select id="flServer"><option value="public-1">Server 01</option><option value="public-2">Server 02</option><option value="public-3">Server 03</option></select></label>'+
  '<label>Private room code<input id="flCode" maxlength="6" placeholder="6 letters or numbers"></label><button id="flJoin">Join private room</button><p id="flNote"></p></section>'+
  '<section data-page="graphics" hidden><h3>Display</h3><label>Quality<select id="flQuality"><option value="low">Low</option><option value="auto">Automatic</option><option value="high">High</option></select></label>'+
@@ -22,6 +22,13 @@ window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,qu
  '<button id="flSave">SAVE SETTINGS</button></aside>';
  document.body.append(el);
  const q=id=>el.querySelector('#'+id);
+ function syncLanguage(){
+  const lang=window.GameI18n?.get()||'en';
+  el.dir=lang==='ar'?'rtl':'ltr';q('flLanguage').value=lang;q('flSettingsLanguage').value=lang;
+  q('flLanguage').setAttribute('aria-label',lang==='ar'?'اللغة':'Language');
+ }
+ for(const id of ['flLanguage','flSettingsLanguage'])q(id).onchange=e=>window.GameI18n?.set(e.target.value);
+ window.addEventListener('frontier-language-change',syncLanguage);syncLanguage();
  let playing=false,confirmed=false,draft=player()?.selected(),skin=player()?.outfit()||'original',previewVersion=0;
  window.frontierPlaying=false;
  const names={rayan:'Ziyad',noor:'Fawaz',az:'Ezz',salem:'Wateen',luffy:'Luffy'};

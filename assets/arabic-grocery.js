@@ -54,11 +54,12 @@ window.addArabicGrocery = function addArabicGrocery({THREE, city, loadGLBFile,
     for(const px of [-2.3,0,2.3])for(const py of [.2,.65,1.1])
       block(wood,px,py,0,.65,.12,3);
     const c=document.createElement('canvas');c.width=512;c.height=128;
-    const ctx=c.getContext('2d');ctx.fillStyle='#104438';ctx.fillRect(0,0,512,128);
+    const ctx=c.getContext('2d');function draw(){ctx.fillStyle='#104438';ctx.fillRect(0,0,512,128);
     ctx.direction='rtl';ctx.textAlign='center';ctx.font='bold 62px sans-serif';
-    ctx.fillStyle='#ffe8b6';ctx.fillText('بقالة الواحة',256,85);
+    ctx.fillStyle='#ffe8b6';ctx.fillText(window.GameI18n.t('بقالة الواحة','Oasis Grocery'),256,85)}
+    const texture=window.GameI18n.bindCanvas(new THREE.CanvasTexture(c),draw);
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.55),
-      new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+      new THREE.MeshBasicMaterial({map:texture}));
     sign.position.set(-.1,2.06,3.31);g.add(sign);city.add(g);
   }
   let started=false;

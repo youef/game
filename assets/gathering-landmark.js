@@ -140,10 +140,11 @@ window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,OB,POI}
  }
  // Sign faces the road, so the entrance is easy to find.
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=160;
- const ctx=canvas.getContext('2d');ctx.fillStyle='#263b40';ctx.fillRect(0,0,512,160);
+ const ctx=canvas.getContext('2d');function draw(){ctx.fillStyle='#263b40';ctx.fillRect(0,0,512,160);
  ctx.strokeStyle='#d6ad68';ctx.lineWidth=8;ctx.strokeRect(6,6,500,148);
- ctx.fillStyle='#f2dfb9';ctx.font='bold 54px system-ui';ctx.textAlign='center';ctx.fillText('ساحة اللؤلؤة',256,100);
- const sign=add(new T.PlaneGeometry(4.5,1.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),side:T.DoubleSide}));
+ ctx.fillStyle='#f2dfb9';ctx.font='bold 54px system-ui';ctx.textAlign='center';ctx.fillText(window.GameI18n.t('ساحة اللؤلؤة','Pearl Plaza'),256,100)}
+ const texture=window.GameI18n.bindCanvas(new T.CanvasTexture(canvas),draw);
+ const sign=add(new T.PlaneGeometry(4.5,1.4),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));
  sign.position.set(34.25,1.55,-5.7);sign.rotation.y=Math.PI/2;
  window.landmarkSurface=(xx,zz)=>{
   const dx=xx-x,dz=zz-z,d=Math.hypot(dx,dz);
