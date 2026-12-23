@@ -1,168 +1,345 @@
-// Pearl Tower and its coastal public square.
-window.findGatheringSite=function({hAt,roadInfo,isW,sea}){
- const target={x:-214,z:195},radius=32;
- let best=null;
- for(let x=target.x-4;x<=target.x+4;x+=2)for(let z=target.z-4;z<=target.z+4;z+=2){
-  let lo=hAt(x,z),hi=lo,valid=true;
-  for(const r of [8,16,24,32])for(let k=0;k<48;k++){
-   const a=k*Math.PI/24,xx=x+r*Math.cos(a),zz=z+r*Math.sin(a),road=roadInfo(xx,zz),h=hAt(xx,zz);
-   if(isW(xx,zz)||(road&&road.distance<road.width+2)){valid=false;break}
-   lo=Math.min(lo,h);hi=Math.max(hi,h);
+// Pearl Tower district. The plaza stays on dry land and connects to a
+// two-way roundabout and the existing road network.
+(function(){
+ const TAU=Math.PI*2,PLAZA=54,OUTER=18.5,ROAD_OUTER=16.5,ROAD_INNER=8;
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const mix=(a,b,t)=>a+(b-a)*t;
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ function segmentDistance(x,z,a,b){
+  const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+  return Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
+ }
+ window.findGatheringSite=function({hAt,roadInfo,isW,sea,roads}){
+  const points=[];
+  roads.forEach((road,ri)=>{
+   for(let i=1;i<road.length-1;i+=3){
+    const p=road[i];if(!p.bridge&&Number.isFinite(p.x)&&Number.isFinite(p.z))points.push({x:p.x,z:p.z,ri,i});
+   }
+  });
+  let best=null;
+  // Search inland of the bay. Sample both the plaza and roundabout footprint.
+  for(let x=-340;x<=-90;x+=10)for(let z=35;z<=190;z+=10){
+   if(isW(x,z))continue;
+   let road=null,rd=Infinity;
+   for(const p of points){const d=Math.hypot(p.x-x,p.z-z);if(d<rd){rd=d;road=p}}
+   if(!road||rd<108||rd>230)continue;
+   const angle=Math.atan2(road.z-z,road.x-x),ux=Math.cos(angle),uz=Math.sin(angle);
+   const ringDist=Math.min(82,rd-26),ring={x:x+ux*ringDist,z:z+uz*ringDist};
+   let lo=hAt(x,z),hi=lo,rlo=hAt(ring.x,ring.z),rhi=rlo,valid=true;
+   for(const r of [27,PLAZA+1]){
+    for(let k=0;k<24;k++){
+     const a=k*TAU/24,xx=x+r*Math.cos(a),zz=z+r*Math.sin(a),roadAt=roadInfo(xx,zz);
+     if(isW(xx,zz)||(roadAt&&roadAt.distance<roadAt.width+4)){valid=false;break}
+     const h=hAt(xx,zz);lo=Math.min(lo,h);hi=Math.max(hi,h);
+    }
+    if(!valid)break;
+   }
+   if(!valid||hi-lo>10)continue;
+   for(let k=0;k<24;k++){
+    const a=k*TAU/24,xx=ring.x+OUTER*Math.cos(a),zz=ring.z+OUTER*Math.sin(a),r=roadInfo(xx,zz);
+    if(isW(xx,zz)||(r&&r.distance<r.width+3)){valid=false;break}
+    const h=hAt(xx,zz);rlo=Math.min(rlo,h);rhi=Math.max(rhi,h);
+   }
+   if(!valid||rhi-rlo>8)continue;
+   for(let k=1;k<12;k++){
+    const t=k/12;if(isW(mix(ring.x,road.x,t),mix(ring.z,road.z,t))){valid=false;break}
+   }
+   if(!valid)continue;
+   // Prefer a view of the bay while keeping the whole plaza on land.
+   const toward=Math.atan2(sea.z-z,sea.x-x);let shore=220;
+   for(let d=55;d<=220;d+=5)if(isW(x+Math.cos(toward)*d,z+Math.sin(toward)*d)){shore=d;break}
+   const score=Math.hypot(x+214,z-115)*.35+Math.abs(shore-90)*.5+(hi-lo)*3+(rhi-rlo)*2+Math.abs(rd-140)*.12;
+   if(!best||score<best.score)best={x,z,lo,hi,ring,ringY:rhi+.18,ringDist,angle,road,score,
+    seaAngle:toward,plazaY:hi+.14};
   }
-  const road=roadInfo(x+42,z);
-  if(!valid||!road||road.bridge||road.distance>road.width+4||isW(x+42,z)||hi-lo>6)continue;
-  const score=Math.hypot(x-target.x,z-target.z)*.4+(hi-lo)*3+Math.abs(road.distance-road.width);
-  if(!best||score<best.score)best={x,z,lo,hi,score,radius,entryY:road.height+.14,
-   seaAngle:Math.atan2(sea.z-z,sea.x-x),entryAngle:0};
- }
- return best;
-};
-
-window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,OB,POI}){
- if(!site)return;
- const {x,z,lo,hi,seaAngle,entryAngle,entryY}=site,y=hi+.12;
- const group=new T.Group();group.position.set(x,y,z);scene.add(group);
- const material=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.75,...extra});
- const stone=material(0xb8a17c),pave=material(0x766b5b),ivory=material(0xe2d4b6);
- const bronze=material(0xc69a54,{metalness:.58,roughness:.34});
- const dark=material(0x34454a),water=material(0x248a93,{metalness:.28,roughness:.18});
- const glow=material(0x71dcca,{emissive:0x16867a,emissiveIntensity:.7});
- const glass=material(0x75bcbf,{transparent:true,opacity:.38,roughness:.2,side:T.DoubleSide});
- const planting=material(0x66844c);
- function add(geo,mat){const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;group.add(mesh);return mesh}
- const depth=Math.max(.5,y-lo+.7);
- const foundation=add(new T.CylinderGeometry(31.95,32.25,depth,96),stone);
- foundation.position.y=.08-depth/2;
- for(const h of [-.42,-1.25]){
-  const trim=add(new T.CylinderGeometry(32.13,32.13,.14,96,1,true),bronze);trim.position.y=h;
- }
- function band(r0,r1,a0,a1,h,mat,segments=64){
-  const p=[],idx=[];
-  for(let k=0;k<=segments;k++){
-   const a=a0+(a1-a0)*k/segments;
-   for(const r of [r0,r1])p.push(r*Math.cos(a),h,r*Math.sin(a));
-   if(k){const i=k*2;idx.push(i-2,i-1,i,i-1,i+1,i)}
-  }
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setIndex(idx);geo.computeVertexNormals();
-  return add(geo,mat);
- }
- const double=m=>{m.side=T.DoubleSide;return m};
- [stone,pave,ivory,bronze,water,glow,dark,planting].forEach(double);
- band(24.45,32,0,Math.PI*2,.28,pave,128);
- band(31.45,31.85,0,Math.PI*2,.30,ivory,128);
- band(31.14,31.25,0,Math.PI*2,.31,bronze,128);
- band(24.7,24.95,0,Math.PI*2,.31,bronze,128);
- // Batches keep the plaza's small architectural details inexpensive to draw.
- const batches=new Map(),cube=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();
- function box(mat,px,py,pz,w,h,d,angle=0){
-  if(!batches.has(mat))batches.set(mat,[]);
-  dummy.position.set(px,py,pz);dummy.rotation.set(0,-angle,0);dummy.scale.set(w,h,d);dummy.updateMatrix();
-  batches.get(mat).push(dummy.matrix.clone());
- }
- function radial(a,r){return [Math.cos(a)*r,Math.sin(a)*r]}
- for(let k=0;k<72;k++){
-  const a=k*Math.PI*2/72,[xx,zz]=radial(a,28);
-  box(bronze,xx,.305,zz,5.8,.025,.035,a);
- }
- for(let k=0;k<64;k++){
-  const a=k*Math.PI/32,[xx,zz]=radial(a,32.1);
-  box(stone,xx,-depth/2+.08,zz,.26,depth,.30,a);
- }
- // Paired reflecting pools frame the sea-facing viewing terrace.
- for(const a of [seaAngle-.55,seaAngle+.55]){
-  const a0=a-.18,a1=a+.18;
-  band(25.8,30.5,a0,a1,.38,ivory,24);
-  band(26.1,30.15,a0+.012,a1-.012,.43,water,24);
-  band(26.2,26.3,a0+.02,a1-.02,.45,glow,24);
-  band(29.95,30.05,a0+.02,a1-.02,.45,glow,24);
-  for(let k=0;k<=6;k++){const [xx,zz]=radial(a0+(a1-a0)*k/6,28.1);OB.push([x+xx,z+zz,1.7])}
- }
- // Low seating, planted beds and lanterns around the landward edge.
- for(const a of [2.35,2.95,3.55,4.15,4.75,5.35]){
-  const [xx,zz]=radial(a,28.2);
-  box(stone,xx,.48,zz,2.5,.4,2.5,a);
-  box(planting,xx,.79,zz,1.9,.28,1.9,a);
-  const [bx,bz]=radial(a+.11,27.8);
-  box(bronze,bx,.54,bz,.38,.5,.72,a);
-  box(ivory,bx,.83,bz,.7,.16,2.4,a);
- }
- for(let k=0;k<36;k++){
-  const a=k*Math.PI*2/36;
-  const diff=(u,v)=>Math.abs(Math.atan2(Math.sin(u-v),Math.cos(u-v)));
-  if(diff(a,entryAngle)<.22||diff(a,seaAngle)<.23)continue;
-  const [xx,zz]=radial(a,31);
-  box(dark,xx,.66,zz,.18,.74,.18,a);
-  box(glow,xx,1.05,zz,.22,.18,.22,a);
- }
- // The entry connects to the existing road shoulder.
- function deck(a,r0,r1,w0,w1,h0,h1,mat){
-  const c=Math.cos(a),s=Math.sin(a),p=[];
-  for(const [r,w,h] of [[r0,w0,h0],[r1,w1,h1]])for(const side of [-1,1])
-   p.push(c*r-s*w*side,h,s*r+c*w*side);
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
-  geo.setIndex([0,1,2,1,3,2]);geo.computeVertexNormals();add(geo,mat);
- }
- deck(entryAngle,30.8,42,3.2,3.2,.28,entryY-y,pave);
- for(let k=0;k<=12;k++){
-  const r=32+k*.78,[xx,zz]=radial(entryAngle,r);
-  const h=.28+(entryY-y-.28)*Math.max(0,Math.min(1,(r-30.8)/11.2));
-  box(bronze,xx,h+.018,zz,.045,.035,6.15,entryAngle);
- }
- // A broad, supported viewing pier points toward the open water.
- deck(seaAngle,29.5,44,3.5,4.2,.28,.28,ivory);
- const c=Math.cos(seaAngle),s=Math.sin(seaAngle);
- const point=(r,w)=>[c*r-s*w,s*r+c*w];
- for(let k=0;k<=18;k++){
-  const r=32+k*.64,[xx,zz]=point(r,0);
-  box(pave,xx,.30,zz,.06,.035,7.0+(r-32)*.09,seaAngle);
- }
- for(const r of [35,40,43])for(const side of [-1,1]){
-  const [xx,zz]=point(r,side*2.9);
-  box(stone,xx,-3.2,zz,.65,6.8,.65,seaAngle);
- }
- for(const side of [-1,1]){
-  for(let k=0;k<=6;k++){
-   const r=32.2+k*1.9,w=side*(3.5+(r-32)*.048),[xx,zz]=point(r,w);
-   box(bronze,xx,.9,zz,.13,1.24,.13,seaAngle);
-  }
-  const [xx,zz]=point(38,side*3.8);
-  box(bronze,xx,1.52,zz,11.8,.13,.13,seaAngle);
-  box(glass,xx,.94,zz,11.8,.93,.055,seaAngle);
- }
- const [tipX,tipZ]=point(44,0);
- box(bronze,tipX,1.52,tipZ,.13,.13,8.4,seaAngle);
- box(glass,tipX,.94,tipZ,.055,.93,8.4,seaAngle);
- box(stone,34.2,.48,-5.7,.8,.4,4.7);
- for(const zz of [-7.2,-4.2])box(bronze,34.2,1.03,zz,.14,1.1,.14);
- for(const [mat,matrices] of batches){
-  const inst=new T.InstancedMesh(cube,mat,matrices.length);
-  matrices.forEach((m,i)=>inst.setMatrixAt(i,m));inst.receiveShadow=true;group.add(inst);
- }
- // Sign faces the road, so the entrance is easy to find.
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=160;
- const ctx=canvas.getContext('2d');function draw(){ctx.fillStyle='#263b40';ctx.fillRect(0,0,512,160);
- ctx.strokeStyle='#d6ad68';ctx.lineWidth=8;ctx.strokeRect(6,6,500,148);
- ctx.fillStyle='#f2dfb9';ctx.font='bold 54px system-ui';ctx.textAlign='center';ctx.fillText(window.GameI18n.t('ساحة اللؤلؤة','Pearl Plaza'),256,100)}
- const texture=window.GameI18n.bindCanvas(new T.CanvasTexture(canvas),draw);
- const sign=add(new T.PlaneGeometry(4.5,1.4),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));
- sign.position.set(34.25,1.55,-5.7);sign.rotation.y=Math.PI/2;
- window.landmarkSurface=(xx,zz)=>{
-  const dx=xx-x,dz=zz-z,d=Math.hypot(dx,dz);
-  const along=dx*Math.cos(entryAngle)+dz*Math.sin(entryAngle),across=-dx*Math.sin(entryAngle)+dz*Math.cos(entryAngle);
-  if(along>=30.8&&along<=42&&Math.abs(across)<=3.2)
-   return y+.28+(entryY-y-.28)*(along-30.8)/11.2;
-  const seaAlong=dx*c+dz*s,seaAcross=-dx*s+dz*c;
-  if(seaAlong>=29.5&&seaAlong<=44&&Math.abs(seaAcross)<=3.5+(seaAlong-29.5)*.7/14.5)return y+.28;
-  if(d>32)return null;
-  if(d<6)return y+1.33;
-  if(d<6.7)return y+1.05;
-  if(d<7.3)return y+.82;
-  if(d<8)return y+.58;
-  return y+.28;
+  return best;
  };
- OB.push([x,z,5.8]);POI.push(['برج اللؤلؤة · ساحة الإطلالة',x+40,z]);
- return loadGLBFile('./assets/GatheringLandmark.glb').then(g=>{
-  group.add(g.scene);g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-  const light=new T.PointLight(0x37ffdf,110,32);light.position.set(0,2,0);group.add(light);
- }).catch(e=>console.warn('Landmark could not be loaded',e));
-};
+ window.inGatheringDistrict=function(site,x,z,margin=0){
+  if(!site)return false;
+  const p={x,z},m=Math.max(0,margin);
+  return dist(p,site)<PLAZA+3+m||dist(p,site.ring)<OUTER+5+m||
+   segmentDistance(x,z,site,site.ring)<8+m||segmentDistance(x,z,site.ring,site.road)<23+m;
+ };
+ window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,roads,hAt,surfaceAt,isW,roadInfo,roadFinish,OB,tp,POI,S}){
+  if(!site)return;
+  const {x,z,ring,ringY,ringDist,angle,seaAngle,plazaY:y,lo,road}=site;
+  const ux=Math.cos(angle),uz=Math.sin(angle),group=new T.Group();
+  group.position.set(x,y,z);scene.add(group);
+  const mat=(color,opts={})=>new T.MeshStandardMaterial({color,roughness:.75,side:T.DoubleSide,...opts});
+  const stone=mat(0xb5a48a),pave=mat(0xc1b39b),light=mat(0xe3d5b6),asphalt=roadFinish||mat(0x434b50),
+   bronze=mat(0xbc914f,{metalness:.45,roughness:.4}),dark=mat(0x35464a),
+   green=mat(0x587744),wood=mat(0x886342),water=mat(0x348c98,{metalness:.25,roughness:.25}),
+   glow=mat(0xffd992,{emissive:0xb97932,emissiveIntensity:.6});
+  // A repeatable stone paving pattern, shared by the plaza and sidewalks.
+  const tile=document.createElement('canvas');tile.width=tile.height=256;
+  const ctx=tile.getContext('2d');ctx.fillStyle='#97938a';ctx.fillRect(0,0,256,256);
+  for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+   const v=218+((i*17+j*31+i*j*7)%23);
+   ctx.fillStyle='rgb('+v+','+(v-2)+','+(v-6)+')';
+   ctx.fillRect(i*32+1,j*32+1,30,30);
+  }
+  const tileTex=new T.CanvasTexture(tile);tileTex.wrapS=tileTex.wrapT=T.RepeatWrapping;
+  tileTex.encoding=T.sRGBEncoding;pave.map=tileTex;
+  function mesh(parent,geo,material){
+   if(!geo.attributes.uv){
+    const p=geo.attributes.position,uv=[];
+    for(let i=0;i<p.count;i++)uv.push(p.getX(i)/4,p.getZ(i)/4);
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+   }
+   const o=new T.Mesh(geo,material);o.receiveShadow=true;parent.add(o);return o
+  }
+  const cube=new T.BoxGeometry(1,1,1),batches=new Map(),dummy=new T.Object3D();
+  function box(material,px,py,pz,w,h,d,a=0){
+   if(!batches.has(material))batches.set(material,[]);
+   dummy.position.set(px,py,pz);dummy.rotation.set(0,-a,0);dummy.scale.set(w,h,d);dummy.updateMatrix();
+   batches.get(material).push(dummy.matrix.clone());
+  }
+  function band(parent,cx,cz,r0,r1,a0,a1,h,material,n=96){
+   const v=[],idx=[];
+   for(let i=0;i<=n;i++){
+    const a=mix(a0,a1,i/n);
+    for(const r of [r0,r1])v.push(cx+Math.cos(a)*r,h,cz+Math.sin(a)*r);
+    if(i){const k=i*2;idx.push(k-2,k-1,k,k-1,k+1,k)}
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();
+   return mesh(parent,geo,material);
+  }
+  const depth=Math.max(.6,y-lo+1);
+  const base=mesh(group,new T.CylinderGeometry(PLAZA,PLAZA+.35,depth,96),stone);base.position.y=-depth/2;
+  band(group,0,0,0,PLAZA,0,TAU,.52,pave,128);
+  band(group,0,0,52.7,53.15,0,TAU,.54,light,128);
+  band(group,0,0,51.7,51.9,0,TAU,.55,bronze,128);
+  for(let i=0;i<96;i++){
+   const a=i*TAU/96;
+   box(stone,Math.cos(a)*34.5,.54,Math.sin(a)*34.5,34,.018,.045,a);
+  }
+  for(const r of [18,25,33,41,48])band(group,0,0,r,r+.06,0,TAU,.55,stone);
+  // Seating and planted terraces flank the pedestrian entrance.
+  const treeSites=[];
+  for(const offset of [-2.45,-1.85,-1.25,-.68,.68,1.25,1.85,2.45]){
+   const a=angle+offset,px=Math.cos(a)*47,pz=Math.sin(a)*47;
+   box(stone,px,.76,pz,3.4,.5,3.4,a);box(green,px,1.04,pz,2.8,.15,2.8,a);
+   treeSites.push([px,1.12,pz]);
+   const bx=Math.cos(a+.09)*44,bz=Math.sin(a+.09)*44;
+   box(dark,bx,.72,bz,.5,.4,2.9,a);
+   for(let j=-2;j<=2;j++)box(wood,bx+Math.cos(a)*j*.14,.98,bz+Math.sin(a)*j*.14,.11,.15,2.9,a);
+   box(glow,Math.cos(a)*51,.98,Math.sin(a)*51,.22,.8,.22,a);
+  }
+  // Two paved viewing terraces face the bay, well inside the land boundary.
+  for(const a of [seaAngle-.42,seaAngle+.42]){
+   band(group,0,0,36,50,a-.18,a+.18,.57,light,24);
+   band(group,0,0,38,47,a-.15,a+.15,.59,water,24);
+   for(let k=0;k<7;k++){
+    const b=a-.18+k*.06;box(bronze,Math.cos(b)*50,.98,Math.sin(b)*50,.12,.9,.12,b);
+   }
+   for(let k=0;k<12;k++){
+    const b=a-.18+(k+.5)*.36/12;
+    box(bronze,Math.cos(b)*50,1.43,Math.sin(b)*50,.10,.10,1.5,b);
+   }
+  }
+  for(const [m,transforms] of batches){
+   const batch=new T.InstancedMesh(cube,m,transforms.length);
+   transforms.forEach((v,i)=>batch.setMatrixAt(i,v));batch.receiveShadow=true;group.add(batch);
+  }
+  // Roundabout and its two curved connections to the same existing road.
+  const world=new T.Group();scene.add(world);
+  band(world,ring.x,ring.z,ROAD_INNER,ROAD_OUTER,0,TAU,ringY,asphalt);
+  const island=mesh(world,new T.CylinderGeometry(7.9,8.1,.45,64),stone);
+  island.position.set(ring.x,ringY+.02,ring.z);
+  band(world,ring.x,ring.z,0,6.7,0,TAU,ringY+.26,green);
+  band(world,ring.x,ring.z,7.2,7.8,0,TAU,ringY+.27,light);
+  band(world,ring.x,ring.z,2.4,2.7,0,TAU,ringY+.28,bronze,64);
+  band(world,ring.x,ring.z,5.8,6.05,0,TAU,ringY+.28,light,64);
+  OB.push([ring.x,ring.z,2.4]);
+  const ringAngle=Math.atan2(road.z-ring.z,road.x-ring.x);
+  const delta=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+  function ringPieces(pieces,material){
+   const v=[],idx=[];
+   for(const [r0,r1,a0,a1,h,n] of pieces){
+    const start=v.length/3;
+    for(let i=0;i<=n;i++){
+     const a=mix(a0,a1,i/n);
+     for(const r of [r0,r1])v.push(ring.x+Math.cos(a)*r,h,ring.z+Math.sin(a)*r);
+     if(i){const k=start+i*2;idx.push(k-2,k-1,k,k-1,k+1,k)}
+    }
+   }
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();
+   mesh(world,geo,material);
+  }
+  const sidewalks=[],marks=[];
+  for(let i=0;i<120;i++){
+   const a=(i+.5)*TAU/120;
+   if(delta(a,ringAngle-.70)<.24||delta(a,ringAngle+.70)<.24)continue;
+   sidewalks.push([ROAD_OUTER,OUTER,i*TAU/120,(i+1)*TAU/120,ringY+.20,1]);
+  }
+  for(let i=0;i<42;i++){
+   const a=i*TAU/42;
+   if(delta(a,ringAngle)<1||delta(a,ringAngle+Math.PI)<.32)continue;
+   marks.push([12.1,12.23,a,a+.065,ringY+.025,3]);
+  }
+  ringPieces(sidewalks,pave);ringPieces(marks,light);
+  const lampPosts=new T.InstancedMesh(cube,dark,24),lampHeads=new T.InstancedMesh(cube,glow,24);
+  let lampCount=0;
+  for(let i=0;i<36;i++){
+   const a=i*TAU/36;
+   if(delta(a,ringAngle-.70)<.32||delta(a,ringAngle+.70)<.32||delta(a,ringAngle+Math.PI)<.3)continue;
+   const xx=ring.x+Math.cos(a)*17.5,zz=ring.z+Math.sin(a)*17.5;
+   dummy.position.set(xx,ringY+.56,zz);dummy.rotation.set(0,0,0);dummy.scale.set(.13,.72,.13);dummy.updateMatrix();
+   lampPosts.setMatrixAt(lampCount,dummy.matrix);
+   dummy.position.y=ringY+.97;dummy.scale.set(.22,.15,.22);dummy.updateMatrix();
+   lampHeads.setMatrixAt(lampCount++,dummy.matrix);
+  }
+  lampPosts.count=lampHeads.count=lampCount;world.add(lampPosts,lampHeads);
+  const surfaceLines=[];
+  function ribbon(points,left,right,material,raise=0){
+   const v=[],idx=[];
+   points.forEach((p,i)=>{
+    const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)];
+    const len=Math.hypot(next.x-prev.x,next.z-prev.z)||1,nx=-(next.z-prev.z)/len,nz=(next.x-prev.x)/len;
+    for(const w of [left,right])v.push(p.x+nx*w,p.y+raise,p.z+nz*w);
+    if(i){const k=2*i;idx.push(k-2,k-1,k,k-1,k+1,k)}
+   });
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();
+   return mesh(world,geo,material);
+  }
+  const walkStart={x:x+ux*52.5,z:z+uz*52.5,y:y+.53};
+  const walkEnd={x:ring.x-ux*OUTER,z:ring.z-uz*OUTER,y:ringY+.21};
+  const walk=Array.from({length:17},(_,i)=>({x:mix(walkStart.x,walkEnd.x,i/16),z:mix(walkStart.z,walkEnd.z,i/16),y:mix(walkStart.y,walkEnd.y,i/16)}));
+  ribbon(walk,-4,4,pave);ribbon(walk,-4,-3.7,bronze,.015);ribbon(walk,3.7,4,bronze,.015);
+  const posts=new T.InstancedMesh(cube,bronze,20);
+  let postIndex=0;
+  for(let k=0;k<10;k++)for(const side of [-1,1]){
+   const p=walk[Math.round(k*16/9)];
+   dummy.position.set(p.x-uz*side*3.8,p.y+.40,p.z+ux*side*3.8);
+   dummy.rotation.set(0,0,0);dummy.scale.set(.15,.8,.15);dummy.updateMatrix();
+   posts.setMatrixAt(postIndex++,dummy.matrix);
+  }
+  world.add(posts);
+  surfaceLines.push({points:walk,width:4});
+  const roadList=roads[road.ri],center=road.i;
+  function anchor(sign){
+   let i=center;
+   while(i+sign>0&&i+sign<roadList.length-1&&dist(roadList[i],roadList[center])<24)i+=sign;
+   return {p:roadList[i],i};
+  }
+  for(const sign of [-1,1]){
+   const {p,i}=anchor(sign),p0={x:p.x,z:p.z},endAngle=ringAngle+sign*.70;
+   const end={x:ring.x+Math.cos(endAngle)*12.2,z:ring.z+Math.sin(endAngle)*12.2};
+   const before=roadList[clamp(i+sign*2,0,roadList.length-1)],len=dist(p0,end);
+   const bl=dist(p0,before)||1;
+   const p1={x:p0.x+(before.x-p0.x)/bl*len*.32,z:p0.z+(before.z-p0.z)/bl*len*.32};
+   const tx=-Math.sin(endAngle)*sign,tz=Math.cos(endAngle)*sign;
+   const p2={x:end.x-tx*len*.25,z:end.z-tz*len*.25};
+   const startY=surfaceAt(p0.x,p0.z)+.015,points=[];
+   for(let k=0;k<=32;k++){
+    const t=k/32,u=1-t,xx=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*end.x,
+     zz=u*u*u*p0.z+3*u*u*t*p1.z+3*u*t*t*p2.z+t*t*t*end.z;
+    points.push({x:xx,z:zz,y:Math.max(hAt(xx,zz)+.13,mix(startY,ringY+.012,t))});
+   }
+   ribbon(points,-4.25,4.25,asphalt,.025);
+   const walkFrom=points.findIndex((p,k)=>{const r=roadInfo(p.x,p.z);return k>2&&(!r||r.distance>r.width+5.8)});
+   if(walkFrom>=0&&walkFrom<points.length-1){
+    ribbon(points.slice(walkFrom),-5.6,-4.3,pave,.15);ribbon(points.slice(walkFrom),4.3,5.6,pave,.15);
+   }
+   surfaceLines.push({points,width:5.6});
+  }
+  function lineHeight(xx,zz,line){
+   let best=Infinity,height=0;
+   for(let i=1;i<line.points.length;i++){
+    const a=line.points[i-1],b=line.points[i],dx=b.x-a.x,dz=b.z-a.z,t=clamp(((xx-a.x)*dx+(zz-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+    const d=Math.hypot(xx-a.x-dx*t,zz-a.z-dz*t);
+    if(d<best){best=d;height=mix(a.y,b.y,t)}
+   }
+   return best<=line.width?height+.03:null;
+  }
+  window.landmarkSurface=(xx,zz)=>{
+   const d=Math.hypot(xx-x,zz-z),dr=Math.hypot(xx-ring.x,zz-ring.z);
+   if(window.landmarkLift?.roof&&d<20)return y+39*2.1+.2;
+   if(d<=PLAZA){
+    if(d<6*2.1)return y+1.33*2.1;
+    if(d<6.7*2.1)return y+1.05*2.1;
+    if(d<7.3*2.1)return y+.82*2.1;
+    if(d<8*2.1)return y+.58*2.1;
+    return y+.53;
+   }
+   if(dr<=OUTER)return ringY+(dr>ROAD_OUTER?.21:dr<ROAD_INNER?.27:.03);
+   if(d>PLAZA+12&&dr>OUTER+30&&segmentDistance(xx,zz,ring,road)>30)return null;
+   for(const line of surfaceLines){const h=lineHeight(xx,zz,line);if(h!==null)return h}
+   return null;
+  };
+  OB.push([x,z,6*2.1]);
+  const entry={x:x+ux*55,z:z+uz*55};
+  POI.push(['برج اللؤلؤة · ساحة الإطلالة',entry.x,entry.z]);
+  // The source models are shared across planters and landscape clusters.
+  function loadLandscape(){
+   const districtPath=window.frontierMobile?'./assets/district-mobile/':'./assets/district/';
+   loadGLBFile(districtPath+'district-tree.glb').then(g=>{
+    for(const [xx,yy,zz] of treeSites){const o=g.scene.clone(true);o.scale.setScalar(.55);o.position.set(xx,yy,zz);o.rotation.y=xx;group.add(o)}
+    const centerTree=g.scene.clone(true);centerTree.position.set(ring.x,ringY+.27,ring.z);
+    centerTree.scale.setScalar(.8);world.add(centerTree);
+   }).catch(console.warn);
+   function addGroves(){
+    for(const [file,offset] of [['district-grove',105],['district-pines',-115]]){
+     const xx=x-uz*offset,zz=z+ux*offset,r=roadInfo(xx,zz);
+     if(isW(xx,zz)||window.inGatheringDistrict(site,xx,zz,22)||(r&&r.distance<r.width+25))continue;
+     loadGLBFile(districtPath+file+'.glb').then(g=>{
+      const o=g.scene;o.position.set(xx,hAt(xx,zz),zz);o.rotation.y=angle;scene.add(o);OB.push([xx,zz,3]);
+     }).catch(console.warn);
+    }
+   }
+   // Large landscape models are fetched when the player approaches the district.
+   const timer=setInterval(()=>{
+    if(window.frontierPlaying&&Math.hypot(S.x-x,S.z-z)<360){clearInterval(timer);addGroves()}
+   },1000);
+   loadGLBFile(districtPath+'saudi-road-sign.glb').then(g=>{
+    for(const side of [-1,1]){
+     const o=g.scene.clone(true);
+     o.position.set(walkStart.x-uz*side*5,y+.53,walkStart.z+ux*side*5);
+     o.rotation.y=-angle+Math.PI/2;scene.add(o);
+    }
+   }).catch(console.warn);
+  }
+  loadGLBFile('./assets/GatheringLandmark.glb').then(g=>{
+   g.scene.scale.setScalar(2.1);group.add(g.scene);
+   g.scene.traverse(o=>{if(o.isMesh){o.castShadow=!window.frontierMobile;o.receiveShadow=!window.frontierMobile}});
+   loadLandscape();
+   installLift();
+   tp(entry.x,entry.z);S.yaw=Math.atan2(entry.x-x,entry.z-z);S.face=S.fa=S.yaw+Math.PI;S.dist=17;S.pitch=.12;
+  }).catch(e=>console.warn('Pearl Tower could not be loaded',e));
+  function installLift(){
+   const a=angle+.28,lx=x+Math.cos(a)*17.5,lz=z+Math.sin(a)*17.5;
+   const floor=y+.65,top=y+39*2.1+.2,shaft=new T.Group();shaft.position.set(lx,floor,lz);scene.add(shaft);
+   const glass=mat(0x71aeb5,{transparent:true,opacity:.48,roughness:.18});
+   function part(parent,m,px,py,pz,w,h,d){const o=mesh(parent,cube,m);o.position.set(px,py,pz);o.scale.set(w,h,d);return o}
+   for(const xx of [-1.7,1.7])for(const zz of [-1.7,1.7])part(shaft,bronze,xx,(top-floor)/2,zz,.14,top-floor,.14);
+   const cabin=new T.Group();shaft.add(cabin);
+   part(cabin,bronze,0,0,0,3.4,.18,3.4);part(cabin,bronze,0,3.1,0,3.4,.15,3.4);
+   part(cabin,glass,-1.65,1.55,0,.07,3,3.3);part(cabin,glass,1.65,1.55,0,.07,3,3.3);
+   const roof=mesh(scene,new T.CylinderGeometry(20,20,.25,64),light);roof.position.set(x,top-.13,z);
+   const prompt=document.createElement('button');prompt.style.cssText='display:none;position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:1500;padding:12px 20px;background:#163f48;color:white;border:1px solid #c9a76a;border-radius:12px';document.body.append(prompt);
+   let level=0,target=0,riding=false,last=performance.now();const state=window.landmarkLift={roof:false};
+   function activate(){
+    if(riding)return;
+    target=target===0?1:0;riding=true;if(!target)state.roof=false;
+    tp(lx,lz);S.y=floor+(top-floor)*level;S.vy=0;
+   }
+   prompt.onclick=activate;
+   addEventListener('keydown',e=>{if(e.code==='KeyE'&&prompt.style.display!=='none'&&!e.repeat){e.stopImmediatePropagation();activate()}},true);
+   function tick(t){
+    const dt=Math.min(.05,(t-last)/1000);last=t;
+    if(window.frontierPlaying){
+     level+=Math.sign(target-level)*Math.min(Math.abs(target-level),dt/9);
+     cabin.position.y=(top-floor)*level;
+     if(target===1&&level>=.9999)state.roof=true;
+     if(riding){S.x=lx;S.z=lz;S.y=floor+(top-floor)*level;S.vy=0;S.grounded=true}
+     if(Math.abs(level-target)<.001)riding=false;
+    }
+    const near=window.frontierPlaying&&!riding&&Math.hypot(S.x-lx,S.z-lz)<4.5;
+    prompt.style.display=near?'block':'none';
+    if(near)prompt.textContent=target?'المصعد · النزول':'المصعد · إلى السطح';
+    requestAnimationFrame(tick);
+   }
+   requestAnimationFrame(tick);
+  }
+ };
+})();

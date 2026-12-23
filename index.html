@@ -445,9 +445,9 @@ const SITES={camps:[]};
 {const c=[];for(let k=0;k<900;k++){const a=rnd(k,1,501)*6.28,d=90+rnd(k,2,502)*380,x=PS[0]+Math.cos(a)*d,z=PS[1]+Math.sin(a)*d;if(!landOK(x,z,40))continue;c.push({x,z,r:rangeH(x,z,22)})}
  c.sort((p,q)=>p.r-q.r);for(const p of c){if(SITES.camps.length>=3)break;if(SITES.camps.every(q=>Math.hypot(p.x-q.x,p.z-q.z)>170)){p.h=avgH(p.x,p.z,20);p.yaw=rnd(p.x|0,p.z|0,503)*6.28;SITES.camps.push(p);flat(p.x,p.z,28,14,p.h)}}}
 const nearOldSite=(x,z,m)=>SITES.camps.some(c=>Math.hypot(x-c.x,z-c.z)<42+m);
-const landmarkSite=window.findGatheringSite({hAt,roadInfo,isW,sea:SEA});
-const inLandmark=(x,z)=>landmarkSite&&Math.hypot(x-landmarkSite.x,z-landmarkSite.z)<48;
-const nearSite=(x,z,m)=>inLandmark(x,z)||nearOldSite(x,z,m)||Math.hypot(x-CITY.x,z-CITY.z)<158+m||Math.hypot(x-CITY_JUNCTION[0],z-CITY_JUNCTION[1])<18+m;
+const landmarkSite=window.findGatheringSite({hAt,roadInfo,isW,sea:SEA,roads});
+const inLandmark=(x,z,m=0)=>window.inGatheringDistrict(landmarkSite,x,z,m);
+const nearSite=(x,z,m)=>inLandmark(x,z,m)||nearOldSite(x,z,m)||Math.hypot(x-CITY.x,z-CITY.z)<158+m||Math.hypot(x-CITY_JUNCTION[0],z-CITY_JUNCTION[1])<18+m;
 function mergeG(list){const P=[],N3=[],C=[];list.forEach(({g,m,c})=>{g=g.index?g.toNonIndexed():g;g.applyMatrix4(m);g.computeVertexNormals();const p=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<p.length;i+=3){P.push(p[i],p[i+1],p[i+2]);N3.push(n[i],n[i+1],n[i+2]);C.push(...c)}});
  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N3,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return G}
 const mx4=(x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(sx,sy,sz));
@@ -2000,7 +2000,7 @@ const loadDistantDetails=async()=>{
 const scheduleDistantDetails=()=>{if(window.frontierMobile)return;return 'requestIdleCallback'in window?requestIdleCallback(()=>loadDistantDetails(),{timeout:1800}):setTimeout(loadDistantDetails,900)};
 cityServices=window.createCityServices({removeVehicle:v=>{scene.remove(v.g);worldVehiclesById.delete(v.worldId);worldRemoteVehicles.delete(v.worldId);const i=VEH.indexOf(v);if(i>=0)VEH.splice(i,1)},THREE,scene,CITY,PS,S,VEH,OB,player,gmcP,nisP,mkVeh,enterCar,exitCar,isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard,refreshMenu:()=>renderMenu(),closeMenu:()=>setMenuOpen(false),isAboard:()=>!!aboard,leaveBoat:()=>toggleBoat()});
 harborStep=window.createHarbor({THREE,scene});
-window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,OB,tp,POI,S});
+window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S});
 window.createLandPlans({THREE,scene,roads,roadWidth,hAt,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
 photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,OB});VEH.forEach(v=>photoDisplays.decorate(v.g));
 POI.push(['مرسى الشرق',620,397],['مرسى العبّارات',525,620],['الكورنيش الشرقي',590,505]);

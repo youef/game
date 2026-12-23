@@ -12,6 +12,7 @@
   'طريق شرق غرب':'East–west road','إزالة الطريق':'Remove road','اسم أو ملاحظة القطعة':'Parcel name or note',
   'المدينة الحديثة':'Modern City','مخطط الوادي':'Valley district','صحراء السكون':'Quiet Desert',
   'برج اللؤلؤة · ساحة الإطلالة':'Pearl Tower · Coast Plaza','عودة للعالم':'Return to world',
+  'المصعد · النزول':'Lift · Go down','المصعد · إلى السطح':'Lift · Go to roof',
   'ركوب المركبة':'Enter vehicle','ركوب مركبة':'Enter vehicle','النزول من المركبة':'Exit vehicle',
   'اترك المركبة الحالية':'Exit your current vehicle','اقترب من سيارة للركوب':'Move closer to a vehicle',
   'اقترب من أي سيارة ثم اضغط زر الركوب':'Approach a vehicle and press Enter',
