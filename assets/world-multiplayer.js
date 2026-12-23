@@ -234,7 +234,7 @@ window.createWorldMultiplayer=function(){
       if(driver){v.x=driver.root.position.x;v.y=driver.root.position.y;v.z=driver.root.position.z;v.yaw=driver.root.rotation.y}
       if(v&&[v.x,v.y,v.z,v.yaw].every(Number.isFinite))channel.send({type:'broadcast',event:'move',payload:{...v,id,name,ride:ride?.driver||'',rideModel:ride?.model||''}}).catch(()=>{});
     }
-    if(now-lastStatus>2500){lastStatus=now;draw();if(lobby){const c=lobby.querySelector('#glConnection');if(c)c.textContent=connection}}
+    if(now-lastStatus>2500){lastStatus=now;draw()}
   }
   function start(){
     const load=()=>{if(!closed)connect()};
@@ -247,32 +247,9 @@ window.createWorldMultiplayer=function(){
   /* Main lobby: a clean pre-game layer over the existing 3D world. */
   let lobby=null,lobbySettings=null,playing=false;
   function buildLobby(){
-    if(lobby||!document.body)return;
-    lobby=document.createElement('section');lobby.id='gameLobby';lobby.dir='rtl';
-    lobby.innerHTML=`
-      <div class="gl-top"><div class="gl-brand"><span class="gl-emblem">✦</span><div><b>مغامرة البر</b><small>عالم مفتوح · العب مع أصدقائك</small></div></div><div class="gl-profile"><span class="gl-avatar">♟</span><span><b id="glPlayerName"></b><small>مستكشف العالم</small></span></div></div>
-      <div class="gl-center"><div class="gl-kicker"><i></i> العالم جاهز للاستكشاف</div><h1>رحلتك تبدأ <em>الآن</em></h1><p>استكشف المدينة والبر، قد مركبتك، واكتشف أماكن جديدة مع أصدقائك.</p><div class="gl-actions"><button class="gl-play" id="glPlay">▶　ابدأ اللعبة</button><button class="gl-secondary" id="glSettings">⚙　الإعدادات</button></div></div>
-      <div class="gl-bottom"><div class="gl-mode"><small>وضع اللعب</small><b>العالم المفتوح</b><span>استكشاف حر · لعب فردي أو جماعي</span></div><div class="gl-server"><small>غرفة اللعب المختارة</small><b id="glRoomName">السيرفر 1</b><span id="glConnection">جارٍ الاتصال…</span></div><div class="gl-controls-hint">WASD للحركة　 E للتفاعل　 M للقائمة</div></div>
-      <div class="gl-settings" id="glSettingsPanel" hidden><div class="gl-settings-head"><div><b>إعدادات اللعبة</b><small>اضبط تجربتك قبل الدخول</small></div><button id="glCloseSettings" aria-label="إغلاق">✕</button></div>
-      <div class="gl-setting-group"><label>سيرفر / غرفة اللعب</label><div class="gl-server-options"><button data-room="public-1" class="selected">السيرفر 1 <small>الغرفة العامة</small></button><button data-room="public-2">السيرفر 2 <small>الغرفة العامة</small></button><button data-room="public-3">السيرفر 3 <small>الغرفة العامة</small></button></div><p class="gl-note">هذه غرف لعب مستقلة، وليست مناطق استضافة جغرافية.</p></div>
-      <div class="gl-setting-group"><label for="glQuality">جودة الرسوميات</label><select id="glQuality"><option value="low">اقتصادي — أداء أخف</option><option value="auto">متوازن — تلقائي</option><option value="high">مرتفع — تفاصيل وظلال</option></select></div><div class="gl-setting-group"><label for="glFPS">معدل الإطارات</label><select id="glFPS"><option value="30">30 إطاراً — ثبات وحرارة أقل</option><option value="60">60 إطاراً — حركة أنعم</option></select></div>
-      <div class="gl-setting-group"><label>اسم اللاعب</label><input id="glName" maxlength="20" placeholder="اسمك داخل اللعبة"></div>
-      <div class="gl-settings-footer"><button id="glSave" class="gl-play">حفظ الإعدادات</button><button id="glCancel" class="gl-secondary">رجوع</button></div></div>`;
-    document.body.append(lobby);
-    const $el=id=>lobby.querySelector('#'+id);
-    const sync=()=>{$el('glPlayerName').textContent=name;$el('glName').value=name;$el('glRoomName').textContent=roomLabel(room);$el('glConnection').textContent=connection;$el('glQuality').value=game?.quality?.getMode?.()||'auto';$el('glFPS').value=String(game?.quality?.getTargetFPS?.()||30);lobby.querySelectorAll('[data-room]').forEach(b=>b.classList.toggle('selected',b.dataset.room===room))};
-    $el('glPlay').onclick=()=>{playing=true;lobby.classList.add('leaving');setTimeout(()=>{lobby.hidden=true;lobby.classList.remove('leaving')},240)};
-    $el('glSettings').onclick=()=>{$el('glSettingsPanel').hidden=false;sync()};
-    $el('glCloseSettings').onclick=$el('glCancel').onclick=()=>{$el('glSettingsPanel').hidden=true;if(playing)lobby.hidden=true};
-    lobby.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{switchRoom(b.dataset.room);sync()});
-    $el('glSave').onclick=()=>{const n=$el('glName').value.trim().slice(0,20);if(n){name=n;write('world-player-name',name)}if(game?.quality?.setMode)game.quality.setMode($el('glQuality').value);if(game?.quality?.setTargetFPS)game.quality.setTargetFPS($el('glFPS').value);$el('glSettingsPanel').hidden=true;sync();draw();if(playing)lobby.hidden=true};
-    sync();
-    const menuHead=document.querySelector('#gameMenu .menu-head');
-    if(menuHead&&!menuHead.querySelector('.gl-ingame-settings')){
-      const settingsButton=element('button','⚙');settingsButton.type='button';settingsButton.className='gl-ingame-settings';settingsButton.title='إعدادات اللعبة';settingsButton.setAttribute('aria-label','إعدادات اللعبة');
-      settingsButton.onclick=()=>{lobby.hidden=false;lobby.classList.remove('leaving');$el('glSettingsPanel').hidden=false;sync()};
-      menuHead.append(settingsButton);
-    }
+    if(lobby)return;
+    lobby=window.createFrontierLobby({name:()=>name,room:()=>room,connection:()=>connection,
+     switchRoom,quality:()=>game?.quality,saveName:n=>{name=n.trim().slice(0,20)||defaultName;write('world-player-name',name)}});
   }
   window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
   window.addEventListener('pageshow',e=>{if(e.persisted){closed=false;start()}});

@@ -16,7 +16,7 @@ window.createLandPlans=function({THREE,scene,roads,roadWidth,hAt,city,half,tp,cl
  document.body.append(panel);
  const toggle=btn('المخططات والأراضي',()=>{close();panel.style.display='block';draw()});
  toggle.style.cssText='position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:1000;background:#193b42;color:white;border:1px solid #91aaaf;border-radius:12px;padding:9px;cursor:pointer';
- document.body.append(toggle);
+ window.openLandPlans=()=>{close();panel.style.display='block';draw()};
  const overlay=new T.Group(),built=new T.Group();scene.add(overlay,built);
  function rebuild(){
   built.clear();
