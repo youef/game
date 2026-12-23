@@ -14,8 +14,9 @@ window.createCityServices = function(api) {
   let summoned=null,travel=0,lastX=null,lastZ=null;
   function registerVehicle(id,label,prototype){catalog.set(id,[label,prototype])}
   const originalMaterials=new WeakMap();
-  function paintVehicle(v){
-    const paint=paints.find(p=>p[0]===saved.paint);if(!paint)return;
+  function paintVehicle(v,paintId=saved.paint){
+    const paint=paints.find(p=>p[0]===paintId);if(!paint)return;
+    v.paintId=paintId;
     const candidates=[];
     v.g.traverse(o=>{
       if(!o.isMesh||!o.material)return;
@@ -57,7 +58,7 @@ window.createCityServices = function(api) {
       if(Math.hypot(p.x-x,p.z-z)<.1){spot=p;break}
     }
     if(!spot){msg('لا توجد مساحة كافية لاستدعاء السيارة');return}
-    summoned=mkVeh(item[1],spot.x,spot.z,S.yaw+Math.PI);
+    summoned=mkVeh(item[1],spot.x,spot.z,S.yaw+Math.PI,null,'spawn-'+(window.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36)));
     if(id==='gmc'||id==='kodiak')summoned.big=true;
     paintVehicle(summoned);
     S.x=spot.x;S.z=spot.z;S.y=surfaceAt(spot.x,spot.z);
@@ -103,5 +104,5 @@ window.createCityServices = function(api) {
     if(tab!=='plan')body.append(grid);return true;
   }
   function earn(amount){if(Number.isFinite(amount)&&amount>0){saved.credits+=Math.floor(amount);save()}}
-  return {registerVehicle,render,step,summon,earn,balance:()=>saved.credits};
+  return {registerVehicle,render,step,summon,earn,paintVehicle,balance:()=>saved.credits};
 };

@@ -35,12 +35,15 @@ window.createWorldMultiplayer=function(){
   }
   if(!/^(public-[123]|private-[A-Z0-9]{6})$/.test(room))room='public-1';
   let game=null,client=null,channel=null,generation=0,connection='جارٍ الاتصال',count=1;
-  let lastSend=0,lastTick=0,lastStatus=0,closed=false;
+  let lastSend=0,lastTick=0,lastStatus=0,closed=false,ride=null;
   const peers=new Map();
   const toggle=document.createElement('button'),panel=document.createElement('section');
   toggle.type='button';toggle.className='world-room-toggle';toggle.textContent='🌐 غرف اللعب';toggle.setAttribute('aria-hidden','true');
   panel.className='world-room-panel';panel.hidden=true;panel.dir='rtl';
   document.body.append(panel);
+  const rideButton=document.createElement('button');rideButton.type='button';rideButton.className='world-ride-button';
+  rideButton.hidden=true;rideButton.onclick=()=>tryEnter();document.body.append(rideButton);
+
   const element=(tag,txt)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;return e};
   const roomLabel=r=>r.startsWith('public-')?'السيرفر '+r.slice(7):'غرفة '+r.slice(8);
   function draw(){
@@ -82,7 +85,7 @@ window.createWorldMultiplayer=function(){
   toggle.onclick=()=>{panel.hidden=!panel.hidden;draw()};
   function disposePeer(p){if(p.root)game?.scene.remove(p.root);if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose()}}
   function remove(k){const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
-  function clear(){for(const k of [...peers.keys()])remove(k);count=1}
+  function clear(){if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());count=1}
   function switchRoom(r){if(room===r&&connection==='متصل')return;room=r;write('world-room',r);connect()}
   function tagFor(label){
     const T=window.THREE,c=document.createElement('canvas');c.width=384;c.height=80;
@@ -104,23 +107,58 @@ window.createWorldMultiplayer=function(){
       count=Math.max(count,peers.size+1);
     }
     const character=game.characters.includes(v.character)?v.character:game.characters[0];
-    const kind=v.vehicle==='gmc'||v.vehicle==='nissan'?v.vehicle:'';
+    const kind=game.vehicleIds.includes(v.vehicle)?v.vehicle:'';
+    const riding=typeof v.ride==='string'&&v.ride!==v.id&&v.ride.length<=80&&game.vehicleIds.includes(v.rideModel)?v.ride:'';
+    const rideModel=riding?v.rideModel:'';
     const label=(typeof v.name==='string'?v.name.slice(0,20):'لاعب')+' · '+game.characterName(character);
     if(label!==p.label){
       if(p.tag){p.root.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}
       p.tag=tagFor(label);p.root.add(p.tag);p.label=label;
     }
-    const appearance=kind||character;
+    const paint=['sand','ocean','forest','ruby','pearl'].includes(v.paint)?v.paint:'sand';
+    const appearance=riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character;
     if(appearance!==p.appearance){
       p.appearance=appearance;const version=++p.version;
       if(p.body){p.root.remove(p.body);p.body=null}
-      Promise.resolve(kind?game.vehicle(kind):game.avatar(character)).then(body=>{
+      if(p.occupant){p.root.remove(p.occupant);p.occupant=null}
+      Promise.resolve(riding?game.seatedAvatar(character,rideModel,1):kind?game.vehicle(kind,paint):game.avatar(character)).then(async body=>{
         if(peers.get(v.id)!==p||version!==p.version)return;
+        if(!body){p.appearance=null;return}
         p.body=body;p.root.add(body);
-      }).catch(()=>{});
+        if(kind&&!riding){
+          const occupant=await game.seatedAvatar(character,kind,0);
+          if(peers.get(v.id)!==p||version!==p.version)return;
+          p.occupant=occupant;p.root.add(occupant);
+        }
+      }).catch(()=>{if(version===p.version)p.appearance=null});
     }
-    p.tag.position.y=kind?2.35:2.08;
-    p.target={x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving};p.last=performance.now();
+    p.tag.position.set(kind ? .8 : riding ? -.8 : 0,kind||riding?2.35:2.08,0);
+    const vehicleRef=kind&&typeof v.vehicleRef==='string'&&v.vehicleRef.length<=100?v.vehicleRef:'';
+    p.target={x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving,vehicle:kind,vehicleRef,ride:riding,rideModel};p.last=performance.now();
+  }
+  function nearestDriver(){
+    if(!game||ride||!game.canRide())return null;
+    const me=game.snapshot();let best=null,dist=5.5;
+    for(const [key,p] of peers){
+      if(!p.target?.vehicle||p.target.ride||!p.body)continue;
+      const d=Math.hypot(me.x-p.root.position.x,me.z-p.root.position.z);
+      if(d<dist){dist=d;best={key,p}}
+    }
+    return best;
+  }
+  function occupied(driver){
+    for(const [key,p] of peers)if(p.target?.ride===driver&&key!==id)return true;
+    return false;
+  }
+  function tryEnter(){
+    const nearest=nearestDriver();if(!nearest)return false;
+    if(occupied(nearest.key)){game.message('مقعد الراكب مشغول');return true}
+    ride={driver:nearest.key,model:nearest.p.target.vehicle,started:performance.now()};
+    game.startRide(ride.model);rideButton.hidden=true;game.message('ركبت مع السائق');return true;
+  }
+  function exitRide(){
+    if(!ride)return;
+    const driver=peers.get(ride.driver);ride=null;game?.endRide(driver?.root);rideButton.hidden=true;
   }
   async function connect(){
     const g=++generation,old=channel;channel=null;clear();connection='جارٍ الاتصال';lastSend=0;draw();
@@ -164,9 +202,37 @@ window.createWorldMultiplayer=function(){
       r.rotation.y+=Math.atan2(Math.sin(t.yaw-r.rotation.y),Math.cos(t.yaw-r.rotation.y))*blend;
       if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving);
     }
+    const local=game.snapshot(),remoteVehicles=new Map();
+    for(const [key,p] of peers){
+      const ref=p.target?.vehicleRef;
+      p.root.visible=true;
+      if(!ref||!p.target.vehicle)continue;
+      if(local.vehicleRef===ref){
+        if(key<id)game.yieldVehicle();
+        else {p.root.visible=false;continue}
+      }
+      remoteVehicles.set(ref,p.root);
+    }
+    game.syncVehicles(remoteVehicles);
+    // Passengers follow the same interpolated vehicle as the driver.
+    for(const p of peers.values()){
+      const driver=p.target?.ride&&peers.get(p.target.ride);
+      if(driver?.target?.vehicle){p.root.position.copy(driver.root.position);p.root.quaternion.copy(driver.root.quaternion)}
+    }
+    if(ride){
+      const driver=peers.get(ride.driver);
+      const lost=!driver?.target?.vehicle||driver.target.vehicle!==ride.model;
+      let earlier=false;for(const [key,p] of peers)if(p.target?.ride===ride.driver&&key<id)earlier=true;
+      if((lost&&now-ride.started>2500)||earlier){exitRide();game.message(earlier?'مقعد الراكب مشغول':'انتهت الرحلة')}
+      else if(driver&&!lost)game.updateRide(driver.root);
+    }
+    const near=nearestDriver();rideButton.hidden=!near;
+    if(near)rideButton.textContent=occupied(near.key)?'مقعد الراكب مشغول':'ركوب مع السائق [E]';
     if(connection==='متصل'&&channel&&now-lastSend>=100){
       lastSend=now;const v=game.snapshot();
-      if(v&&[v.x,v.y,v.z,v.yaw].every(Number.isFinite))channel.send({type:'broadcast',event:'move',payload:{...v,id,name}}).catch(()=>{});
+      const driver=ride&&peers.get(ride.driver);
+      if(driver){v.x=driver.root.position.x;v.y=driver.root.position.y;v.z=driver.root.position.z;v.yaw=driver.root.rotation.y}
+      if(v&&[v.x,v.y,v.z,v.yaw].every(Number.isFinite))channel.send({type:'broadcast',event:'move',payload:{...v,id,name,ride:ride?.driver||'',rideModel:ride?.model||''}}).catch(()=>{});
     }
     if(now-lastStatus>2500){lastStatus=now;draw();if(lobby){const c=lobby.querySelector('#glConnection');if(c)c.textContent=connection}}
   }
@@ -211,5 +277,6 @@ window.createWorldMultiplayer=function(){
   window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
   window.addEventListener('pageshow',e=>{if(e.persisted){closed=false;start()}});
   draw();start();
-  return {bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step};
+  return {bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step,tryEnter,exitRide,isRiding:()=>!!ride};
+
 };

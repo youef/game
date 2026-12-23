@@ -60,6 +60,7 @@ window.installFreeModels = async function installFreeModels(api) {
         const site=roadCarSite(index);
         if(!site)throw Error('No vehicle space');
         const proto=new THREE.Group();
+        proto.userData.worldModelId=file;
         if(size.x>size.z)root.rotation.y=Math.PI/2;
         // These two models face -Z in their source files. Driving uses +Z.
         if(file==='corvette'||file==='porsche')root.rotation.y+=Math.PI;

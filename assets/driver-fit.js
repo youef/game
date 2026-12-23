@@ -11,7 +11,7 @@ window.measureDriverFit = function(THREE,player,car) {
     matrix.multiplyMatrices(inv,o.matrixWorld);
     localBox.copy(o.geometry.boundingBox).applyMatrix4(matrix);carBox.union(localBox);
   });
-  if(carBox.isEmpty())return {scale:.7,x:0,y:.3,z:0};
+  if(carBox.isEmpty())return {scale:.7,x:0,passengerX:0,y:.3,z:0};
   const size=carBox.getSize(new THREE.Vector3()),center=carBox.getCenter(new THREE.Vector3());
   car.g.traverse(o=>{
     if(!o.isMesh||!o.geometry?.attributes.position)return;
@@ -41,11 +41,12 @@ window.measureDriverFit = function(THREE,player,car) {
       body.expandByPoint(v.applyMatrix4(o.matrixWorld));
     }
   });
-  if(body.isEmpty())return {scale:.7,x:center.x,y:carBox.min.y+size.y*.23,z:roofZ};
+  if(body.isEmpty())return {scale:.7,x:center.x,passengerX:center.x,y:carBox.min.y+size.y*.23,z:roofZ};
   const b=body.getSize(new THREE.Vector3()),bc=body.getCenter(new THREE.Vector3());
   const floor=carBox.min.y+size.y*.23,ceiling=roofY-Math.max(.10,size.y*.065);
   const scale=Math.max(.15,Math.min(1,(ceiling-floor)/Math.max(.1,b.y),
     size.x*.36/Math.max(.1,b.x),size.z*.40/Math.max(.1,b.z))*.94);
   return {scale,x:center.x+size.x*.19-bc.x*scale,
+    passengerX:center.x-size.x*.19-bc.x*scale,
     y:floor-body.min.y*scale,z:roofZ+size.z*.035-bc.z*scale};
 };
