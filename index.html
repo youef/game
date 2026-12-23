@@ -1027,7 +1027,8 @@ function mkVeh(p,x,z,th,ai,instanceId){const modelId=p===gmcP?'gmc':p===nisP?'ni
 const vOff=V=>V.big?[1.9,-1.9]:[1.5,-1.5],vRad=V=>V.big?1.4:1.2;
 function resolveV(p,rad,self){let hit=false;for(const V of VEH){if(V===self||V.remoteBusy)continue;const s=Math.sin(V.th),c=Math.cos(V.th),R=vRad(V)+rad;for(const o of vOff(V)){const dx=p.x-(V.x+s*o),dz=p.z-(V.z+c*o);if(dx>R||dx<-R||dz>R||dz<-R)continue;const d=Math.hypot(dx,dz);if(d<R){const k=(R-d)/(d||1e-3);p.x+=dx*k;p.z+=dz*k;hit=true}}}return hit}
 function aiStep(dt){VEH.forEach(V=>{const a=V.ai;if(!a)return;a.s+=a.d*a.v*dt;if(a.s>a.Rd.len){a.s=a.Rd.len;a.d=-1}if(a.s<0){a.s=0;a.d=1}const p=pointAt(a.Rd,a.s),q=pointAt(a.Rd,a.s+a.d*3);let fx=q.x-p.x,fz=q.z-p.z;const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;V.x=p.x+fz*1.7;V.z=p.z-fx*1.7;V.th=Math.atan2(fx,fz);place(V.g,V.x,V.z,V.th)})}
-const S={x:PS[0],z:PS[1],y:surfaceAt(PS[0],PS[1]),vy:0,grounded:true,face:-.58,fa:-.58,yaw:2.56,pitch:.32,dist:7,over:false,run:false,car:null,brake:false};
+const spawnX=landmarkSite?landmarkSite.x+40:PS[0],spawnZ=landmarkSite?landmarkSite.z:PS[1];
+const S={x:spawnX,z:spawnZ,y:surfaceAt(spawnX,spawnZ),vy:0,grounded:true,face:landmarkSite?-Math.PI/2:-.58,fa:landmarkSite?-Math.PI/2:-.58,yaw:landmarkSite?Math.PI/2:2.56,pitch:.32,dist:10,over:false,run:false,car:null,brake:false};
 mkVeh(gmcP,PARK.x,PARK.z,PARK.th);
 [[0,1],[0,-1],[2,1],[1,1],[3,-1]].forEach(([ri,d],n)=>{const Rd=roads[ri];if(!Rd)return;const a={Rd,s:Rd.len*(.2+.25*n)%Rd.len,d,v:9+n%3*2};const p=pointAt(Rd,a.s);mkVeh(n%2?nisP:gmcP,p.x,p.z,0,a)});
 // ======== particles (fire / smoke) ========
