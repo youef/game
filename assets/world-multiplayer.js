@@ -249,7 +249,7 @@ window.createWorldMultiplayer=function(){
   function buildLobby(){
     if(lobby)return;
     lobby=window.createFrontierLobby({name:()=>name,room:()=>room,connection:()=>connection,
-     switchRoom,quality:()=>game?.quality,saveName:n=>{name=n.trim().slice(0,20)||defaultName;write('world-player-name',name)}});
+     switchRoom,quality:()=>game?.quality,player:()=>game,play:()=>game?.setLobby(false),pause:()=>game?.setLobby(true),saveName:n=>{name=n.trim().slice(0,20)||defaultName;write('world-player-name',name)}});
   }
   window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
   window.addEventListener('pageshow',e=>{if(e.persisted){closed=false;start()}});

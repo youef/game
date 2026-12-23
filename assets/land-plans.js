@@ -59,7 +59,7 @@ window.createLandPlans=function({THREE,scene,roads,roadWidth,hAt,city,half,tp,cl
  function draw(){
   panel.replaceChildren();
   const title=document.createElement('h2');title.textContent='المخططات وترقيم الأراضي';panel.append(title);
-  panel.append(btn('إغلاق',()=>panel.style.display='none'),btn(show?'إخفاء المخططات':'إظهار المخططات',()=>{show=!show;lines();draw()}));
+  panel.append(btn('إغلاق',()=>{panel.style.display='none';window.frontierReturnFromLand?.()}),btn(show?'إخفاء المخططات':'إظهار المخططات',()=>{show=!show;lines();draw()}));
   for(const p of plans)panel.append(btn(p.name+' · '+p.id,()=>{selected=p;parcel='';draw()}));
   const p=selected, info=document.createElement('p');info.textContent=p.name+' · '+p.cols+' × '+p.rows+' · '+p.size+' م للقطعة';panel.append(info);
   const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat('+p.cols+',minmax(43px,1fr));gap:3px;overflow:auto;direction:ltr;max-height:55vh';panel.append(grid);

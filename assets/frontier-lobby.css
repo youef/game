@@ -19,3 +19,6 @@
 #flPanel label{display:block;font-size:12px;color:#c9d3cf;margin:13px 0}#flPanel input,#flPanel select{display:block;width:100%;box-sizing:border-box;margin-top:6px}
 #flPanel p{font-size:13px;color:#c3d0cb}#flSave{margin-top:20px}
 @media(max-width:600px){.fl-main h1{font-size:clamp(48px,13vw,78px)}.fl-hint{display:none}.fl-brand{font-size:12px}.fl-foot>div:not(.fl-hint){min-width:90px}}
+.fl-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.fl-options button{min-height:48px;text-align:left}
+.fl-options .active{border-color:#e1b46a!important;background:#59482e!important;color:#ffe2a6!important}
