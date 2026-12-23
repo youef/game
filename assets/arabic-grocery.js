@@ -65,6 +65,15 @@ window.addArabicGrocery = function addArabicGrocery({THREE, city, loadGLBFile,
   window.updateArabicGrocery=(px,pz)=>{
     if(started||Math.hypot(px-x,pz-z)>150)return;
     started=true;
+    // The detailed shop has hundreds of thousands of triangles. Touch devices
+    // use the built-in storefront and the same collision layout.
+    if(window.frontierMobile){
+      fallback();
+      fetch('./assets/models/arabic-grocery-colliders.json').then(r=>r.json())
+        .then(rects=>{for(const [cx,cz,w,d] of rects)collider(cx,cz,w,d,true)})
+        .catch(()=>{for(const px of [-2.3,0,2.3])collider(px,0,.65,3)});
+      return;
+    }
     Promise.all([
     loadGLBFile('./assets/models/arabic-grocery.glb'),
     fetch('./assets/models/arabic-grocery-colliders.json').then(r=>{

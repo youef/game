@@ -45,11 +45,7 @@ window.createCityServices = function(api) {
     const item=catalog.get(id);if(!item)return;
     if(api.isAboard())api.leaveBoat();
     if(S.car)exitCar();
-    if(summoned){
-      scene.remove(summoned.g);
-      const i=VEH.indexOf(summoned);if(i>=0)VEH.splice(i,1);
-      summoned=null;
-    }
+    if(summoned){api.removeVehicle(summoned);summoned=null}
     let spot=null;
     for(let r=7;r<=23&&!spot;r+=4)for(let k=0;k<16;k++){
       const a=k*Math.PI/8,x=S.x+Math.sin(a)*r,z=S.z+Math.cos(a)*r;

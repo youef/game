@@ -27,13 +27,13 @@ window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,qu
  const names={rayan:'Ziyad',noor:'Fawaz',az:'Ezz',salem:'Wateen',luffy:'Luffy'};
  const skins=[['original','Original'],['desert','Desert'],['forest','Forest'],['arctic','Arctic'],['night','Night']];
  let renderer,scene,camera,model,frame=0;
- const portraits=new Map();
+ const portraits=new Map(['rayan','noor','az','salem','luffy'].map(id=>[id,'./assets/portraits/'+id+'.png']));
  function initPreview(){
   if(renderer||!window.THREE)return;
   try{
    const T=window.THREE;
-   renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
-   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+   renderer=new T.WebGLRenderer({alpha:true,antialias:!window.frontierMobile,powerPreference:'low-power'});
+   renderer.setPixelRatio(window.frontierMobile?.8:Math.min(devicePixelRatio||1,1.5));
    q('flPreview').append(renderer.domElement);
    scene=new T.Scene();camera=new T.PerspectiveCamera(34,1,.1,30);
    camera.position.set(0,1.12,4.1);camera.lookAt(0,.9,0);
@@ -54,27 +54,10 @@ window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,qu
    frame=requestAnimationFrame(draw);
   }catch(err){renderer=null;console.warn('Character preview unavailable',err)}
  }
- async function makePortraits(){
-  if(!renderer)return;
-  const T=window.THREE,portraitCamera=camera.clone();
-  portraitCamera.aspect=1;portraitCamera.position.set(0,1.45,1.65);portraitCamera.lookAt(0,1.43,0);portraitCamera.updateProjectionMatrix();
-  for(const p of player()?.profiles()||[]){
-   if(portraits.has(p.id))continue;
-   try{
-    const figure=await player().avatar(p.id);
-    if(!figure)continue;
-    const previousSize=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio();
-    if(model)scene.remove(model);
-    scene.add(figure);renderer.setPixelRatio(1);renderer.setSize(120,120,false);
-    renderer.render(scene,portraitCamera);
-    const url=renderer.domElement.toDataURL('image/png');
-    scene.remove(figure);if(model)scene.add(model);
-    renderer.setPixelRatio(ratio);renderer.setSize(previousSize.x,previousSize.y,false);
-    portraits.set(p.id,url);
-    const button=Array.from(q('flProfiles').children).find(b=>b.dataset.profile===p.id);
-    if(button){const img=button.querySelector('img');img.src=url;img.hidden=false}
-   }catch(err){console.warn('Portrait unavailable',p.id,err)}
-  }
+ function releasePreview(){
+  ++previewVersion;cancelAnimationFrame(frame);
+  if(renderer){renderer.forceContextLoss();renderer.dispose();renderer.domElement.remove()}
+  renderer=null;scene=null;camera=null;model=null;
  }
  async function preview(){
   const version=++previewVersion;
@@ -124,7 +107,11 @@ window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,qu
    q('flCharacterStatus').textContent='Character confirmed. Ready to enter.';
   }catch(err){invalidate();q('flCharacterStatus').textContent='Could not load character. Try again.'}
  };
- q('flPlay').onclick=()=>{if(!confirmed)return;playing=true;window.frontierPlaying=true;el.hidden=true;play()};
+ q('flPlay').onclick=()=>{
+  if(!confirmed)return;
+  playing=true;window.frontierEntered=true;window.frontierPlaying=true;el.hidden=true;releasePreview();play();
+  window.dispatchEvent(new Event('frontier-enter'));
+ };
  function sync(){
   const r=room();q('flName').value=typeof name==='function'?name():name;
   q('flRoom').textContent=r.startsWith('public-')?'Server '+r.slice(7):'Private '+r.slice(8);
@@ -144,6 +131,6 @@ window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,qu
  if(menu){const b=document.createElement('button');b.className='gl-ingame-settings';b.textContent='⚙';b.title='Settings';b.onclick=settings;menu.append(b)}
  document.addEventListener('keydown',e=>{if(!window.frontierPlaying&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))e.stopImmediatePropagation()},true);
  document.addEventListener('keyup',e=>{if(!window.frontierPlaying)e.stopImmediatePropagation()},true);
- sync();section('general');options();invalidate();preview().then(()=>makePortraits());
+ sync();section('general');options();invalidate();preview();
  return {sync};
 };
