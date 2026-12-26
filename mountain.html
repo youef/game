@@ -100,6 +100,37 @@ for(let iz=0;iz<=div;iz++){for(let ix=0;ix<=div;ix++){const x=(ix/div-.5)*size,z
 for(let iz=0;iz<div;iz++)for(let ix=0;ix<div;ix++){const a=iz*(div+1)+ix,b=a+1,c=a+div+1,d=c+1;indices.push(a,c,b,b,c,d);}
 const terrainG=new THREE.BufferGeometry();terrainG.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainG.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainG.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));terrainG.setIndex(indices);terrainG.computeVertexNormals();
 groundMat.vertexColors=true;const terrain=new THREE.Mesh(terrainG,groundMat);terrain.receiveShadow=true;scene.add(terrain);
+
+// محيط مائي يحيط بالجزيرة، مع جدار سفلي يخفي حواف وظهر التضاريس
+const seaLevel=1.55;
+const seaGeo=new THREE.PlaneGeometry(2600,2600,1,1);
+const seaMat=new THREE.MeshStandardMaterial({color:0x126b86,roughness:.24,metalness:.22,bumpMap:terrainTex,bumpScale:.12,transparent:true,opacity:.96,side:THREE.DoubleSide});
+const sea=new THREE.Mesh(seaGeo,seaMat);
+sea.rotation.x=-Math.PI/2;sea.position.y=seaLevel;sea.receiveShadow=true;scene.add(sea);
+
+// إغلاق جوانب التضاريس حتى لا يظهر الفراغ أو السطح السفلي عند حافة العالم
+const skirtPositions=[],skirtIndices=[];
+function addSkirtEdge(points){
+ for(let i=0;i<points.length-1;i++){
+  const a=points[i],b=points[i+1],base=-42,idx=skirtPositions.length/3;
+  skirtPositions.push(a[0],a[1],a[2],b[0],b[1],b[2],a[0],base,a[2],b[0],base,b[2]);
+  skirtIndices.push(idx,idx+2,idx+1,idx+1,idx+2,idx+3);
+ }
+}
+const edgeNorth=[],edgeSouth=[],edgeWest=[],edgeEast=[];
+for(let i=0;i<=div;i++){
+ const n=i*(div+1),sidx=div*(div+1)+i,widx=i*(div+1),eidx=i*(div+1)+div;
+ edgeNorth.push([verts[n*3],verts[n*3+1],verts[n*3+2]]);
+ edgeSouth.push([verts[sidx*3],verts[sidx*3+1],verts[sidx*3+2]]);
+ edgeWest.push([verts[widx*3],verts[widx*3+1],verts[widx*3+2]]);
+ edgeEast.push([verts[eidx*3],verts[eidx*3+1],verts[eidx*3+2]]);
+}
+addSkirtEdge(edgeNorth);addSkirtEdge(edgeSouth);addSkirtEdge(edgeWest);addSkirtEdge(edgeEast);
+const skirtGeo=new THREE.BufferGeometry();
+skirtGeo.setAttribute('position',new THREE.Float32BufferAttribute(skirtPositions,3));
+skirtGeo.setIndex(skirtIndices);skirtGeo.computeVertexNormals();
+const skirt=new THREE.Mesh(skirtGeo,new THREE.MeshStandardMaterial({color:0x343d3c,roughness:1,side:THREE.DoubleSide}));
+skirt.receiveShadow=true;scene.add(skirt);
 const snowMat=new THREE.MeshStandardMaterial({color:0xe0ded5,roughness:.98,map:snowTex,bumpMap:snowTex,bumpScale:.22}),peakMat=mat(0xb9b8ae);
 const rockGeo=new THREE.DodecahedronGeometry(1,1);
 function addRock(x,z,s,material){const y=height(x,z);const m=new THREE.Mesh(rockGeo,material||rockMats[Math.floor(Math.random()*rockMats.length)]);m.position.set(x,y+s*.25,z);m.rotation.set(Math.random(),Math.random()*6,Math.random());m.scale.set(s*(1+Math.random()*.7),s*(.55+Math.random()*.7),s*(.8+Math.random()*.6));m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
