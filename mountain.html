@@ -82,6 +82,7 @@ const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness})
 const rockMats=[0x777b78,0x626a68,0x918d82,0x4d5959].map(color=>new THREE.MeshStandardMaterial({color,roughness:.96,map:rockTex,bumpMap:rockTex,bumpScale:.42}));
 const groundMat=new THREE.MeshStandardMaterial({color:0x8a846c,roughness:1,map:terrainTex,bumpMap:terrainTex,bumpScale:.58});
 const smooth=(a,b,v)=>{const t=THREE.MathUtils.clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+const seaLevel=1.55;
 function height(x,z){
  const rolling=2.8+Math.sin(x*.012)*2.6+Math.cos(z*.014)*2.1+Math.sin((x+z)*.009)*2.4;
  const foothills=(1-smooth(90,285,Math.abs(x+z*.2+12)))*13;
@@ -92,21 +93,26 @@ function height(x,z){
  const mesaB=1-smooth(48,78,Math.hypot(x+270,z-205));
  const mesas=mesaA*(25+Math.sin(x*.035)*1.4)+mesaB*(19+Math.cos(z*.03)*1.2);
  const valley=-(1-smooth(18,55,Math.hypot(x-95,z-80)))*4;
- return Math.max(1,rolling+foothills+belt*(ridges+secondary)+mesas+valley);
+ const interior=rolling+foothills+belt*(ridges+secondary)+mesas+valley;
+ // شاطئ بيضاوي متعرج ينحدر تدريجياً إلى قاع البحر
+ const angle=Math.atan2(z,x),coastRadius=Math.hypot(x/348,z/326);
+ const coastNoise=(Math.sin(angle*7+1.2)*.025+Math.sin(angle*13-.7)*.014+Math.cos(angle*19)*.008);
+ const shore=smooth(.77+coastNoise,.99+coastNoise,coastRadius);
+ return THREE.MathUtils.lerp(interior,seaLevel-17,shore);
 }
 const size=760,half=size/2,div=innerWidth>900?300:210,verts=[],colors=[],indices=[],uvs=[];
-const c1=new THREE.Color(0x77765f),c2=new THREE.Color(0x9d946f),c3=new THREE.Color(0xaaa99c),c4=new THREE.Color(0xe2e0d5);
-for(let iz=0;iz<=div;iz++){for(let ix=0;ix<=div;ix++){const x=(ix/div-.5)*size,z=(iz/div-.5)*size,y=height(x,z);verts.push(x,y,z);uvs.push(ix/div,iz/div);let t=THREE.MathUtils.clamp((y-8)/95,0,1);let col=c1.clone().lerp(c2,Math.min(1,t*1.35));if(y>52)col.lerp(c3,THREE.MathUtils.clamp((y-52)/65,0,.85));if(y>115)col.lerp(c4,THREE.MathUtils.clamp((y-115)/45,0,.75));colors.push(col.r,col.g,col.b);}}
+const c1=new THREE.Color(0x6e7950),c2=new THREE.Color(0xb5a078),c3=new THREE.Color(0xaaa99c),c4=new THREE.Color(0xe2e0d5),beachColor=new THREE.Color(0xd8c18b);
+for(let iz=0;iz<=div;iz++){for(let ix=0;ix<=div;ix++){const x=(ix/div-.5)*size,z=(iz/div-.5)*size,y=height(x,z);verts.push(x,y,z);uvs.push(ix/div,iz/div);let t=THREE.MathUtils.clamp((y-8)/95,0,1);let col=c1.clone().lerp(c2,Math.min(1,t*1.35));if(y<7)col.lerp(beachColor,1-smooth(-5,7,y));if(y>52)col.lerp(c3,THREE.MathUtils.clamp((y-52)/65,0,.85));if(y>115)col.lerp(c4,THREE.MathUtils.clamp((y-115)/45,0,.75));colors.push(col.r,col.g,col.b);}}
 for(let iz=0;iz<div;iz++)for(let ix=0;ix<div;ix++){const a=iz*(div+1)+ix,b=a+1,c=a+div+1,d=c+1;indices.push(a,c,b,b,c,d);}
 const terrainG=new THREE.BufferGeometry();terrainG.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainG.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainG.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));terrainG.setIndex(indices);terrainG.computeVertexNormals();
 groundMat.vertexColors=true;const terrain=new THREE.Mesh(terrainG,groundMat);terrain.receiveShadow=true;scene.add(terrain);
 
 // محيط مائي يحيط بالجزيرة، مع جدار سفلي يخفي حواف وظهر التضاريس
-const seaLevel=1.55;
 const seaGeo=new THREE.PlaneGeometry(2600,2600,1,1);
-const seaMat=new THREE.MeshStandardMaterial({color:0x126b86,roughness:.24,metalness:.22,bumpMap:terrainTex,bumpScale:.12,transparent:true,opacity:.96,side:THREE.DoubleSide});
+const seaMat=new THREE.MeshStandardMaterial({color:0x087c9d,roughness:.2,metalness:.28,bumpMap:terrainTex,bumpScale:.2,transparent:true,opacity:.98,side:THREE.DoubleSide});
 const sea=new THREE.Mesh(seaGeo,seaMat);
 sea.rotation.x=-Math.PI/2;sea.position.y=seaLevel;sea.receiveShadow=true;scene.add(sea);
+const farWater=new THREE.Mesh(new THREE.PlaneGeometry(5200,5200),new THREE.MeshBasicMaterial({color:0x07516f}));farWater.rotation.x=-Math.PI/2;farWater.position.y=seaLevel-.12;scene.add(farWater);
 
 // إغلاق جوانب التضاريس حتى لا يظهر الفراغ أو السطح السفلي عند حافة العالم
 const skirtPositions=[],skirtIndices=[];
@@ -140,17 +146,47 @@ const scrubGeo=new THREE.ConeGeometry(.65,2.1,5),scrubMat=new THREE.MeshStandard
 const scrubCount=innerWidth>900?950:520,scrub=new THREE.InstancedMesh(scrubGeo,scrubMat,scrubCount),dummy=new THREE.Object3D();
 for(let i=0;i<scrubCount;i++){const x=(Math.random()-.5)*690,z=(Math.random()-.5)*690,h=height(x,z);dummy.position.set(x,h+.7,z);dummy.rotation.set(0,Math.random()*6,0);const scale=.55+Math.random()*1.3;dummy.scale.set(scale,scale,scale);dummy.updateMatrix();scrub.setMatrixAt(i,dummy.matrix);}
 scrub.instanceMatrix.needsUpdate=true;scrub.castShadow=false;scrub.receiveShadow=true;scene.add(scrub);
-const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,1.35,9),mat(0xd18b4c,.8));body.position.y=1.12;body.castShadow=true;player.add(body);const shoulders=new THREE.Mesh(new THREE.SphereGeometry(.57,9,7),mat(0xd18b4c,.8));shoulders.position.y=1.65;player.add(shoulders);const head=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),mat(0xc9936d));head.position.set(0,2.05,0);player.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.7,.9,.35),mat(0x314b46));pack.position.set(0,1.25,-.48);player.add(pack);scene.add(player);
+// غابة صنوبرية موزعة على المروج والسفوح المنخفضة
+const trunkGeo=new THREE.CylinderGeometry(.16,.25,2.7,7),leafGeo=new THREE.ConeGeometry(1.25,3.8,7);
+const trunkMat=mat(0x725039),leafMats=[0x315c45,0x3d704d,0x55794b].map(c=>mat(c));
+const treeCount=innerWidth>900?310:185,treeTrunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount),treeLeaves=new THREE.InstancedMesh(leafGeo,leafMats[0],treeCount),treeDummy=new THREE.Object3D();
+let planted=0,attempts=0;
+while(planted<treeCount&&attempts<treeCount*8){attempts++;const x=(Math.random()-.5)*620,z=(Math.random()-.5)*600,y=height(x,z),rad=Math.hypot(x/348,z/326);if(y<7||y>48||rad>.79)continue;
+ const sc=.72+Math.random()*.75;treeDummy.position.set(x,y+1.3*sc,z);treeDummy.scale.set(sc,sc,sc);treeDummy.rotation.y=Math.random()*6;treeDummy.updateMatrix();treeTrunks.setMatrixAt(planted,treeDummy.matrix);
+ treeDummy.position.y=y+3.25*sc;treeDummy.scale.set(sc,sc,sc);treeDummy.updateMatrix();treeLeaves.setMatrixAt(planted,treeDummy.matrix);planted++;}
+treeTrunks.count=treeLeaves.count=planted;treeTrunks.castShadow=true;treeLeaves.castShadow=true;scene.add(treeTrunks,treeLeaves);
+// منارة ساحلية ومعلم واضح للملاحة
+const lighthouse=new THREE.Group(),towerMat=mat(0xe8dfc8),redMat=mat(0xb95743);
+const tower=new THREE.Mesh(new THREE.CylinderGeometry(2.1,3.1,17,12),towerMat);tower.position.y=8.5;tower.castShadow=true;lighthouse.add(tower);
+const cap=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,1.1,12),redMat);cap.position.y=17.4;lighthouse.add(cap);
+const lamp=new THREE.Mesh(new THREE.SphereGeometry(1.15,12,8),new THREE.MeshBasicMaterial({color:0xffe7a1}));lamp.position.y=18.6;lighthouse.add(lamp);
+lighthouse.position.set(282,height(282,75),75);scene.add(lighthouse);
+// كوخ استكشاف خشبي في المروج
+const hut=new THREE.Group(),wood=mat(0x80583a),roofMat=mat(0x4b4540);
+const hutBase=new THREE.Mesh(new THREE.BoxGeometry(11,6,9),wood);hutBase.position.y=3;hut.add(hutBase);
+const hutRoof=new THREE.Mesh(new THREE.ConeGeometry(8.2,5,4),roofMat);hutRoof.position.y=8.2;hutRoof.rotation.y=Math.PI/4;hut.add(hutRoof);
+hut.position.set(-155,height(-155,105),105);hut.rotation.y=.45;hut.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(hut);
+
+const player=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.43,.57,1.22,10),mat(0x246b70,.78));body.position.y=1.22;body.castShadow=true;player.add(body);
+const shoulders=new THREE.Mesh(new THREE.SphereGeometry(.52,12,9),mat(0x2b8583,.8));shoulders.position.y=1.72;player.add(shoulders);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.39,14,11),mat(0xc9936d));head.position.set(0,2.15,0);player.add(head);
+const pack=new THREE.Mesh(new THREE.BoxGeometry(.68,.82,.34),mat(0xc58b45));pack.position.set(0,1.3,-.48);player.add(pack);
+const limbMat=mat(0x263b43,.9),armMat=mat(0xc9936d,.9);
+function makeLimb(x,y,len,r,material){const pivot=new THREE.Group();pivot.position.set(x,y,0);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.78,r,len,8),material);mesh.position.y=-len/2;mesh.castShadow=true;pivot.add(mesh);player.add(pivot);return pivot;}
+const legL=makeLimb(-.23,.72,.78,.17,limbMat),legR=makeLimb(.23,.72,.78,.17,limbMat);
+const armL=makeLimb(-.57,1.72,.72,.13,armMat),armR=makeLimb(.57,1.72,.72,.13,armMat);
+scene.add(player);
 let px=0,pz=85,py=height(px,pz)+.2,vx=0,vz=0,vy=0,grounded=true,rolling=0,started=true,paused=false;
 player.position.set(px,py,pz);
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();doJump();}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let joyX=0,joyY=0,pointer=null;
-let cameraYaw=Math.atan2(12,17),cameraPitch=.405,cameraDistance=23.2;
+let cameraYaw=Math.atan2(12,17),cameraPitch=.405,cameraDistance=19.5;
 const cameraPointers=new Map();let cameraDrag=null,pinchStart=null;
 function setZoom(v){cameraDistance=THREE.MathUtils.clamp(v,7,115);}
 $('zoomIn').addEventListener('click',()=>setZoom(cameraDistance*.78));
 $('zoomOut').addEventListener('click',()=>setZoom(cameraDistance*1.28));
-$('cameraReset').addEventListener('click',()=>{cameraYaw=Math.atan2(12,17);cameraPitch=.405;setZoom(23.2);});
+$('cameraReset').addEventListener('click',()=>{cameraYaw=Math.atan2(12,17);cameraPitch=.405;setZoom(19.5);});
 function inCameraUI(target){return !!target.closest('#stick,#actions,#worldTools,#cameraTools,#mapView,button');}
 function cameraPointerDown(e){
  if(mapView.classList.contains('open')||inCameraUI(e.target))return;
@@ -176,7 +212,7 @@ function doJump(){if(started&&grounded){vy=11;grounded=false;}}
 $('jump').addEventListener('pointerdown',e=>{e.preventDefault();doJump();});
 let sprint=false;$('sprint').addEventListener('pointerdown',e=>{e.preventDefault();sprint=true;$('sprint').style.background='#bd8248';});['pointerup','pointercancel','pointerleave'].forEach(ev=>$('sprint').addEventListener(ev,()=>{sprint=false;$('sprint').style.background='';}));
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1800);}
-toast('اللعبة جاهزة — اسحب عصا التحكم لتحريك اللاعب');
+toast('استكشف الجزيرة — الحركة باتجاه الكاميرا · العصا للتحكم');
 
 const cloudGroup=new THREE.Group();scene.add(cloudGroup);
 const cloudMat=new THREE.MeshStandardMaterial({color:0xf2f5f7,roughness:1,transparent:true,opacity:.9,flatShading:true});
@@ -240,8 +276,11 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
 const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joyY;
 const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX;
 const len=Math.hypot(forward,side);let f=forward,s=side;if(len>1){f/=len;s/=len;}
-const speed=sprint?15:8;const targetVX=(s*Math.cos(0)+f*Math.sin(0))*speed;const targetVZ=(-f*Math.cos(0)+s*Math.sin(0))*speed;
-vx+=(targetVX-vx)*Math.min(1,dt*5);vz+=(targetVZ-vz)*Math.min(1,dt*5);
+const speed=sprint?13.5:7.2;
+const targetVX=(s*Math.cos(cameraYaw)-f*Math.sin(cameraYaw))*speed;
+const targetVZ=(-s*Math.sin(cameraYaw)-f*Math.cos(cameraYaw))*speed;
+const response=len>.06?10.5:7.5;
+vx+=(targetVX-vx)*Math.min(1,dt*response);vz+=(targetVZ-vz)*Math.min(1,dt*response);
 px+=vx*dt;pz+=vz*dt;
 for(const cl of cloudGroup.children){cl.position.x+=cl.userData.drift*dt;if(cl.position.x>165)cl.position.x=-165;}
 const wa=weatherSettings[weatherMode];if(wa){sunVisual.position.set(px+wa.sunPos[0],py+wa.sunPos[1],pz+wa.sunPos[2]);sun.position.set(px+wa.sunPos[0]*.72,py+wa.sunPos[1]*.9,pz+wa.sunPos[2]*.72);}
@@ -249,10 +288,10 @@ if(rain.visible){const rp=rainGeo.attributes.position.array;for(let i=0;i<rainCo
 px=THREE.MathUtils.clamp(px,-half+12,half-12);pz=THREE.MathUtils.clamp(pz,-half+12,half-12);
 const floor=height(px,pz);if(py>floor+.25||vy>0){vy-=23*dt;py+=vy*dt;if(py<=floor+.2){py=floor+.2;vy=0;grounded=true;}}else{py=floor+.2;grounded=true;}
 const slopeX=height(px+.8,pz)-height(px-.8,pz),slopeZ=height(px,pz+.8)-height(px,pz-.8);const moving=Math.hypot(vx,vz)>.45;
-player.position.set(px,py,pz);if(moving)player.rotation.y=Math.atan2(vx,-vz);const slide=Math.max(0,(Math.abs(slopeX)+Math.abs(slopeZ)-1.3)*.035);rolling+=(slide-rolling)*dt*2.5;player.rotation.z=THREE.MathUtils.clamp(-slopeX*.035,-.55,.55)+(moving?Math.sin(now*.012)*.035:0);player.rotation.x=THREE.MathUtils.clamp(slopeZ*.035,-.5,.5)+(moving?Math.sin(now*.014)*.025:0);
+player.position.set(px,py,pz);if(moving)player.rotation.y=Math.atan2(vx,-vz);const gait=moving?Math.sin(now*(sprint?.019:.014))*Math.min(1,Math.hypot(vx,vz)/5):0;legL.rotation.x=gait;legR.rotation.x=-gait;armL.rotation.x=-gait*.72;armR.rotation.x=gait*.72;body.position.y=1.22+(moving?Math.abs(gait)*.045:0);const slide=Math.max(0,(Math.abs(slopeX)+Math.abs(slopeZ)-1.3)*.035);rolling+=(slide-rolling)*dt*2.5;player.rotation.z=THREE.MathUtils.clamp(-slopeX*.035,-.55,.55)+(moving?Math.sin(now*.012)*.035:0);player.rotation.x=THREE.MathUtils.clamp(slopeZ*.035,-.5,.5)+(moving?Math.sin(now*.014)*.025:0);
 const horizontal=cameraDistance*Math.cos(cameraPitch);
 const desired=new THREE.Vector3(px+Math.sin(cameraYaw)*horizontal,py+Math.sin(cameraPitch)*cameraDistance+1.2,pz+Math.cos(cameraYaw)*horizontal);
-camera.position.lerp(desired,1-Math.exp(-dt*5));camera.lookAt(px,py+1.2,pz);
+camera.position.lerp(desired,1-Math.exp(-dt*7));camera.lookAt(px,py+1.2,pz);
 $('altitude').textContent='الارتفاع '+Math.max(0,Math.round(py))+' م';
 if(mapView.classList.contains('open')&&Math.floor(now/250)!==Math.floor((now-dt*1000)/250))drawMap();
 renderer.render(scene,camera);
