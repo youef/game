@@ -538,7 +538,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(3500,32,20),new THREE.ShaderMa
  gl_FragColor=vec4(c,1.);}`}));
 sky.renderOrder=-1;scene.add(sky);
 // terrain
-const NG=513,ST=1280/512,pos=new Float32Array(NG*NG*3),nor=new Float32Array(NG*NG*3),uv=new Float32Array(NG*NG*2);
+const NG=window.frontierMobile?513:769,ST=1280/(NG-1),pos=new Float32Array(NG*NG*3),nor=new Float32Array(NG*NG*3),uv=new Float32Array(NG*NG*2);
 for(let j=0;j<NG;j++)for(let i=0;i<NG;i++){const k=j*NG+i,x=-HALF+i*ST,z=-HALF+j*ST;pos[k*3]=x;pos[k*3+1]=hAt(x,z);pos[k*3+2]=z;
  let nx=hAt(x-ST,z)-hAt(x+ST,z),ny=2*ST,nz=hAt(x,z-ST)-hAt(x,z+ST);const l=Math.hypot(nx,ny,nz);nor[k*3]=nx/l;nor[k*3+1]=ny/l;nor[k*3+2]=nz/l;uv[k*2]=i/(NG-1);uv[k*2+1]=j/(NG-1)}
 const idx=new Uint32Array((NG-1)*(NG-1)*6);let q=0;for(let j=0;j<NG-1;j++)for(let i=0;i<NG-1;i++){const a=j*NG+i,b=a+1,d=a+NG,c=d+1;idx.set([a,d,c,a,c,b],q);q+=6}
@@ -580,7 +580,18 @@ tmat.onBeforeCompile=sh=>{
   'float ripple=.96+.075*sin(vW2.x*2.7+vW2.y*1.3+sin(vW2.y*.7)+drift*5.);'+
   'vec3 sand=vec3(.63,.48,.30)*(.79+.16*grain+.16*drift)*ripple;'+
   'sand=mix(sand,vec3(.29,.22,.14),(1.-smoothstep(1.,8.,abs(cityCD)))*.75);'+
-  'diffuseColor.rgb=mix(diffuseColor.rgb,sand,beach);');
+  'diffuseColor.rgb=mix(diffuseColor.rgb,sand,beach);
+  // Fine-scale rock grain, fractured strata and mineral flecks on exposed cliffs.
+  float cliffMask=smoothstep(.10,.34,1.-normal.y)*(1.-beach);
+  float grainA=texture2D(uD,vW2*.92).r;
+  float grainB=texture2D(uD,vW2*2.7+vec2(13.7,7.1)).r;
+  float fracture=abs(sin(vW2.x*.19+sin(vW2.y*.11)*1.8+grainA*2.));
+  float strata=1.-smoothstep(.025,.095,fracture);
+  float mineral=smoothstep(.79,.94,grainB)*cliffMask;
+  vec3 rockTint=mix(vec3(.48,.43,.36),vec3(.68,.61,.49),grainA);
+  rockTint=mix(rockTint,vec3(.29,.27,.24),strata*.18);
+  rockTint+=vec3(.10,.085,.065)*mineral;
+  diffuseColor.rgb=mix(diffuseColor.rgb,rockTint,cliffMask*.58);');
 };
 const terrain=new THREE.Mesh(tg,tmat);terrain.receiveShadow=true;terrain.frustumCulled=false;scene.add(terrain);
 // water
@@ -1696,10 +1707,40 @@ function updateCompass(){
  const i=Math.round(heading/45)%8;
  compass.textContent=dirs[i]+'  '+Math.round(heading).toString().padStart(3,'0')+'°';
 }
+
+const mountainDust=mkParticles(150,[.62,.49,.36],false);
+const mountainDustPool=Array.from({length:150},()=>({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,size:1}));
+let mountainDustIndex=0, mountainSlide={active:false,vx:0,vz:0,cooldown:0};
+function emitMountainDust(x,y,z,vx,vz,intensity=1){
+ const p=mountainDustPool[mountainDustIndex++%mountainDustPool.length];
+ p.life=.55+Math.random()*.45;p.x=x+(Math.random()-.5)*.7;p.y=y+.12+Math.random()*.25;p.z=z+(Math.random()-.5)*.7;
+ p.vx=vx*.12+(Math.random()-.5)*1.1;p.vy=.7+Math.random()*1.7;p.vz=vz*.12+(Math.random()-.5)*1.1;p.size=(2+Math.random()*4)*intensity;
+}
+function stepMountainDust(dt){
+ const a=mountainDust.geometry.attributes.position.array,op=mountainDust.geometry.attributes.aA.array,sz=mountainDust.geometry.attributes.aS.array;
+ for(let i=0;i<mountainDustPool.length;i++){const p=mountainDustPool[i];p.life=Math.max(0,p.life-dt*1.25);p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=Math.exp(-dt*1.8);p.vz*=Math.exp(-dt*1.8);p.vy*=Math.exp(-dt*1.6);a[i*3]=p.x;a[i*3+1]=p.y;a[i*3+2]=p.z;op[i]=p.life*.58;sz[i]=p.size*(1.5-p.life*.45)}
+ mountainDust.geometry.attributes.position.needsUpdate=true;mountainDust.geometry.attributes.aA.needsUpdate=true;mountainDust.geometry.attributes.aS.needsUpdate=true;
+ mountainSlide.cooldown=Math.max(0,mountainSlide.cooldown-dt);
+}
+
 function walk(dt,f,r,tm){const mag=Math.min(1,Math.hypot(f,r)),inW=isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null&&window.landmarkSurface?.(S.x,S.z)==null;let mv=false;
  if(mag>.05){const sy=Math.sin(S.yaw),cy=Math.cos(S.yaw);let dx=-sy*f+cy*r,dz=-cy*f-sy*r;const l=Math.hypot(dx,dz);dx/=l;dz/=l; const sp=((S.run||keys.ShiftLeft)?9:4.5)*mag*(S.over?6:1)*(inW?0.5:1);
   S.x=clamp(S.x+dx*sp*dt,-HALF+4,HALF-4);S.z=clamp(S.z+dz*sp*dt,-HALF+4,HALF-4);S.face=Math.atan2(dx,dz);mv=true}
  if(!S.over){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.45);resolveV(tmp,.45,null);S.x=tmp.x;S.z=tmp.z}
+ // Gravity-driven slide on steep slopes: the character accelerates downhill and throws up loose soil.
+ const sample=1.35,gx=(surfaceAt(S.x+sample,S.z)-surfaceAt(S.x-sample,S.z))/(2*sample),gz=(surfaceAt(S.x,S.z+sample)-surfaceAt(S.x,S.z-sample))/(2*sample);
+ const slope=Math.hypot(gx,gz),steep=!inW&&slope>.48;
+ if(steep&&(mv||mountainSlide.active||slope>.72)&&!S.car){
+  const inv=1/Math.max(.001,slope),dx=-gx*inv,dz=-gz*inv,force=Math.min(26,(slope-.35)*30);
+  mountainSlide.active=true;mountainSlide.vx+=dx*force*dt;mountainSlide.vz+=dz*force*dt;
+  const drag=Math.exp(-dt*(slope>.85?.42:1.05));mountainSlide.vx*=drag;mountainSlide.vz*=drag;
+  const speed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
+  if(speed>12){mountainSlide.vx*=12/speed;mountainSlide.vz*=12/speed}
+  S.x=clamp(S.x+mountainSlide.vx*dt,-HALF+4,HALF-4);S.z=clamp(S.z+mountainSlide.vz*dt,-HALF+4,HALF-4);
+  S.face=Math.atan2(mountainSlide.vx,mountainSlide.vz);mv=true;
+  if(speed>1.2&&Math.random()<Math.min(.95,dt*24))emitMountainDust(S.x-mountainSlide.vx*.16,surfaceAt(S.x,S.z)+.08,S.z-mountainSlide.vz*.16,mountainSlide.vx,mountainSlide.vz,Math.min(2,speed/5));
+ }else if(!steep){mountainSlide.active=false;mountainSlide.vx*=Math.exp(-dt*5);mountainSlide.vz*=Math.exp(-dt*5)}
+ stepMountainDust(dt);
  const gy=surfaceAt(S.x,S.z);
  if(isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null&&window.landmarkSurface?.(S.x,S.z)==null){S.vy=0;S.y=lerp(S.y,-.95+Math.sin(tm*2+S.x*.3)*.08,Math.min(1,dt*5));S.grounded=false}
  else {S.vy-=18*dt;S.y+=S.vy*dt;if(S.y<=gy){S.y=gy;S.vy=0;S.grounded=true}else S.grounded=false;}
