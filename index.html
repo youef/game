@@ -92,7 +92,7 @@ const G_PAL="packed:G_PAL.bin";
 const G_MED="packed:G_MED.bin";
 </script>
 <script>
-function showErr(m){var l=document.getElementById('load');if(l){l.style.direction='ltr';l.textContent='Error: '+m}}
+function showErr(m){var l=document.getElementById('load');if(l){l.style.direction='rtl';l.style.display='flex';l.innerHTML='<div style="max-width:420px;padding:24px;border:1px solid rgba(255,255,255,.2);border-radius:20px;background:#142326;color:#fff;text-align:center"><div style="font-size:22px;font-weight:800;margin-bottom:12px">تعذّر إكمال تحميل اللعبة</div><div style="font-size:13px;color:#c5d1ce;line-height:1.8;margin-bottom:18px">'+String(m).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]})+'</div><button onclick="location.reload()" style="padding:11px 24px;border-radius:12px;background:#d6a14f;color:#172326;border:0;font-weight:800">إعادة المحاولة</button></div>'}}
 window.onerror=function(m){showErr(m)};
 const $=id=>document.getElementById(id);
 const N=321,CELL=4,HALF=640;
@@ -491,7 +491,34 @@ function mobileMajlis(){
  for(const x of [-4.5,-1.5,1.5,4.5]){box(fabric,x,.35,-3.5,2.8,.4,1.3);box(light,x,.65,-4,2.8,.6,.3)}
  return group;
 }
-const initialLoads=[()=>loadImg(TEX),()=>loadImg(MASK),()=>loadGLB(G_CHAR),()=>loadGLB(G_TRUCK),()=>loadGLB(G_TREES),()=>loadGLB(G_NISSAN),()=>loadGLB(G_BED),()=>loadGLB(G_ECO),()=>loadGLB(G_DAY1),()=>loadGLB(G_PAL),()=>loadGLB(G_MED),()=>window.frontierMobile?Promise.resolve({scene:mobileMajlis()}):loadGLB(G_MAJLIS)];const initial=[];if(window.frontierMobile){for(const load of initialLoads)initial.push(await load())}else initial.push(...await Promise.all(initialLoads.map(load=>load())));const [texI,maskI,gC,gT,gTr,gN,gBd,gEc,gD1,gPl,gMd,gMaj]=initial;
+const initialLoads=[()=>loadImg(TEX),()=>loadImg(MASK),()=>loadGLB(G_CHAR),()=>loadGLB(G_TRUCK),()=>loadGLB(G_TREES),()=>loadGLB(G_NISSAN),()=>loadGLB(G_BED),()=>loadGLB(G_ECO),()=>loadGLB(G_DAY1),()=>loadGLB(G_PAL),()=>loadGLB(G_MED),()=>window.frontierMobile?Promise.resolve({scene:mobileMajlis()}):loadGLB(G_MAJLIS)];
+const initial=[];
+const loadingEl=$('load');
+let loadedCount=0;
+const totalLoads=initialLoads.length;
+function paintLoadProgress(){
+ if(!loadingEl)return;
+ const pct=Math.round(loadedCount/totalLoads*100);
+ loadingEl.innerHTML='<div style="width:min(420px,90vw);padding:24px;border:1px solid rgba(255,255,255,.18);border-radius:22px;background:rgba(17,28,30,.94);color:#fff;box-shadow:0 18px 55px rgba(0,0,0,.28)"><div style="font-size:23px;font-weight:800;margin-bottom:10px">جارٍ تجهيز عالم المغامرة</div><div style="font-size:13px;color:#b9c8c5;margin-bottom:18px">تحميل المجسمات وبناء التضاريس…</div><div style="height:9px;border-radius:20px;background:#344447;overflow:hidden"><div style="height:100%;width:'+pct+'%;border-radius:20px;background:linear-gradient(90deg,#bd8439,#f4d18b);transition:width .2s"></div></div><div style="display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:12px;color:#d5dfdc"><span>تحميل الموارد</span><b>'+pct+'%</b></div><div style="margin-top:14px;font-size:11px;color:#9fb0ad">لا تغلق اللعبة أثناء التحميل</div></div>';
+}
+paintLoadProgress();
+async function loadInitial(index){
+ let timer;
+ try{
+  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('انتهت مهلة تحميل المورد '+(index+1)+' من '+totalLoads)),45000)});
+  const value=await Promise.race([initialLoads[index](),timeout]);
+  loadedCount++;paintLoadProgress();return value;
+ }finally{clearTimeout(timer)}
+}
+if(window.frontierMobile){
+ // Three-at-a-time avoids the long serial wait without flooding mobile memory.
+ for(let i=0;i<totalLoads;i+=3){
+  const batch=await Promise.all(initialLoads.slice(i,i+3).map((_,j)=>loadInitial(i+j)));
+  initial.push(...batch);
+  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+ }
+}else initial.push(...await Promise.all(initialLoads.map((_,i)=>loadInitial(i))));
+const [texI,maskI,gC,gT,gTr,gN,gBd,gEc,gD1,gPl,gMd,gMaj]=initial;
 const mc=document.createElement('canvas');mc.width=mc.height=641;const mx=mc.getContext('2d');mx.drawImage(maskI,0,0);const MK=mx.getImageData(0,0,641,641).data;
 const mi=(x,z)=>((clamp(Math.round((z+HALF)/2),0,640)*641)+clamp(Math.round((x+HALF)/2),0,640))*4;
 // Cut the final terrain grid below the pavement, including its outer lanes.
