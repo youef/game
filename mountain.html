@@ -132,29 +132,48 @@ function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeo
 toast('اللعبة جاهزة — اسحب عصا التحكم لتحريك اللاعب');
 
 const cloudGroup=new THREE.Group();scene.add(cloudGroup);
-const cloudMat=new THREE.MeshStandardMaterial({color:0xe7edf0,roughness:1,transparent:true,opacity:.82,flatShading:true});
-for(let i=0;i<13;i++){const cloud=new THREE.Group();const cx=(Math.random()-.5)*250,cz=(Math.random()-.5)*250;for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.IcosahedronGeometry(5+Math.random()*5,1),cloudMat);puff.position.set((j-2)*5,Math.random()*2,Math.sin(j*1.7)*3);puff.scale.y=.48;cloud.add(puff);}cloud.position.set(cx,78+Math.random()*38,cz);cloud.userData.drift=.7+Math.random()*.8;cloudGroup.add(cloud);}
+const cloudMat=new THREE.MeshStandardMaterial({color:0xf2f5f7,roughness:1,transparent:true,opacity:.9,flatShading:true});
+for(let i=0;i<22;i++){const cloud=new THREE.Group();const cx=(Math.random()-.5)*290,cz=(Math.random()-.5)*290;for(let j=0;j<7;j++){const puff=new THREE.Mesh(new THREE.IcosahedronGeometry(5+Math.random()*6,1),cloudMat);puff.position.set((j-3)*5.2,Math.random()*2.5,Math.sin(j*1.7)*3.5);puff.scale.set(1.25,.5,.85);cloud.add(puff);}cloud.position.set(cx,78+Math.random()*42,cz);cloud.userData.drift=.45+Math.random()*.7;cloudGroup.add(cloud);}
+const sunVisual=new THREE.Group();scene.add(sunVisual);
+const sunDisk=new THREE.Mesh(new THREE.SphereGeometry(8,24,16),new THREE.MeshBasicMaterial({color:0xfff1c5}));
+sunVisual.add(sunDisk);
+const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=256;const glowCtx=glowCanvas.getContext('2d');
+const glow=glowCtx.createRadialGradient(128,128,8,128,128,126);glow.addColorStop(0,'rgba(255,246,211,1)');glow.addColorStop(.16,'rgba(255,204,128,.62)');glow.addColorStop(.48,'rgba(255,150,82,.2)');glow.addColorStop(1,'rgba(255,130,70,0)');
+glowCtx.fillStyle=glow;glowCtx.fillRect(0,0,256,256);
+const glowTex=new THREE.CanvasTexture(glowCanvas);const sunHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+sunHalo.scale.set(48,48,1);sunVisual.add(sunHalo);
+const sunHaloOuter=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffa65c,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false}));
+sunHaloOuter.scale.set(78,78,1);sunVisual.add(sunHaloOuter);
+sunVisual.position.set(-95,112,-155);
 const rainCount=650,rainPositions=new Float32Array(rainCount*3),rainGeo=new THREE.BufferGeometry();
 for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*125;rainPositions[i*3+1]=Math.random()*90;rainPositions[i*3+2]=(Math.random()-.5)*125;}
 rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
 const rainMat=new THREE.PointsMaterial({color:0xb9d9ed,size:.22,transparent:true,opacity:.75,depthWrite:false});
 const rain=new THREE.Points(rainGeo,rainMat);rain.visible=false;scene.add(rain);
 let weatherMode='day';
+const weatherSettings={
+ day:{sky:0x8fc5e4,fog:0x9fc8d8,density:.0035,hemi:1.65,sun:2.8,sunColor:0xfff0cf,clouds:false,rain:false,label:'نهار مشمس صافٍ',sunPos:[-105,145,-175],disk:0xfff4d5},
+ cloudy:{sky:0x718b9b,fog:0x879ba5,density:.0058,hemi:1.2,sun:1.05,sunColor:0xe2e8ec,clouds:true,rain:false,label:'غيوم كثيفة متحركة',sunPos:[-120,92,-175],disk:0xe7edf0},
+ sunset:{sky:0xe99a70,fog:0xd88b70,density:.0038,hemi:.95,sun:2.15,sunColor:0xff9b50,clouds:true,rain:false,label:'غروب ذهبي سينمائي',sunPos:[-105,34,-175],disk:0xffb35f},
+ rain:{sky:0x526c7d,fog:0x71838d,density:.009,hemi:.78,sun:.42,sunColor:0xa8bdca,clouds:true,rain:true,label:'أمطار وعواصف',sunPos:[-120,76,-175],disk:0xc4d4dc}
+};
 function setWeather(mode){
  weatherMode=mode;
- const settings={
- day:{sky:0x9bb7c4,fog:0x9bb7c4,density:.0048,hemi:1.45,sun:2.0,sunColor:0xffe1b1,clouds:false,rain:false,label:'نهار مشمس'},
- cloudy:{sky:0x718895,fog:0x8499a1,density:.006,hemi:1.15,sun:.85,sunColor:0xd7e1e8,clouds:true,rain:false,label:'غيوم متحركة'},
- sunset:{sky:0xd88762,fog:0xc98268,density:.0042,hemi:.85,sun:1.65,sunColor:0xff9b52,clouds:true,rain:false,label:'غروب ذهبي'},
- rain:{sky:0x536b79,fog:0x71838b,density:.009,hemi:.8,sun:.48,sunColor:0x9db4c4,clouds:true,rain:true,label:'أمطار وضباب'}
- };
- const a=settings[mode]||settings.day;
+ const a=weatherSettings[mode]||weatherSettings.day;
  scene.background.setHex(a.sky);scene.fog.color.setHex(a.fog);scene.fog.density=a.density;
  sun.intensity=a.sun;sun.color.setHex(a.sunColor);scene.children.find(o=>o.isHemisphereLight).intensity=a.hemi;
+ sunVisual.position.set(px+a.sunPos[0],py+a.sunPos[1],pz+a.sunPos[2]);
+ sunDisk.material.color.setHex(a.disk);
+ sunHalo.material.color.setHex(mode==='sunset'?0xff9a52:0xffdfaa);
+ sunHaloOuter.material.color.setHex(mode==='sunset'?0xff7445:0xffc47d);
+ sunVisual.visible=true;
+ sun.position.set(px+a.sunPos[0]*.72,py+a.sunPos[1]*.9,pz+a.sunPos[2]*.72);
  cloudGroup.visible=a.clouds;rain.visible=a.rain;
+ cloudMat.color.setHex(mode==='sunset'?0xf5b18c:mode==='rain'?0x71808a:mode==='cloudy'?0xc6d1d8:0xf2f5f7);
  $('weatherLabel').textContent='الطقس: '+a.label;
 }
 document.querySelectorAll('[data-weather]').forEach(b=>b.addEventListener('click',()=>setWeather(b.dataset.weather)));
+setWeather('day');
 const mapView=$('mapView'),mapCanvas=$('mapCanvas'),mapCtx=mapCanvas.getContext('2d');
 $('mapToggle').addEventListener('click',()=>{mapView.classList.add('open');drawMap();});
 $('mapClose').addEventListener('click',()=>mapView.classList.remove('open'));
@@ -177,7 +196,8 @@ const len=Math.hypot(forward,side);let f=forward,s=side;if(len>1){f/=len;s/=len;
 const speed=sprint?15:8;const targetVX=(s*Math.cos(0)+f*Math.sin(0))*speed;const targetVZ=(-f*Math.cos(0)+s*Math.sin(0))*speed;
 vx+=(targetVX-vx)*Math.min(1,dt*5);vz+=(targetVZ-vz)*Math.min(1,dt*5);
 px+=vx*dt;pz+=vz*dt;
-for(const cl of cloudGroup.children){cl.position.x+=cl.userData.drift*dt;if(cl.position.x>145)cl.position.x=-145;}
+for(const cl of cloudGroup.children){cl.position.x+=cl.userData.drift*dt;if(cl.position.x>165)cl.position.x=-165;}
+const wa=weatherSettings[weatherMode];if(wa){sunVisual.position.set(px+wa.sunPos[0],py+wa.sunPos[1],pz+wa.sunPos[2]);sun.position.set(px+wa.sunPos[0]*.72,py+wa.sunPos[1]*.9,pz+wa.sunPos[2]*.72);}
 if(rain.visible){const rp=rainGeo.attributes.position.array;for(let i=0;i<rainCount;i++){rp[i*3+1]-=42*dt;if(rp[i*3+1]<0){rp[i*3+1]=65+Math.random()*28;rp[i*3]=px+(Math.random()-.5)*110;rp[i*3+2]=pz+(Math.random()-.5)*110;}}rainGeo.attributes.position.needsUpdate=true;}
 px=THREE.MathUtils.clamp(px,-124,124);pz=THREE.MathUtils.clamp(pz,-124,124);
 const floor=height(px,pz);if(py>floor+.25||vy>0){vy-=23*dt;py+=vy*dt;if(py<=floor+.2){py=floor+.2;vy=0;grounded=true;}}else{py=floor+.2;grounded=true;}
