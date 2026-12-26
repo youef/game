@@ -138,6 +138,12 @@ window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,qu
  if(menu){const b=document.createElement('button');b.className='gl-ingame-settings';b.textContent='⚙';b.title='Settings';b.onclick=settings;menu.append(b)}
  document.addEventListener('keydown',e=>{if(!window.frontierPlaying&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))e.stopImmediatePropagation()},true);
  document.addEventListener('keyup',e=>{if(!window.frontierPlaying)e.stopImmediatePropagation()},true);
- sync();section('general');options();invalidate();preview();
+ sync();section('general');options();
+ // Auto-enter the world at the existing spawn point; skip the pre-game lobby and preview.
+ (async()=>{
+  try{if(draft)await player().choose(draft);player().setOutfit(skin)}catch(err){console.warn('Using default explorer',err)}
+  playing=true;window.frontierEntered=true;window.frontierPlaying=true;el.hidden=true;releasePreview();play();
+  window.dispatchEvent(new Event('frontier-enter'));
+ })();
  return {sync};
 };
