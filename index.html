@@ -1767,6 +1767,7 @@ const mountainRockPool=Array.from({length:window.frontierMobile?8:18},()=>{
  return {mesh,active:false,vx:0,vy:0,vz:0,spinX:0,spinZ:0,radius:.5,life:0};
 });
 let mountainRockIndex=0,mountainRockCooldown=0,mountainImpactShake=0,mountainImpactTime=0;
+let mountainTumble=0,mountainTumblePhase=0;
 function spawnMountainRock(dx,dz,speed){
  if(mountainRockCooldown>0||speed<3.2)return;
  mountainRockCooldown=.75+Math.random()*.8;
@@ -1785,6 +1786,8 @@ function spawnMountainRock(dx,dz,speed){
 function mountainImpact(power){
  mountainImpactShake=Math.min(1.25,mountainImpactShake+power);
  mountainImpactTime=performance.now()/1000;
+ mountainTumble=Math.max(mountainTumble,Math.min(1,power*.9));
+ mountainTumblePhase+=power*2.4;
  emitMountainDust(S.x,S.y+.12,S.z,mountainSlide.vx,mountainSlide.vz,1.5+power);
 }
 function stepMountainRocks(dt,tm){
@@ -1840,7 +1843,12 @@ function walk(dt,f,r,tm){const mag=Math.min(1,Math.hypot(f,r)),inW=isW(S.x,S.z)&
  let pitch=0,roll=0;if(!inW){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
   const front=surfaceAt(S.x+fx*step,S.z+fz*step),back=surfaceAt(S.x-fx*step,S.z-fz*step),left=surfaceAt(S.x-rx*step,S.z-rz*step),right=surfaceAt(S.x+rx*step,S.z+rz*step);
   pitch=-Math.atan((front-back)/(step*2));roll=Math.atan((left-right)/(step*2))}
- player.rotation.set(pitch,S.fa,roll);
+ const slideSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
+ if(mountainSlide.active&&slideSpeed>3.8)mountainTumble=lerp(mountainTumble,Math.min(1,slideSpeed/10),Math.min(1,dt*4));
+ else mountainTumble=lerp(mountainTumble,0,Math.min(1,dt*2.4));
+ mountainTumblePhase+=dt*(5+slideSpeed*1.6)*mountainTumble;
+ player.position.y=S.y-mountainTumble*.12;
+ player.rotation.set(pitch+Math.sin(mountainTumblePhase)*mountainTumble*.72,S.fa+mountainTumblePhase*.24,roll+Math.cos(mountainTumblePhase*.8)*mountainTumble*.92);
  const running=(S.run||keys.ShiftLeft)&&!inW;
  characterMoving=mv;characterRunning=running}
 // Beach seating and shade on the sandy shore.
@@ -2078,9 +2086,12 @@ let lastPausedNetwork=0,mobileSimTime=0;function frame(t){requestAnimationFrame(
  if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d);atmStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt);atmStep(dt)}}
  if(S.car&&lid===null&&!S.over){const d=Math.atan2(Math.sin(S.car.th+Math.PI-S.yaw),Math.cos(S.car.th+Math.PI-S.yaw));S.yaw+=d*Math.min(1,dt*2)}
  if(!S.paused&&Math.hypot(S.x-gCx,S.z-gCz)>6)rebuildGrass(S.x,S.z);
- const cp=Math.cos(S.pitch),tx=S.x,tz=S.z,ty=S.y+(S.car?1.6:1.3);let ex=tx+Math.sin(S.yaw)*cp*S.dist,ez=tz+Math.cos(S.yaw)*cp*S.dist,ey=S.y+1.5+Math.sin(S.pitch)*S.dist;ey=Math.max(ey,hAt(ex,ez)+1,isW(ex,ez)?.8:-1e9);
+ const cp=Math.cos(S.pitch),tx=S.x,tz=S.z,ty=S.y+(S.car?1.6:1.3);
+ const slideCameraSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
+ const cameraDist=lerp(S.dist,mountainSlide.active&&slideCameraSpeed>3.5?Math.max(5.5,S.dist*.72):S.dist,Math.min(1,dt*4));
+ let ex=tx+Math.sin(S.yaw)*cp*cameraDist,ez=tz+Math.cos(S.yaw)*cp*cameraDist,ey=S.y+1.5+Math.sin(S.pitch)*cameraDist;ey=Math.max(ey,hAt(ex,ez)+1,isW(ex,ez)?.8:-1e9);
  if(!S.car&&!S.over){const k=clipCityCamera(tx,tz,ex,ez);ex=lerp(tx,ex,k);ez=lerp(tz,ez,k);ey=lerp(ty,ey,k)}
- cam.position.set(ex,ey,ez);cam.lookAt(tx,ty,tz);if(mountainImpactShake>.001){const q=mountainImpactShake,st=tm*42;cam.position.x+=Math.sin(st)*q*.12;cam.position.y+=Math.cos(st*1.31)*q*.09;cam.position.z+=Math.sin(st*.77)*q*.08;}sky.position.copy(cam.position);if(!S.car&&!aboard)player.visible=Math.hypot(cam.position.x-S.x,cam.position.z-S.z)>2.2;
+ cam.position.set(ex,ey,ez);cam.lookAt(tx,ty,tz);if(mountainImpactShake>.001||mountainTumble>.08){const q=Math.max(mountainImpactShake,mountainTumble*.22),st=tm*42;cam.position.x+=Math.sin(st)*q*.12;cam.position.y+=Math.cos(st*1.31)*q*.09;cam.position.z+=Math.sin(st*.77)*q*.08;if(mountainTumble>.08)cam.rotateZ(Math.sin(tm*10)*mountainTumble*.035);}sky.position.copy(cam.position);if(!S.car&&!aboard)player.visible=Math.hypot(cam.position.x-S.x,cam.position.z-S.z)>2.2;
  sun.position.set(tx+SUN.x*130,ty+SUN.y*130,tz+SUN.z*130);sun.target.position.set(tx,ty,tz);
  SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=tm;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
  lantern.position.set(S.x,S.y+1.8,S.z);lantern.intensity=S.car?0:A.lamp*1.5;
