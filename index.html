@@ -1723,6 +1723,63 @@ function stepMountainDust(dt){
  mountainSlide.cooldown=Math.max(0,mountainSlide.cooldown-dt);
 }
 
+
+// ---- Mountain Extreme: lightweight rolling boulders and impact feedback.
+const mountainRockGeo=new THREE.DodecahedronGeometry(1,1);
+const mountainRockMat=new THREE.MeshStandardMaterial({color:0x777064,roughness:1,flatShading:true});
+const mountainRockPool=Array.from({length:window.frontierMobile?8:18},()=>{
+ const mesh=new THREE.Mesh(mountainRockGeo,mountainRockMat);
+ mesh.visible=false;mesh.castShadow=!window.frontierMobile;mesh.receiveShadow=false;scene.add(mesh);
+ return {mesh,active:false,vx:0,vy:0,vz:0,spinX:0,spinZ:0,radius:.5,life:0};
+});
+let mountainRockIndex=0,mountainRockCooldown=0,mountainImpactShake=0,mountainImpactTime=0;
+function spawnMountainRock(dx,dz,speed){
+ if(mountainRockCooldown>0||speed<3.2)return;
+ mountainRockCooldown=.75+Math.random()*.8;
+ const rock=mountainRockPool[mountainRockIndex++%mountainRockPool.length];
+ const radius=.28+Math.random()*.55;
+ const x=S.x+dx*(3+Math.random()*5)+(Math.random()-.5)*3;
+ const z=S.z+dz*(3+Math.random()*5)+(Math.random()-.5)*3;
+ rock.radius=radius;rock.mesh.scale.set(radius*(.8+Math.random()*.6),radius*(.7+Math.random()*.55),radius*(.8+Math.random()*.6));
+ rock.mesh.position.set(x,surfaceAt(x,z)+radius+.18,z);
+ rock.mesh.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+ rock.vx=dx*(1.5+speed*.3)+(Math.random()-.5)*2;
+ rock.vz=dz*(1.5+speed*.3)+(Math.random()-.5)*2;
+ rock.vy=1+Math.random()*2;rock.spinX=(Math.random()-.5)*7;rock.spinZ=(Math.random()-.5)*7;
+ rock.life=7+Math.random()*4;rock.active=true;rock.mesh.visible=true;
+}
+function mountainImpact(power){
+ mountainImpactShake=Math.min(1.25,mountainImpactShake+power);
+ mountainImpactTime=performance.now()/1000;
+ emitMountainDust(S.x,S.y+.12,S.z,mountainSlide.vx,mountainSlide.vz,1.5+power);
+}
+function stepMountainRocks(dt,tm){
+ mountainRockCooldown=Math.max(0,mountainRockCooldown-dt);
+ for(const rock of mountainRockPool){
+  if(!rock.active)continue;
+  const m=rock.mesh;m.position.x+=rock.vx*dt;m.position.z+=rock.vz*dt;
+  rock.vy-=13*dt;m.position.y+=rock.vy*dt;
+  m.rotation.x+=rock.spinX*dt;m.rotation.z+=rock.spinZ*dt;
+  const ground=surfaceAt(m.position.x,m.position.z)+rock.radius*.72;
+  if(m.position.y<ground){
+   m.position.y=ground;
+   if(Math.abs(rock.vy)>.9){rock.vy=Math.abs(rock.vy)*.27;rock.vx*=.76;rock.vz*=.76;rock.spinX*=.7;rock.spinZ*=.7}
+   else{rock.vy=0;rock.vx*=Math.exp(-dt*2.8);rock.vz*=Math.exp(-dt*2.8)}
+   if(Math.hypot(rock.vx,rock.vz)>.8&&Math.random()<dt*5)
+    emitMountainDust(m.position.x,ground-rock.radius*.5,m.position.z,rock.vx,rock.vz,.65);
+  }
+  const dx=m.position.x-S.x,dz=m.position.z-S.z,dy=m.position.y-(S.y+.55);
+  if(dx*dx+dz*dz<Math.pow(rock.radius+.62,2)&&Math.abs(dy)<rock.radius+1.05&&Math.hypot(rock.vx,rock.vz)>2){
+   const d=Math.hypot(dx,dz)||1;S.x=clamp(S.x+dx/d*.65,-HALF+4,HALF-4);S.z=clamp(S.z+dz/d*.65,-HALF+4,HALF-4);
+   mountainImpact(Math.min(1,Math.hypot(rock.vx,rock.vz)/8));
+   rock.vx*=.35;rock.vz*=.35;rock.vy=Math.max(1.5,Math.abs(rock.vy)*.45);
+  }
+  rock.life-=dt;
+  if(rock.life<=0||Math.hypot(m.position.x-S.x,m.position.z-S.z)>95||m.position.y<-20){rock.active=false;m.visible=false}
+ }
+ mountainImpactShake=Math.max(0,mountainImpactShake-dt*1.9);
+}
+
 function walk(dt,f,r,tm){const mag=Math.min(1,Math.hypot(f,r)),inW=isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null&&window.landmarkSurface?.(S.x,S.z)==null;let mv=false;
  if(mag>.05){const sy=Math.sin(S.yaw),cy=Math.cos(S.yaw);let dx=-sy*f+cy*r,dz=-cy*f-sy*r;const l=Math.hypot(dx,dz);dx/=l;dz/=l; const sp=((S.run||keys.ShiftLeft)?9:4.5)*mag*(S.over?6:1)*(inW?0.5:1);
   S.x=clamp(S.x+dx*sp*dt,-HALF+4,HALF-4);S.z=clamp(S.z+dz*sp*dt,-HALF+4,HALF-4);S.face=Math.atan2(dx,dz);mv=true}
@@ -1739,8 +1796,9 @@ function walk(dt,f,r,tm){const mag=Math.min(1,Math.hypot(f,r)),inW=isW(S.x,S.z)&
   S.x=clamp(S.x+mountainSlide.vx*dt,-HALF+4,HALF-4);S.z=clamp(S.z+mountainSlide.vz*dt,-HALF+4,HALF-4);
   S.face=Math.atan2(mountainSlide.vx,mountainSlide.vz);mv=true;
   if(speed>1.2&&Math.random()<Math.min(.95,dt*24))emitMountainDust(S.x-mountainSlide.vx*.16,surfaceAt(S.x,S.z)+.08,S.z-mountainSlide.vz*.16,mountainSlide.vx,mountainSlide.vz,Math.min(2,speed/5));
+  if(speed>3.2)spawnMountainRock(dx,dz,speed);
  }else if(!steep){mountainSlide.active=false;mountainSlide.vx*=Math.exp(-dt*5);mountainSlide.vz*=Math.exp(-dt*5)}
- stepMountainDust(dt);
+ stepMountainDust(dt);stepMountainRocks(dt,tm);
  const gy=surfaceAt(S.x,S.z);
  if(isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null&&window.landmarkSurface?.(S.x,S.z)==null){S.vy=0;S.y=lerp(S.y,-.95+Math.sin(tm*2+S.x*.3)*.08,Math.min(1,dt*5));S.grounded=false}
  else {S.vy-=18*dt;S.y+=S.vy*dt;if(S.y<=gy){S.y=gy;S.vy=0;S.grounded=true}else S.grounded=false;}
@@ -1988,7 +2046,7 @@ let lastPausedNetwork=0,mobileSimTime=0;function frame(t){requestAnimationFrame(
  if(!S.paused&&Math.hypot(S.x-gCx,S.z-gCz)>6)rebuildGrass(S.x,S.z);
  const cp=Math.cos(S.pitch),tx=S.x,tz=S.z,ty=S.y+(S.car?1.6:1.3);let ex=tx+Math.sin(S.yaw)*cp*S.dist,ez=tz+Math.cos(S.yaw)*cp*S.dist,ey=S.y+1.5+Math.sin(S.pitch)*S.dist;ey=Math.max(ey,hAt(ex,ez)+1,isW(ex,ez)?.8:-1e9);
  if(!S.car&&!S.over){const k=clipCityCamera(tx,tz,ex,ez);ex=lerp(tx,ex,k);ez=lerp(tz,ez,k);ey=lerp(ty,ey,k)}
- cam.position.set(ex,ey,ez);cam.lookAt(tx,ty,tz);sky.position.copy(cam.position);if(!S.car&&!aboard)player.visible=Math.hypot(cam.position.x-S.x,cam.position.z-S.z)>2.2;
+ cam.position.set(ex,ey,ez);cam.lookAt(tx,ty,tz);if(mountainImpactShake>.001){const q=mountainImpactShake,st=tm*42;cam.position.x+=Math.sin(st)*q*.12;cam.position.y+=Math.cos(st*1.31)*q*.09;cam.position.z+=Math.sin(st*.77)*q*.08;}sky.position.copy(cam.position);if(!S.car&&!aboard)player.visible=Math.hypot(cam.position.x-S.x,cam.position.z-S.z)>2.2;
  sun.position.set(tx+SUN.x*130,ty+SUN.y*130,tz+SUN.z*130);sun.target.position.set(tx,ty,tz);
  SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=tm;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
  lantern.position.set(S.x,S.y+1.8,S.z);lantern.intensity=S.car?0:A.lamp*1.5;
