@@ -23,7 +23,6 @@
 </style>
 </head>
 <body>
-<div id="intro"><div class="panel"><div class="logo">OPEN WORLD · MOUNTAIN SERIES</div><h1>MOUNTAIN<br>EXTREME</h1><p>عالم جبلي مفتوح — تسلّق القمم، اعبر الممرات الصخرية، واكتشف الوديان.</p><button class="start" id="start">ابدأ المغامرة</button></div></div>
 <div id="hud"><div class="pill">⛰ MOUNTAIN EXTREME</div><div class="pill" id="altitude">الارتفاع 0 م</div></div>
 <div id="hint">اسحب للتحرك · استخدم الأسهم أو WASD على الكمبيوتر</div>
 <div id="stick"><div id="knob"></div></div>
@@ -34,7 +33,7 @@
 (()=> {
 'use strict';
 const $=id=>document.getElementById(id);
-if(!window.THREE){$('intro').innerHTML='<div class="panel"><h1>تعذر تحميل محرك اللعبة</h1><p>تأكد من اتصال الإنترنت ثم أعد تحميل الصفحة.</p></div>';return;}
+if(!window.THREE){document.body.innerHTML='<div style="padding:30px;color:white;text-align:center">تعذر تحميل محرك اللعبة. تحقق من الاتصال ثم أعد فتح الصفحة.</div>';return;}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb7c4);scene.fog=new THREE.FogExp2(0x9bb7c4,.0065);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});
@@ -55,8 +54,8 @@ const snowMat=mat(0xe0ded5),peakMat=mat(0xb9b8ae);
 function addRock(x,z,s,material){const y=height(x,z);const g=new THREE.DodecahedronGeometry(s,0);const m=new THREE.Mesh(g,material||rockMats[Math.floor(Math.random()*rockMats.length)]);m.position.set(x,y+s*.25,z);m.rotation.set(Math.random(),Math.random()*6,Math.random());m.scale.set(1+Math.random()*.7,.55+Math.random()*.7,.8+Math.random()*.6);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
 for(let i=0;i<190;i++){const x=(Math.random()-.5)*230,z=(Math.random()-.5)*230;const h=height(x,z);if(h>12)addRock(x,z,1.1+Math.random()*5,h>58?snowMat:null);}
 for(let i=0;i<14;i++){const x=(Math.random()-.5)*190,z=(Math.random()-.5)*190,h=height(x,z);if(h>30){const cone=new THREE.Mesh(new THREE.ConeGeometry(7+Math.random()*8,15+Math.random()*20,5),snowMat);cone.position.set(x,h+5,z);cone.rotation.y=Math.random()*6;scene.add(cone);}}
-const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.62,1.05,4,7),mat(0xd18b4c,.8));body.position.y=1.15;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),mat(0xc9936d));head.position.set(0,2.05,0);player.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.7,.9,.35),mat(0x314b46));pack.position.set(0,1.25,-.48);player.add(pack);scene.add(player);
-let px=0,pz=85,py=height(px,pz)+.2,vx=0,vz=0,vy=0,grounded=true,rolling=0,started=false,paused=false;
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,1.35,9),mat(0xd18b4c,.8));body.position.y=1.12;body.castShadow=true;player.add(body);const shoulders=new THREE.Mesh(new THREE.SphereGeometry(.57,9,7),mat(0xd18b4c,.8));shoulders.position.y=1.65;player.add(shoulders);const head=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),mat(0xc9936d));head.position.set(0,2.05,0);player.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.7,.9,.35),mat(0x314b46));pack.position.set(0,1.25,-.48);player.add(pack);scene.add(player);
+let px=0,pz=85,py=height(px,pz)+.2,vx=0,vz=0,vy=0,grounded=true,rolling=0,started=true,paused=false;
 player.position.set(px,py,pz);
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();doJump();}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let joyX=0,joyY=0,pointer=null;
@@ -67,7 +66,7 @@ function doJump(){if(started&&grounded){vy=11;grounded=false;}}
 $('jump').addEventListener('pointerdown',e=>{e.preventDefault();doJump();});
 let sprint=false;$('sprint').addEventListener('pointerdown',e=>{e.preventDefault();sprint=true;$('sprint').style.background='#bd8248';});['pointerup','pointercancel','pointerleave'].forEach(ev=>$('sprint').addEventListener(ev,()=>{sprint=false;$('sprint').style.background='';}));
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1800);}
-$('start').addEventListener('click',()=>{$('intro').style.opacity=0;setTimeout(()=>$('intro').remove(),520);started=true;toast('استكشف الجبال — لا حدود للمغامرة');});
+toast('اللعبة جاهزة — اسحب عصا التحكم لتحريك اللاعب');
 let last=performance.now();
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.035);last=now;if(!started||paused){renderer.render(scene,camera);return;}
 const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joyY;
