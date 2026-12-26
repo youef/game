@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#182a32">
+<title>Mountain Extreme — عالم الجبال</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91a8b1;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none}canvas{display:block;width:100%;height:100%}
+#intro{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(180deg,rgba(8,20,27,.25),rgba(8,17,22,.78));transition:opacity .5s}
+.panel{width:min(440px,100%);padding:28px 24px;border:1px solid #ffffff35;border-radius:26px;background:linear-gradient(145deg,#172c35ed,#101b24ed);box-shadow:0 25px 80px #0008;text-align:center;backdrop-filter:blur(16px)}
+.logo{font-size:12px;letter-spacing:4px;color:#e6bd7b;font-weight:800}.panel h1{font-size:clamp(32px,9vw,52px);line-height:1.05;margin:12px 0 8px;color:#fff}.panel p{color:#bdcbd0;line-height:1.8;font-size:14px;margin:0 0 22px}.start{border:0;border-radius:15px;padding:14px 28px;color:#17252a;font-weight:850;font-size:16px;background:linear-gradient(135deg,#f3d39b,#c98b4b);box-shadow:0 8px 24px #d29c5545}
+#hud{position:fixed;top:calc(14px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:white;z-index:2}
+.pill{padding:9px 13px;border:1px solid #ffffff35;border-radius:14px;background:#101c25a8;backdrop-filter:blur(10px);font-size:12px;text-shadow:0 1px 3px #000}
+#hint{position:fixed;top:calc(65px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);color:#fff9;font-size:11px;white-space:nowrap;text-shadow:0 2px 5px #000;pointer-events:none}
+#stick{position:fixed;left:22px;bottom:calc(24px + env(safe-area-inset-bottom));width:118px;height:118px;border:1px solid #ffffff55;border-radius:50%;background:#12212b66;box-shadow:inset 0 0 0 10px #ffffff0a;z-index:3;touch-action:none}
+#knob{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg,#fff,#b8c7c9);box-shadow:0 4px 14px #0007}
+#actions{position:fixed;right:20px;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;z-index:3}
+.action{width:66px;height:66px;border-radius:50%;border:1px solid #ffffff55;color:white;background:#14232dcc;backdrop-filter:blur(9px);font-weight:750;font-size:12px;box-shadow:0 6px 20px #0005}
+.action:active{background:#bd8248}
+#toast{position:fixed;bottom:calc(155px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:8px 12px;border-radius:12px;background:#12202bc9;color:white;font-size:11px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+@media(min-width:800px){#stick,#actions{opacity:.65}#hint{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="intro"><div class="panel"><div class="logo">OPEN WORLD · MOUNTAIN SERIES</div><h1>MOUNTAIN<br>EXTREME</h1><p>عالم جبلي مفتوح — تسلّق القمم، اعبر الممرات الصخرية، واكتشف الوديان.</p><button class="start" id="start">ابدأ المغامرة</button></div></div>
+<div id="hud"><div class="pill">⛰ MOUNTAIN EXTREME</div><div class="pill" id="altitude">الارتفاع 0 م</div></div>
+<div id="hint">اسحب للتحرك · استخدم الأسهم أو WASD على الكمبيوتر</div>
+<div id="stick"><div id="knob"></div></div>
+<div id="actions"><button class="action" id="jump">قفز</button><button class="action" id="sprint">اندفاع</button></div>
+<div id="toast"></div>
+<script src="./vendor/three.min.js"></script>
+<script>
+(()=> {
+'use strict';
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('intro').innerHTML='<div class="panel"><h1>تعذر تحميل محرك اللعبة</h1><p>تأكد من اتصال الإنترنت ثم أعد تحميل الصفحة.</p></div>';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb7c4);scene.fog=new THREE.FogExp2(0x9bb7c4,.0065);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,900);
+const renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=innerWidth>700;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9edff,0x574b3b,1.45));
+const sun=new THREE.DirectionalLight(0xffe1b1,2.0);sun.position.set(-90,150,80);sun.castShadow=innerWidth>700;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness,flatShading:true});
+const rockMats=[mat(0x777b78),mat(0x626a68),mat(0x918d82),mat(0x4d5959)];
+const groundMat=new THREE.MeshStandardMaterial({color:0x817d68,roughness:1,flatShading:true});
+function height(x,z){const ridge=Math.max(0,1-Math.abs(x+z*.23)/115);const base=4+Math.sin(x*.026)*5+Math.cos(z*.031)*4+Math.sin((x+z)*.018)*7;const peaks=Math.pow(Math.max(0,Math.sin(x*.018+Math.cos(z*.014)*1.5)*Math.cos(z*.019)),2)*62;return base+ridge*peaks+Math.max(0,1-Math.abs(z-55)/100)*18;}
+const size=260,div=112,verts=[],colors=[],indices=[];
+const c1=new THREE.Color(0x686d66),c2=new THREE.Color(0xa29b82),c3=new THREE.Color(0xddd9cb);
+for(let iz=0;iz<=div;iz++){for(let ix=0;ix<=div;ix++){const x=(ix/div-.5)*size,z=(iz/div-.5)*size,y=height(x,z);verts.push(x,y,z);let t=THREE.MathUtils.clamp((y-5)/65,0,1);let col=c1.clone().lerp(c2,t);if(y>48)col.lerp(c3,THREE.MathUtils.clamp((y-48)/35,0,.8));colors.push(col.r,col.g,col.b);}}
+for(let iz=0;iz<div;iz++)for(let ix=0;ix<div;ix++){const a=iz*(div+1)+ix,b=a+1,c=a+div+1,d=c+1;indices.push(a,c,b,b,c,d);}
+const terrainG=new THREE.BufferGeometry();terrainG.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainG.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainG.setIndex(indices);terrainG.computeVertexNormals();
+groundMat.vertexColors=true;const terrain=new THREE.Mesh(terrainG,groundMat);terrain.receiveShadow=true;scene.add(terrain);
+const snowMat=mat(0xe0ded5),peakMat=mat(0xb9b8ae);
+function addRock(x,z,s,material){const y=height(x,z);const g=new THREE.DodecahedronGeometry(s,0);const m=new THREE.Mesh(g,material||rockMats[Math.floor(Math.random()*rockMats.length)]);m.position.set(x,y+s*.25,z);m.rotation.set(Math.random(),Math.random()*6,Math.random());m.scale.set(1+Math.random()*.7,.55+Math.random()*.7,.8+Math.random()*.6);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+for(let i=0;i<190;i++){const x=(Math.random()-.5)*230,z=(Math.random()-.5)*230;const h=height(x,z);if(h>12)addRock(x,z,1.1+Math.random()*5,h>58?snowMat:null);}
+for(let i=0;i<14;i++){const x=(Math.random()-.5)*190,z=(Math.random()-.5)*190,h=height(x,z);if(h>30){const cone=new THREE.Mesh(new THREE.ConeGeometry(7+Math.random()*8,15+Math.random()*20,5),snowMat);cone.position.set(x,h+5,z);cone.rotation.y=Math.random()*6;scene.add(cone);}}
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.62,1.05,4,7),mat(0xd18b4c,.8));body.position.y=1.15;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),mat(0xc9936d));head.position.set(0,2.05,0);player.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.7,.9,.35),mat(0x314b46));pack.position.set(0,1.25,-.48);player.add(pack);scene.add(player);
+let px=0,pz=85,py=height(px,pz)+.2,vx=0,vz=0,vy=0,grounded=true,rolling=0,started=false,paused=false;
+player.position.set(px,py,pz);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();doJump();}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joyX=0,joyY=0,pointer=null;
+const stick=$('stick'),knob=$('knob');
+function joyStart(e){pointer=e.pointerId;stick.setPointerCapture(pointer);joyMove(e);}function joyMove(e){if(pointer!==e.pointerId)return;const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),max=39;if(l>max){dx*=max/l;dy*=max/l;}joyX=dx/max;joyY=dy/max;knob.style.transform='translate('+dx+'px,'+dy+'px)';}function joyEnd(e){if(pointer!==e.pointerId)return;pointer=null;joyX=joyY=0;knob.style.transform='translate(0,0)';}
+stick.addEventListener('pointerdown',joyStart);stick.addEventListener('pointermove',joyMove);stick.addEventListener('pointerup',joyEnd);stick.addEventListener('pointercancel',joyEnd);
+function doJump(){if(started&&grounded){vy=11;grounded=false;}}
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();doJump();});
+let sprint=false;$('sprint').addEventListener('pointerdown',e=>{e.preventDefault();sprint=true;$('sprint').style.background='#bd8248';});['pointerup','pointercancel','pointerleave'].forEach(ev=>$('sprint').addEventListener(ev,()=>{sprint=false;$('sprint').style.background='';}));
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1800);}
+$('start').addEventListener('click',()=>{$('intro').style.opacity=0;setTimeout(()=>$('intro').remove(),520);started=true;toast('استكشف الجبال — لا حدود للمغامرة');});
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.035);last=now;if(!started||paused){renderer.render(scene,camera);return;}
+const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joyY;
+const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX;
+const len=Math.hypot(forward,side);let f=forward,s=side;if(len>1){f/=len;s/=len;}
+const speed=sprint?15:8;const targetVX=(s*Math.cos(0)+f*Math.sin(0))*speed;const targetVZ=(-f*Math.cos(0)+s*Math.sin(0))*speed;
+vx+=(targetVX-vx)*Math.min(1,dt*5);vz+=(targetVZ-vz)*Math.min(1,dt*5);
+px+=vx*dt;pz+=vz*dt;px=THREE.MathUtils.clamp(px,-124,124);pz=THREE.MathUtils.clamp(pz,-124,124);
+const floor=height(px,pz);if(py>floor+.25||vy>0){vy-=23*dt;py+=vy*dt;if(py<=floor+.2){py=floor+.2;vy=0;grounded=true;}}else{py=floor+.2;grounded=true;}
+const slopeX=height(px+.8,pz)-height(px-.8,pz),slopeZ=height(px,pz+.8)-height(px,pz-.8);const moving=Math.hypot(vx,vz)>.45;
+player.position.set(px,py,pz);if(moving)player.rotation.y=Math.atan2(vx,-vz);const slide=Math.max(0,(Math.abs(slopeX)+Math.abs(slopeZ)-1.3)*.035);rolling+=(slide-rolling)*dt*2.5;player.rotation.z=THREE.MathUtils.clamp(-slopeX*.035,-.55,.55)+(moving?Math.sin(now*.012)*.035:0);player.rotation.x=THREE.MathUtils.clamp(slopeZ*.035,-.5,.5)+(moving?Math.sin(now*.014)*.025:0);
+const desired=new THREE.Vector3(px+12,py+9,pz+17);camera.position.lerp(desired,1-Math.exp(-dt*3.2));camera.lookAt(px,py+1.2,pz);
+$('altitude').textContent='الارتفاع '+Math.max(0,Math.round(py))+' م';
+renderer.render(scene,camera);
+}
+camera.position.set(12,14,102);camera.lookAt(0,12,75);requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));});
+})();
+</script>
+</body></html>
