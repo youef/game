@@ -65,7 +65,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=pearl3"></script>
+</style><script src="./assets/world-effects.js?v=1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=pearl3"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=motion4"></script><script src="./assets/combat.js?v=1"></script><script src="./assets/world-multiplayer.js?v=life1"></script><script src="./assets/english-ui.js"></script><script src="./assets/frontier-lobby.js?v=solo1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
 <canvas id="cv"></canvas>
@@ -872,16 +872,22 @@ const water=new THREE.Mesh(new THREE.PlaneGeometry(SEA.rx*2.8,SEA.rz*2.8,2,2).ro
  float seaNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(seaHash(i),seaHash(i+vec2(1.,0.)),f.x),mix(seaHash(i+vec2(0.,1.)),seaHash(i+vec2(1.,1.)),f.x),f.y);}
  void main(){vec2 uv=(vW.xz+1280.)/2560.;float dep=texture2D(uH,uv).r*12.-2.;float r=length((vW.xz-uSea.xy)/uSea.zw);vec2 p=vW.xz;vec2 coastP=p;${COAST_GLSL} dep=max(dep,max(cityCD,0.)*.24);float t=uT;
  vec3 n=normalize(vec3(sin(p.x*.9+t*1.3)*.05+sin(p.y*1.7-t*1.1+p.x*.3)*.04+sin((p.x+p.y)*.35+t*.6)*.07,1.,sin(p.y*.8+t*1.2)*.05+sin(p.x*1.9+t*1.4)*.03+cos((p.x-p.y)*.3-t*.5)*.07));
+ if(fxWet>.02){
+  vec2 tile=p*1.8,cell=floor(tile),q=fract(tile)-.5;
+  float life=fract(t*1.65+seaHash(cell)),radius=length(q);
+  float ripple=cos((radius-life*.46)*64.)*(1.-smoothstep(.015,.11,abs(radius-life*.46)))*(1.-life);
+  n.xz+=fxWet*.17*ripple*q/max(.02,radius);
+ }
  float swellPhase=p.x*.11+p.y*.23+t*.7+seaNoise(p*.045)*3.;
  float crest=sin(swellPhase);
  n=normalize(n+vec3(.055*cos(swellPhase),0.,.11*cos(swellPhase)));
- n=normalize(mix(vec3(0.,1.,0.),n,.3+.7*(1.-smoothstep(45.,180.,length(uEye-vW)))));vec3 V=normalize(uEye-vW);float fr=pow(1.-max(dot(n,V),0.),3.)*.8+.05;vec3 rf=reflect(-V,n);vec3 sk=mix(vec3(.78,.80,.78),vec3(.40,.60,.85),clamp(rf.y,0.,1.));
+ n=normalize(mix(vec3(0.,1.,0.),n,.3+.7*(1.-smoothstep(45.,180.,length(uEye-vW)))));vec3 V=normalize(uEye-vW);float fr=pow(1.-max(dot(n,V),0.),3.)*.8+.05;vec3 rf=reflect(-V,n);vec3 sk=fxSky(rf);
  float sp=pow(max(dot(rf,normalize(uSun)),0.),160.)*2.; vec3 c=mix(vec3(.16,.58,.56),vec3(.02,.17,.30),smoothstep(0.,5.,dep));c=mix(c,sk,fr)+sp*vec3(1.,.9,.7);
  float edge=max(abs(p.x),abs(p.y));float ocean=smoothstep(1226.,1232.,edge)*smoothstep(.05,.7,dep);
  float swell=.5+.5*sin(p.x*.035+p.y*.021+t*.45+sin(p.y*.014-t*.3));
  vec3 farSea=mix(vec3(.018,.13,.25),vec3(.025,.31,.39),swell*.55+.2)+sp*vec3(.45,.65,.72);
  float f=1.-smoothstep(0.,.5,dep+.12*sin(p.x*.8+t*1.5)+.1*sin(p.y*.9-t));c=mix(c,vec3(.95),f*.75);
- c=mix(c,farSea,ocean);
+ c=mix(c,mix(farSea,sk,fr*.72),ocean);
  float surf=(1.-smoothstep(.25,1.3,abs(cityCD-1.4+sin(p.x*.7+p.y*.5+t*1.5)*.45)));
  float break2=(1.-smoothstep(.15,.85,abs(cityCD-5.5+sin(p.x*.24+p.y*.19+t)*.8)));
  float lace=seaNoise(p*1.8+vec2(t*.13,-t*.18))*.65+seaNoise(p*4.7-t*.12)*.35;
@@ -1518,6 +1524,7 @@ function rebuildGrass(cx,cz){gCx=cx;gCz=cz;const st=.78,i0=Math.floor((cx-GR)/st
  grass.count=n;grass.instanceMatrix.needsUpdate=true;grass.instanceColor.needsUpdate=true}
 // ---- character
 const player=new THREE.Group();player.rotation.order='YXZ';scene.add(player);
+let effects=null;
 let rig=null,modelRoot=null,cs=null,rigBones={},modelBaseY=0,currentCharacter=initialCharacter,characterMoving=false,characterRunning=false;
 const locomotion={vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,grade:0,focus:0};
 function resetLocomotion(){Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,grade:0,focus:0});characterMoving=characterRunning=false}
@@ -1548,6 +1555,7 @@ function applyOutfit(){
   };
   o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material);
  });
+ effects?.bindWind(cs);
 }
 const characterCache=new Map([[initialCharacter,Promise.resolve(gC)]]);
 const boneRest=new Map(),soleContacts=[];
@@ -1775,6 +1783,7 @@ function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z;const road=roadInfo(V.x,V.z),on
 const MATC={},mat=(r,g,b)=>{const k=r+','+g+','+b;return MATC[k]||(MATC[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(r,g,b),roughness:.9}))};
 const CYL=(rt,rb,h,sg=8)=>new THREE.CylinderGeometry(rt,rb,h,sg),SPH=(r,a=10,b=8)=>new THREE.SphereGeometry(r,a,b);
 const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);return o};
+ const shelters=[];
  let hospitalSpawn;
  function buildCity(){
   const city=new THREE.Group();city.name='المدينة الحديثة';
@@ -1845,6 +1854,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
   billboard(X+8,Z-34,0,0);
   billboard(X-8,Z+14,Math.PI,1);
   function addInterior(type,x,z,w,d,base,body){
+   shelters.push({x,z,w,d,base});
    const floor=4.5,front=z+d/2,opening=2.6,th=.32;
    const solid=(m,px,py,pz,bw,bh,bd)=>{
     box(m,px,py,pz,bw,bh,bd);
@@ -2360,7 +2370,9 @@ const PRE={clear:{n:'☀️ صحو',y:.75,sc:[1,.94,.83],si:2.1,hi:.85,hs:[.74,.
  rain:{n:'🌧️ مطر',y:.5,sc:[.8,.84,.9],si:.4,hi:.9,hs:[.55,.6,.68],hg:[.35,.35,.35],fc:[.5,.53,.56],fn:60,ff:850,top:[.3,.34,.4],hor:[.5,.53,.57],cl:1,cd:.9,rain:1,st:0,wet:1,ex:.95,lamp:.5,L:.55},
  sunset:{n:'🌅 غروب',y:.1,sc:[1,.55,.25],si:1.7,hi:.55,hs:[.55,.5,.62],hg:[.4,.28,.2],fc:[.82,.55,.4],fn:300,ff:2300,top:[.26,.3,.55],hor:[.95,.55,.3],cl:.45,cd:.2,rain:0,st:.15,wet:0,ex:1.1,lamp:.45,L:.7},
  night:{n:'🌙 ليل',y:.55,sc:[.58,.68,1],si:.8,hi:.72,hs:[.38,.46,.68],hg:[.14,.16,.24],fc:[.07,.09,.16],fn:120,ff:1400,top:[.025,.04,.11],hor:[.1,.14,.25],cl:.3,cd:.8,rain:0,st:1,wet:0,ex:1.25,lamp:1,L:.3}};
-const ORD=['clear','clouds','rain','sunset','night'],A={y:.75,si:2.1,hi:.85,fn:450,ff:2650,cl:.25,cd:0,rain:0,st:0,wet:0,ex:1.05,lamp:0,L:1,sc:C3(1,.94,.83),hs:C3(.74,.83,.94),hg:C3(.54,.48,.35),fc:C3(.86,.82,.72),top:C3(.43,.6,.82),hor:C3(.86,.82,.72)};let wi=0,TGT=PRE.clear;
+PRE.rain.n='⛈️ مطر رعدي';
+PRE.dust={...PRE.clouds,n:'🌪️ عاصفة ترابية',sc:[1,.72,.43],si:.6,hi:.84,hs:[.86,.66,.43],hg:[.47,.32,.19],fc:[.71,.48,.27],fn:4,ff:113,top:[.51,.34,.2],hor:[.71,.48,.27],cl:.85,cd:.75,ex:.97,lamp:.44};
+const ORD=['clear','clouds','rain','dust','sunset','night'],A={dust:0,y:.75,si:2.1,hi:.85,fn:450,ff:2650,cl:.25,cd:0,rain:0,st:0,wet:0,ex:1.05,lamp:0,L:1,sc:C3(1,.94,.83),hs:C3(.74,.83,.94),hg:C3(.54,.48,.35),fc:C3(.86,.82,.72),top:C3(.43,.6,.82),hor:C3(.86,.82,.72)};let wi=0,TGT=PRE.clear;
 // rain streaks
 const RN=3200,rg2=new THREE.BufferGeometry(),rO=new Float32Array(RN*6),rE=new Float32Array(RN*2),rS=new Float32Array(RN*2);
 for(let i=0;i<RN;i++){const o=[Math.random()*40,Math.random()*30,Math.random()*40],sd=Math.random();for(let e=0;e<2;e++){rO.set(o,(i*2+e)*3);rE[i*2+e]=e;rS[i*2+e]=sd}}
@@ -2369,7 +2381,7 @@ const RU={uCam:{value:new THREE.Vector3()},uT:{value:0},uRain:{value:0}};
 const rainM=new THREE.LineSegments(rg2,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:RU,
  vertexShader:'attribute vec3 aOff;attribute float aEnd,aSeed;uniform vec3 uCam;uniform float uT,uRain;varying float vA;void main(){if(aSeed>uRain){gl_Position=vec4(2.,2.,2.,1.);vA=0.;return;}float y=mod(aOff.y-uT*16.+aSeed*7.,30.);vec3 p=vec3(uCam.x-20.+aOff.x,uCam.y-10.+y,uCam.z-20.+aOff.z);p.x+=y*.1;p.y-=aEnd*.9;p.x-=aEnd*.1;vA=.32*(1.-abs(y-15.)/15.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
  fragmentShader:'varying float vA;void main(){gl_FragColor=vec4(.78,.84,.95,vA);}'}));rainM.frustumCulled=false;rainM.visible=false;rainM.renderOrder=5;scene.add(rainM);
-function atmStep(dt){roadGlow.emissiveIntensity=.12+2.4*A.lamp;const k=1-Math.exp(-dt*1.3),T=TGT;['y','si','hi','fn','ff','cl','cd','rain','st','wet','ex','lamp','L'].forEach(n=>A[n]=lerp(A[n],T[n],k));
+function atmStep(dt){roadGlow.emissiveIntensity=.12+2.4*A.lamp;const k=1-Math.exp(-dt*1.3),T=TGT;A.dust=lerp(A.dust,T===PRE.dust?1:0,k);['y','si','hi','fn','ff','cl','cd','rain','st','wet','ex','lamp','L'].forEach(n=>A[n]=lerp(A[n],T[n],k));
  [['sc','sc'],['hs','hs'],['hg','hg'],['fc','fc'],['top','top'],['hor','hor']].forEach(([a,b])=>A[a].lerp(C3(...T[b]),k));
  const hz=Math.sqrt(1-A.y*A.y);SUN.set(-.88*hz,A.y,.48*hz);sun.color.copy(A.sc);sun.intensity=A.si;hemi.intensity=A.hi;hemi.color.copy(A.hs);hemi.groundColor.copy(A.hg);
  const fs=S.over?6:1;scene.fog.color.copy(A.fc);scene.fog.near=A.fn*fs;scene.fog.far=A.ff*fs;R.toneMappingExposure=A.ex;wu.uFogC.value.copy(A.fc);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
@@ -2441,6 +2453,8 @@ function renderMenu(){
  }else if(activeTab==='play'){
   grid.append(menuCard(S.car?'النزول من المركبة':'ركوب مركبة',S.car?'اترك المركبة الحالية':'اقترب من سيارة للركوب','car',()=>{bd.onclick();renderMenu()}));
   grid.append(menuCard(S.over?'العودة للمنظور القريب':'نظرة علوية',S.over?'العودة إلى منظور اللعب':'استكشف التضاريس من الأعلى','camera',()=>{ob.onclick();renderMenu()},S.over));
+  grid.append(menuCard(effects?.first?'منظور ثالث':'منظور أول','تبديل كاميرا المشي · V','target',switchView));
+  grid.append(menuCard(effects?.muted?'تشغيل أصوات البيئة':'كتم أصوات البيئة','الخطوات والرعد','weather',()=>{effects.toggleSound();renderMenu()}));
   grid.append(menuCard('تغيير الطقس',TGT.n+' · تبديل بين الأجواء','weather',()=>{wb.onclick();renderMenu()}));
   grid.append(menuCard(nearF?(nearF.on?'إطفاء نار المخيم':'إشعال نار المخيم'):'نار المخيم','تظهر عند الاقتراب من نار','flame',()=>{if(nearF)bf.onclick();else msg('اقترب من نار مخيم لاستخدامها');renderMenu()},!!(nearF&&nearF.on)));
   grid.append(menuCard('إيقاف مؤقت','تجميد الحركة والعالم','pause',()=>{setMenuOpen(false);setPaused(true)}));
@@ -2453,6 +2467,11 @@ function renderMenu(){
  }
  body.appendChild(grid);
  const hint=document.createElement('p');hint.className='menu-hint';hint.textContent=activeTab==='play'?'تظل أدوات الحركة الأساسية ظاهرة. افتح القائمة مرة أخرى لإغلاقها.':'يمكن إظهار وإخفاء عناصر الواجهة من هنا في أي وقت.';body.appendChild(hint)
+}
+function switchView(){
+ if(!effects||S.dead||S.towerFall||window.landmarkLift?.riding)return;
+ if(S.over)setOver(false);
+ effects.toggleView();setMenuOpen(false);msg(effects.first?'منظور أول عند المشي':'منظور ثالث');
 }
 function setOver(v){if(v&&window.landmarkLift?.riding)return;S.over=v;ob.classList.toggle('on',v);S.dist=v?1500:(S.car?12:window.frontierMobile?5.6:7);S.pitch=v?1:.32}
 function nearestVeh(){let b=null,m=12;VEH.forEach(V=>{if(V.remoteBusy)return;const d=Math.hypot(V.x-S.x,V.z-S.z);if(d<m){m=d;b=V}});return b}
@@ -2476,6 +2495,7 @@ addEventListener('keydown',e=>{
   return;
  }
  if(menuOpen||S.paused)return;
+ if(e.code==='KeyV'&&!e.repeat){switchView();return}
  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight','KeyE','KeyF'].includes(e.code)){
   e.preventDefault();keys[e.code]=1;
   if(e.repeat)return;
@@ -2529,7 +2549,7 @@ addEventListener('pointermove',e=>{
   return;
  }
  if(e.pointerId!==lid)return;
- S.yaw-=(e.clientX-lx)*.006;S.pitch=clamp(S.pitch+(e.clientY-ly)*.005,S.over?.4:.05,1.35);
+ S.yaw-=(e.clientX-lx)*.006;S.pitch=clamp(S.pitch+(e.clientY-ly)*.005,S.over?.4:effects?.eyes()?-1.25:.05,1.35);
  lx=e.clientX;ly=e.clientY;
 });
 for(const event of ['gesturestart','gesturechange','gestureend']){
@@ -3082,6 +3102,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  combat.tick(dt);
  if(S.car&&lid===null&&!S.over){const d=Math.atan2(Math.sin(S.car.th+Math.PI-S.yaw),Math.cos(S.car.th+Math.PI-S.yaw));S.yaw+=d*Math.min(1,dt*2)}
  if(!S.paused&&Math.hypot(S.x-gCx,S.z-gCz)>6)rebuildGrass(S.x,S.z);
+ if(!effects?.eyes()&&!S.over)S.pitch=Math.max(.05,S.pitch);
  const cp=Math.cos(S.pitch),tx=S.x,tz=S.z,mode=S.over?'map':S.car||aboard||worldMP?.isRiding()?'vehicle':'hero';
  const targetY=S.y+(S.car?1.6:window.frontierMobile?1.05:1.3),slideCameraSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
  const targetDist=mode==='hero'?(mountainSlide.active&&slideCameraSpeed>3.5?Math.max(5.5,S.dist*.72):S.dist+.75*locomotion.sprint):S.dist;
@@ -3106,6 +3127,8 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  let nearestPOI='المناطق البرية',nearestDistance=Infinity;
  POI.forEach(p=>{const d=Math.hypot(p[1]-S.x,p[2]-S.z);if(d<nearestDistance){nearestDistance=d;nearestPOI=p[0]}});
  hud.textContent=msgT>0?msgS:aboard?`🚤 ${(Math.abs(aboard.speed)*3.6).toFixed(0)} كم/س`:S.car?`🚙 ${(Math.hypot(S.car.vx,S.car.vz)*3.6).toFixed(0)} كم/س  |  ${driveLabel(S.car,nearestPOI)}`:`🚶 ${nearestPOI}  |  ارتفاع ${S.y.toFixed(1)}م`;
+ effects?.step(dt);
+ wu.uEye.value.copy(cam.position);RU.uCam.value.copy(cam.position);
  if(window.landmarkLift?.riding){
   const l=window.landmarkLift,view=Math.atan2(S.x-l.x,S.z-l.z)+.52;
   cam.position.set(S.x+Math.sin(view)*5.3,S.y+1.57,S.z+Math.cos(view)*5.3);
@@ -3159,6 +3182,21 @@ POI.push(['مرسى الشرق',620,397],['مرسى العبّارات',525,620]
 window.installFreeModels({registerVehicle:cityServices.registerVehicle,THREE,scene,loadGLBFile,hAt,surfaceAt,roadInfo,roadDist,roads,roadWidth,decorClear,isW,nearSite,OB,mkVeh,VEH,POI,CITY,PS,HALF}).then(result=>{VEH.forEach(v=>photoDisplays.decorate(v.g));window.freeModelStatus=result}).catch(error=>{window.freeModelStatus={error:String(error)}});
 desertQuests=window.createDesertQuests({THREE,scene,S,PS,CITY,HALF,hAt,isW,roadDist:roadClearance,nearSite,OB,rnd,msg,POI,menuCard,menuOpen:()=>menuOpen,aboard:()=>!!aboard,refreshMenu:()=>renderMenu(),earn:n=>cityServices.earn(n),balance:()=>cityServices.balance()});
 nightLighting.finish();
+function surfaceKind(x,z){
+ if(window.landmarkLift?.roof)return 'stone';
+ if(portDeckHeight(x,z)!==null)return 'wood';
+ const clearance=roadClearance(x,z);
+ if(cityLane(x,z)||clearance<0||window.landmarkPavement?.(x,z))return 'road';
+ if(isW(x,z))return 'water';
+ if((Math.abs(x-CITY.x)<106&&Math.abs(z-CITY.z)<106)||window.landmarkSurface?.(x,z)!=null||
+    hAt(x,z)>16||trailAt(x,z)||clearance<2.5)return 'stone';
+ return 'sand';
+}
+effects=window.createWorldEffects({THREE,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion,
+ ground:hAt,materialAt:surfaceKind,rainM,hero:()=>cs,
+ indoor:()=>shelters.some(b=>Math.abs(S.x-b.x)<b.w/2&&Math.abs(S.z-b.z)<b.d/2&&S.y<b.base+4.5),
+ blocked:()=>!!(aboard||worldMP?.isRiding()||window.landmarkLift?.riding)
+});
 const worldQuality=window.createWorldQuality(R);worldMP=window.createWorldMultiplayer();
 const combat=window.createCombat({
  S,pose:poseBone,network:()=>worldMP,die:playerDeath,

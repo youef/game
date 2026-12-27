@@ -1,0 +1,246 @@
+// Local weather, surface contacts and camera. No extra world render passes.
+window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,materialAt,indoor,blocked,rainM,hero}){
+ const mobile=!!window.frontierMobile,rand=Math.random;
+ const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ let first=false,audio,noise,master,muted=false;
+ function unlock(){
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio||muted)return;
+  try{
+   if(!audio){
+    audio=new Audio();master=audio.createGain();master.gain.value=.58;master.connect(audio.destination);
+    noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*4),audio.sampleRate);
+    const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=rand()*2-1;
+   }
+   if(audio.state==='suspended')audio.resume().catch(()=>{});
+  }catch{}
+ }
+ for(const event of ['pointerdown','keydown'])window.addEventListener(event,unlock,{passive:true});
+ function burst(freq,length,volume,delay=0,type='lowpass'){
+  if(!noise||muted||audio.state!=='running')return;
+  const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+  src.buffer=noise;filter.type=type;filter.frequency.value=freq*(.91+.18*rand());filter.Q.value=.73;
+  const t=audio.currentTime+delay;
+  gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+Math.min(.06,length*.09));
+  gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+  src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,rand()*.35);src.stop(t+length);
+ }
+ let rainBed;
+ function rainfall(){
+  if(!noise||audio.state!=='running')return;
+  if(!rainBed&&A.rain>.04){
+   const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+   src.buffer=noise;src.loop=true;filter.type='lowpass';filter.frequency.value=3300;
+   gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(master);src.start();
+   rainBed={src,gain,level:0};
+  }
+  if(!rainBed)return;
+  if(A.rain<.01){rainBed.src.stop();rainBed=null;return}
+  const level=Math.round(A.rain*20)*(indoor() ? .00065 : .0025);
+  if(rainBed.level!==level){rainBed.gain.gain.setTargetAtTime(level,audio.currentTime,.13);rainBed.level=level}
+ }
+ const sounds={sand:[970,.24,.46],stone:[2400,.12,.28],road:[1520,.145,.33],wood:[520,.21,.62],water:[3700,.26,.19]};
+ function footstep(kind){
+  const [hz,duration,volume]=sounds[kind];
+  burst(hz,duration,volume,0,'bandpass');burst(kind==='wood'?225:140,.15,.72);
+  if(kind==='sand'||kind==='water'||(kind==='road'&&A.wet>.45))burst(4250,.18,.095,.038,'bandpass');
+ }
+ const clock={value:0},wind={value:0},flash={value:0};
+ // Deform after skinning. Each copied outfit material receives the same uniforms.
+ const patched=new WeakSet();
+ function bindWind(root){
+  root?.traverse(o=>{
+   if(!o.isMesh)return;
+   for(const mat of [].concat(o.material||[])){
+    const hair=/hair/i.test(mat.name);
+    if(patched.has(mat)||(!hair&&!/vest|sash|denim|brass buttons/i.test(mat.name)))continue;
+    patched.add(mat);
+    const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+    mat.customProgramCacheKey=()=>key+'|breeze-'+hair;
+    mat.onBeforeCompile=function(sh,r){
+     prev.call(this,sh,r);
+     Object.assign(sh.uniforms,{fxTime:clock,fxWind:wind});
+     sh.vertexShader='uniform float fxTime,fxWind;\n'+sh.vertexShader.replace('#include <project_vertex>',`
+      vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;
+      float phase=wp.x*2.7+wp.z*1.4+wp.y*5.3-fxTime*5.;
+      float flutter=(.45+.37*sin(phase)+.18*sin(phase*1.91))*fxWind*AMOUNT;
+      transformed+=(vec3(flutter,flutter*.15,flutter*.31)*mat3(modelMatrix))/max(.0001,dot(modelMatrix[0].xyz,modelMatrix[0].xyz));
+      #include <project_vertex>`.replace('AMOUNT',hair?'0.033':'0.016') );
+    };mat.needsUpdate=true;
+   }
+  });
+ }
+ bindWind(hero());
+ const skyU=sky.material.uniforms,reflectU={fxHorizon:skyU.uHor,fxTop:skyU.uTop,fxSun:skyU.uSun,fxFlash:flash,fxWet:{value:0}};
+ const env=`uniform vec3 fxHorizon,fxTop,fxSun;
+ uniform float fxFlash,fxWet;
+ vec3 fxSky(vec3 d){
+  float h=clamp(d.y,0.,1.);
+  vec3 col=mix(fxHorizon,fxTop,sqrt(h));
+  float highlight=pow(max(dot(d,normalize(fxSun)),0.),96.);
+  return col+vec3(1.,.89,.72)*highlight*(1.-.85*fxWet)+vec3(.67,.8,1.)*fxFlash;
+ }`;
+ Object.assign(water.material.uniforms,reflectU);
+ water.material.fragmentShader=env+'\n'+water.material.fragmentShader;
+ water.material.needsUpdate=true;
+ for(const mat of new Set([asphalt,citySurface])){
+  if(!mat)continue;
+  const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+  mat.customProgramCacheKey=()=>key+'|wet-reflections';
+  mat.onBeforeCompile=function(sh,r){
+   prev.call(this,sh,r);Object.assign(sh.uniforms,reflectU);
+   sh.fragmentShader=env+'\n'+sh.fragmentShader
+    .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',`
+     if(fxWet>.01){
+      vec3 worldEye=inverseTransformDirection(normalize(vViewPosition),viewMatrix);
+      vec3 roadNormal=inverseTransformDirection(normal,viewMatrix);
+      vec3 reflected=reflect(-worldEye,roadNormal);
+      float pool=smoothstep(-.94,.5,sin(vStreetXZ.x*.83+sin(vStreetXZ.y*.62))+sin(vStreetXZ.y*1.28+vStreetXZ.x*.37));
+      float sheen=.08+.64*pow(1.-clamp(dot(roadNormal,worldEye),0.,1.),3.);
+      vec2 lightUV=(vStreetXZ+reflected.xz*4.)/(2.*uStreetHalf)+.5;
+      vec3 lamps=vec3(1.,.71,.34)*texture2D(uStreetMap,lightUV).r*uStreetLevel;
+      outgoingLight=mix(outgoingLight*.79,fxSky(reflected)+lamps,fxWet*sheen*(.35+.65*pool));
+     }
+     gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
+  };mat.needsUpdate=true;
+ }
+ // A fixed ring of terrain-aligned quads. Unused slots are degenerate.
+ const cap=mobile?144:320,track=new T.BufferGeometry(),points=new Float32Array(cap*18);
+ const stamp=new Float32Array(cap*6).fill(-100),uvs=new Float32Array(cap*12);
+ const attr=(name,array,n)=>track.setAttribute(name,new T.BufferAttribute(array,n).setUsage(T.DynamicDrawUsage));
+ attr('position',points,3);attr('born',stamp,1);attr('uv',uvs,2);
+ const marks=new T.Mesh(track,new T.ShaderMaterial({
+  uniforms:{fxTime:clock},side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+  vertexShader:`attribute float born;uniform float fxTime;varying vec2 vMark;varying float fade;
+   void main(){vMark=uv;fade=1.-smoothstep(8.,19.,fxTime-born);
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 vMark;varying float fade;
+   void main(){
+    float x=abs(vMark.x),y=vMark.y;
+    float alpha=1.-smoothstep(.78,1.,x);
+    if(y<2.){
+     float shape=min(length(vec2(x,(y-.32)*1.53)),length(vec2(x*1.25,(y+.59)*2.65)));
+     alpha=(1.-smoothstep(.83,1.,shape))*(.66+.34*step(.25,fract(y*5.)));
+    }else alpha*=.54+.46*step(.35,fract(y*4.+x*.62));
+    gl_FragColor=vec4(.17,.092,.038,alpha*fade*.44);
+   }`
+ }));marks.frustumCulled=false;marks.visible=false;scene.add(marks);
+ const corners=[-1,-1,1,-1,1,1,-1,-1,1,1,-1,1];
+ let slot=0,lastMark=-99,dirty=false,prevPhase=-1,prevCar=null,px=0,pz=0;
+ function mark(x,z,heading,width,length,tire){
+  const sn=Math.sin(heading),cs=Math.cos(heading);
+  for(let j=0;j<6;j++){
+   const i=slot*6+j,u=corners[j*2],v=corners[j*2+1];
+   const X=x+(cs*width*u+sn*length*v)*.5,Z=z+(-sn*width*u+cs*length*v)*.5;
+   points[i*3]=X;points[i*3+1]=ground(X,Z)+.018;points[i*3+2]=Z;
+   stamp[i]=clock.value;uvs[2*i]=u;uvs[2*i+1]=v+(tire?4:0);
+  }
+  lastMark=clock.value;dirty=true;slot=(slot+1)%cap;
+ }
+ function contacts(){
+  const v=S.car;
+  if(S.dead||S.over||S.towerFall||blocked()){prevCar=null;prevPhase=-1;return}
+  if(v){
+   prevPhase=-1;
+   const d=Math.hypot(v.x-px,v.z-pz);
+   if(prevCar===v&&d<.42)return;
+   if(prevCar===v&&d<4){
+    const a=Math.atan2(v.x-px,v.z-pz),sn=Math.sin(v.th),cs=Math.cos(v.th);
+    const n=Math.ceil(d/.65);
+    for(let i=0;i<n;i++)for(const side of [-1,1]){
+     const u=(i+.5)/n,offset=side*(v.big?1.04:.82);
+     const x=px+(v.x-px)*u+cs*offset-sn*1.36,z=pz+(v.z-pz)*u-sn*offset-cs*1.36;
+     if(materialAt(x,z)==='sand')mark(x,z,a,.24,d/n+.025,true);
+    }
+   }
+   prevCar=v;px=v.x;pz=v.z;return;
+  }
+  prevCar=null;
+  const phase=m.phase>=Math.PI?1:0,hit=prevPhase!==phase;prevPhase=phase;
+  if(!hit||m.speed<.42||!S.grounded||m.wet||m.slide>.25)return;
+  const side=phase?-.115:.115,sn=Math.sin(S.fa),cs=Math.cos(S.fa);
+  const x=S.x+sn*.3+cs*side,z=S.z+cs*.3-sn*side;
+  const kind=materialAt(x,z);footstep(kind);
+  if(kind==='sand')mark(x,z,S.fa,.145,.298,false);
+ }
+ // Camera-local dust wakes and discrete cloud-to-ground lightning.
+ const dustGeo=new T.BufferGeometry(),dustPos=new Float32Array((mobile?360:900)*3);
+ for(let i=0;i<dustPos.length;i++)dustPos[i]=rand()*40-20;
+ dustGeo.setAttribute('position',new T.BufferAttribute(dustPos,3));
+ const haze={value:0},dust=new T.Points(dustGeo,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms:{fxTime:clock,fxDust:haze},
+  vertexShader:`uniform float fxTime,fxDust;varying float opacity;
+   void main(){vec3 p=position;p.x=mod(p.x+20.+fxTime*10.,40.)-20.;
+   p.z=mod(p.z+20.+fxTime*2.,40.)-20.;p.y=p.y*.4+sin(fxTime*2.+p.x*.18);
+   vec4 eye=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*eye;
+   gl_PointSize=clamp(50./max(1.,-eye.z),1.,13.);
+   opacity=fxDust*.52*(1.-smoothstep(10.,20.,length(p)));}`,
+  fragmentShader:`varying float opacity;void main(){gl_FragColor=vec4(.94,.68,.36,opacity*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5))));}`
+ }));scene.add(dust);dust.frustumCulled=false;dust.visible=false;
+ const line=new T.BufferGeometry(),xyz=new Float32Array(3*18);
+ line.setAttribute('position',new T.BufferAttribute(xyz,3));
+ const bolt=new T.Line(line,new T.LineBasicMaterial({color:0xe1ecff,transparent:true,depthWrite:false}));
+ scene.add(bolt);bolt.frustumCulled=false;bolt.visible=false;
+ let next=3,thunder=-1;
+ function weather(dt,inside){
+  const t=clock.value;
+  reflectU.fxWet.value=A.wet;
+  haze.value=A.dust;dust.visible=!inside&&!S.over&&A.dust>.025;dust.position.copy(cam.position);
+  rainM.visible=A.rain>.03&&!inside&&!S.over;
+  wind.value=inside?0:(.25+.4*A.rain+1.05*A.dust+.045*Math.min(9,m.speed))*(1+.24*Math.sin(t*1.9));
+  flash.value=Math.max(0,flash.value-dt*2.9);
+  if(A.rain>.65&&dt>0){
+   next-=dt;
+   if(next<=0){
+    next=8+rand()*11;thunder=.8+rand()*1.55;
+    if(!reduce&&!inside&&!S.over){
+     const a=S.yaw+(rand()-.5)*1.45,dist=165+rand()*125;
+     for(let i=0;i<18;i++){
+      xyz[i*3]=S.x-Math.sin(a)*dist+rand()*9+i*.7;
+      xyz[i*3+1]=S.y+148-i*9.6;
+      xyz[i*3+2]=S.z-Math.cos(a)*dist+rand()*11;
+     }
+     line.attributes.position.needsUpdate=true;flash.value=.55;
+    }
+   }
+  }else if(A.rain<.25){next=3;thunder=-1}
+  if(thunder>=0&&(thunder-=dt)<0){
+   const volume=inside ? .34 : 1;
+   burst(170,1.35,volume);burst(85,3.5,volume*1.5,.12);burst(110,2.8,volume*.83,.56);
+  }
+  bolt.visible=flash.value>.04&&!inside&&!S.over;bolt.material.opacity=flash.value*1.8;
+  sun.intensity=A.si+flash.value*2.2;
+  skyU.uHor.value.copy(A.hor).addScalar(flash.value*.56);
+  skyU.uTop.value.copy(A.top).addScalar(flash.value*.7);
+ }
+ function eyes(){
+  return first&&!S.dead&&!S.car&&!S.over&&!S.towerFall&&!blocked();
+ }
+ const near=cam.near;
+ function step(dt){
+  const active=window.frontierPlaying&&!S.paused&&!document.hidden;
+  if(!active)dt=0;
+  clock.value+=dt;
+  if(master&&master.enabled!==(active&&!muted)){master.enabled=active&&!muted;master.gain.setTargetAtTime(master.enabled ? .58 : 0,audio.currentTime,.04)}
+  if(eyes()){
+   const bob=reduce?0:.019*Math.min(m.speed*.5,1)*Math.sin(m.phase*2);
+   cam.position.set(S.x,S.y+(m.wet?1.16:1.57)+bob,S.z);
+   cam.rotation.set(-S.pitch,S.yaw,0,'YXZ');sky.position.copy(cam.position);
+   player.visible=false;
+  }
+  const clip=eyes() ? .065 : near;
+  if(cam.near!==clip){cam.near=clip;cam.updateProjectionMatrix()}
+  if(active)rainfall();
+  weather(dt,indoor()||!!window.landmarkLift?.riding);
+  if(dt>0)contacts();
+  if(dirty){for(const a of Object.values(track.attributes))a.needsUpdate=true;dirty=false}
+  marks.visible=!S.over&&clock.value-lastMark<19;
+ }
+ return {step,eyes,bindWind,get first(){return first},get muted(){return muted},
+  toggleSound(){muted=!muted;if(!muted)unlock()},
+  toggleView(){
+   first=!first;S.pitch=first?.035:.24;
+   if(!first&&!S.dead&&!blocked())player.visible=true;
+  }
+ };
+};
