@@ -1,5 +1,5 @@
 /* Named land plans and a separate, empty desert region. */
-window.createLandPlans=function({THREE,scene,roads,roadWidth,hAt,city,half,tp,close}){
+window.createLandPlans=function({THREE,scene,roads,roadWidth,hAt,roadClearance,decorClear,city,half,tp,close}){
  const T=THREE, plans=[
   {id:'M01',name:'المدينة الحديثة',x:city.x,z:city.z,cols:8,rows:8,size:24},
   {id:'W01',name:'مخطط الوادي',x:-60,z:0,cols:6,rows:6,size:24},
@@ -128,10 +128,14 @@ window.createLandPlans=function({THREE,scene,roads,roadWidth,hAt,city,half,tp,cl
   for(let k=1;k<rd.length;k++){
    const a=rd[k-1],b=rd[k],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);distance+=len;
    if(distance<next||!len)continue;next+=110;
+   if(b.open||b.bridge)continue;
    const angle=Math.atan2(dx,dz),w=roadWidth(rd),x=b.x+Math.cos(angle)*(w+1.4),z=b.z-Math.sin(angle)*(w+1.4),y=hAt(x,z);
-   box(.11,2.4,.11,dark,x,y+1.2,z,0);box(1.05,.85,.12,signMat,x,y+2.3,z,angle);
-   box(w*1.7,.12,1.1,dark,b.x,b.h+.23,b.z,angle);
-   for(let n=-2;n<=2;n++)box(w*.24,.025,.75,white,b.x+Math.cos(angle)*n*w*.32,b.h+.305,b.z-Math.sin(angle)*n*w*.32,angle);
+   if(decorClear(x,z,.35)) {box(.11,2.4,.11,dark,x,y+1.2,z,0);box(1.05,.85,.12,signMat,x,y+2.3,z,angle);}
+   // Flat painted crossings only at town streets; keep highways unobstructed.
+   if(rd.kind==='urban')for(let n=-2;n<=2;n++){
+    const o=n*w*.28;
+    box(w*.20,.015,.75,white,b.x+Math.cos(angle)*o,b.h+.14+.08*(1-Math.abs(o)/w)+.02,b.z-Math.sin(angle)*o,angle);
+   }
   }
  }
  return {plans};

@@ -1,5 +1,5 @@
 // Three fixed displays. Vehicles and roads do not receive repeated advertisements.
-window.createPhotoDisplays=function({THREE,scene,hAt,isW,OB}){
+window.createPhotoDisplays=function({THREE,scene,hAt,isW,decorClear,OB}){
  const frame=new THREE.MeshLambertMaterial({color:0x344b54});
  const trim=new THREE.MeshLambertMaterial({color:0xb49b67});
  const cube=new THREE.BoxGeometry(1,1,1),loader=new THREE.TextureLoader();
@@ -9,7 +9,7 @@ window.createPhotoDisplays=function({THREE,scene,hAt,isW,OB}){
   const m=new THREE.Mesh(cube,mat);m.position.set(x,y,z);m.scale.set(w,h,d);group.add(m);
  }
  sites.forEach(([x,z,angle],id)=>{
-  if(isW(x,z)||OB.some(p=>Math.hypot(x-p[0],z-p[1])<p[2]+2))return;
+  if(!decorClear(x,z,3)||isW(x,z)||OB.some(p=>Math.hypot(x-p[0],z-p[1])<p[2]+2))return;
   const group=new THREE.Group();group.position.set(x,hAt(x,z),z);group.rotation.y=angle;
   const ratio=[1448/1086,1,900/1600][id],h=3.4,w=h*ratio,cy=2+h/2;
   for(const side of [-1,1])box(group,frame,side*w*.32,1,0,.16,2,.19);

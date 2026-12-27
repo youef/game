@@ -1,7 +1,7 @@
 // Pearl Tower district. The plaza stays on dry land and connects to a
 // two-way roundabout and the existing road network.
 (function(){
- const TAU=Math.PI*2,PLAZA=54,OUTER=18.5,ROAD_OUTER=16.5,ROAD_INNER=8;
+ const TAU=Math.PI*2,PLAZA=54,OUTER=18.5,ROAD_OUTER=16.5,ROAD_INNER=8,ENTRY=6,ENTRY_WALK=1.35;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  const mix=(a,b,t)=>a+(b-a)*t;
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -43,6 +43,14 @@
    if(!valid||rhi-rlo>8)continue;
    for(let k=1;k<12;k++){
     const t=k/12;if(isW(mix(ring.x,road.x,t),mix(ring.z,road.z,t))){valid=false;break}
+   }
+   if(!valid)continue;
+   // Grade the feeder using a footprint that also covers sidewalks.
+   const feeder={x:road.x,z:road.z},length=dist(feeder,ring);
+   if(length<OUTER+18)continue;
+   for(let t=0;t<1;t+=.08)for(const side of [-1,1]){
+    const xx=mix(ring.x,road.x,t)-uz*side*(ENTRY+ENTRY_WALK),zz=mix(ring.z,road.z,t)+ux*side*(ENTRY+ENTRY_WALK);
+    if(isW(xx,zz))valid=false;
    }
    if(!valid)continue;
    // Prefer a view of the bay while keeping the whole plaza on land.
@@ -143,14 +151,14 @@
   }
   // Roundabout and its two curved connections to the same existing road.
   const world=new T.Group();scene.add(world);
-  band(world,ring.x,ring.z,ROAD_INNER,ROAD_OUTER,0,TAU,ringY,asphalt);
+  band(world,ring.x,ring.z,ROAD_INNER,ROAD_OUTER,0,TAU,ringY,asphalt).userData.roadSurface="roundabout";
   const island=mesh(world,new T.CylinderGeometry(7.9,8.1,.45,64),stone);
   island.position.set(ring.x,ringY+.02,ring.z);
   band(world,ring.x,ring.z,0,6.7,0,TAU,ringY+.26,green);
   band(world,ring.x,ring.z,7.2,7.8,0,TAU,ringY+.27,light);
   band(world,ring.x,ring.z,2.4,2.7,0,TAU,ringY+.28,bronze,64);
   band(world,ring.x,ring.z,5.8,6.05,0,TAU,ringY+.28,light,64);
-  OB.push([ring.x,ring.z,2.4]);
+  OB.push([ring.x,ring.z,ROAD_INNER-.25]);
   const ringAngle=Math.atan2(road.z-ring.z,road.x-ring.x);
   const delta=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   function ringPieces(pieces,material){
@@ -166,23 +174,30 @@
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();
    mesh(world,geo,material);
   }
-  const sidewalks=[],marks=[];
-  for(let i=0;i<120;i++){
-   const a=(i+.5)*TAU/120;
-   if(delta(a,ringAngle-.70)<.24||delta(a,ringAngle+.70)<.24)continue;
-   sidewalks.push([ROAD_OUTER,OUTER,i*TAU/120,(i+1)*TAU/120,ringY+.20,1]);
+  const marks=[];
+  // Each curb boundary ends exactly at the outside edge of the feeder sidewalk.
+  const curbVertices=[],curbIndices=[];
+  for(let i=0;i<=120;i++){
+   for(const r of [ROAD_OUTER,OUTER]){
+    const gap=Math.asin((ENTRY+ENTRY_WALK)/r),a=ringAngle+mix(gap,TAU-gap,i/120);
+    curbVertices.push(ring.x+Math.cos(a)*r,ringY+.18,ring.z+Math.sin(a)*r);
+   }
+   if(i){const k=i*2;curbIndices.push(k-2,k-1,k,k-1,k+1,k)}
   }
+  const curbGeo=new T.BufferGeometry();
+  curbGeo.setAttribute('position',new T.Float32BufferAttribute(curbVertices,3));curbGeo.setIndex(curbIndices);curbGeo.computeVertexNormals();
+  mesh(world,curbGeo,pave).userData.roadSurface="roundabout-curb";
   for(let i=0;i<42;i++){
    const a=i*TAU/42;
-   if(delta(a,ringAngle)<1||delta(a,ringAngle+Math.PI)<.32)continue;
+   if(delta(a,ringAngle)<.72)continue;
    marks.push([12.1,12.23,a,a+.065,ringY+.025,3]);
   }
-  ringPieces(sidewalks,pave);ringPieces(marks,light);
-  const lampPosts=new T.InstancedMesh(cube,dark,24),lampHeads=new T.InstancedMesh(cube,glow,24);
+  ringPieces(marks,light);
+  const lampPosts=new T.InstancedMesh(cube,dark,36),lampHeads=new T.InstancedMesh(cube,glow,36);
   let lampCount=0;
   for(let i=0;i<36;i++){
    const a=i*TAU/36;
-   if(delta(a,ringAngle-.70)<.32||delta(a,ringAngle+.70)<.32||delta(a,ringAngle+Math.PI)<.3)continue;
+   if(delta(a,ringAngle)<Math.asin((ENTRY+ENTRY_WALK+1.3)/17.5)||delta(a,ringAngle+Math.PI)<.32)continue;
    const xx=ring.x+Math.cos(a)*17.5,zz=ring.z+Math.sin(a)*17.5;
    dummy.position.set(xx,ringY+.56,zz);dummy.rotation.set(0,0,0);dummy.scale.set(.13,.72,.13);dummy.updateMatrix();
    lampPosts.setMatrixAt(lampCount,dummy.matrix);
@@ -216,33 +231,51 @@
   }
   world.add(posts);
   surfaceLines.push({points:walk,width:4});
-  const roadList=roads[road.ri],center=road.i;
-  function anchor(sign){
-   let i=center;
-   while(i+sign>0&&i+sign<roadList.length-1&&dist(roadList[i],roadList[center])<24)i+=sign;
-   return {p:roadList[i],i};
-  }
-  for(const sign of [-1,1]){
-   const {p,i}=anchor(sign),p0={x:p.x,z:p.z},endAngle=ringAngle+sign*.70;
-   const end={x:ring.x+Math.cos(endAngle)*12.2,z:ring.z+Math.sin(endAngle)*12.2};
-   const before=roadList[clamp(i+sign*2,0,roadList.length-1)],len=dist(p0,end);
-   const bl=dist(p0,before)||1;
-   const p1={x:p0.x+(before.x-p0.x)/bl*len*.32,z:p0.z+(before.z-p0.z)/bl*len*.32};
-   const tx=-Math.sin(endAngle)*sign,tz=Math.cos(endAngle)*sign;
-   const p2={x:end.x-tx*len*.25,z:end.z-tz*len*.25};
-   const startY=surfaceAt(p0.x,p0.z)+.015,points=[];
-   for(let k=0;k<=32;k++){
-    const t=k/32,u=1-t,xx=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*end.x,
-     zz=u*u*u*p0.z+3*u*u*t*p1.z+3*u*t*t*p2.z+t*t*t*end.z;
-    points.push({x:xx,z:zz,y:Math.max(hAt(xx,zz)+.13,mix(startY,ringY+.012,t))});
+  // One two-way road meets the existing road and the circular carriageway.
+  // The last cross section follows the exact circular boundary at each offset.
+  const length=Math.hypot(road.x-ring.x,road.z-ring.z);
+  const ex=(road.x-ring.x)/length,ez=(road.z-ring.z)/length,nx=-ez,nz=ex;
+  const existing=roadInfo(road.x,road.z),startY=existing.height+.14+.08;
+  function feederY(d){const t=clamp((d-ROAD_OUTER)/(length-ROAD_OUTER),0,1);return mix(ringY,startY,t*t*(3-2*t))}
+  function feederStrip(left,right,material,raise=0,sidewalk=false){
+   const v=[],indices=[],uv=[],steps=40,cols=Math.max(2,Math.ceil((right-left)/.5));
+   for(let i=0;i<=steps;i++)for(let j=0;j<=cols;j++){
+    const w=mix(left,right,j/cols),start=Math.sqrt(ROAD_OUTER*ROAD_OUTER-w*w),d=mix(start,length,i/steps);
+    const xx=ring.x+ex*d+nx*w,zz=ring.z+ez*d+nz*w;
+    v.push(xx,feederY(d)+raise,zz);uv.push(xx/4,zz/4);
    }
-   ribbon(points,-4.25,4.25,asphalt,.025);
-   const walkFrom=points.findIndex((p,k)=>{const r=roadInfo(p.x,p.z);return k>2&&(!r||r.distance>r.width+5.8)});
-   if(walkFrom>=0&&walkFrom<points.length-1){
-    ribbon(points.slice(walkFrom),-5.6,-4.3,pave,.15);ribbon(points.slice(walkFrom),4.3,5.6,pave,.15);
+   for(let i=0;i<steps;i++)for(let j=0;j<cols;j++){
+    const a=i*(cols+1)+j,b=a+cols+1;
+    if(sidewalk){
+     if([a,a+1,b,b+1].some(k=>{const r=roadInfo(v[3*k],v[3*k+2]);return r&&r.distance<r.width+1.2}))continue;
+    }
+    indices.push(a,b,a+1,a+1,b,b+1);
    }
-   surfaceLines.push({points,width:5.6});
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));
+   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+   return mesh(world,geo,material);
   }
+  const entryMat=asphalt.clone();entryMat.polygonOffset=true;entryMat.polygonOffsetFactor=-1;
+  feederStrip(-ENTRY,ENTRY,entryMat).userData.roadSurface="feeder";
+  feederStrip(-ENTRY-ENTRY_WALK,-ENTRY,pave,.18,true);feederStrip(ENTRY,ENTRY+ENTRY_WALK,pave,.18,true);
+  // Clear yield line, short centre dashes and continuous boundaries.
+  for(let d=ROAD_OUTER+4;d<length-9;d+=7){
+   const points=[{x:ring.x+ex*d,z:ring.z+ez*d,y:feederY(d)},{x:ring.x+ex*(d+3),z:ring.z+ez*(d+3),y:feederY(d+3)}];
+   if(roadInfo(points[0].x,points[0].z)?.distance<existing.width+3)continue;
+   ribbon(points,-.075,.075,light,.018);
+  }
+  const yieldD=ROAD_OUTER+1.8,yp=feederY(yieldD)+.018;
+  for(let n=0;n<5;n++){
+   const w=-ENTRY+.65+n*1.05,px=ring.x+ex*yieldD+nx*w,pz=ring.z+ez*yieldD+nz*w;
+   const m=mesh(world,new T.BoxGeometry(.55,.025,.26),light);
+   m.position.set(px,yp,pz);m.rotation.y=Math.atan2(-nz,nx);
+  }
+  const points=Array.from({length:41},(_,i)=>{const d=mix(ROAD_OUTER,length,i/40);return{x:ring.x+ex*d,z:ring.z+ez*d,y:feederY(d)}});
+  surfaceLines.push({points,width:ENTRY+ENTRY_WALK,feeder:true});
+  window.landmarkPavement=(xx,zz)=>{
+   const dx=xx-ring.x,dz=zz-ring.z,d=dx*ex+dz*ez,w=Math.abs(dx*nx+dz*nz),r=Math.hypot(dx,dz);
+   return r>=ROAD_INNER&&r<=ROAD_OUTER||d>=0&&d<=length&&w<=ENTRY&&r>=ROAD_INNER;
+  };
   function lineHeight(xx,zz,line){
    let best=Infinity,height=0;
    for(let i=1;i<line.points.length;i++){
@@ -262,9 +295,17 @@
     if(d<8*2.1)return y+.58*2.1;
     return y+.53;
    }
-   if(dr<=OUTER)return ringY+(dr>ROAD_OUTER?.21:dr<ROAD_INNER?.27:.03);
+   if(dr<=OUTER){
+    const w=Math.abs((xx-ring.x)*nx+(zz-ring.z)*nz),along=(xx-ring.x)*ex+(zz-ring.z)*ez;
+    return ringY+(dr>ROAD_OUTER&&!(along>0&&w<=ENTRY)?.18:dr<ROAD_INNER?.27:0);
+   }
+   const dx=xx-ring.x,dz=zz-ring.z,along=dx*ex+dz*ez,across=Math.abs(dx*nx+dz*nz);
+   if(along>=0&&along<=length&&across<=ENTRY+ENTRY_WALK){
+    const h=feederY(along);
+    return h+(across>ENTRY?.18:0);
+   }
    if(d>PLAZA+12&&dr>OUTER+30&&segmentDistance(xx,zz,ring,road)>30)return null;
-   for(const line of surfaceLines){const h=lineHeight(xx,zz,line);if(h!==null)return h}
+   for(const line of surfaceLines){if(line.feeder)continue;const h=lineHeight(xx,zz,line);if(h!==null)return h}
    return null;
   };
   OB.push([x,z,6*2.1]);

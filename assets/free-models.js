@@ -1,6 +1,6 @@
 // Vehicle prototypes are shared by parked vehicles and the showroom.
 window.installFreeModels=async function(api){
- const {THREE,loadGLBFile,roadInfo,isW,mkVeh,VEH,PS,HALF}=api;
+ const {THREE,loadGLBFile,roads,roadWidth,decorClear,nearSite,isW,hAt,OB,mkVeh,VEH,PS,HALF}=api;
  const mobile=!!window.frontierMobile;
  const cars=[['blazer','شيفروليه بليزر'],['corvette','شيفروليه كورفيت'],['porsche','بورش 911'],['kodiak','شيفروليه كودياك']];
  const url=id=>'./assets/models'+(mobile?'-mobile':'')+'/'+id+'.glb';
@@ -13,14 +13,29 @@ window.installFreeModels=async function(api){
   model.traverse(o=>{if(o.isMesh){o.castShadow=!mobile;o.receiveShadow=!mobile}});
   return {root,size};
  }
- // Sample road locations once, then reuse them for every vehicle type.
+ // Park next to accessible roads, with a full vehicle footprint outside the pavement.
  const candidates=[];
- for(let x=-HALF+10;x<HALF-10;x+=12)for(let z=-HALF+10;z<HALF-10;z+=12){
-  const r=roadInfo(x,z);
-  if(r&&!r.bridge&&r.distance<=r.width-1.8&&!isW(x,z))candidates.push({x,z,r,d:Math.hypot(x-PS[0],z-PS[1])});
+ for(const rd of roads){
+  if(rd.kind==='highway')continue;
+  let last=-100;
+  for(const p of rd){
+   if(p.bridge||p.open||p.s-last<16)continue;
+   last=p.s;
+   for(const side of [-1,1])if(!(p.rails&(side>0?1:2)))candidates.push({rd,p,side,d:Math.hypot(p.x-PS[0],p.z-PS[1])});
+  }
  }
  candidates.sort((a,b)=>a.d-b.d);
- function roadSite(){return candidates.find(p=>!VEH.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<13))}
+ function roadSite(radius){
+  for(const {rd,p,side} of candidates){
+   const off=(roadWidth(rd)+radius+5)*side,x=p.x+p.tz*off,z=p.z-p.tx*off;
+   if(Math.abs(x)>HALF-15||Math.abs(z)>HALF-15||isW(x,z)||!decorClear(x,z,radius+1)||nearSite(x,z,radius+2))continue;
+   if(OB.some(([a,b,r])=>Math.hypot(x-a,z-b)<r+radius+1)||VEH.some(v=>Math.hypot(v.x-x,v.z-z)<radius+8))continue;
+   const heights=[hAt(x,z),hAt(x-radius,z),hAt(x+radius,z),hAt(x,z-radius),hAt(x,z+radius)];
+   if(Math.max(...heights)-Math.min(...heights)>1.8)continue;
+   return {x,z,r:p};
+  }
+  return null;
+ }
  let count=0;
  for(const [id,label] of cars){
   try{
@@ -30,7 +45,7 @@ window.installFreeModels=async function(api){
    if(id==='corvette'||id==='porsche')root.rotation.y+=Math.PI;
    proto.add(root);api.registerVehicle(id,label,proto);count++;
    for(let i=0;i<3;i++){
-    const site=roadSite();if(!site)break;
+    const site=roadSite(Math.max(2,Math.hypot(size.x,size.z)*.5));if(!site)break;
     const v=mkVeh(proto,site.x,site.z,Math.atan2(site.r.tx,site.r.tz));
     if(id==='kodiak')v.big=true;
    }

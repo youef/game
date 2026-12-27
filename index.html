@@ -65,8 +65,8 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/free-models.js?v=lite2"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=20261222d"><script src="./assets/gathering-landmark.js?v=lite2"></script>
-<script src="./assets/land-plans.js"></script>
+</style><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=20261222d"><script src="./assets/gathering-landmark.js?v=roads3"></script>
+<script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js"></script><script src="./assets/world-multiplayer.js?v=2560"></script><script src="./assets/english-ui.js"></script><script src="./assets/frontier-lobby.js"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"></head><body>
 <canvas id="cv"></canvas>
 <div id="load" class="ui">جارٍ تحميل العالم والمجسمات…</div>
@@ -424,7 +424,33 @@ function roadInfo(x,z){const list=RG.get(Math.floor(x/ROAD_CELL)+','+Math.floor(
  return best
 }
 function roadDist(x,z){const r=roadInfo(x,z);return r?r.distance:Infinity}
-function roadClearance(x,z){const r=roadInfo(x,z);return r?r.distance-r.width:Infinity}
+// Distance from the entire paved footprint, including adjacent wider roads.
+function edgeClearance(x,z,exclude=null){
+ const list=RG.get(Math.floor(x/ROAD_CELL)+','+Math.floor(z/ROAD_CELL))||[];
+ let best=Infinity;
+ for(const seg of list){
+  if(seg.route===exclude)continue;
+  const dx=seg.bx-seg.ax,dz=seg.bz-seg.az,t=clamp(((x-seg.ax)*dx+(z-seg.az)*dz)/(dx*dx+dz*dz||1),0,1);
+  best=Math.min(best,Math.hypot(x-seg.ax-t*dx,z-seg.az-t*dz)-seg.width);
+ }
+ return best;
+}
+// Round the corners of shared intersections and dead-end caps.
+const junctionPads=[];
+for(const j of junctions){
+ if(j.a.bridge||j.b.bridge||j.c.bridge||j.d.bridge||inCityGate(j))continue;
+ if(junctionPads.some(p=>Math.hypot(j.x-p.x,j.z-p.z)<j.r*.85))continue;
+ junctionPads.push({x:j.x,z:j.z,r:j.r*.88});
+}
+for(const rd of roads)for(const p of [rd[0],rd.at(-1)]){
+ if(!inCityGate(p)&&!p.bridge&&!junctionPads.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<q.r*.8))
+  junctionPads.push({x:p.x,z:p.z,r:roadWidth(rd)});
+}
+function padClearance(x,z){let d=Infinity;for(const p of junctionPads)d=Math.min(d,Math.hypot(x-p.x,z-p.z)-p.r);return d}
+function roadClearance(x,z){return Math.min(edgeClearance(x,z),padClearance(x,z))}
+function padHeight(x,z){
+ const r=roadInfo(x,z);return r?r.height+ROAD_LIFT-.006:hAt(x,z)+.03;
+}
 function shoulderReach(h,x,z){return clamp(1.05+Math.max(0,h-hAt(x,z))*1.7,1.05,9)}
  function portDeckHeight(x,z){
  if(x>=590&&x<=638&&[397,505].some(v=>Math.abs(z-v)<=3.5))return 1.655;
@@ -440,6 +466,7 @@ function surfaceAt(x,z){const lm=window.landmarkSurface?.(x,z);if(lm!=null){
   return lm;
  }const dock=portDeckHeight(x,z);if(dock!==null)return dock;const r=roadInfo(x,z);
  if(r&&r.distance<=r.width)return r.height+ROAD_LIFT+ROAD_CROWN*(1-Math.min(1,Math.abs(r.lateral)/r.width));
+ if(padClearance(x,z)<=0)return padHeight(x,z);
  if(r&&!r.bridge){
   const cx=x-r.lateral*r.tz,cz=z+r.lateral*r.tx,reach=shoulderReach(r.height,cx,cz);
   if(r.distance<r.width+reach)return lerp(r.height+ROAD_LIFT-.025,hAt(x,z)+.055,clamp((r.distance-r.width)/reach,0,1));
@@ -460,8 +487,10 @@ for(const [,x,z] of outerCamps){
  flat(x,z,28,14,h);SITES.camps.push({x,z,h,yaw:0});
 }
 const nearOldSite=(x,z,m)=>SITES.camps.some(c=>Math.hypot(x-c.x,z-c.z)<42+m);
-const landmarkSite=window.findGatheringSite({hAt,roadInfo,isW,sea:SEA,roads:roads.slice(0,7)});
+const landmarkSite=window.findGatheringSite({hAt,roadInfo,isW,sea:SEA,roads});
 const inLandmark=(x,z,m=0)=>window.inGatheringDistrict(landmarkSite,x,z,m);
+function decorClear(x,z,r=0){return roadClearance(x,z)>r+1.5&&!inLandmark(x,z,r)}
+
 // Northern sandstone range. The walking surface and terrain use the same height grid.
 const peaks=[
  {x:-400,z:-460,h:76,name:'جبل الشفق',wave:20},
@@ -593,6 +622,29 @@ for(const rd of roads){
    const k=j*N+i,limit=lerp(a.h,b.h,t)-.16;
    if(HM[k]>limit)HM[k]=lerp(HM[k],limit,1-sst(w+CELL*1.5,reach,d));
   }
+ }
+}
+// Set junction aprons and the roundabout on continuous graded ground.
+for(const p of junctionPads){
+ const R=p.r+10;
+ for(let j=Math.max(0,Math.floor((p.z+HALF-R)/CELL));j<=Math.min(N-1,Math.ceil((p.z+HALF+R)/CELL));j++)
+ for(let i=Math.max(0,Math.floor((p.x+HALF-R)/CELL));i<=Math.min(N-1,Math.ceil((p.x+HALF+R)/CELL));i++){
+  const x=i*CELL-HALF,z=j*CELL-HALF,d=Math.hypot(x-p.x,z-p.z),k=j*N+i;
+  if(d<R)HM[k]=lerp(HM[k],Math.min(HM[k],padHeight(x,z)-.16),1-sst(p.r+4,R,d));
+ }
+}
+if(landmarkSite){
+ const {ring,ringY,road}=landmarkSite,dx=road.x-ring.x,dz=road.z-ring.z,L=Math.hypot(dx,dz),ex=dx/L,ez=dz/L;
+ const entranceH=roadInfo(road.x,road.z).height+ROAD_LIFT+ROAD_CROWN;
+ const R=L+30;
+ for(let j=Math.max(0,Math.floor((ring.z+HALF-R)/CELL));j<=Math.min(N-1,Math.ceil((ring.z+HALF+R)/CELL));j++)
+ for(let i=Math.max(0,Math.floor((ring.x+HALF-R)/CELL));i<=Math.min(N-1,Math.ceil((ring.x+HALF+R)/CELL));i++){
+  const x=i*CELL-HALF,z=j*CELL-HALF,k=j*N+i,u=x-ring.x,v=z-ring.z,d=Math.hypot(u,v),along=u*ex+v*ez,w=Math.abs(-u*ez+v*ex);
+  if(edgeClearance(x,z)<2)continue;
+  const a=1-sst(19,27,d);
+  const b=along>=0&&along<=L?1-sst(8,16,w):0;
+  if(a||b){const t=sst(16.5,L,along),h=lerp(ringY,entranceH,t);
+   HM[k]=lerp(HM[k],(a>b?ringY:h)-.25,Math.max(a,b));}
  }
 }
 // renderer
@@ -827,6 +879,7 @@ water.geometry.dispose();water.geometry=new THREE.PlaneGeometry(20000,20000,2,2)
  const metal=new THREE.MeshStandardMaterial({color:0x5e675c,metalness:.45,roughness:.5});
  const trunkMatrices=[],leaves=[],leafIndices=[],dummy=new THREE.Object3D();
  function palm(x,z,id){
+  if(!decorClear(x,z,3.5))return;
   const y=hAt(x,z),h=5.3+rnd(id,0,1910)*2.1;
   dummy.position.set(x,y+h/2,z);dummy.rotation.set(0,0,.035*Math.sin(id));
   dummy.scale.set(1,h,1);dummy.updateMatrix();trunkMatrices.push(dummy.matrix.clone());
@@ -950,10 +1003,10 @@ roads.forEach(Rd=>{
   p.s=s;p.tx=tx;p.tz=tz;
   const y=p.h+ROAD_LIFT;
   P.set([p.x-tz*W,y,p.z+tx*W,p.x,y+ROAD_CROWN,p.z,p.x+tz*W,y,p.z-tx*W],k*9);
-  U.set([0,s/4,W/4,s/4,2*W/4,s/4],k*6);
+  U.set([(p.x-tz*W)/4,(p.z+tx*W)/4,p.x/4,p.z/4,(p.x+tz*W)/4,(p.z-tx*W)/4],k*6);
   paintUV.set([0,s/12,.5,s/12,1,s/12],k*6);
   if(k<n-1){const a0=k*3,b0=(k+1)*3;I.push(a0,b0,a0+1,a0+1,b0,b0+1,a0+1,b0+1,a0+2,a0+2,b0+1,b0+2)}
-  p.open=roadOpening(p)||outerCamps.some(([,x,z])=>Math.hypot(p.x-x,p.z-z)<88);p.rails=0;
+  p.open=roadOpening(p)||edgeClearance(p.x,p.z,Rd)<W+4||outerCamps.some(([,x,z])=>Math.hypot(p.x-x,p.z-z)<88);p.rails=0;
   if(!p.open&&k%3===0&&k>0&&k<n-1)for(const side of [-1,1]){
    const off=(W-.08)*side;
    reflectors.push([p.x+tz*off,y+.055,p.z-tx*off,Math.atan2(tx,tz)]);
@@ -967,7 +1020,8 @@ roads.forEach(Rd=>{
  const paintIndices=[];
  for(let k=0;k<n-1;k++){
   const p=Rd[k];
-  if(inCityGate(p)||junctions.some(j=>Math.hypot(p.x-j.x,p.z-j.z)<j.r+2))continue;
+  if(inCityGate(p)||edgeClearance(p.x,p.z,Rd)<W+2||padClearance(p.x,p.z)<3||
+    (landmarkSite&&Math.hypot(p.x-landmarkSite.road.x,p.z-landmarkSite.road.z)<18))continue;
   const a=k*3,b=(k+1)*3;paintIndices.push(a,b,a+1,a+1,b,b+1,a+1,b+1,a+2,a+2,b+1,b+2);
  }
  pg.setIndex(paintIndices);
@@ -975,6 +1029,24 @@ roads.forEach(Rd=>{
  const key=Rd.kind||'local';if(!paintCache.has(key))paintCache.set(key,roadPaint(key,W));
  const markings=new THREE.Mesh(pg,paintCache.get(key));markings.receiveShadow=true;scene.add(markings);
 });
+// Rounded asphalt joining areas use the same grade and world-space material.
+{
+ const positions=[],uv=[],indices=[];
+ for(const p of junctionPads){
+  const start=positions.length/3,steps=48,rings=5;
+  positions.push(p.x,padHeight(p.x,p.z),p.z);uv.push(p.x/4,p.z/4);
+  for(let n=1;n<=rings;n++)for(let i=0;i<steps;i++){
+   const a=i*Math.PI*2/steps,r=p.r*n/rings,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;
+   positions.push(x,padHeight(x,z),z);uv.push(x/4,z/4);
+   const k=start+1+(n-1)*steps+i,next=start+1+(n-1)*steps+(i+1)%steps;
+   if(n===1)indices.push(start,next,k);
+   else indices.push(k-steps,next-steps,k,next-steps,next,k);
+  }
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+ const apron=new THREE.Mesh(geo,asphalt);apron.receiveShadow=true;scene.add(apron);
+}
 // Bridge decks follow the same height profile used by vehicles and walkers.
 {
  const concrete=new THREE.MeshStandardMaterial({color:0x9c978a,roughness:.88});
@@ -1038,6 +1110,7 @@ roads.forEach(Rd=>{
    for(const side of [-1,1]){
     const off=side*(w+.45),x=p.x+p.tz*off,z=p.z-p.tx*off;
     const farX=p.x+p.tz*side*(w+10),farZ=p.z-p.tx*side*(w+10);
+    if(edgeClearance(x,z,rd)<1.2||padClearance(x,z)<1||inLandmark(x,z,1))continue;
     // Retain rails at drops and along the expressways. Leave flat desert accessible.
     if(rd.kind!=='highway'&&p.h-hAt(farX,farZ)<1.5)continue;
     p.rails|=side>0?1:2;
@@ -1054,6 +1127,7 @@ roads.forEach(Rd=>{
    const p=rd[i];if(p.open)continue;
    for(const side of [-1,1]){
     const at=(offset,h)=>[p.x+p.tz*offset*side,p.h+h,p.z-p.tx*offset*side];
+    const [sx,,sz]=at(w+.75,0);if(edgeClearance(sx,sz,rd)<1.5||padClearance(sx,sz)<1||inLandmark(sx,sz,1))continue;
     if(p.bridge&&i%2===0)strut(roadGlow,at(w+.12,.98),at(w+.12,1.22),.18,.18);
     if(!p.bridge&&i%5===0){
      const o=w+.48;
@@ -1094,8 +1168,16 @@ roads.forEach(Rd=>{
     v.push(p.x+p.tz*w*side,p.h+ROAD_LIFT-.025,p.z-p.tx*w*side,x,hAt(x,z)+.055,z);
     uv.push(0,p.s/3,.36,p.s/3);
    }
-   if(i<rd.length-1&&!p.bridge&&!rd[i+1].bridge&&!junctions.some(j=>Math.hypot(p.x-j.x,p.z-j.z)<j.r+3)){
-    const a=i*4,b=a+4;idx.push(a,b,a+1,a+1,b,b+1,a+2,a+3,b+2,a+3,b+3,b+2);
+   if(i<rd.length-1&&!p.bridge&&!rd[i+1].bridge){
+    const q=rd[i+1];
+    for(const [k,side] of [[0,-1],[2,1]]){
+     const clear=[p,q].every(t=>{
+      const off=side*(w+shoulderReach(t.h,t.x,t.z)),x=t.x+t.tz*off,z=t.z-t.tx*off;
+      return edgeClearance(x,z,rd)>1&&padClearance(x,z)>1&&!inLandmark(x,z,1);
+     });
+     if(!clear)continue;
+     const a=i*4+k,b=a+4;idx.push(a,b,a+1,a+1,b,b+1);
+    }
    }
   }
   const g=new THREE.BufferGeometry();
@@ -1124,6 +1206,7 @@ roads.forEach(Rd=>{
   const face=new THREE.MeshStandardMaterial({map:tex,roughness:.62});
   const g=new THREE.Group(),off=roadWidth(roads[number-1]||roads[0])+2.1;
   const x=p.x-dir*p.tz*off,z=p.z+dir*p.tx*off,y=hAt(x,z);
+  if(roadClearance(x,z)<1.65||inLandmark(x,z,2))return;
   for(const dx of [-1.25,1.25]){
    const m=new THREE.Mesh(post,signMetal);m.position.set(dx,1.75,0);m.castShadow=true;g.add(m);
   }
@@ -1191,11 +1274,22 @@ if(reflectors.length){
  function draw(){x.fillStyle='#153b42';x.fillRect(0,0,512,192);x.strokeStyle='#e3c36d';x.lineWidth=8;x.strokeRect(5,5,502,182);x.fillStyle='#fff';x.textAlign='center';x.direction='inherit';x.font='bold 46px sans-serif';x.fillText(window.GameI18n.t('المدينة الحديثة  ←','Modern City  ←'),256,78);x.font='bold 36px sans-serif';x.fillText(window.GameI18n.t('البر  ↓','Desert  ↓'),256,143)}
  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;window.GameI18n.bindCanvas(tex,draw);const signMat=new THREE.MeshStandardMaterial({map:tex,roughness:.65}),metal=new THREE.MeshStandardMaterial({color:0x41494b,metalness:.6,roughness:.4}),g=new THREE.Group();
  [-1.6,1.6].forEach(x=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,4.4,8),metal);p.position.set(x,2.2,0);p.castShadow=true;g.add(p)});
- const board=new THREE.Mesh(new THREE.BoxGeometry(4.2,1.65,.18),signMat);board.position.set(0,3.55,0);board.castShadow=true;g.add(board);g.position.set(CITY_JUNCTION[0]-18,hAt(CITY_JUNCTION[0]-18,CITY_JUNCTION[1]+12),CITY_JUNCTION[1]+12);g.rotation.y=-Math.PI*.68;scene.add(g);
+ const board=new THREE.Mesh(new THREE.BoxGeometry(4.2,1.65,.18),signMat);board.position.set(0,3.55,0);board.castShadow=true;g.add(board);g.position.set(CITY_JUNCTION[0]-24,hAt(CITY_JUNCTION[0]-24,CITY_JUNCTION[1]+20),CITY_JUNCTION[1]+20);g.rotation.y=-Math.PI*.68;scene.add(g);
 }
 function pointAt(Rd,s){s=clamp(s,0,Rd.len);let lo=0,hi=Rd.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(Rd[m].s<=s)lo=m;else hi=m}const a=Rd[lo],b=Rd[hi],t=(s-a.s)/((b.s-a.s)||1);return{x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t)}}
 // ---- helpers
-const PARK={x:PS[0]+7,z:PS[1]+4,th:0};{const R1=roads[0];if(R1){const a=pointAt(R1,14),b=pointAt(R1,17);PARK.th=Math.atan2(b.x-a.x,b.z-a.z);PARK.x=a.x+Math.cos(PARK.th)*5;PARK.z=a.z-Math.sin(PARK.th)*5}}
+const PARK={x:PS[0]+18,z:PS[1]+18,th:0};
+{
+ let found=false;
+ for(const p of roads[0]){
+  if(p.s<12||p.s>100||found)continue;
+  for(const side of [-1,1]){
+   const offset=roadWidth(roads[0])+9,x=p.x+p.tz*offset*side,z=p.z-p.tx*offset*side;
+   if(!decorClear(x,z,4)||isW(x,z)||inLandmark(x,z,6)||rangeH(x,z,4)>1.4)continue;
+   PARK.x=x;PARK.z=z;PARK.th=Math.atan2(p.tx,p.tz);found=true;break;
+  }
+ }
+}
 const free=(x,z,rd,minH)=>Math.abs(x)<HALF-20&&Math.abs(z)<HALF-20&&seaR(x,z)>1.12&&hAt(x,z)>minH&&roadClearance(x,z)>rd&&Math.hypot(x-PS[0],z-PS[1])>10&&!nearSite(x,z,0)&&Math.hypot(x-PARK.x,z-PARK.z)>14&&Math.abs(hAt(x+2,z)-hAt(x,z))<1.2&&Math.abs(hAt(x,z+2)-hAt(x,z))<1.2;
 // rocks
 const rg=new THREE.IcosahedronGeometry(1,2),rp=rg.attributes.position;for(let i=0;i<rp.count;i++){const x=rp.getX(i),y=rp.getY(i),z=rp.getZ(i),k=1+.28*(Math.sin(x*3.1+y*2.3)*Math.cos(z*2.7+x*1.1)+.5*Math.sin(y*6+z*5));rp.setXYZ(i,x*k,y*k,z*k)}rg.computeVertexNormals();
@@ -1209,7 +1303,7 @@ for(let i=0;i<1250;i++){
 }
 for(let i=0;i<70;i++){const a=rnd(i,0,91)*6.28,seaPt=rnd(i,1,92)*6.28,x=SEA.x+Math.cos(seaPt)*SEA.rx*1.0,z=SEA.z+Math.sin(seaPt)*SEA.rz*1.0+(i%2?-8:8);if(seaR(x,z)>.88&&hAt(x,z)>-1.2&&roadDist(x,z)>7)rocks.push([x,z,1+rnd(i,2,93)*2.8,a])}
 for(let i=0;i<22;i++){const a=rnd(i,3,94)*6.28,d=22+rnd(i,4,95)*55,x=PS[0]+Math.cos(a)*d,z=PS[1]+Math.sin(a)*d;if(free(x,z,8,-8))rocks.push([x,z,2.2+rnd(i,5,96)*3.2,a])}
-for(let i=rocks.length-1;i>=0;i--)if(inLandmark(rocks[i][0],rocks[i][1])||trailAt(rocks[i][0],rocks[i][1],7))rocks.splice(i,1);
+for(let i=rocks.length-1;i>=0;i--)if(!decorClear(rocks[i][0],rocks[i][1],rocks[i][2]*1.8)||trailAt(rocks[i][0],rocks[i][1],7))rocks.splice(i,1);
 // Store placements only. Each cell owns its instance buffers, never the shared model.
 const patches=[],pending=[],radius=window.frontierMobile?160:260;
 let lastOverview,streamX=Infinity,streamZ=Infinity,cityGroup;
@@ -1268,7 +1362,7 @@ const vnz=(x,z)=>{const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*f
 const TT=[],tdef=[[0,10,.5],[1,7.5,.6],[2,5.5,.45],[3,1.8,0],[4,9,.4]],EU0=new THREE.Euler(0,0,0,'YXZ');
 tdef.forEach(([k,H,cr])=>{const root=gTr.scene.children[k];root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(root),c=bb.getCenter(new THREE.Vector3()),sc=H/(bb.max.y-bb.min.y);
  const base=new THREE.Matrix4().makeScale(sc,sc,sc).multiply(new THREE.Matrix4().makeTranslation(-c.x,-bb.min.y,-c.z)),parts=[];
- root.traverse(o=>{if(o.isMesh){const m=o.material;m.alphaTest=.5;m.transparent=false;m.depthWrite=true;m.side=THREE.DoubleSide;parts.push({g:o.geometry,m,mat:base.clone().multiply(o.matrixWorld)})}});TT.push({parts,cr,list:[]})});
+ root.traverse(o=>{if(o.isMesh){const m=o.material;m.alphaTest=.5;m.transparent=false;m.depthWrite=true;m.side=THREE.DoubleSide;parts.push({g:o.geometry,m,mat:base.clone().multiply(o.matrixWorld)})}});TT.push({parts,cr,radius:Math.hypot(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*sc*.5+H*.08,list:[]})});
 function tube(L,x0,y0,z0,x1,y1,z1,r0,r1,c){const d=new THREE.Vector3(x1-x0,y1-y0,z1-z0),len=d.length(),g=new THREE.CylinderGeometry(r1,r0,len,6,1);g.translate(0,len/2,0);L.push({g,m:new THREE.Matrix4().compose(new THREE.Vector3(x0,y0,z0),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1)),c})}
 const acL=[],pmL=[];
 {let px=0,py=0,pz=0;for(let i=0;i<4;i++){const t=(i+1)/4,nx=Math.sin(t*1.3)*.25,ny=t*2.6,nz=Math.cos(t*2)*.12;tube(acL,px,py,pz,nx,ny,nz,.25-.04*i,.21-.045*i,[.3,.22,.15]);px=nx;py=ny;pz=nz}
@@ -1278,8 +1372,8 @@ const acL=[],pmL=[];
  for(let f=0;f<14;f++){const a=f/14*6.28,g=new THREE.PlaneGeometry(.6,3.4,1,6);g.translate(0,1.7,0);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),t=y/3.4;p.setXYZ(i,x*(1-t*.8),.9*Math.sin(t*2.2)-.9*t*t,t*3.1)}
   pmL.push({g,m:mx4(px,py,0,1,1,1,0,a,0).multiply(mx4(0,0,0,1,1,1,-.05-.15*(f%3),0,0)),c:f%2?[.18,.36,.08]:[.22,.42,.1]})}}
 const natMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide});
-TT.push({parts:[{g:mergeG(acL),m:natMat,mat:new THREE.Matrix4()}],cr:.4,list:[]},{parts:[{g:mergeG(pmL),m:natMat,mat:new THREE.Matrix4()}],cr:.3,list:[]});
-const addT=(t,x,z,s)=>{const r=n=>rnd(Math.round(x*3),Math.round(z*3),900+n);TT[t].list.push([x,z,s,r(1)*6.28,.9+.25*r(2),.85+.35*r(3),.9+.25*r(4),(r(5)-.5)*.1,(r(6)-.5)*.1,.8+.3*r(7)])};
+TT.push({parts:[{g:mergeG(acL),m:natMat,mat:new THREE.Matrix4()}],cr:.4,radius:4.7,list:[]},{parts:[{g:mergeG(pmL),m:natMat,mat:new THREE.Matrix4()}],cr:.3,radius:5,list:[]});
+const addT=(t,x,z,s)=>{if(!decorClear(x,z,TT[t].radius*s*1.3))return;const r=n=>rnd(Math.round(x*3),Math.round(z*3),900+n);TT[t].list.push([x,z,s,r(1)*6.28,.9+.25*r(2),.85+.35*r(3),.9+.25*r(4),(r(5)-.5)*.1,(r(6)-.5)*.1,.8+.3*r(7)])};
 for(let j=0;j<58;j++)for(let i=0;i<58;i++){const x=-CORE+i*22+rnd(i,j,21)*22,z=-CORE+j*22+rnd(i,j,22)*22,k=mi(x,z),de=MK[k]/255,rk=MK[k+1]/255,du=MK[k+2]/255,cl=vnz(x*.011,z*.011),p=(de>.4?.5:.03)*(1-rk)*(1-du)*(.15+1.8*sst(.42,.72,cl));
  if(rnd(i,j,23)<p&&free(x,z,6,-8)){const r=rnd(i,j,24),t=r<.3?5:r<.45?2:r<.57?1:r<.66?0:r<.74?4:3;addT(t,x,z,t===5?1+.5*rnd(i,j,25):.8+.5*rnd(i,j,25))}}
 for(let i=0;i<110;i++){const a=rnd(i,0,821)*6.28,rr=1.03+.3*rnd(i,1,822),x=SEA.x+Math.cos(a)*SEA.rx*rr,z=SEA.z+Math.sin(a)*SEA.rz*rr;if(!isW(x,z)&&free(x,z,6,-8))addT(6,x,z,.8+.5*rnd(i,2,823))}
@@ -1309,7 +1403,7 @@ gmat.onBeforeCompile=sh=>{sh.uniforms.uT=gu;sh.vertexShader=sh.vertexShader.repl
 const grass=new THREE.InstancedMesh(tuftGeo(),gmat,GM);grass.setColorAt(0,new THREE.Color(1,1,1));grass.frustumCulled=false;scene.add(grass);let gCx=1e9,gCz=1e9;const gA=grass.instanceMatrix.array,gCol=grass.instanceColor.array;
 function rebuildGrass(cx,cz){gCx=cx;gCz=cz;const st=.78,i0=Math.floor((cx-GR)/st),i1=Math.ceil((cx+GR)/st),j0=Math.floor((cz-GR)/st),j1=Math.ceil((cz+GR)/st);let n=0;
  for(let j=j0;j<=j1&&n<GM;j++)for(let i=i0;i<=i1&&n<GM;i++){const x=(i+rnd(i,j,1)*.95)*st,z=(j+rnd(i,j,2)*.95)*st,dd=Math.hypot(x-cx,z-cz);if(dd>GR||Math.abs(x)>HALF-3||Math.abs(z)>HALF-3)continue;
-  const k=mi(x,z),de=MK[k]/255,rk=MK[k+1]/255,d=de*(1-rk*1.2);if(d<=.03||rnd(i,j,3)>Math.pow(d,.55)||isW(x,z)||seaR(x,z)<.95||((r=>r&&r.distance<r.width+1.5)(roadInfo(x,z)))||inLandmark(x,z)||nearSite(x,z,-14))continue;
+  const k=mi(x,z),de=MK[k]/255,rk=MK[k+1]/255,d=de*(1-rk*1.2);if(d<=.03||rnd(i,j,3)>Math.pow(d,.55)||isW(x,z)||seaR(x,z)<.95||roadClearance(x,z)<1.5||inLandmark(x,z)||nearSite(x,z,-14))continue;
   const y=hAt(x,z),fade=1-sst(GR*.72,GR,dd),s=(.7+.9*rnd(i,j,4))*(.6+.6*de)*fade;if(s<.08)continue;const a=rnd(i,j,5)*6.28,cs=Math.cos(a)*s,sn=Math.sin(a)*s,o=n*16,dry=clamp(rnd(i,j,6)*.5+(1-de)*.7,0,1);
   gA.set([cs,0,-sn,0,0,s,0,0,sn,0,cs,0,x,y-.03,z,1],o);gCol[n*3]=lerp(.85,1.7,dry);gCol[n*3+1]=lerp(1,1.15,dry);gCol[n*3+2]=lerp(.9,.5,dry);n++}
  grass.count=n;grass.instanceMatrix.needsUpdate=true;grass.instanceColor.needsUpdate=true}
@@ -1426,7 +1520,7 @@ function collideRoadRail(V,nx,nz){
  if(outward>0){V.vx-=outward*ox*1.15;V.vz-=outward*oz*1.15}
  return [nx-ox*excess,nz-oz*excess];
 }
-function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z;const road=roadInfo(V.x,V.z),onRoad=(!!road&&road.distance<road.width-1)||cityLane(V.x,V.z),vmax=(onRoad?32:17)*(S.run?1.35:1),hb=S.brake||keys.Space;
+function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z;const road=roadInfo(V.x,V.z),onRoad=(!!road&&road.distance<road.width-1)||padClearance(V.x,V.z)<0||window.landmarkPavement?.(V.x,V.z)||cityLane(V.x,V.z),vmax=(onRoad?32:17)*(S.run?1.35:1),hb=S.brake||keys.Space;
  const s=Math.sin(V.th),c=Math.cos(V.th);let vf=V.vx*s+V.vz*c,vr=V.vx*c-V.vz*s;
  if(f>.05)vf+=(vmax*f-vf)*Math.min(1,dt*(vf<vmax*f?(S.run?1.6:1):.3));else if(f<-.05){if(vf>1)vf-=dt*24*(-f);else vf+=(-8*(-f)-vf)*Math.min(1,dt*1.3)}else vf*=Math.exp(-dt*.35);
  if(hb)vf*=Math.exp(-dt*(Math.abs(vr)>2?.3:2));
@@ -2155,7 +2249,7 @@ for(let k=0;k<18;k++){
  let site=null,score=Infinity;
  for(let r=.95;r<1.5;r+=.015){
   const x=SEA.x+Math.cos(a)*SEA.rx*r,z=SEA.z+Math.sin(a)*SEA.rz*r,h=hAt(x,z);
-  if(Math.abs(x)>HALF-20||Math.abs(z)>HALF-20||h<.35||h>3||roadDist(x,z)<12)continue;
+  if(Math.abs(x)>HALF-20||Math.abs(z)>HALF-20||h<.35||h>3||!decorClear(x,z,3))continue;
   const q=Math.abs(h-1.1);if(q<score){score=q;site=[x,z]}
  }
  if(!site)continue;
@@ -2408,7 +2502,8 @@ const loadDistantDetails=async()=>{
  try {
   const cover=await loadGLB(G_GROUND_COVER);
   cover.scene.updateMatrixWorld(true);
-  const sites=GROUND_SITES.filter(([x,z])=>!isW(x,z)&&!inLandmark(x,z));
+  const coverSize=new THREE.Box3().setFromObject(cover.scene).getSize(new THREE.Vector3());
+  const sites=GROUND_SITES.filter(([x,z,rot,s])=>!isW(x,z)&&decorClear(x,z,Math.hypot(coverSize.x,coverSize.z)*s));
   const dummy=new THREE.Object3D(),parts=[];
   cover.scene.traverse(part=>{if(part.isMesh)parts.push(part)});
   localDetails(sites,(ids,group)=>{
@@ -2425,7 +2520,8 @@ const loadDistantDetails=async()=>{
  } catch(error){console.warn('Ground cover could not be loaded',error)}
  try {
   const treeAsset=await loadGLB(G_ACACIA);
-  const sites=[[105,53],[21,157],[-141,191],[-282,-160],[344,-20]];
+  const size=new THREE.Box3().setFromObject(treeAsset.scene).getSize(new THREE.Vector3());
+  const sites=[[105,53],[21,157],[-141,191],[-282,-160],[344,-20]].filter(([x,z])=>decorClear(x,z,Math.hypot(size.x,size.z)*.7));
   localDetails(sites,(ids,group)=>ids.forEach(i=>{
    const [x,z]=sites[i];
    if(!isW(x,z)){const tree=treeAsset.scene.clone(true),scale=i===0?1:.85+(i%3)*.12;tree.position.set(x,hAt(x,z)-.08,z);tree.rotation.y=i*1.3;tree.scale.setScalar(scale);group.add(tree)}
@@ -2436,10 +2532,10 @@ const scheduleDistantDetails=()=>{if(window.frontierMobile)return;return 'reques
 cityServices=window.createCityServices({removeVehicle:v=>{scene.remove(v.g);worldVehiclesById.delete(v.worldId);worldRemoteVehicles.delete(v.worldId);const i=VEH.indexOf(v);if(i>=0)VEH.splice(i,1)},THREE,scene,CITY,PS,S,VEH,OB,player,gmcP,nisP,mkVeh,enterCar,exitCar,isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard,refreshMenu:()=>renderMenu(),closeMenu:()=>setMenuOpen(false),isAboard:()=>!!aboard,leaveBoat:()=>toggleBoat()});
 harborStep=window.createHarbor({THREE,scene});
 window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S});
-window.createLandPlans({THREE,scene,roads,roadWidth,hAt,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
-photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,OB});VEH.forEach(v=>photoDisplays.decorate(v.g));
+window.createLandPlans({THREE,scene,roads,roadWidth,hAt,roadClearance,decorClear,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
+photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,decorClear,OB});VEH.forEach(v=>photoDisplays.decorate(v.g));
 POI.push(['مرسى الشرق',620,397],['مرسى العبّارات',525,620],['الكورنيش الشرقي',590,505]);
-window.installFreeModels({registerVehicle:cityServices.registerVehicle,THREE,scene,loadGLBFile,hAt,surfaceAt,roadInfo,roadDist,isW,nearSite,OB,mkVeh,VEH,POI,CITY,PS,HALF}).then(result=>{VEH.forEach(v=>photoDisplays.decorate(v.g));window.freeModelStatus=result}).catch(error=>{window.freeModelStatus={error:String(error)}});
+window.installFreeModels({registerVehicle:cityServices.registerVehicle,THREE,scene,loadGLBFile,hAt,surfaceAt,roadInfo,roadDist,roads,roadWidth,decorClear,isW,nearSite,OB,mkVeh,VEH,POI,CITY,PS,HALF}).then(result=>{VEH.forEach(v=>photoDisplays.decorate(v.g));window.freeModelStatus=result}).catch(error=>{window.freeModelStatus={error:String(error)}});
 desertQuests=window.createDesertQuests({THREE,scene,S,PS,CITY,HALF,hAt,isW,roadDist:roadClearance,nearSite,OB,rnd,msg,POI,menuCard,menuOpen:()=>menuOpen,aboard:()=>!!aboard,refreshMenu:()=>renderMenu(),earn:n=>cityServices.earn(n),balance:()=>cityServices.balance()});
 const worldQuality=window.createWorldQuality(R);worldMP=window.createWorldMultiplayer();
 const worldGame={
