@@ -550,7 +550,21 @@ for(const rd of roads){
  }
 }
 // renderer
-const cv=$('cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:!(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>1),powerPreference:window.frontierMobile?'low-power':'high-performance'});
+const cv=$('cv');
+function createGameRenderer(canvas){
+ const options={canvas,antialias:!(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>1),powerPreference:window.frontierMobile?'low-power':'high-performance'};
+ try{return new THREE.WebGLRenderer(options)}
+ catch(error){
+  if(!/creating WebGL context/i.test(error.message))throw error;
+  // Retry with the browser's default GPU and no multisampling.
+  try{return new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'default'})}
+  catch(retryError){
+   if(!/creating WebGL context/i.test(retryError.message))throw retryError;
+   throw new Error('تعذّر تشغيل الرسوم ثلاثية الأبعاد (WebGL). فعّل تسريع الرسومات من إعدادات المتصفح إن توفر، ثم أعد تشغيله أو جرّب متصفحًا آخر يدعم WebGL.');
+  }
+ }
+}
+const R=createGameRenderer(cv);
 R.setPixelRatio(window.frontierMobile?.7:Math.min(devicePixelRatio||1,2));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=!window.frontierMobile;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(),FOGC=0xdbd2b8;scene.fog=new THREE.Fog(FOGC,450,2650);
 const cam=new THREE.PerspectiveCamera(60,1,.3,5000);
