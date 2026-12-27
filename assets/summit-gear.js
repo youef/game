@@ -1,5 +1,5 @@
 // One local inventory per browser. Only an actual deployment spends a parachute.
-window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks,surface,blocked,msg,card,refresh}){
+window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks,camps=[],safe=()=>true,obstacles=[],surface,terrain=surface,blocked,msg,card,refresh}){
  const key='summit-kit-v1',cooldown=15*60*1000;
  const items=[
   {name:'درع الصدر',max:40,rate:.35,color:0x58e9db},
@@ -8,19 +8,102 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  ];
  let saved;
  try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+ // Utility-based placement: validate a walkable approach, then sample by score.
+ const zones=peaks.map(p=>({name:'مطل '+p.name,x:p.x,z:p.z,peak:true}));
+ camps.forEach((c,i)=>zones.push({name:'بيت شعر '+(i+1),x:c.x,z:c.z,peak:false}));
+ const rotateAfter=30*60*1000;
+ function valid(zone,x,z){
+  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+  const radius=Math.hypot(x-zone.x,z-zone.z);
+  if(zone.peak?radius<7||radius>13:radius<21||radius>28)return false;
+  const h=terrain(x,z);
+  if(!Number.isFinite(h)||!safe(x,z))return false;
+  for(const [dx,dz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){
+   if(Math.abs(terrain(x+dx,z+dz)-h)>.24||!safe(x+dx,z+dz))return false;
+  }
+  // Keep the route from the lookout or the open side of the camp clear.
+  const ax=zone.x,az=zone.z+(zone.peak?0:18);
+  const len=Math.hypot(x-ax,z-az),steps=Math.ceil(len);
+  let previous=terrain(ax,az);
+  for(let i=0;i<=steps;i++){
+   const t=i/steps,xx=ax+(x-ax)*t,zz=az+(z-az)*t,y=terrain(xx,zz);
+   if(!Number.isFinite(y)||Math.abs(y-previous)>.38||!safe(xx,zz))return false;
+   previous=y;
+  }
+  if(zone.peak&&Math.hypot(x-zone.x+5,z-zone.z)<3)return false;
+  for(const [ox,oz,r] of obstacles){
+   if(Math.abs(x-ox)>len+r+2||Math.abs(z-oz)>len+r+2)continue;
+   const t=Math.min(1,Math.max(0,((ox-ax)*(x-ax)+(oz-az)*(z-az))/(len*len)));
+   if(Math.hypot(ox-x,oz-z)<r+1.85||Math.hypot(ax+(x-ax)*t-ox,az+(z-az)*t-oz)<r+.9)return false;
+  }
+  return true;
+ }
+ function choose(item,now,candidates){
+  const others=items.filter(o=>o!==item&&o.zone&&!o.left);
+  const pool=[];
+  for(const zone of zones){
+   if(others.some(o=>o.zone===zone))continue;
+   if(!candidates.has(zone)){
+    candidates.set(zone,null);
+    for(let attempt=0;attempt<6;attempt++){
+     const a=zone.peak?Math.random()*Math.PI*2:(Math.random()-.5)*2.1;
+     const radius=zone.peak?8+Math.random()*4:22+Math.random()*5;
+     const x=zone.x+Math.sin(a)*radius,z=zone.z+Math.cos(a)*radius;
+     if(!valid(zone,x,z))continue;
+     candidates.set(zone,{x,z});break;
+    }
+   }
+   const point=candidates.get(zone);
+   if(point){
+    const {x,z}=point;
+    const dist=Math.hypot(S.x-x,S.z-z);
+    const spread=others.reduce((d,o)=>Math.min(d,Math.hypot(o.x-x,o.z-z)),850);
+    const variety=others.some(o=>o.zone.peak===zone.peak)?1:2.4;
+    const novelty=zone.name===item.previous ? .2 : 1;
+    const score=variety*novelty*(.45+spread/850)*(.6+Math.exp(-Math.abs(dist-460)/540));
+    pool.push({zone,x,z,score,dist,spread});
+   }
+  }
+  let choices=pool.filter(p=>p.zone!==item.zone&&p.dist>110&&p.spread>110);
+  if(!choices.length)choices=pool.filter(p=>p.zone!==item.zone);
+  if(!choices.length)choices=pool;
+  if(!choices.length)return false;
+  let pick=Math.random()*choices.reduce((n,p)=>n+p.score,0);
+  const next=choices.find(p=>(pick-=p.score)<=0)||choices[0];
+  item.previous=item.zone?.name||'';
+  item.zone=next.zone;item.x=next.x;item.z=next.z;item.y=surface(item.x,item.z);
+  item.moved=now;item.until=0;
+  item.crate?.position.set(item.x,item.y,item.z);
+  return true;
+ }
  items.forEach((item,i)=>{
-  const data=saved?.[i],p=peaks[i],a=data?.angle;
-  item.angle=Number.isFinite(a)?a:Math.random()*Math.PI;
-  item.x=p.x+Math.cos(item.angle)*10;item.z=p.z-2-Math.sin(item.angle)*10;
-  item.y=surface(item.x,item.z);
+  const data=saved?.[i],zone=zones.find(z=>z.name===data?.region);
   item.left=Number.isInteger(data?.left)?Math.max(0,Math.min(item.max,data.left)):0;
   item.on=!!(data?.on&&item.left);
   item.until=Number.isFinite(data?.until)?data.until:0;
+  item.previous=data?.previous;
+  item.moved=Number.isFinite(data?.moved)?data.moved:0;
+  if(zone&&valid(zone,data.x,data.z)&&!items.some(o=>o.zone===zone&&!o.left&&!item.left)){
+   item.zone=zone;item.x=data.x;item.z=data.z;item.y=surface(data.x,data.z);
+  }
  });
  function save(){
-  try{localStorage.setItem(key,JSON.stringify(items.map(({left,on,until,angle})=>({left,on,until,angle}))))}catch{}
+  try{localStorage.setItem(key,JSON.stringify(items.map(({left,on,until,zone,x,z,moved,previous})=>({left,on,until,region:zone?.name,x,z,moved,previous}))))}catch{}
  }
- save();
+ let nextCheck=0;
+ function refreshSites(){
+  const now=Date.now();if(now<nextCheck)return;
+  nextCheck=now+1000;
+  let changed=false,candidates;
+  for(const item of items){
+   if(item.left||item.until>now)continue;
+   if(!item.zone||item.until||now-item.moved>=rotateAfter&&Math.hypot(item.x-S.x,item.z-S.z)>120){
+    if(choose(item,now,candidates||(candidates=new Map())))changed=true;
+   }
+  }
+  if(changed)save();
+ }
+ refreshSites();
  const cube=new T.BoxGeometry(),metal=new T.MeshStandardMaterial({color:0x243947,roughness:.56,metalness:.33});
  const edge=new T.MeshStandardMaterial({color:0x516a73,roughness:.52});
  const accent=new T.MeshStandardMaterial({color:0xe0ac53,roughness:.47});
@@ -30,7 +113,8 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  const box=(p,m,...v)=>shape(p,cube,m,...v);
  for(const item of items){
   const crate=item.crate=new T.Group(),light=new T.MeshBasicMaterial({color:item.color});
-  crate.position.set(item.x,item.y,item.z);scene.add(crate);crate.visible=false;
+  if(item.zone)crate.position.set(item.x,item.y,item.z);
+  scene.add(crate);crate.visible=false;
   box(crate,metal,0,.34,0,1.18,.63,.76);
   box(crate,edge,0,.71,0,1.22,.18,.79);
   for(const k of [-1,1]){
@@ -81,7 +165,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
   if(absorbed)sync();
   return Math.max(0,amount-absorbed);
  }
- function available(it){return !it.left&&Date.now()>=it.until}
+ function available(it){return !!it.zone&&!it.left&&!it.until}
  function near(it){
   return available(it)&&window.frontierPlaying&&!blocked()&&!S.dead&&!S.towerFall&&!S.paused&&!S.over&&!S.car&&S.grounded&&
    Math.abs(S.y-it.y)<1.6&&Math.hypot(S.x-it.x,S.z-it.z)<2.65;
@@ -94,10 +178,11 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  }
  button.onclick=collect;
  function inventory(grid){
+  refreshSites();
   items.forEach((it,i)=>{
    const wait=Math.ceil((it.until-Date.now())/60000);
    const hint=it.left?(it===pack?'تفتح تلقائيًا مرة واحدة عند السقوط من البرج':'الحماية المتبقية '+it.left+' / '+it.max+' · امتصاص '+Math.round(it.rate*100)+'٪'):
-    wait>0?'يعود الصندوق بعد '+wait+' د':'ابحث خلف علم مطل '+peaks[i].name;
+    wait>0?'يعود الصندوق بعد '+wait+' د':it.zone?'ابحث في محيط '+it.zone.name:'جارٍ اختيار موقع مناسب';
    const b=card(it.name+(it.left?(it.on?' · خلع':' · ارتداء'):''),hint,'target',()=>{
     if(!it.left||S.towerFall||S.dead)return;
     it.on=!it.on;sync();refresh();
@@ -107,6 +192,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  }
  let lastRoof=false;
  function tick(t){
+  refreshSites();
   let nearby=null;
   for(const it of items){
    it.crate.visible=available(it)&&Math.hypot(S.x-it.x,S.z-it.z)<95;
