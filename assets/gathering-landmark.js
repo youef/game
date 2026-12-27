@@ -382,6 +382,37 @@
    const fins=new T.InstancedMesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),32,.052,4,false),glow,8);
    for(let i=0;i<8;i++)fins.setMatrixAt(i,new T.Matrix4().makeRotationY(i*TAU/8+.15));
    tower.add(fins);
+   // Guide the player between the staggered plaza planters and the lift.
+   const route=new T.InstancedMesh(cube,glow,44),marker=new T.Object3D();
+   const middle=angle+.14,spacing=TAU/6,delta=middle-Math.round(middle/spacing)*spacing;
+   const bend=Math.sign(delta||1)*Math.max(0,.155-Math.abs(delta));
+   for(let i=0;i<22;i++){
+    const q=i/21,r=51-30*q,bearing=angle+.28*ease(q)+bend*Math.sin(q*Math.PI)**2;
+    for(let j=0;j<2;j++){
+     const b=bearing+(j?1:-1)*.85/r;
+     marker.position.set(x+r*Math.cos(b),y+.612,z+r*Math.sin(b));
+     marker.rotation.y=Math.PI/2-b;marker.scale.set(.11,.025,.77);marker.updateMatrix();
+     route.setMatrixAt(2*i+j,marker.matrix);
+    }
+   }
+   scene.add(route);
+   // The dial uses world axes, independent of the entry road orientation.
+   const dial=document.createElement('canvas');dial.width=dial.height=1024;
+   const ctx=dial.getContext('2d');ctx.translate(512,512);
+   ctx.textAlign='center';ctx.direction='rtl';ctx.font='bold 46px system-ui';
+   for(let j=0;j<32;j++){
+    ctx.save();ctx.rotate(j*TAU/32);
+    ctx.fillStyle=j===0?'#b38332':'#075549';
+    ctx.fillRect(-3,-501,6,j%4?19:46);
+    if(j%8===0){
+     ctx.fillText(['شمال','شرق','جنوب','غرب'][j/8],0,-396);
+     ctx.beginPath();ctx.moveTo(0,-365);ctx.lineTo(-19,-186);ctx.lineTo(0,-210);ctx.lineTo(19,-186);ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+   }
+   const dialMap=new T.CanvasTexture(dial);dialMap.encoding=T.sRGBEncoding;dialMap.anisotropy=4;
+   const compass=mesh(scene,new T.PlaneGeometry(25,25).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:dialMap,transparent:true,depthWrite:false}));
+   compass.position.set(x,top+.022,z);
    function column(r,h,mid,m){mesh(tower,new T.CylinderGeometry(r,r,h,32),m).position.y=mid}
    column(1.58,.38,.19,emerald);column(1.27,.16,.46,bronze);column(.31,17,8.5,bronze);
    ring(1.51,.39,.05,glow);mesh(tower,new T.SphereGeometry(.44,16,12),bronze).position.y=17;
@@ -451,7 +482,7 @@
    const caption=document.createElement('div'),bar=document.createElement('div');
    bar.style.cssText='height:3px;background:#70f6cc;margin-top:7px;transform-origin:right;border-radius:3px';
    status.append(caption,bar);document.body.append(prompt,status);
-   const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+   function ease(t){t=clamp(t,0,1);return t*t*(3-2*t)};
    const travel=8,close=.75,open=.75,exit=.8,arrival=close+travel;
    let riding=false,elapsed=0,from=0,ready=false;
    const state=window.landmarkLift={roof:false,top,x,z,step,resolveDeck,get riding(){return riding},
