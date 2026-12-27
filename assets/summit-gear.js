@@ -329,11 +329,20 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  const distTo=it=>Math.hypot(S.x-it.x,S.z-it.z);
  function scan(t){
   const show=scanning&&available(buried)&&!blocked()&&!S.dead&&!S.towerFall&&!S.car&&!S.over&&!S.paused&&window.frontierPlaying;
-  scanner.style.display=show?'block':'none';
-  if(!show)return 0;
+  const showEnergy=energy>0&&!blocked()&&!S.dead&&!S.paused&&!S.over&&!S.car&&!S.towerFall&&window.frontierPlaying;
+  scanner.style.display=show||showEnergy?'block':'none';
+  if(!show){
+   if(showEnergy){
+    const remaining='⚡ طاقة الركض · '+Math.ceil(energy)+' ث';
+    if(scanner.textContent!==remaining)scanner.textContent=remaining;
+    scanner.style.borderColor='#e7cc64';
+   }
+   return 0;
+  }
   const d=distTo(buried),strength=Math.max(0,1-d/85);
   const bars=Math.ceil(strength*5);
-  scanner.textContent=d>85?'بعيد · '+buried.zone.name:d<2.65?'إشارة مؤكدة · احفر':'▮'.repeat(bars)+' · '+Math.ceil(d)+' م';
+  const reading=d>85?'بعيد · '+buried.zone.name:d<2.65?'إشارة مؤكدة · احفر':'▮'.repeat(bars)+' · '+Math.ceil(d)+' م';
+  if(scanner.textContent!==reading)scanner.textContent=reading;
   scanner.style.borderColor=Math.sin(t*(3+strength*11))>0?'#75ffba':'#285859';
   return strength;
  }
