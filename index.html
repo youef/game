@@ -65,7 +65,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=motion4"></script>
+</style><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=ward1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=motion4"></script><script src="./assets/world-multiplayer.js?v=2560"></script><script src="./assets/english-ui.js"></script><script src="./assets/frontier-lobby.js?v=solo1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"></head><body>
 <canvas id="cv"></canvas>
@@ -1726,6 +1726,7 @@ function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z;const road=roadInfo(V.x,V.z),on
 const MATC={},mat=(r,g,b)=>{const k=r+','+g+','+b;return MATC[k]||(MATC[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(r,g,b),roughness:.9}))};
 const CYL=(rt,rb,h,sg=8)=>new THREE.CylinderGeometry(rt,rb,h,sg),SPH=(r,a=10,b=8)=>new THREE.SphereGeometry(r,a,b);
 const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);return o};
+ let hospitalSpawn;
  function buildCity(){
   const city=new THREE.Group();city.name='المدينة الحديثة';
   const X=CITY.x,Z=CITY.z,Y=CITY.h;
@@ -1846,7 +1847,24 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
     }
     furniture(ceramic,px,.89,pz,.34,.1,.34);
    };
-   if(type==='house'){
+   if(type==='hospital'){
+    hospitalSpawn={x,z:z+1.5};
+    const teal=standard(0x147e83),linen=standard(0xeaf4f4);
+    for(const side of [-1,1])for(const offset of [-3.5,2]){
+     const bx=x+side*(w/2-3),bz=z+offset;
+     furniture(teal,bx,.34,bz,2.2,.53,3.9,true);
+     furniture(linen,bx,.72,bz,2.25,.28,3.95);
+     furniture(cream,bx,.96,bz-1.34,1.7,.2,.8);
+     furniture(teal,bx,.89,bz+.76,2.28,.09,2.26);
+    }
+    furniture(teal,x,.55,z-d/2+3,6,1.1,1.5,true);
+    furniture(linen,x,1.14,z-d/2+3,6.15,.12,1.6);
+    for(const side of [-1,1]){
+     solid(teal,x+side*4,base+3,front+.22,1.8,1.8,.16);
+     solid(linen,x+side*4,base+3,front+.32,1.22,.36,.08);
+     solid(linen,x+side*4,base+3,front+.32,.36,1.22,.08);
+    }
+   }else if(type==='house'){
     furniture(fabric,x-w/2+2, .5,z,2.2,.8,4,true);
     furniture(cream,x-w/2+1.1,1,z,.4,1.1,4);
     furniture(wood,x-w/2+4,.46,z,1.3,.16,2,true);
@@ -1897,9 +1915,9 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
     const picture=new THREE.Mesh(new THREE.PlaneGeometry(3.05,1.55),artMat);
     picture.position.set(x+side*w*.28,base+2.65,z-d/2+th+.105);city.add(picture);
    }
-   const names={house:'منزل',restaurant:'مطعم المذاق',cafe:'كوفي نوفا',mall:'مول مرسى'};
+   const names={hospital:'مستشفى المدينة',house:'منزل',restaurant:'مطعم المذاق',cafe:'كوفي نوفا',mall:'مول مرسى'};
    const number=cityPlaces.filter(([name])=>name.startsWith(names[type])).length+1;
-   if(type!=='mall')names[type]+=' '+number;
+   if(type!=='mall'&&type!=='hospital')names[type]+=' '+number;
    const c=document.createElement('canvas');c.width=512;c.height=128;
    const ctx=c.getContext('2d');
    function draw(){ctx.fillStyle='#182a35';ctx.fillRect(0,0,512,128);
@@ -1955,7 +1973,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
    const landmark=dx===-24&&dz===24;
    const h=landmark?65:19+Math.floor(rnd(i,13,1203)*32);
    const base=Y+.36,body=facades[i%facades.length];
-   const access=dx===-24&&dz===-24||dx===-72&&dz===-72?'house':
+   const access=dx===72&&dz===24?'hospital':dx===-24&&dz===-24||dx===-72&&dz===-72?'house':
     dx===24&&dz===-24||dx===72&&dz===-24?'restaurant':
     dx===-24&&dz===72||dx===72&&dz===72?'cafe':landmark?'mall':null;
    if(access){
@@ -2160,7 +2178,7 @@ const compass=document.createElement('div');compass.id='compass';compass.textCon
 const pauseOverlay=document.createElement('div');pauseOverlay.id='pauseOverlay';pauseOverlay.innerHTML='<h1>إيقاف مؤقت</h1><p>اضغط ESC أو P للمتابعة</p><button id="resumeGame">متابعة المغامرة</button>';document.body.appendChild(pauseOverlay);
 S.paused=false;
 const dirs=['شمال','شمال شرقي','شرق','جنوب شرقي','جنوب','جنوب غربي','غرب','شمال غربي'];
-function setPaused(v){S.paused=v;pauseOverlay.style.display=v?'flex':'none';if(v){S.run=false;$('br').classList.remove('on')}}
+function setPaused(v){if(S.dead)return;S.paused=v;pauseOverlay.style.display=v?'flex':'none';if(v){S.run=false;$('br').classList.remove('on')}}
 $('resumeGame').onclick=()=>setPaused(false);
 const ob=document.createElement('button');ob.textContent='نظرة علوية';ob.onclick=()=>{setOver(!S.over);if(menuOpen)renderMenu()};
 const bd=$('bd');
@@ -2168,7 +2186,7 @@ const wb=document.createElement('button');wb.textContent=PRE.clear.n;wb.onclick=
 const bf=document.createElement('button');bf.id='bf';bf.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:5;padding:10px 18px;font-size:15px;border-radius:14px;border:0;background:#e8761a;color:#fff';document.body.appendChild(bf);
 let nearF=null;bf.onclick=()=>{if(!nearF)return;if(!nearF.on&&TGT.rain>.5){msg('المطر يمنع إشعال النار');return}nearF.on=!nearF.on;msg(nearF.on?'تم إشعال النار 🔥':'تم إطفاء النار')};
 function unstick(){resetLocomotion();for(let i=0;i<4;i++){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.5);resolveV(tmp,.5,null);S.x=tmp.x;S.z=tmp.z}S.y=surfaceAt(S.x,S.z);S.vy=0;S.grounded=true}
-function tp(x,z){if(worldMP?.isRiding())worldMP.exitRide();exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false);
+function tp(x,z){if(S.dead||S.towerFall)return;S.towerFall=false;window.landmarkLift?.reset();if(worldMP?.isRiding())worldMP.exitRide();exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false);
  const peak=trailAt(x,z);
  if(peak){
   const top=z-peak.z<14;
@@ -2192,7 +2210,7 @@ gameMenu.innerHTML='<header class="menu-head"><div class="menu-brand"><span clas
 gameMenu.setAttribute('aria-hidden','true');
 document.body.append(menuScrim,gameMenu);bar.appendChild(menuToggle);
 let menuOpen=false,activeTab='play';
-function setMenuOpen(open){if(!open&&gameMenu.contains(document.activeElement))menuToggle.focus();if(open){Object.keys(keys).forEach(code=>keys[code]=0);locomotion.vx=locomotion.vz=locomotion.jumpBuffer=0;S.brake=false;J={x:0,y:0};knob.style.transform=''}menuOpen=open;menuScrim.classList.toggle('open',open);gameMenu.classList.toggle('open',open);gameMenu.setAttribute('aria-hidden',String(!open));menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'إغلاق القائمة':'فتح القائمة');menuToggle.innerHTML=svgIcon(open?'close':'menu');if(open)renderMenu()}
+function setMenuOpen(open){if(open&&(S.dead||S.towerFall))return;if(!open&&gameMenu.contains(document.activeElement))menuToggle.focus();if(open){Object.keys(keys).forEach(code=>keys[code]=0);locomotion.vx=locomotion.vz=locomotion.jumpBuffer=0;S.brake=false;J={x:0,y:0};knob.style.transform=''}menuOpen=open;menuScrim.classList.toggle('open',open);gameMenu.classList.toggle('open',open);gameMenu.setAttribute('aria-hidden',String(!open));menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'إغلاق القائمة':'فتح القائمة');menuToggle.innerHTML=svgIcon(open?'close':'menu');if(open)renderMenu()}
 menuToggle.onclick=()=>setMenuOpen(!menuOpen);gameMenu.querySelector('.menu-close').onclick=()=>setMenuOpen(false);menuScrim.onclick=()=>setMenuOpen(false);
 gameMenu.querySelectorAll('.menu-tab').forEach(tab=>tab.onclick=()=>{activeTab=tab.dataset.tab;renderMenu()});
 function menuCard(label,sub,icon,action,active){const b=document.createElement('button');b.type='button';b.className='menu-card'+(active?' active':'');b.innerHTML='<span class="menu-card-icon">'+svgIcon(icon)+'</span><span><span class="menu-card-label"></span><span class="menu-card-sub"></span></span>';b.querySelector('.menu-card-label').textContent=label;b.querySelector('.menu-card-sub').textContent=sub;b.setAttribute('aria-pressed',String(!!active));b.onclick=action;return b}
@@ -2231,9 +2249,9 @@ function renderMenu(){
 }
 function setOver(v){S.over=v;ob.classList.toggle('on',v);S.dist=v?1500:(S.car?12:window.frontierMobile?5.6:7);S.pitch=v?1:.32}
 function nearestVeh(){let b=null,m=12;VEH.forEach(V=>{if(V.remoteBusy)return;const d=Math.hypot(V.x-S.x,V.z-S.z);if(d<m){m=d;b=V}});return b}
-function enterCar(V=nearestVeh()){if(!V||V.remoteBusy){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),'تفحيط','brake');setControl($('br'),'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=12;if(menuOpen)renderMenu()}
+function enterCar(V=nearestVeh()){if(S.dead||S.towerFall)return;if(!V||V.remoteBusy){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),'تفحيط','brake');setControl($('br'),'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=12;if(menuOpen)renderMenu()}
 function exitCar(){const V=S.car;if(!V)return;S.car=null;player.visible=true;player.scale.setScalar(1);S.x=V.x+Math.cos(V.th)*3.4;S.z=V.z-Math.sin(V.th)*3.4;V.vx=V.vz=0;unstick();bd.classList.remove('on');setControl(bd,'ركوب','car');setControl($('bj'),'قفز','jump');setControl($('br'),'ركض','run');$('br').classList.remove('on');S.dist=window.frontierMobile?5.6:7;S.run=false;if(menuOpen)renderMenu()}
-bd.onclick=()=>{if(worldMP?.isRiding()){worldMP.exitRide();return}if(worldMP.tryEnter())return;if(toggleBoat())return;S.car?exitCar():enterCar()};
+bd.onclick=()=>{if(S.dead||S.towerFall||window.landmarkLift?.riding)return;if(worldMP?.isRiding()){worldMP.exitRide();return}if(worldMP.tryEnter())return;if(toggleBoat())return;S.car?exitCar():enterCar()};
 function clearInput(){
  for(const code of Object.keys(keys))keys[code]=0;
  S.brake=false;locomotion.jumpHeld=false;locomotion.jumpBuffer=0;J={x:0,y:0};jid=null;lid=null;knob.style.transform='';
@@ -2241,7 +2259,7 @@ function clearInput(){
 addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput()});
 addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(S.dead||e.ctrlKey||e.metaKey||e.altKey)return;
  if(['Escape','KeyP','KeyM'].includes(e.code)){
   e.preventDefault();if(e.repeat)return;
   clearInput();
@@ -2261,6 +2279,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')locomotion.jumpHeld=false});
 function jump(){
+ if(S.dead||S.towerFall||window.landmarkLift?.riding)return;
  if(S.car||aboard||worldMP?.isRiding()||S.paused||menuOpen)return;
  if(S.grounded||locomotion.coyote>0){locomotion.launch=true;S.vy=locomotion.speed>4?8.7:7.65;S.grounded=false;locomotion.coyote=0;locomotion.jumpBuffer=0}
  else if(!locomotion.wet)locomotion.jumpBuffer=.13;
@@ -2411,6 +2430,53 @@ function stepMountainRocks(dt,tm){
  mountainImpactShake=Math.max(0,mountainImpactShake-dt*1.9);
 }
 
+const recovery=document.createElement('div');
+recovery.style.cssText='position:fixed;inset:0;z-index:99999;display:none;place-items:center;direction:rtl;color:white;font:700 clamp(20px,4vw,34px) system-ui;text-shadow:0 2px 9px #000;text-align:center;touch-action:none';
+document.body.appendChild(recovery);
+let deathTime=0;
+function towerImpact(){
+ S.dead=true;S.towerFall=false;deathTime=0;race=-1;
+ clearInput();resetLocomotion();S.run=false;br.classList.remove('on');
+ S.over=false;S.dist=5;S.pitch=.42;S.yaw=S.fa+2.4;
+ player.position.set(S.x,S.y,S.z);player.rotation.set(0,S.fa,0);
+ recovery.style.display='grid';recovery.textContent='';
+}
+function deathStep(dt){
+ deathTime+=dt;
+ const k=sst(0,.68,deathTime),bend=Math.sin(k*Math.PI);
+ rig.rotation.x=-1.54*k;rig.position.y=.19*k-.13*bend;
+ poseBone('Body',.42*bend+.08*k,0,.09*k);
+ poseBone('Head',.18*k,0,.26*k);
+ for(const side of ['L','R']){
+  const sign=side==='L'?1:-1;
+  poseBone('Thigh.'+side,.65*bend+.12*k,0,sign*.12*k);
+  poseBone('Shin.'+side,-1.1*bend-.17*k,0,0);
+  poseBone('Arm.'+side,.36*bend,0,sign*(.46+.29*sign)*k);
+  poseBone('Forearm.'+side,.32*k,0,0);
+  poseBone('Foot.'+side,.06*k,0,0);
+ }
+ recovery.style.background='rgba(10,18,23,'+(.53*sst(.4,1,deathTime)+.47*sst(2,2.75,deathTime))+')';
+ recovery.textContent=deathTime<.6?'':deathTime<2?'لقد مت':'جارٍ نقلك إلى مستشفى المدينة…';
+ if(deathTime<3.1)return;
+ S.dead=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);
+ for(const [name,rest] of boneRest)rigBones[name].quaternion.copy(rest);
+ clearInput();tp(hospitalSpawn.x,hospitalSpawn.z);
+ S.yaw=Math.PI;S.face=S.fa=0;S.pitch=.16;S.dist=4.2;
+ player.position.set(S.x,S.y,S.z);player.rotation.set(0,0,0);
+ modelRoot.position.y=modelBaseY;heroCamera.mode=null;
+ recovery.style.display='none';msg('تعافيت في مستشفى المدينة');
+}
+function towerFallPose(dt){
+ const k=sst(3,17,-S.vy),blend=1-Math.exp(-14*dt);
+ rig.rotation.x=.48*k;
+ for(const side of ['L','R']){
+  const sign=side==='L'?1:-1;
+  poseBone('Arm.'+side,.14*sign,0,sign*1.08*k,blend);
+  poseBone('Forearm.'+side,.38*k,0,0,blend);
+  poseBone('Thigh.'+side,(.27+.24*sign)*k,0,sign*.15*k,blend);
+  poseBone('Shin.'+side,-(.45+.19*sign)*k,0,0,blend);
+ }
+}
 let lastSummit=null;
 function walk(dt,f,r,tm){
  const lookout=peaks.find(p=>Math.hypot(S.x-p.x,S.z-p.z)<10);
@@ -2444,14 +2510,18 @@ function walk(dt,f,r,tm){
   if(speed>3.2)spawnMountainRock(dx,dz,speed);
  }else if(!steep||!wasGrounded){mountainSlide.active=false;mountainSlide.vx*=Math.exp(-dt*5);mountainSlide.vz*=Math.exp(-dt*5)}
  stepMountainDust(dt);stepMountainRocks(dt,tm);
+ const lift=window.landmarkLift;
+ if(lift?.roof&&!lift.riding&&Math.hypot(S.x-lift.x,S.z-lift.z)>=20){
+  S.towerFall=true;lift.reset();locomotion.jumpBuffer=locomotion.coyote=0;
+ }
  const gy=surfaceAt(S.x,S.z),wet=isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null&&window.landmarkSurface?.(S.x,S.z)==null;
  locomotion.wet=wet;locomotion.jumpBuffer=Math.max(0,locomotion.jumpBuffer-dt);
  locomotion.coyote=wasGrounded?.11:Math.max(0,locomotion.coyote-dt);
- if(wet){locomotion.launch=false;S.vy=0;S.y=damp(S.y,-.95+Math.sin(tm*2+S.x*.3)*.08,5,dt);S.grounded=false;locomotion.coyote=0;locomotion.jumpBuffer=0}
+ if(wet){S.towerFall=false;locomotion.launch=false;S.vy=0;S.y=damp(S.y,-.95+Math.sin(tm*2+S.x*.3)*.08,5,dt);S.grounded=false;locomotion.coyote=0;locomotion.jumpBuffer=0}
  else {
   const impactVelocity=S.vy;
   if(wasGrounded&&S.vy<=0&&S.y-gy<.40){S.y=gy;S.vy=0;S.grounded=true}
-  else {const gravity=locomotion.launch?(S.vy>0?(locomotion.jumpHeld?17:30):22):18;S.y+=S.vy*dt-.5*gravity*dt*dt;S.vy-=gravity*dt;if(S.y<=gy){locomotion.launch=false;S.y=gy;S.vy=0;S.grounded=true;if(!wasGrounded&&impactVelocity<-2)locomotion.land=clamp(-impactVelocity/7,.25,1)}else S.grounded=false}
+  else {const gravity=locomotion.launch?(S.vy>0?(locomotion.jumpHeld?17:30):22):18;S.y+=S.vy*dt-.5*gravity*dt*dt;S.vy-=gravity*dt;if(S.y<=gy){locomotion.launch=false;S.y=gy;S.vy=0;S.grounded=true;if(S.towerFall){S.towerFall=false;if(lift&&lift.top-gy>12){towerImpact();return}}if(!wasGrounded&&impactVelocity<-2)locomotion.land=clamp(-impactVelocity/7,.25,1)}else S.grounded=false}
   if(S.grounded&&locomotion.jumpBuffer>0)jump();
  }
  let da=Math.atan2(Math.sin(S.face-S.fa),Math.cos(S.face-S.fa));
@@ -2699,7 +2769,7 @@ function seatDriver(){
 let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
  fishStep(tm);harborStep(tm);if(cityServices)cityServices.step();if(desertQuests)desertQuests.step(dt,tm);
  const f=J.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=J.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
- if(!S.paused&&window.frontierPlaying){islandStep(dt,tm);cityDoorStep(dt);if(worldMP?.isRiding()){}else if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt)}
+ if(S.dead){deathStep(dt)}else if(!S.paused&&window.frontierPlaying){islandStep(dt,tm);cityDoorStep(dt);if(worldMP?.isRiding()){}else if(window.landmarkLift?.riding){player.position.set(S.x,S.y,S.z);resetLocomotion();animateCharacter(tm,false,false,true,dt)}else if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);if(!S.dead){animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt);if(S.towerFall)towerFallPose(dt)}}
  if(S.car)seatDriver();
  if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d);atmStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt);atmStep(dt)}}
  if(S.car&&lid===null&&!S.over){const d=Math.atan2(Math.sin(S.car.th+Math.PI-S.yaw),Math.cos(S.car.th+Math.PI-S.yaw));S.yaw+=d*Math.min(1,dt*2)}
@@ -2797,7 +2867,7 @@ const worldGame={
   }
  },
  yieldVehicle:()=>{if(S.car)exitCar()},
- canRide:()=>!S.car&&!aboard&&!S.paused&&!S.over&&!menuOpen,
+ canRide:()=>!S.dead&&!S.towerFall&&!S.car&&!aboard&&!S.paused&&!S.over&&!menuOpen,
  message:msg,
  avatar:async id=>{
   const copy=cloneAvatar((await loadCharacterAsset(id)).scene);

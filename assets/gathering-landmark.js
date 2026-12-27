@@ -363,24 +363,24 @@
    part(cabin,glass,-1.65,1.55,0,.07,3,3.3);part(cabin,glass,1.65,1.55,0,.07,3,3.3);
    const roof=mesh(scene,new T.CylinderGeometry(20,20,.25,64),light);roof.position.set(x,top-.13,z);
    const prompt=document.createElement('button');prompt.style.cssText='display:none;position:fixed;bottom:70px;left:50%;transform:translateX(-50%);z-index:1500;padding:12px 20px;background:#163f48;color:white;border:1px solid #c9a76a;border-radius:12px';document.body.append(prompt);
-   let level=0,target=0,riding=false,last=performance.now();const state=window.landmarkLift={roof:false};
+   let level=0,target=0,riding=false,last=performance.now();const state=window.landmarkLift={roof:false,top,x,z,get riding(){return riding},reset(){level=target=0;riding=false;state.roof=false;cabin.position.y=0}};
    function activate(){
-    if(riding)return;
+    if(riding||S.paused||S.dead||S.towerFall||S.car||!S.grounded)return;
     target=target===0?1:0;riding=true;if(!target)state.roof=false;
-    tp(lx,lz);S.y=floor+(top-floor)*level;S.vy=0;
+    S.x=lx;S.z=lz;S.y=floor+(top-floor)*level;S.vy=0;
    }
    prompt.onclick=activate;
    addEventListener('keydown',e=>{if(e.code==='KeyE'&&prompt.style.display!=='none'&&!e.repeat){e.stopImmediatePropagation();activate()}},true);
    function tick(t){
     const dt=Math.min(.05,(t-last)/1000);last=t;
-    if(window.frontierPlaying){
+    if(window.frontierPlaying&&!S.paused){
      level+=Math.sign(target-level)*Math.min(Math.abs(target-level),dt/9);
      cabin.position.y=(top-floor)*level;
-     if(target===1&&level>=.9999)state.roof=true;
+     if(riding&&target===1&&level>=.9999)state.roof=true;
      if(riding){S.x=lx;S.z=lz;S.y=floor+(top-floor)*level;S.vy=0;S.grounded=true}
-     if(Math.abs(level-target)<.001)riding=false;
+     if(level===target)riding=false;
     }
-    const near=window.frontierPlaying&&!riding&&Math.hypot(S.x-lx,S.z-lz)<4.5;
+    const near=window.frontierPlaying&&!S.dead&&!S.towerFall&&!S.car&&S.grounded&&!riding&&Math.abs(S.y-(state.roof?top:floor))<2&&Math.hypot(S.x-lx,S.z-lz)<4.5;
     prompt.style.display=near?'block':'none';
     if(near)prompt.textContent=target?'المصعد · النزول':'المصعد · إلى السطح';
     requestAnimationFrame(tick);
