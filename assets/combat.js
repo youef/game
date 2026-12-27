@@ -1,5 +1,5 @@
 // Damage is evaluated locally. Only movement and swing intent travel over the room channel.
-window.createCombat=function({S,allowed,safe,die,network,clearLine,pose}){
+window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate=n=>n}){
  const bar=document.getElementById('vitals'),fill=document.getElementById('lifeFill'),number=document.getElementById('lifeValue'),hit=document.getElementById('strike'),flash=document.getElementById('hurtFx'),notice=document.getElementById('hitNote');
  let hp=100,guard=0,lastHit=-Infinity,swing=-Infinity,seq=0,spent=true,recoil=0,noticeEnd=0;
  const contacts=new WeakSet();
@@ -12,7 +12,7 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose}){
  function vulnerable(){return hp>0&&allowed()&&!safe()&&now()>=guard}
  function damage(amount,reason){
   const t=now();if(!vulnerable()||t-lastHit<350||!Number.isFinite(amount)||amount<=0)return false;
-  lastHit=t;const loss=Math.min(hp,Math.round(amount));hp-=loss;draw();note(reason+'  −'+loss);
+  lastHit=t;const loss=Math.min(hp,mitigate(Math.round(amount)));hp-=loss;draw();note(reason+'  −'+loss);
   flash.style.opacity='1';recoil=1;
   if(!hp)die();
   return true;
