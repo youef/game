@@ -99,10 +99,10 @@ window.createSupplyFlight=function({T,scene,S,shape,box,metal,accent,edge,surfac
   if(!active)return 'الرحلة القادمة بعد '+Math.ceil(delay)+' ث';
   return (drop.ready?'الصندوق على الأرض':'الطائرة في الطريق')+' · '+Math.round(Math.hypot(drop.x-S.x,drop.z-S.z))+' م';
  }
- return {step,drop,claim,mark,status};
+ return {step,drop,claim,mark,status,engine:()=>plane.visible?plane.position:null};
 };
 // One local inventory per browser. Only an actual deployment spends a parachute.
-window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks,camps=[],safe=()=>true,obstacles=[],surface,terrain=surface,blocked,msg,card,refresh,heal,close,openMap,dropSafe=safe}){
+window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks,camps=[],safe=()=>true,obstacles=[],surface,terrain=surface,blocked,msg,card,refresh,heal,close,openMap,dropSafe=safe,supplyAudio=()=>{}}){
  const key='summit-kit-v1',cooldown=15*60*1000;
  const items=[
   {name:'درع الصدر',max:40,rate:.35,color:0x58e9db},
@@ -330,11 +330,12 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  function scan(t){
   const show=scanning&&available(buried)&&!blocked()&&!S.dead&&!S.towerFall&&!S.car&&!S.over&&!S.paused&&window.frontierPlaying;
   scanner.style.display=show?'block':'none';
-  if(!show)return;
+  if(!show)return 0;
   const d=distTo(buried),strength=Math.max(0,1-d/85);
   const bars=Math.ceil(strength*5);
   scanner.textContent=d>85?'بعيد · '+buried.zone.name:d<2.65?'إشارة مؤكدة · احفر':'▮'.repeat(bars)+' · '+Math.ceil(d)+' م';
   scanner.style.borderColor=Math.sin(t*(3+strength*11))>0?'#75ffba':'#285859';
+  return strength;
  }
  function reward(it){
   let text;
@@ -428,7 +429,8 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  let lastRoof=false;
  function tick(t,dt){
   if(window.frontierPlaying&&!S.paused&&dt>0){flight.step(dt);energy=S.dead?0:Math.max(0,energy-dt)}
-  scan(t);
+  const signal=scan(t);
+  if(window.frontierPlaying&&!S.paused)supplyAudio(flight.engine(),signal);
   refreshSites();
   let nearby=null;
   for(const it of sites){

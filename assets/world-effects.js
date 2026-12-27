@@ -25,6 +25,47 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   gain.gain.exponentialRampToValueAtTime(.0001,t+length);
   src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,rand()*.35);src.stop(t+length);
  }
+ // Effect voices share the game's audio context, mute switch and pause gain.
+ let motor=null,nextPing=0;
+ function supplyAudio(plane,signal){
+  if(!noise||audio.state!=='running')return;
+  const now=audio.currentTime;
+  if(signal>0&&!muted&&now>=nextPing){
+   const beep=audio.createOscillator(),amp=audio.createGain();
+   beep.frequency.value=680+signal*440;
+   amp.gain.setValueAtTime(.0001,now);
+   amp.gain.exponentialRampToValueAtTime(.045+signal*.038,now+.007);
+   amp.gain.exponentialRampToValueAtTime(.0001,now+.089);
+   beep.connect(amp);amp.connect(master);beep.start(now);beep.stop(now+.095);
+   nextPing=now+1.18-signal*.99;
+  }
+  if(!plane||muted){
+   if(motor){
+    motor.gain.gain.setTargetAtTime(0,now,.08);
+    motor.src.stop(now+.35);motor.prop.stop(now+.35);motor=null;
+   }
+   return;
+  }
+  if(!motor){
+   const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+   const prop=audio.createOscillator(),hum=audio.createGain();
+   src.buffer=noise;src.loop=true;filter.type='lowpass';filter.Q.value=1.9;
+   gain.gain.value=0;hum.gain.value=.16;prop.type='triangle';
+   src.connect(filter);filter.connect(gain);prop.connect(hum);hum.connect(gain);
+   const pan=audio.createStereoPanner?.();
+   if(pan){gain.connect(pan);pan.connect(master)}else gain.connect(master);
+   src.start();prop.start();motor={src,filter,gain,prop,pan,last:now-1,distance:null};
+  }
+  const dt=now-motor.last;if(dt<.05)return;
+  const dx=plane.x-S.x,dz=plane.z-S.z,d=Math.hypot(dx,dz,plane.y-S.y);
+  const speed=motor.distance===null?0:Math.max(-38,Math.min(38,(motor.distance-d)/dt));
+  const strength=1/(1+(d/175)**2);
+  motor.gain.gain.setTargetAtTime((indoor() ? .26 : .68)*strength,now,.1);
+  motor.prop.frequency.setTargetAtTime(84*343/(343-speed),now,.07);
+  motor.filter.frequency.setTargetAtTime(200+strength*870,now,.12);
+  motor.pan?.pan.setTargetAtTime((dx*Math.cos(S.yaw)-dz*Math.sin(S.yaw))/Math.max(1,d),now,.09);
+  motor.last=now;motor.distance=d;
+ }
  let rainBed;
  function rainfall(){
   if(!noise||audio.state!=='running')return;
@@ -301,7 +342,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(dirty){for(const a of Object.values(track.attributes))a.needsUpdate=true;dirty=false}
   marks.visible=!S.over&&clock.value-lastMark<19;
  }
- return {step,eyes,bindWind,get first(){return first},get muted(){return muted},
+ return {step,eyes,bindWind,supplyAudio,get first(){return first},get muted(){return muted},
   toggleSound(){muted=!muted;if(!muted)unlock()},
   toggleView(){
    first=!first;S.pitch=first?.035:.24;
