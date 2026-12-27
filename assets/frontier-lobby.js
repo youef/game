@@ -31,10 +31,10 @@ window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,qu
  window.addEventListener('frontier-language-change',syncLanguage);syncLanguage();
  let playing=false,confirmed=false,draft=player()?.selected(),skin=player()?.outfit()||'original',previewVersion=0;
  window.frontierPlaying=false;
- const names={rayan:'Ziyad',noor:'Fawaz',az:'Ezz',salem:'Wateen',luffy:'Luffy'};
+ const names={luffy:'Luffy'};
  const skins=[['original','Original'],['desert','Desert'],['forest','Forest'],['arctic','Arctic'],['night','Night']];
  let renderer,scene,camera,model,frame=0;
- const portraits=new Map(['rayan','noor','az','salem','luffy'].map(id=>[id,'./assets/portraits/'+id+'.png']));
+ const portraits=new Map(['luffy'].map(id=>[id,'./assets/portraits/'+id+'.png']));
  function initPreview(){
   if(renderer||!window.THREE)return;
   try{
