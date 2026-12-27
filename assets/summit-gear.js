@@ -522,6 +522,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
    pose('Shin.'+s,-.68,0,0);
   }
  }
- return {tick,collect,inventory,mitigate,fly,hang,mark,get boosted(){return energy>0},get open(){return wing.visible},
+ function explore(rank){const prize=upgrade(rank);addStock();sync();return prize}
+ return {explore,tick,collect,inventory,mitigate,fly,hang,mark,get boosted(){return energy>0},get open(){return wing.visible},
   get count(){return items.filter(it=>it.left).length}};
 };

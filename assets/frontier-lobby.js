@@ -16,7 +16,7 @@ window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,qu
  '<section data-page="general"><h3>Language</h3><label>Interface language<select id="flSettingsLanguage" data-no-i18n><option value="ar">العربية</option><option value="en">English</option></select></label><h3>Player profile</h3><label>Display name<input id="flName" maxlength="20"></label>'+
  '<h3>Multiplayer</h3><label>Public session<select id="flServer"><option value="public-1">Server 01</option><option value="public-2">Server 02</option><option value="public-3">Server 03</option></select></label>'+
  '<label>Private room code<input id="flCode" maxlength="6" placeholder="6 letters or numbers"></label><button id="flJoin">Join private room</button><p id="flNote"></p></section>'+
- '<section data-page="graphics" hidden><h3>Display</h3><label>Quality<select id="flQuality"><option value="low">Low</option><option value="auto">Automatic</option><option value="high">High</option></select></label>'+
+ '<section data-page="graphics" hidden><h3>Display</h3><label>Quality<select id="flQuality"><option value="low">Low</option><option value="auto">Automatic</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>'+
  '<label>Frame rate<select id="flFPS"><option value="30">30 FPS</option><option value="60">60 FPS</option></select></label></section>'+
  '<section data-page="world" hidden><h3>World tools</h3><p>Manage land parcels and road plans.</p><button id="flLand">Land plans & parcels →</button></section>'+
  '<button id="flSave">SAVE SETTINGS</button></aside>';

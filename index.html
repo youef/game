@@ -67,7 +67,9 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
 </style><script src="./assets/world-effects.js?v=3"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=pearl3"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
-<script src="./assets/world-quality.js?v=motion4"></script><script src="./assets/summit-gear.js?v=5"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=life1"></script><script src="./assets/english-ui.js"></script><script src="./assets/frontier-lobby.js?v=solo1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
+<script src="./assets/world-quality.js?v=detail5"></script><script src="./assets/expedition-sites.js?v=1"></script>
+<script src="./assets/expedition.js?v=1"></script>
+<script src="./assets/summit-gear.js?v=6"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=life1"></script><script src="./assets/english-ui.js?v=exp1"></script><script src="./assets/frontier-lobby.js?v=solo2"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -567,12 +569,22 @@ for(const [n,p] of peaks.entries()){
   HM[k]=lerp(p.h,lerp(y,path,weight),sst(14,25,radius));
  }
 }
-const nearSite=(x,z,m)=>peaks.some(p=>Math.hypot(x-p.x,z-p.z)<155+m)||!!trailAt(x,z,12+Math.max(0,m))||inLandmark(x,z,m)||nearOldSite(x,z,m)||Math.hypot(x-CITY.x,z-CITY.z)<158+m||Math.hypot(x-CITY_JUNCTION[0],z-CITY_JUNCTION[1])<18+m;
+// Preserve level, vegetation-free approaches at possible wrecks and permanent ruins.
+const expeditionSites=[[630,-165,32],[-510,-110,12],[975,-5,17],[-5,-705,17],[-850,-350,17],[-260,720,17],[130,450,17],[310,-145,17],[-655,340,17]];
+for(const [x,z,r] of expeditionSites)flat(x,z,r,9,avgH(x,z,r*.6));
+const nearSite=(x,z,m)=>expeditionSites.some(([a,b,r])=>Math.hypot(x-a,z-b)<r+m+3)||peaks.some(p=>Math.hypot(x-p.x,z-p.z)<155+m)||!!trailAt(x,z,12+Math.max(0,m))||inLandmark(x,z,m)||nearOldSite(x,z,m)||Math.hypot(x-CITY.x,z-CITY.z)<158+m||Math.hypot(x-CITY_JUNCTION[0],z-CITY_JUNCTION[1])<18+m;
 function mergeG(list){const P=[],N3=[],C=[];list.forEach(({g,m,c})=>{g=g.index?g.toNonIndexed():g;g.applyMatrix4(m);g.computeVertexNormals();const p=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<p.length;i+=3){P.push(p[i],p[i+1],p[i+2]);N3.push(n[i],n[i+1],n[i+2]);C.push(...c)}});
  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N3,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return G}
 const mx4=(x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(sx,sy,sz));
 const wool=(sd,rad=1)=>{const g=new THREE.IcosahedronGeometry(rad,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.12*Math.sin(x*9+sd)*Math.cos(z*8+y*5);p.setXYZ(i,x*k,y*k,z*k)}return g};
+let expeditionWalls=[];
 const OB=[];function resolve(p,rad){let hit=false;
+ for(const b of expeditionWalls){
+  const dx=p.x-b.x,dz=p.z-b.z,x=b.w*.5+rad-Math.abs(dx),z=b.d*.5+rad-Math.abs(dz);
+  if(x<=0||z<=0)continue;
+  if(x<z)p.x+=dx<0?-x:x;else p.z+=dz<0?-z:z;
+  hit=true;
+ }
  if(Math.abs(p.x-CITY.x)<115&&Math.abs(p.z-CITY.z)<115)for(const b of cityBoxes){
   if(b.cameraOnly)continue;
   const dx=p.x-b.x,dz=p.z-b.z,hw=b.w/2,hd=b.d/2;
@@ -1524,7 +1536,7 @@ function rebuildGrass(cx,cz){gCx=cx;gCz=cz;const st=.78,i0=Math.floor((cx-GR)/st
  grass.count=n;grass.instanceMatrix.needsUpdate=true;grass.instanceColor.needsUpdate=true}
 // ---- character
 const player=new THREE.Group();player.rotation.order='YXZ';scene.add(player);
-let gear=null,effects=null;
+let gear=null,effects=null,expedition=null;
 let rig=null,modelRoot=null,cs=null,rigBones={},modelBaseY=0,currentCharacter=initialCharacter,characterMoving=false,characterRunning=false;
 const locomotion={vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,grade:0,focus:0};
 function resetLocomotion(){Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,grade:0,focus:0});characterMoving=characterRunning=false}
@@ -1569,6 +1581,24 @@ for(let i=0;i<65536;i++){
 const pores=new THREE.DataTexture(skinPixels,256,256,THREE.RGBAFormat);
 pores.wrapS=pores.wrapT=THREE.RepeatWrapping;pores.repeat.set(5,5);
 pores.magFilter=THREE.LinearFilter;pores.minFilter=THREE.LinearMipmapLinearFilter;pores.generateMipmaps=true;pores.needsUpdate=true;
+// Shared mipmapped cotton twill. Generate coordinates for unwrapped procedural meshes.
+const weavePixels=new Uint8Array(256*256*4);
+for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+ const warp=((x+y)>>2)&1,thread=Math.cos((warp?x:y)*Math.PI*.5);
+ const value=Math.floor(220+16*thread+9*Math.cos((x+y)*Math.PI/8)+10*rnd(x,y,87));
+ weavePixels.set([value,value,value,255],(y*256+x)*4);
+}
+const weave=new THREE.DataTexture(weavePixels,256,256,THREE.RGBAFormat);
+weave.wrapS=weave.wrapT=THREE.RepeatWrapping;weave.repeat.set(3,3);
+weave.magFilter=THREE.LinearFilter;weave.minFilter=THREE.LinearMipmapLinearFilter;weave.generateMipmaps=true;weave.needsUpdate=true;
+function coverUV(g){
+ if(g.attributes.uv)return;
+ const a=g.attributes.position,uv=new Float32Array(a.count*2);
+ for(let i=0;i<a.count;i++){
+  uv[i*2]=a.getX(i)+a.getZ(i)*.63;uv[i*2+1]=a.getY(i)-a.getZ(i)*.41;
+ }
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+}
 const eyeLayers=[];
 function detailHero(o,m){
  const n=m.clone(),name=m.name||'';
@@ -1586,13 +1616,18 @@ function detailHero(o,m){
   }
   geo.setAttribute('color',new THREE.BufferAttribute(colors,3));n.vertexColors=true;
   n.roughness=.57;n.metalness=0;n.emissive.setRGB(.025,.008,.004);
-  if(geo.attributes.uv){n.bumpMap=pores;n.bumpScale=.004}
+  coverUV(geo);n.bumpMap=pores;n.bumpScale=.005;
  }else if(/iris|eye whites/i.test(name)){
-  n.roughness=.25;n.metalness=0;
+  n.roughness=/iris/i.test(name)?.13:.24;n.metalness=0;
   const geo=o.geometry=o.geometry.clone(),a=geo.attributes.position;
   eyeLayers.push({a,rest:a.array.slice(),iris:/iris/i.test(name)});
  }else if(/hair/i.test(name))n.roughness=.48;
- else if(/denim|vest/i.test(name))n.roughness=.87;
+ else if(/denim|vest|sash|leather|strap/i.test(name)){
+  const leather=/leather|strap/i.test(name);
+  if(!o.geometry.attributes.uv){o.geometry=o.geometry.clone();coverUV(o.geometry)}
+  n.roughness=leather?.59:.84;n.map=leather?null:weave;
+  n.bumpMap=leather?pores:weave;n.bumpScale=leather?.011:.009;
+ }else if(/brass/i.test(name)){n.metalness=.58;n.roughness=.33}
  return n;
 }
 let nextBlink=2,blinkStart=-1,eyeClosed=0,gaze=0;
@@ -1695,7 +1730,7 @@ function animateCharacter(t,moving,running,grounded,dt){
  const state=evaluateHeroPose(locomotion,t,dt,grounded,running,locomotion.wet,S.vy,mountainSlide.active,(name,x,y,z)=>poseBone(name,x,y,z,1-Math.exp(-34*dt)));
  modelRoot.position.y=damp(modelRoot.position.y,modelBaseY+state.height,15,dt);
  rig.rotation.x=damp(rig.rotation.x,state.tilt,9,dt);
- if(grounded&&soleContacts.length&&!S.over&&locomotion.slide<.35){
+ if(grounded&&!expedition?.special&&soleContacts.length&&!S.over&&locomotion.slide<.35){
   // Plant the lower heel/toe against the actual terrain; no whole-model box scans per frame.
   let clearance=Infinity;
   for(const c of soleContacts){
@@ -2409,7 +2444,7 @@ const wb=document.createElement('button');wb.textContent=PRE.clear.n;wb.onclick=
 const bf=document.createElement('button');bf.id='bf';bf.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:5;padding:10px 18px;font-size:15px;border-radius:14px;border:0;background:#e8761a;color:#fff';document.body.appendChild(bf);
 let nearF=null;bf.onclick=()=>{if(!nearF)return;if(!nearF.on&&TGT.rain>.5){msg('المطر يمنع إشعال النار');return}nearF.on=!nearF.on;msg(nearF.on?'تم إشعال النار 🔥':'تم إطفاء النار')};
 function unstick(){resetLocomotion();for(let i=0;i<4;i++){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.5);resolveV(tmp,.5,null);S.x=tmp.x;S.z=tmp.z}S.y=surfaceAt(S.x,S.z);S.vy=0;S.grounded=true}
-function tp(x,z){if(S.dead||S.towerFall)return;S.towerFall=false;window.landmarkLift?.reset();if(worldMP?.isRiding())worldMP.exitRide();exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false);
+function tp(x,z){if(S.dead||S.towerFall)return;expedition?.reset();S.towerFall=false;window.landmarkLift?.reset();if(worldMP?.isRiding())worldMP.exitRide();exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false);
  const peak=trailAt(x,z);
  if(peak){
   const top=z-peak.z<14;
@@ -2448,6 +2483,22 @@ function renderMenu(){
   const hint=document.createElement('p');hint.className='menu-hint';hint.textContent='اختيار موقع ينقلك إليه مباشرةً. استخدم الخريطة المصغرة بعد تفعيلها من قسم العالم.';body.appendChild(hint);return
  }
  const grid=document.createElement('div');grid.className='menu-grid';
+ if(activeTab==='graphics'){
+  for(const [id,title,note] of [
+   ['low','سلسة','دقة أخف وبدون ظلال الشمس'],
+   ['auto','تلقائية','تضبط الدقة حسب أداء جهازك'],
+   ['high','عالية','ظلال أوضح وخشونة ونتوءات الأسفلت'],
+   ['ultra','فائقة','أعلى تفاصيل للطرق والظلال · تستهلك طاقة أكثر']
+  ])grid.append(menuCard(title,note,'camera',()=>{worldQuality.setMode(id);renderMenu()},worldQuality.getMode()===id));
+  for(const fps of [30,60])grid.append(menuCard(fps+' إطار/ثانية','الحد المستهدف','target',()=>{worldQuality.setTargetFPS(fps);renderMenu()},worldQuality.getTargetFPS()===fps));
+  grid.append(menuCard('رجوع','خيارات اللعب','target',()=>{activeTab='play';renderMenu()}));
+  body.appendChild(grid);return;
+ }
+ if(activeTab==='explore'){
+  expedition.guide(grid);
+  grid.append(menuCard('رجوع','خيارات اللعب','target',()=>{activeTab='play';renderMenu()}));
+  body.appendChild(grid);return;
+ }
  if(activeTab==='gear'){
   gear.inventory(grid);
   grid.append(menuCard('رجوع','خيارات اللعب','target',()=>{activeTab='play';renderMenu()}));
@@ -2469,6 +2520,8 @@ function renderMenu(){
   }
   body.appendChild(grid);return
  }else if(activeTab==='play'){
+  if(expedition)grid.append(menuCard('الأماكن السرية','تتبّع المواقع والحبال وبدلة الطيران','pin',()=>{activeTab='explore';renderMenu()}));
+  grid.append(menuCard('جودة الرسوم','الخامات والظلال ومعدل الإطارات','camera',()=>{activeTab='graphics';renderMenu()}));
   if(gear)grid.append(menuCard('حقيبة الغنائم · '+gear.count+'/3','المعدات والعلاج وكاشف المعادن','target',()=>{activeTab='gear';renderMenu()}));
   grid.append(menuCard(S.car?'النزول من المركبة':'ركوب مركبة',S.car?'اترك المركبة الحالية':'اقترب من سيارة للركوب','car',()=>{bd.onclick();renderMenu()}));
   grid.append(menuCard(S.over?'العودة للمنظور القريب':'نظرة علوية',S.over?'العودة إلى منظور اللعب':'استكشف التضاريس من الأعلى','camera',()=>{ob.onclick();renderMenu()},S.over));
@@ -2492,11 +2545,11 @@ function switchView(){
  if(S.over)setOver(false);
  effects.toggleView();setMenuOpen(false);msg(effects.first?'منظور أول عند المشي':'منظور ثالث');
 }
-function setOver(v){if(v&&window.landmarkLift?.riding)return;S.over=v;ob.classList.toggle('on',v);S.dist=v?1500:(S.car?12:window.frontierMobile?5.6:7);S.pitch=v?1:.32}
+function setOver(v){if(v&&(expedition?.busy||window.landmarkLift?.riding))return;S.over=v;ob.classList.toggle('on',v);S.dist=v?1500:(S.car?12:window.frontierMobile?5.6:7);S.pitch=v?1:.32}
 function nearestVeh(){let b=null,m=12;VEH.forEach(V=>{if(V.remoteBusy)return;const d=Math.hypot(V.x-S.x,V.z-S.z);if(d<m){m=d;b=V}});return b}
-function enterCar(V=nearestVeh()){if(S.dead||S.towerFall)return;if(!V||V.remoteBusy){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),'تفحيط','brake');setControl($('br'),'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=12;if(menuOpen)renderMenu()}
+function enterCar(V=nearestVeh()){if(expedition?.busy||S.dead||S.towerFall)return;if(!V||V.remoteBusy){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),'تفحيط','brake');setControl($('br'),'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=12;if(menuOpen)renderMenu()}
 function exitCar(){const V=S.car;if(!V)return;S.car=null;player.visible=true;player.scale.setScalar(1);S.x=V.x+Math.cos(V.th)*3.4;S.z=V.z-Math.sin(V.th)*3.4;V.vx=V.vz=0;unstick();bd.classList.remove('on');setControl(bd,'ركوب','car');setControl($('bj'),'قفز','jump');setControl($('br'),'ركض','run');$('br').classList.remove('on');S.dist=window.frontierMobile?5.6:7;S.run=false;if(menuOpen)renderMenu()}
-bd.onclick=()=>{if(S.dead||S.towerFall||window.landmarkLift?.riding)return;if(worldMP?.isRiding()){worldMP.exitRide();return}if(worldMP.tryEnter())return;if(toggleBoat())return;S.car?exitCar():enterCar()};
+bd.onclick=()=>{if(expedition?.busy||S.dead||S.towerFall||window.landmarkLift?.riding)return;if(worldMP?.isRiding()){worldMP.exitRide();return}if(worldMP.tryEnter())return;if(toggleBoat())return;S.car?exitCar():enterCar()};
 function clearInput(){
  for(const code of Object.keys(keys))keys[code]=0;
  S.brake=false;locomotion.jumpHeld=false;locomotion.jumpBuffer=0;J={x:0,y:0};jid=null;resetCameraInput();knob.style.transform='';
@@ -2514,6 +2567,10 @@ addEventListener('keydown',e=>{
   return;
  }
  if(menuOpen||S.paused)return;
+ if(['KeyC','KeyX','KeyL'].includes(e.code)){
+  if(!e.repeat)expedition?.[{KeyC:'cycle',KeyX:'act',KeyL:'light'}[e.code]]();
+  return;
+ }
  if(e.code==='KeyV'&&!e.repeat){switchView();return}
  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight','KeyE','KeyF'].includes(e.code)){
   e.preventDefault();keys[e.code]=1;
@@ -2525,7 +2582,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')locomotion.jumpHeld=false});
 function jump(){
- if(S.dead||S.towerFall||window.landmarkLift?.riding)return;
+ if(expedition?.busy||S.dead||S.towerFall||window.landmarkLift?.riding)return;
  if(S.car||aboard||worldMP?.isRiding()||S.paused||menuOpen)return;
  if(S.grounded||locomotion.coyote>0){locomotion.launch=true;S.vy=locomotion.speed>4?8.7:7.65;S.grounded=false;locomotion.coyote=0;locomotion.jumpBuffer=0}
  else if(!locomotion.wet)locomotion.jumpBuffer=.13;
@@ -2618,7 +2675,7 @@ function drawMini(){
  }
  c.fillStyle='#f5c542';SITES.camps.forEach(camp=>{c.beginPath();c.arc(mapX(camp.x),mapY(camp.z),5,0,Math.PI*2);c.fill()});
  c.fillStyle='#63e4d1';c.fillRect(mapX(CITY.x)-4,mapY(CITY.z)-4,8,8);c.fillStyle='#ff8d48';c.beginPath();c.arc(mapX(CITY_JUNCTION[0]),mapY(CITY_JUNCTION[1]),4,0,Math.PI*2);c.fill();
- gear?.mark(c,mapX,mapY,scale);
+ gear?.mark(c,mapX,mapY,scale);expedition?.draw(c,mapX,mapY);
  const yaw=S.car?S.car.th:S.face;
  c.translate(m,m);c.rotate(yaw);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();c.fill();c.restore();
  c.save();c.beginPath();c.arc(m,m,m-3,0,Math.PI*2);c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=5;c.stroke();c.restore();
@@ -2784,6 +2841,7 @@ function wakeCamera(){
 }
 let deathTime=0;
 function playerDeath(){
+ expedition?.reset();
  combat.down();S.dead=true;S.towerFall=false;deathTime=0;race=-1;
  clearInput();resetLocomotion();S.run=false;br.classList.remove('on');
  S.over=false;S.dist=5;S.pitch=.42;S.yaw=S.fa+2.4;
@@ -2824,6 +2882,7 @@ function towerFallPose(dt){
 }
 let lastSummit=null;
 function walk(dt,f,r,tm){
+ if(expedition.move(dt,f,r)){characterMoving=locomotion.speed>.1;characterRunning=false;return}
  if(S.towerFall&&gear?.fly(dt,f,r,window.landmarkLift)){
   resetLocomotion();characterMoving=characterRunning=false;
   if(S.grounded){unstick();player.position.set(S.x,S.y,S.z);locomotion.land=.9}
@@ -2839,7 +2898,7 @@ function walk(dt,f,r,tm){
  // Read the grade ahead before committing weight to the next step.
  const ahead=mv&&wasGrounded&&!inW&&!S.over?surfaceAt(S.x+dx*.85,S.z+dz*.85)-S.y:0;
  locomotion.grade=damp(locomotion.grade,clamp(ahead,-.45,.45),8,dt);
- const sp=(inW?2.25:running?(gear?.boosted?11.5:9.6):1.95)*mag*(S.over?6:1)*(1-Math.max(0,locomotion.grade)*.42);
+ const sp=(inW?2.65:expedition.speed||(running?(gear?.boosted?11.5:9.6):1.95))*mag*(S.over?6:1)*(1-Math.max(0,locomotion.grade)*.42);
  const response=inW?6:wasGrounded?(mv?(running?8:14):18):(mv?3.4:.66);
  locomotion.vx=damp(locomotion.vx,dx*sp,response,dt);locomotion.vz=damp(locomotion.vz,dz*sp,response,dt);
  if(!mv&&Math.hypot(locomotion.vx,locomotion.vz)<.025)locomotion.vx=locomotion.vz=0;
@@ -2868,11 +2927,11 @@ function walk(dt,f,r,tm){
  const gy=surfaceAt(S.x,S.z),wet=isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null&&window.landmarkSurface?.(S.x,S.z)==null;
  locomotion.wet=wet;locomotion.jumpBuffer=Math.max(0,locomotion.jumpBuffer-dt);
  locomotion.coyote=wasGrounded?.11:Math.max(0,locomotion.coyote-dt);
- if(wet){S.towerFall=false;locomotion.launch=false;S.vy=0;S.y=damp(S.y,-.95+Math.sin(tm*2+S.x*.3)*.08,5,dt);S.grounded=false;locomotion.coyote=0;locomotion.jumpBuffer=0}
+ if(wet){S.towerFall=false;locomotion.launch=false;S.vy=0;S.y=damp(S.y,expedition.waterY(dt,tm),10,dt);S.grounded=false;locomotion.coyote=0;locomotion.jumpBuffer=0}
  else {
   const impactVelocity=S.vy;
   if(wasGrounded&&S.vy<=0&&S.y-gy<.40){S.y=gy;S.vy=0;S.grounded=true}
-  else {const gravity=locomotion.launch?(S.vy>0?(locomotion.jumpHeld?17:30):22):18;S.y+=S.vy*dt-.5*gravity*dt*dt;S.vy-=gravity*dt;if(S.y<=gy){locomotion.launch=false;S.y=gy;S.vy=0;S.grounded=true;if(S.towerFall){S.towerFall=false;if(lift&&lift.top-gy>12){playerDeath();return}}if(!wasGrounded&&impactVelocity<-2)locomotion.land=clamp(-impactVelocity/7,.25,1)}else S.grounded=false}
+  else {const gravity=locomotion.launch?(S.vy>0?(locomotion.jumpHeld?17:30):22):18;S.y+=S.vy*dt-.5*gravity*dt*dt;S.vy-=gravity*dt;if(S.y<=gy){locomotion.launch=false;S.y=gy;S.vy=0;S.grounded=true;if(S.towerFall){S.towerFall=false;if(lift&&lift.top-gy>12){playerDeath();return}}if(!wasGrounded)expedition.landed(-impactVelocity);if(!wasGrounded&&impactVelocity<-2)locomotion.land=clamp(-impactVelocity/7,.25,1)}else S.grounded=false}
   if(S.grounded&&locomotion.jumpBuffer>0)jump();
  }
  let da=Math.atan2(Math.sin(S.face-S.fa),Math.cos(S.face-S.fa));
@@ -3121,15 +3180,15 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  window.landmarkLift?.step(dt,tm);
  fishStep(tm);harborStep(tm);if(cityServices)cityServices.step();if(desertQuests)desertQuests.step(dt,tm);
  const f=J.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=J.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
- if(S.dead){deathStep(dt)}else if(!S.paused&&window.frontierPlaying){islandStep(dt,tm);cityDoorStep(dt);if(worldMP?.isRiding()){}else if(window.landmarkLift?.riding){player.rotation.y=S.fa;player.position.set(S.x,S.y,S.z);resetLocomotion();animateCharacter(tm,false,false,true,dt)}else if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);if(!S.dead){animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt);if(gear.open)gear.hang();else if(S.towerFall)towerFallPose(dt)}}
+ if(S.dead){deathStep(dt)}else if(!S.paused&&window.frontierPlaying){islandStep(dt,tm);cityDoorStep(dt);if(worldMP?.isRiding()){}else if(window.landmarkLift?.riding){player.rotation.y=S.fa;player.position.set(S.x,S.y,S.z);resetLocomotion();animateCharacter(tm,false,false,true,dt)}else if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);if(!S.dead){animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt);if(gear.open)gear.hang();else if(S.towerFall)towerFallPose(dt);else expedition.poseStep(dt,tm)}}
  if(S.car)seatDriver();
  if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d);atmStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt);atmStep(dt)}}
- gear.tick(tm,dt);combat.tick(dt);
+ expedition.tick(dt,tm);gear.tick(tm,dt);combat.tick(dt);
  if(S.car&&lid===null&&!S.over){const d=Math.atan2(Math.sin(S.car.th+Math.PI-S.yaw),Math.cos(S.car.th+Math.PI-S.yaw));S.yaw+=d*Math.min(1,dt*2)}
  if(!S.paused&&Math.hypot(S.x-gCx,S.z-gCz)>6)rebuildGrass(S.x,S.z);
  if(!effects?.eyes()&&!S.over)S.pitch=Math.max(.05,S.pitch);
  const cp=Math.cos(S.pitch),tx=S.x,tz=S.z,mode=S.over?'map':S.car||aboard||worldMP?.isRiding()?'vehicle':'hero';
- const targetY=S.y+(gear.open?2.25:S.car?1.6:window.frontierMobile?1.05:1.3),slideCameraSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
+ const targetY=S.y-expedition.lowerCamera+(gear.open?2.25:S.car?1.6:window.frontierMobile?1.05:1.3),slideCameraSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
  const targetDist=gear.open?10:mode==='hero'?(mountainSlide.active&&slideCameraSpeed>3.5?Math.max(5.5,S.dist*.72):S.dist+.75*locomotion.sprint):S.dist;
  if(heroCamera.mode!==mode||Math.hypot(tx-heroCamera.x,tz-heroCamera.z)>30){heroCamera.dist=targetDist;heroCamera.y=targetY}
  else{heroCamera.dist=damp(heroCamera.dist,targetDist,7,dt);heroCamera.y=mode==='hero'?damp(heroCamera.y,targetY,11,dt):targetY}
@@ -3165,7 +3224,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
   b.ward.visible=waking||range<(b.ward.visible?43:36);
   if(range<21&&tm-monitorTime>.125){b.monitor(tm);monitorTime=tm}
  }
- streamWorld();R.render(scene,cam)}
+ streamWorld();expedition.render(R)}
 // Distant vegetation loads after the first playable frame, in small batches.
 const loadDistantDetails=async()=>{
  try {
@@ -3200,7 +3259,7 @@ const loadDistantDetails=async()=>{
 const scheduleDistantDetails=()=>{if(window.frontierMobile)return;return 'requestIdleCallback'in window?requestIdleCallback(()=>loadDistantDetails(),{timeout:1800}):setTimeout(loadDistantDetails,900)};
 cityServices=window.createCityServices({removeVehicle:v=>{scene.remove(v.g);worldVehiclesById.delete(v.worldId);worldRemoteVehicles.delete(v.worldId);const i=VEH.indexOf(v);if(i>=0)VEH.splice(i,1)},THREE,scene,CITY,PS,S,VEH,OB,player,gmcP,nisP,mkVeh,enterCar,exitCar,isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard,refreshMenu:()=>renderMenu(),closeMenu:()=>setMenuOpen(false),isAboard:()=>!!aboard,leaveBoat:()=>toggleBoat()});
 harborStep=window.createHarbor({THREE,scene});
-window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S,nightLighting,clearInput,canLift:()=>!menuOpen&&!aboard&&!worldMP?.isRiding()});
+window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S,nightLighting,clearInput,canLift:()=>!expedition?.busy&&!menuOpen&&!aboard&&!worldMP?.isRiding()});
 window.createLandPlans({THREE,scene,roads,roadWidth,hAt,roadClearance,decorClear,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
 photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,decorClear,OB});VEH.forEach(v=>photoDisplays.decorate(v.g));
 POI.push(['مرسى الشرق',620,397],['مرسى العبّارات',525,620],['الكورنيش الشرقي',590,505]);
@@ -3219,21 +3278,60 @@ function surfaceKind(x,z){
 }
 effects=window.createWorldEffects({THREE,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion,
  ground:hAt,surface:surfaceAt,materialAt:surfaceKind,rainM,hero:()=>cs,
- indoor:()=>shelters.some(b=>Math.abs(S.x-b.x)<b.w/2&&Math.abs(S.z-b.z)<b.d/2&&S.y<b.base+4.5),
+ indoor:()=>expedition?.room||shelters.some(b=>Math.abs(S.x-b.x)<b.w/2&&Math.abs(S.z-b.z)<b.d/2&&S.y<b.base+4.5),
  blocked:()=>!!(aboard||worldMP?.isRiding()||window.landmarkLift?.riding)
 });
 const worldQuality=window.createWorldQuality(R);worldMP=window.createWorldMultiplayer();
+// Decode road relief only when requested on touch devices. Reuse both tilings.
+const pavementMaps=new Map();
+function applyDetail(mode){
+ const ultra=mode==='ultra',low=mode==='low',touch=window.frontierMobile;
+ const detailed=ultra||mode==='high'||!touch&&!low;
+ const aniso=Math.min(R.capabilities.getMaxAnisotropy(),low?1:ultra?16:detailed?8:4);
+ const size=Math.min(R.capabilities.maxTextureSize,ultra?(touch?1536:3072):touch?(detailed?1024:512):2048);
+ if(sun.shadow.mapSize.x!==size){
+  sun.shadow.mapSize.set(size,size);
+  if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+  sun.shadow.needsUpdate=true;
+ }
+ const filter=t=>{if(t&&t.anisotropy!==aniso){t.anisotropy=aniso;t.needsUpdate=true}};
+ [weave,pores,tmap,dtex].forEach(filter);
+ for(const mat of [asphalt,citySurface]){
+  if(!mat)continue;
+  filter(mat.map);
+  if(!pavementMaps.has(mat))pavementMaps.set(mat,{normalMap:mat.normalMap,roughnessMap:mat.roughnessMap});
+  const cache=pavementMaps.get(mat);
+  for(const key of ['normalMap','roughnessMap']){
+   if(detailed&&!cache[key]){
+    const tex=cache[key]=roadTexture(key==='normalMap'?ASPHALT_NORMAL:ASPHALT_ROUGH);
+    if(mat===citySurface)tex.repeat.set(52,52);
+   }
+   filter(cache[key]);
+   const next=detailed?cache[key]:null;
+   if(mat[key]!==next){mat[key]=next;mat.needsUpdate=true}
+  }
+ }
+}
+applyDetail(worldQuality.getMode());
+window.addEventListener('world-detail',e=>applyDetail(e.detail));
 gear=window.createSummitGear({THREE,scene,S,player,avatar:cs,bones:rigBones,pose:poseBone,peaks,surface:surfaceAt,terrain:hAt,
  camps:SITES.camps,obstacles:OB,
  supplyAudio:effects.supplyAudio,heal:n=>combat.heal(n),close:()=>setMenuOpen(false),openMap:()=>{miniVisible=true;mini.style.display='block'},
  dropSafe:(x,z)=>!isW(x,z)&&!nearSite(x,z,5)&&roadClearance(x,z)>6&&portDeckHeight(x,z)===null,
  safe:(x,z)=>!isW(x,z)&&!inCityGate({x,z})&&!inLandmark(x,z,3)&&roadClearance(x,z)>4,
- blocked:()=>menuOpen||aboard||worldMP?.isRiding()||window.landmarkLift?.riding,msg,card:menuCard,refresh:renderMenu});
+ blocked:()=>expedition?.busy||menuOpen||aboard||worldMP?.isRiding()||window.landmarkLift?.riding,msg,card:menuCard,refresh:renderMenu});
+expedition=window.createExpedition({
+ T:THREE,scene,S,player,rig,pose:poseBone,peaks,trailX,hAt,OB,sites:expeditionSites,surface:surfaceAt,
+ moveReset:resetLocomotion,locomotion,clearInput,blocked:()=>!!(menuOpen||aboard||worldMP?.isRiding()),
+ cam,card:menuCard,close:()=>setMenuOpen(false),map:()=>{miniVisible=true;mini.style.display='block'},
+ gear,msg,head,water,sky,first:()=>effects.eyes(),fix:unstick,limit:HALF-5,passenger:()=>!!(aboard||worldMP?.isRiding())
+});
+expeditionWalls=expedition.walls;
 const combat=window.createCombat({
  mitigate:gear.mitigate,
  S,pose:poseBone,network:()=>worldMP,die:playerDeath,
  safe:()=>Math.abs(S.x-hospitalSpawn.center)<13.5&&Math.abs(S.z-hospitalSpawn.z+2)<13.5,
- allowed:()=>window.frontierPlaying&&!S.dead&&!S.paused&&!menuOpen&&!S.car&&!aboard&&!S.over&&!S.towerFall&&!window.landmarkLift?.riding&&!worldMP?.isRiding()&&!locomotion.wet,
+ allowed:()=>!expedition?.busy&&window.frontierPlaying&&!S.dead&&!S.paused&&!menuOpen&&!S.car&&!aboard&&!S.over&&!S.towerFall&&!window.landmarkLift?.riding&&!worldMP?.isRiding()&&!locomotion.wet,
  clearLine:(a,b)=>clipCityCamera(a.x,a.z,b.x,b.z)===1
 });
 const worldGame={combat,
@@ -3262,7 +3360,7 @@ const worldGame={combat,
   }
  },
  yieldVehicle:()=>{if(S.car)exitCar()},
- canRide:()=>!window.landmarkLift?.riding&&!window.landmarkLift?.roof&&!S.dead&&!S.towerFall&&!S.car&&!aboard&&!S.paused&&!S.over&&!menuOpen,
+ canRide:()=>!expedition?.busy&&!window.landmarkLift?.riding&&!window.landmarkLift?.roof&&!S.dead&&!S.towerFall&&!S.car&&!aboard&&!S.paused&&!S.over&&!menuOpen,
  message:msg,
  avatar:async id=>{
   const copy=cloneAvatar((await loadCharacterAsset(id)).scene);

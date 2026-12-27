@@ -1,0 +1,302 @@
+window.createExpedition=function(ctx){
+ const {T,scene,S,player,rig,pose,peaks,surface,hAt,moveReset,locomotion:m,clearInput,blocked,cam,
+  card,close,map,gear,msg,head,water,sky,first,fix,limit}=ctx;
+ const world=window.createExpeditionSites(ctx);
+ const {walls,gates,lines,chests,tower,ship,crash}=world;
+ const key='expedition-v1';
+ let data={};
+ try{data=JSON.parse(localStorage.getItem(key))||{}}catch{}
+ const taken=data.taken&&typeof data.taken==='object'?data.taken:{};
+ let suit=data.suit===true,lamp=false,room=null,trip=null,stance=0,lean=0,roll=0,track=null;
+ let dive=false,depth=0,air=30,adjusted=false,glide=0,lastCheck=-1;
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify({suit,taken}))}catch{}};
+ const distance=(x,z)=>Math.hypot(S.x-x,S.z-z),near=(p,r)=>distance(p.x,p.z)<r;
+ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+ const active=()=>window.frontierPlaying&&!S.paused&&!S.dead&&!S.car&&!S.over&&!S.towerFall&&!blocked()&&!window.landmarkLift?.riding;
+ const ready=p=>!(taken[p.name]>Date.now());
+ const hidden=(a,v)=>{const d=v?'none':'flex';if(a.style.display!==d)a.style.display=d};
+ function control(name,css,fn){
+  const b=document.createElement('button');b.type='button';b.textContent=name;
+  b.style.cssText='position:fixed;display:none;align-items:center;justify-content:center;box-sizing:border-box;z-index:11;min-height:43px;padding:0 10px;background:#112733df;color:#fff;border:1px solid #e0f7ff77;font:700 12px system-ui;border-radius:16px;touch-action:manipulation;user-select:none;'+css;
+  b.onpointerdown=e=>e.stopPropagation();b.onclick=fn;document.body.append(b);return b;
+ }
+ const poseKey=control('انحناء','right:calc(var(--pad-x,22px) + var(--step,77px) * 2);bottom:var(--pad-y,28px);width:var(--key,60px);padding:0;font-size:11px;border-radius:50%;height:var(--key,60px)',cycle);
+ const action=control('استكشاف','bottom:calc(max(10px, 199px - 32vw) + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);border-color:#edc879;color:#ffe09c',act);
+ const meter=document.createElement('div'),airFill=document.createElement('div');
+ meter.style.cssText='position:fixed;display:none;z-index:11;top:calc(57px + env(safe-area-inset-top,0px));left:calc(15px + env(safe-area-inset-left,0px));width:94px;height:7px;background:#102c3add;overflow:hidden;border:1px solid #defa;border-radius:6px;pointer-events:none';
+ meter.setAttribute('aria-label','الأكسجين');meter.setAttribute('role','meter');
+ airFill.style.cssText='width:100%;height:100%;background:#64dbff;transform-origin:left';
+ meter.append(airFill);document.body.append(meter);
+ // Thin webbing between outstretched wrists and hips, attached in local rig space.
+ const wings=new T.Group();rig.add(wings);wings.visible=false;
+ for(const side of [-1,1]){
+  const g=new T.BufferGeometry(),points=[];
+  for(let i=0;i<=10;i++){
+   const u=i/10;
+   points.push(side*(.14+.42*u),1.13-.02*u,-.06,side*(.12+.44*u),.46+.65*u,-.08-.13*Math.sin(Math.PI*u));
+  }
+  const faces=[];for(let i=0;i<20;i+=2)faces.push(i,i+1,i+2,i+1,i+3,i+2);
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(faces);g.computeVertexNormals();
+  wings.add(new T.Mesh(g,new T.MeshStandardMaterial({color:0xee7833,roughness:.82,side:T.DoubleSide})));
+ }
+ // Soft foot contact even when real-time shadows are disabled.
+ const shadeBytes=new Uint8Array(64*64*4);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const a=Math.max(0,1-((x-31.5)**2+(y-31.5)**2)/1024);
+  shadeBytes.set([255,255,255,Math.round(128*a*a)],(64*y+x)*4);
+ }
+ const shadeMap=new T.DataTexture(shadeBytes,64,64,T.RGBAFormat);
+ shadeMap.magFilter=T.LinearFilter;shadeMap.needsUpdate=true;
+ const shade=new T.Mesh(new T.PlaneGeometry(1.32,1.55).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shadeMap,color:0x18100c,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+ player.add(shade);shade.position.y=.025;shade.visible=false;
+ const seaFog=new T.FogExp2(0x126174,.059);
+ function cycle(){
+  if(active()&&S.grounded&&!trip&&!glide&&!roll&&!m.wet)stance=(stance+1)%3;
+ }
+ function light(){
+  if(!active())return;
+  lamp=!lamp;msg(lamp?'الكشّاف يعمل':'أطفأت الكشّاف');
+ }
+ function upright(){
+  if(!adjusted)return;
+  rig.position.set(0,0,0);rig.rotation.set(0,0,0);wings.visible=false;adjusted=false;
+ }
+ function reset(){
+  if(room){scene.add(player);room=null}
+  upright();moveReset();trip=null;glide=roll=lean=stance=depth=0;air=30;dive=false;
+  shade.visible=false;
+ }
+ function position(x,y,z,angle=S.fa){
+  Object.assign(S,{x,y,z,fa:angle,face:angle,vy:0});
+  player.position.set(x,y,z);player.rotation.set(0,angle,0);
+ }
+ function enter(p){
+  const home={x:S.x,y:S.y,z:S.z,yaw:S.yaw,fa:S.fa};
+  reset();clearInput();
+  const y=S.y-(p.type==='tower'?6:14);
+  const a=world.interior(p.type);
+  a.g.position.set(p.x,y,p.z);a.hall.add(player);
+  room={...a,p,y,home};room.chest.visible=ready(p);
+  S.grounded=true;position(p.x,y,p.z+5.2,Math.PI);S.yaw=0;
+  msg(p.name+' · ابحث عن الصندوق ثم ارجع للباب المضيء');
+ }
+ function leave(){
+  const a=room.home;
+  reset();clearInput();position(a.x,a.y,a.z,a.fa);S.yaw=a.yaw;S.grounded=true;
+ }
+ function claim(p){
+  if(!ready(p))return;
+  const prize=gear.explore(p===ship||p===tower?3:p===crash?2:1);
+  taken[p.name]=Date.now()+900000;
+  if(p===tower)suit=true;
+  (room?room.chest:p.chest).visible=false;save();
+  if(track===p)track=null;
+  msg(p===tower?'حصلت على بدلة طيران نادرة · انطلق من قمة جبل':'حصلت على '+prize);
+ }
+ // Choose a clear landing on the opposite side, away from perpendicular walls.
+ function barrier(){
+  for(const a of walls){
+   const side=a.w<a.d,dx=S.x-a.x,dz=S.z-a.z;
+   if(Math.abs(side?dz:dx)>((side?a.d:a.w)/2-.33)||Math.abs(side?dx:dz)>1.55)continue;
+   const step=-Math.sign(side?dx:dz)*1.36;
+   const x=side?a.x+step:S.x,z=side?S.z:a.z+step;
+   if(walls.some(b=>Math.abs(x-b.x)<b.w/2+.52&&Math.abs(z-b.z)<b.d/2+.52))continue;
+   if(ctx.OB.some(([u,v,r])=>Math.hypot(x-u,z-v)<r+.53))continue;
+   return {x,z,h:a.h,angle:Math.atan2(x-S.x,z-S.z)};
+  }
+ }
+ function offer(){
+  if(room){
+   const p=room.p;
+   if(ready(p)&&distance(p.x,p.z-6.4)<2.25)return ['فتح الصندوق',()=>claim(p)];
+   if(distance(p.x,p.z+8)<3)return ['الخروج',leave];
+   return;
+  }
+  if(glide)return;
+  if(trip)return trip.line?['إفلات الحبل',()=>{trip=null;fix()}]:null;
+  if(m.wet){
+   if(ready(ship)&&distance(ship.cx,ship.cz)<2.9&&Math.abs(S.y-ship.y)<2.3)return ['كنز السفينة',()=>claim(ship)];
+   if(dive||depth>.4)return ['الصعود للسطح',()=>{dive=false}];
+   if(hAt(S.x,S.z)<-2)return ['غوص',()=>{if(air>5)dive=true;else msg('انتظر حتى تستعيد أنفاسك')}];
+   return;
+  }
+  if(!S.grounded||roll)return;
+  if(window.landmarkLift?.roof&&near(tower,4.9))return ['فتحة سرية',()=>enter(tower)];
+  for(const p of gates)if(near(p,4.7)){
+   if(p.type==='cave'&&!lamp)return ['تشغيل الكشّاف',light];
+   return [p.type==='cave'?'دخول الكهف':'نزول للقاعدة',()=>enter(p)];
+  }
+  for(const p of chests)if(p!==ship&&ready(p)&&distance(p.cx,p.cz)<2.55)return [p===crash?'تفتيش الحطام':'فتح كنز القرية',()=>claim(p)];
+  const a=barrier();
+  if(a)return [a.h>1.6?'تسلّق الجدار':'تخطّي الحاجز',()=>{
+   reset();trip={...a,age:0,sx:S.x,sy:S.y,sz:S.z,span:a.h>1.6?1.26:.76};S.grounded=false;
+  }];
+  if(suit&&peaks.some(p=>near(p,7)))return ['طيران شراعي',()=>{
+   reset();suit=false;save();S.grounded=false;glide=.001;S.fa=S.face=S.yaw+Math.PI;
+   msg('وجّه البدلة بعصا الحركة · الهبوط تلقائي');
+  }];
+  for(const l of lines){
+   const down=near(l.to,3);
+   if(down||near(l.from,3))return [down?'نزول بالحبل':'صعود بالحبل',()=>{
+    reset();trip={line:l,down,age:0,span:19};S.grounded=false;
+   }];
+  }
+ }
+ function act(){if(active())offer()?.[1]()}
+ function move(dt,f,r){
+  upright();
+  if(!S.grounded||m.wet||S.over)stance=0;
+  const mag=Math.max(1,Math.hypot(f,r)),sn=Math.sin(S.yaw),cs=Math.cos(S.yaw);
+  const dx=(cs*r-sn*f)/mag,dz=(-sn*r-cs*f)/mag;
+  if(room){
+   const {p,y}=room,x=clamp(S.x+dx*dt*(speed()||2.65),p.x-3.75,p.x+3.75);
+   const z=clamp(S.z+dz*dt*(speed()||2.65),p.z-7.1,p.z+7.88);
+   m.speed=Math.hypot(x-S.x,z-S.z)/dt;
+   const delta=Math.atan2(dx,dz)-S.fa;
+   const facing=m.speed>.01?S.fa+Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*13)):S.fa;
+   if(!room.chest.visible||Math.hypot(x-p.x,z-p.z+6.4)>.96)position(x,y,z,facing);
+   return true;
+  }
+  if(trip){
+   const a=trip,u=Math.min(1,(a.age+=dt)/a.span);
+   if(a.line){
+    const d=a.down?8+168*u:176-168*u,v=a.line.at(d),b=a.line.at(d+(a.down?1:-1));
+    position(v.x-.42,v.y+.15,v.z,Math.atan2(b.x-v.x,b.z-v.z));
+   }else{
+    const t=clamp((u-.18)/.64,0,1),k=t*t*(3-2*t);
+    position(a.sx+(a.x-a.sx)*k,a.sy+(a.h+.15)*Math.sin(Math.PI*u)**.66,a.sz+(a.z-a.sz)*k,a.angle);
+   }
+   if(u>=1){trip=null;fix();position(S.x,S.y,S.z);m.land=.65}
+   return true;
+  }
+  if(glide){
+   glide+=dt;
+   const turn=(Math.hypot(dx,dz)>.15?Math.atan2(dx,dz):S.yaw+Math.PI)-S.fa;
+   const angle=S.fa+clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-1.6*dt,1.6*dt);
+   const x=clamp(S.x+Math.sin(angle)*17*dt,-limit,limit),z=clamp(S.z+Math.cos(angle)*17*dt,-limit,limit);
+   const floor=Math.max(surface(x,z),-.8),y=S.y+(glide<.72?6:-5.4)*dt;
+   position(x,Math.max(y,floor),z,angle);
+   if(y<=floor){glide=0;fix();landed(10);msg('هبوط ناجح · استُخدمت البدلة')}
+   return true;
+  }
+  return false;
+ }
+ function waterY(dt,t){
+  const max=Math.max(0,-hAt(S.x,S.z)-1.34);
+  depth=Math.min(max,Math.max(0,depth+(dive?2.65:-4.2)*dt));
+  if(depth>max-.05&&max<.35)dive=false;
+  air=clamp(air+(depth>.36?-1:5)*dt,0,30);
+  if(!air&&dive){dive=false;msg('نفد الأكسجين · صعود اضطراري')}
+  return -.95-depth+Math.sin(t*2+S.x*.3)*.07;
+ }
+ function landed(v){if(v>9.4&&!m.wet){roll=.68;stance=0}}
+ function speed(){return stance===2?.82:stance===1?1.42:0}
+ function poseStep(dt,t){
+  lean+=(stance-lean)*(1-Math.exp(-13*dt));
+  if(lean<.01)lean=0;
+  if(!lean&&!trip&&!glide&&!roll&&!m.wet)return;
+  adjusted=true;
+  const prone=clamp(lean-1,0,1),crouch=Math.min(lean,2-lean),swim=m.wet;
+  const spin=roll?1-roll/.68:0,tuck=Math.sin(Math.PI*spin);
+  const angle=roll?2*Math.PI*spin:glide?1.38:swim?1.05+Math.min(depth,.46):trip?trip.line?.27:.55:1.5*prone;
+  const center=roll?.8-.34*tuck:swim?.82:glide?.95:.8-.25*crouch-.52*prone;
+  rig.rotation.x=angle;rig.position.set(0,center-.8*Math.cos(angle),-.8*Math.sin(angle));
+  wings.visible=!!glide;
+  const w=Math.sin(t*(trip?9:5))*(trip||swim?1:Math.min(1,m.speed));
+  const weight=trip||roll||glide||swim?1:Math.min(1,lean);
+  pose('Body',.27*crouch+.58*tuck,0,.07*w,weight);
+  pose('Head',-.51*(prone+(swim||glide?1:0))+.38*tuck,0,0,weight);
+  for(const [name,s] of [['L',1],['R',-1]]){
+   const wave=w*s;
+   let hip=crouch*(.99+.28*wave)+prone*(.13+.09*wave),knee=crouch*1.71+prone*(.25+.16*wave);
+   let reach=crouch*(.37-.21*wave)+prone*(2.03-.32*wave),elbow=.62,spread=.18;
+   if(trip){hip=.87+.53*wave;knee=1.21+.4*wave;reach=2.1-.47*wave;elbow=.64}
+   if(roll){hip=1.89*tuck;knee=2.22*tuck;reach=2.15*tuck;elbow=1.18*tuck}
+   if(swim){hip=.27*wave;knee=.25+.19*wave;reach=1.57+1.28*wave;elbow=.39;spread=.56}
+   if(glide){hip=0;knee=.16;reach=0;elbow=.05;spread=1.09}
+   pose('Thigh.'+name,hip,0,s*(glide?.16:.07),weight);
+   pose('Shin.'+name,-knee,0,0,weight);pose('Foot.'+name,knee-hip,0,0,weight);
+   pose('Arm.'+name,reach,0,s*spread,weight);pose('Forearm.'+name,elbow,0,0,weight);
+  }
+  roll=Math.max(0,roll-dt);
+ }
+ function tick(dt,t){
+  if(!m.wet){depth=0;dive=false;air=30}
+  if(S.car||window.landmarkLift?.riding||ctx.passenger()||S.over){
+   upright();roll=stance=lean=0;
+  }
+  if(t-lastCheck>.2){
+   lastCheck=t;world.update();
+   for(const p of chests)p.chest.visible=ready(p);
+   if(room)room.chest.visible=ready(room.p);
+  }
+  const enabled=active(),option=enabled&&offer();
+  hidden(poseKey,!enabled||!!trip||!!glide||m.wet||!S.grounded);
+  const next=['انحناء','زحف','وقوف'][stance];
+  if(poseKey.dataset.label!==next){poseKey.textContent=next;poseKey.dataset.label=next}
+  hidden(action,!option);
+  if(option){
+   const name=option[0]+(window.frontierMobile?'':' [X]');
+   if(action.dataset.label!==name){action.textContent=name;action.dataset.label=name}
+  }
+  hidden(meter,!enabled||!m.wet);
+  if(enabled&&m.wet){
+   airFill.style.transform='scaleX('+air/30+')';airFill.style.background=air<7?'#ff7657':'#64dbff';
+   meter.setAttribute('aria-valuenow',Math.round(100*air/30));
+  }
+  shade.visible=!!(S.grounded&&!S.dead&&!S.over&&!S.car&&!m.wet&&!trip&&!glide&&!blocked());
+  shade.scale.z=1+Math.max(0,lean-1);
+ }
+ function guide(grid){
+  grid.append(card(lamp?'إطفاء الكشّاف':'تشغيل الكشّاف','L للكشّاف · C للانحناء والزحف · X للتفاعل','target',()=>{close();light()},lamp));
+  for(const p of [...gates,...chests,tower,...lines]){
+   if(!Number.isFinite(p.x))continue;
+   const hint=p===ship?'اغطس عند العوامة البرتقالية':p===tower?(suit?'البدلة جاهزة عند القمم':'اصعد بالمصعد واقترب من العلم'):p.type==='cave'?'يتطلب كشّافًا':p===crash?'يتغيّر موقعه كل ٢٠ دقيقة':p.from?'اصعد من المرساة البرتقالية':'تتبّعه على الخريطة';
+   const wait=Math.ceil((taken[p.name]-Date.now())/60000);
+   grid.append(card(p.name+' · '+Math.round(distance(p.x,p.z))+' م',wait>0?'يعود الصندوق بعد '+wait+' د':hint,'pin',()=>{
+    track=track===p?null:p;close();if(track){map();msg(hint)}
+   },track===p));
+  }
+ }
+ function draw(c,X,Z){
+  if(!track||room||!Number.isFinite(track.x))return;
+  const mid=c.canvas.width/2,x=X(track.cx??track.x)-mid,z=Z(track.cz??track.z)-mid;
+  const k=Math.min(1,(mid-14)/Math.max(1,Math.hypot(x,z)));
+  c.save();c.beginPath();c.arc(mid+x*k,mid+z*k,7,0,Math.PI*2);c.fillStyle='#38ffe2';c.fill();c.strokeStyle='#092830';c.lineWidth=2;c.stroke();c.restore();
+ }
+ function render(R){
+  const underwater=m.wet&&depth>.46&&!S.dead&&!S.car;
+  const eye=first(),height=lean>1?1.12-.74*(lean-1):1.57-.45*lean;
+  if(room||underwater){
+   const dy=underwater?.86:height-.25,sn=Math.sin(S.yaw),cs=Math.cos(S.yaw);
+   player.visible=!eye;
+   if(eye)cam.position.set(S.x,S.y+(underwater?.99:height),S.z);
+   else{
+    let d=room?3.7:3.3;
+    if(room){
+     const p=room.p;
+     if(Math.abs(sn)>.001)d=Math.min(d,(Math.sign(sn)*5.18+p.x-S.x)/sn);
+     if(Math.abs(cs)>.001)d=Math.min(d,(Math.sign(cs)*8.22+p.z-S.z)/cs);
+    }
+    const x=S.x+sn*d,z=S.z+cs*d,y=S.y+dy+Math.sin(S.pitch)*d;
+    cam.position.set(x,underwater?Math.min(-.16,Math.max(hAt(x,z)+.34,y)):clamp(y,room.y+.46,room.y+4.6),z);
+    cam.lookAt(S.x,S.y+dy,S.z);
+   }
+  }else if(eye&&lean)cam.position.y=S.y+height;
+  if(room||lamp&&active()){
+   const beam=room?room.beam:head;
+   beam.intensity=lamp?5.8:0;
+   beam.position.set(S.x,S.y+(underwater?.89:height-.12),S.z);
+   beam.target.position.set(S.x-9*Math.sin(S.yaw),beam.position.y-6*Math.sin(S.pitch),S.z-9*Math.cos(S.yaw));
+  }
+  if(room){R.render(room.hall,cam);return}
+  if(!underwater){R.render(scene,cam);return}
+  const {fog,background}=scene,sv=sky.visible,wv=water.visible;
+  scene.fog=seaFog;scene.background=seaFog.color;sky.visible=water.visible=false;
+  try{R.render(scene,cam)}finally{scene.fog=fog;scene.background=background;sky.visible=sv;water.visible=wv}
+ }
+ return {tick,poseStep,move,render,guide,draw,cycle,act,light,waterY,landed,reset,walls,
+  get busy(){return !!(trip||room||glide)},get room(){return !!room},get speed(){return speed()},
+  get lowerCamera(){return Math.min(lean,1)*.27+Math.max(0,lean-1)*.39},
+  get special(){return !!(trip||glide||room||lean||roll||m.wet)}};
+};
