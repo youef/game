@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<title>مغامرة البر · Desert Frontier</title>
+<title>مغامرة البر</title>
 <link rel="preload" as="image" href="./assets/frontier/crew.webp">
 <link rel="preload" as="image" href="./assets/frontier/dunes.webp">
 <meta name="claude:search" content="لعبة عالم مفتوح ثلاثية الأبعاد بتضاريس صحراوية شمال السعودية: قيادة سيارات جي إم سي ودتسن مع تفحيط، مخيمات ببيوت شعر يمكن دخولها، نار مخيم تشعلها، غنم وكلاب وأطفال وناس، بحر، أشجار طبيعية، وتغيير الجو بين صحو وغيوم ومطر وغروب وليل.">
@@ -67,11 +67,11 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/world-effects.js?v=crew4"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=pearl4"></script>
+</style><script src="./assets/world-effects.js?v=crew5"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=pearl4"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=1"></script>
 <script src="./assets/expedition.js?v=1"></script>
-<script src="./assets/summit-gear.js?v=crew7"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=crew2"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=c1"></script><script src="./assets/frontier-lobby.js?v=c1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=c1"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
+<script src="./assets/summit-gear.js?v=crew7"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=crew2"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=c1"></script><script src="./assets/frontier-lobby.js?v=c2"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=c2"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -3340,7 +3340,12 @@ const combat=window.createCombat({
  clearLine:(a,b)=>clipCityCamera(a.x,a.z,b.x,b.z)===1
 });
 const worldGame={combat,
- setLobby:playing=>{window.frontierPlaying=!playing;clearInput()},
+ setLobby:inLobby=>{
+  window.frontierPlaying=!inLobby;
+  const {volume,muted}=window.frontierPrefs;
+  effects.setAudio(volume,muted);
+  clearInput();
+ },
  profiles:()=>CHARACTER_OPTIONS.map(c=>({id:c.id,name:c.name})),
  selected:()=>currentCharacter,
  choose:id=>{

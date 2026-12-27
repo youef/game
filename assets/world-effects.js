@@ -320,11 +320,18 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   return first&&!S.dead&&!S.car&&!S.over&&!S.towerFall&&!blocked();
  }
  const near=cam.near;
+ function syncAudio(force=false){
+  if(!master)return;
+  const enabled=!!window.frontierPlaying&&!S.paused&&!document.hidden&&!muted;
+  if(!force&&master.enabled===enabled)return;
+  master.enabled=enabled;
+  master.gain.setTargetAtTime(enabled?level:0,audio.currentTime,.04);
+ }
  function step(dt){
   const active=window.frontierPlaying&&!S.paused&&!document.hidden;
   if(!active)dt=0;
   clock.value+=dt;
-  if(master&&master.enabled!==(active&&!muted)){master.enabled=active&&!muted;master.gain.setTargetAtTime(master.enabled ? level : 0,audio.currentTime,.04)}
+  syncAudio();
   if(eyes()){
    const bob=reduce?0:.019*Math.min(m.speed*.5,1)*Math.sin(m.phase*2);
    cam.position.set(S.x,S.y+(m.wet?1.16:1.57)+bob,S.z);
@@ -344,8 +351,10 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  }
  return {step,eyes,bindWind,supplyAudio,get first(){return first},get muted(){return muted},
   setAudio(value,silent){
+   const wasMuted=muted;
    muted=!!silent;level=.58*Math.max(0,Math.min(100,value))/80;
-   if(master)master.gain.setTargetAtTime(!muted&&window.frontierPlaying?level:0,audio.currentTime,.03);
+   if(wasMuted&&!muted)unlock();
+   syncAudio(true);
   },
   toggleSound(){muted=!muted;if(!muted)unlock()},
   toggleView(){

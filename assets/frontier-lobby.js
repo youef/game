@@ -144,6 +144,7 @@
    shell.querySelector('.df-overlay').hidden=false;
    shell.querySelectorAll('.df-top,.df-launch,.df-roster').forEach(o=>o.inert=true);
    panel=page;settings();
+   q('dfClose').focus({preventScroll:true});
   }
   function close(){
    if(quick){resume();return}
@@ -192,7 +193,7 @@
      `<p>${t('يتحكم بمستوى أصوات الخطوات والطقس والطائرة وكاشف المعادن.','Adjusts footsteps, weather, aircraft and detector sounds.')}</p>`;
    }else{
     content=choices('server',t('اختر الغرفة','Choose room'),[['public-1','01'],['public-2','02'],['public-3','03'],['private',t('خاصة','Private')]])+
-     (draft.server==='private'?row(t('رمز الغرفة','Room code'),'<input id="dfCode" maxlength="6" dir="ltr" placeholder="A1B2C3" autocomplete="off">')+
+     (draft.server==='private'?row(t('رمز الغرفة','Room code'),'<input type="text" id="dfCode" maxlength="6" dir="ltr" placeholder="A1B2C3" autocomplete="off" autocapitalize="characters" spellcheck="false">')+
      `<button id="dfGenerate">${t('توليد رمز جديد','Generate code')}</button>`:'')+
      `<p>${game?(game.connection()==='متصل'?t('متصل','Connected'):t('غير متصل حاليًا. احفظ لإعادة المحاولة.','Offline. Save to retry.')):t('يبدأ الاتصال عند دخول العالم. اختر رقمًا عامًا أو شارك رمز غرفة خاصة مع أصدقائك.','Connect on entry. Select a public room or share a private room code.')}</p>`;
    }
@@ -202,12 +203,13 @@
     <div class="df-panel-body"><h3>${tabs.find(a=>a[0]===panel)[2]}</h3>${content}</div>
     <footer><span id="dfError" role="alert"></span><button id="dfSave" class="df-gold">${icon('check')}${t('حفظ الإعدادات','Save settings')}</button></footer>`;
    q('dfClose').onclick=close;q('dfSave').onclick=save;
-   if(q('dfNick')){q('dfNick').value=draft.name;q('dfNick').oninput=e=>draft.name=e.target.value}
+   if(q('dfNick')){q('dfNick').setAttribute('aria-label',t('اسم اللاعب','Player name'));q('dfNick').value=draft.name;q('dfNick').oninput=e=>draft.name=e.target.value}
    if(q('dfCode')){
+    q('dfCode').setAttribute('aria-label',t('رمز الغرفة','Room code'));
     q('dfCode').value=draft.code;q('dfCode').oninput=e=>{draft.code=e.target.value.toUpperCase();e.target.value=draft.code};
     q('dfGenerate').onclick=()=>{draft.code=Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');q('dfCode').value=draft.code};
    }
-   area.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{panel=b.dataset.page;settings();area.querySelector('.df-panel-body').scrollTop=0});
+   area.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{panel=b.dataset.page;settings();area.querySelector('.df-panel-body').scrollTop=0;area.querySelector('[aria-current=page]')?.focus({preventScroll:true})});
    area.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{
     const {key,choice}=b.dataset;
     draft[key]=typeof draft[key]==='boolean'?choice==='true':typeof draft[key]==='number'?Number(choice):choice;
@@ -215,6 +217,7 @@
    });
    area.querySelectorAll('[data-slider]').forEach(s=>s.oninput=()=>{draft[s.dataset.slider]=Number(s.value);s.nextElementSibling.textContent=s.value+'%'});
    area.querySelector('.df-panel-body').scrollTop=old;
+   area.querySelector('[aria-current=page]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   }
   function bind(api){
    game=api;
