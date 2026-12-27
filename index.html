@@ -67,7 +67,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
 </style><script src="./assets/free-models.js"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js"></script><script src="./assets/arabic-grocery.js"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=20261222d"><script src="./assets/gathering-landmark.js"></script>
 <script src="./assets/land-plans.js"></script>
-<script src="./assets/world-quality.js"></script><script src="./assets/world-multiplayer.js"></script><script src="./assets/english-ui.js"></script><script src="./assets/frontier-lobby.js"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"></head><body>
+<script src="./assets/world-quality.js"></script><script src="./assets/world-multiplayer.js?v=2560"></script><script src="./assets/english-ui.js"></script><script src="./assets/frontier-lobby.js"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"></head><body>
 <canvas id="cv"></canvas>
 <div id="load" class="ui">جارٍ تحميل العالم والمجسمات…</div>
 <div id="top" class="ui"></div>
@@ -96,7 +96,7 @@ function showErr(m){var l=document.getElementById('load');if(l){l.style.directio
 window.onerror=function(m){showErr(m)};
 window.addEventListener('unhandledrejection',function(e){const reason=e&&e.reason;showErr(reason&&reason.message||reason||'حدث خطأ أثناء تجهيز اللعبة')});
 const $=id=>document.getElementById(id);
-const N=321,CELL=4,HALF=640;
+const N=641,CELL=4,HALF=1280,CORE=640;
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const gunz=async s=>{let stream;if(s.startsWith('packed:')){const r=await fetch('./assets/packed/'+s.slice(7));if(!r.ok)throw Error('Asset '+r.status);stream=r.body}else stream=new Blob([b64(s)]).stream();return new Uint8Array(await new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())};
 
@@ -135,7 +135,7 @@ const loadGLBFile=url=>new Promise((res,rej)=>new THREE.GLTFLoader().load(window
 const loadImg=s=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej('image failed');i.src=s});
 const sst=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 function rnd(i,j,s){let h=(Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(s,1274126177))>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return((h^(h>>>16))>>>0)/4294967296}
-const HM=new Float32Array(b64(HM_B64).buffer);
+const coreHeights=new Float32Array(b64(HM_B64).buffer),HM=new Float32Array(N*N);
 function hAt(x,z){const m=(N-1)*CELL,lx=clamp(x+HALF,0,m),lz=clamp(z+HALF,0,m),fx=lx/CELL,fz=lz/CELL,ix=Math.min(fx|0,N-2),iz=Math.min(fz|0,N-2),tx=fx-ix,tz=fz-iz;
  const a=HM[iz*N+ix],b=HM[iz*N+ix+1],c=HM[(iz+1)*N+ix],d=HM[(iz+1)*N+ix+1];return(a*(1-tx)+b*tx)*(1-tz)+(c*(1-tx)+d*tx)*tz}
 function avgH(x,z,r){let s=0,n=0;for(let u=-r;u<=r;u+=r/2)for(let v=-r;v<=r;v+=r/2){s+=hAt(x+u,z+v);n++}return s/n}
@@ -154,6 +154,11 @@ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
  const n1=landNoise(x/85,z/85,1601),n2=landNoise(x/27,z/27,1602);
  const ridge=1-Math.abs(2*landNoise((x+z*.3)/14,z/19,1603)-1);
  const relief=(n1-.5)*6+(n2-.5)*2.8+(ridge-.55)*1.1;
+ const border=Math.max(Math.abs(x),Math.abs(z))-CORE;
+ const original=coreHeights[clamp(j-160,0,320)*321+clamp(i-160,0,320)];
+ const hills=border>0?6+landNoise(x/175,z/175,561)*32+n1*9+
+  (1-sst(-1070,-760,z))*36*Math.pow(Math.sin(x/110+z/180),2):0;
+ HM[k]=lerp(original,hills,sst(0,185,border));
  HM[k]+=relief*(1-protect);
  const w1=(1-sst(10,32,Math.abs(x-(235+12*Math.sin(z/47)))))*
   sst(-170,-135,z)*(1-sst(95,130,z));
@@ -172,7 +177,7 @@ function cityCoastD(x,z){
 }
 const SEA={x:-160,z:330,rx:280,rz:110};
 const seaR=(x,z)=>Math.hypot((x-SEA.x)/SEA.rx,(z-SEA.z)/SEA.rz);
-const isW=(x,z)=>(seaR(x,z)<1.2||cityCoastD(x,z)>0)&&hAt(x,z)<-.25;
+const isW=(x,z)=>(seaR(x,z)<1.2||cityCoastD(x,z)>0||Math.max(Math.abs(x),Math.abs(z))>HALF-54)&&hAt(x,z)<-.25;
 const groundAt=(x,z)=>isW(x,z)?-.8:hAt(x,z);
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,r=seaR(x,z);if(r>1.6)continue;const k=j*N+i;let h=HM[k];
  h=lerp(h,-9+7*sst(.3,1,r),1-sst(.65,1.15,r));if(r>.9)h=Math.max(h,1.1*sst(.95,1.12,r)*(1-sst(1.2,1.55,r)));HM[k]=h}
@@ -193,9 +198,9 @@ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
  HM[k]=lerp(-14,HM[k],sst(0,54,edge));
 }
 // ---- roads (A* over slope cost)
-function route(a,b){const G=8,M=161,wx=i=>-HALF+i*G,H=new Float32Array(M*M),V=new Uint8Array(M*M);
+function route(a,b){const G=8,M=161,wx=i=>-CORE+i*G,H=new Float32Array(M*M),V=new Uint8Array(M*M);
  for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=wx(i),z=wx(j);H[j*M+i]=hAt(x,z);V[j*M+i]=(i>1&&j>1&&i<M-2&&j<M-2&&H[j*M+i]>-8&&seaR(x,z)>1.12)?1:0}
- const snap=p=>{const ci=Math.round((p[0]+HALF)/G),cj=Math.round((p[1]+HALF)/G);for(let r=0;r<14;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const i=ci+di,j=cj+dj;if(i>=0&&j>=0&&i<M&&j<M&&V[j*M+i])return[i,j]}return null};
+ const snap=p=>{const ci=Math.round((p[0]+CORE)/G),cj=Math.round((p[1]+CORE)/G);for(let r=0;r<14;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const i=ci+di,j=cj+dj;if(i>=0&&j>=0&&i<M&&j<M&&V[j*M+i])return[i,j]}return null};
  const s=snap(a),e=snap(b);if(!s||!e)return null;const S0=s[1]*M+s[0],E0=e[1]*M+e[0];
  const g=new Float32Array(M*M).fill(1e9),fr=new Int32Array(M*M).fill(-1),cl=new Uint8Array(M*M),hf=[],hi=[];
  const hp=(f,i)=>{let k=hf.length;hf.push(f);hi.push(i);while(k>0){const p=(k-1)>>1;if(hf[p]<=hf[k])break;[hf[p],hf[k]]=[hf[k],hf[p]];[hi[p],hi[k]]=[hi[k],hi[p]];k=p}};
@@ -270,6 +275,15 @@ for(let i=0;i<=180;i++){
   z:u*u*u*168+3*u*u*t*180+(3*u*t*t+t*t*t)*CITY.z});
 }
 cityStreet.kind='urban';roads.push(cityStreet);
+// Sample the outer highways at uniform distances for grading and lane markings.
+function outerHighway(points){
+ const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,0,z)));
+ curve.arcLengthDivisions=2000;
+ const rd=curve.getSpacedPoints(Math.ceil(curve.getLength()/4)).map(({x,z})=>({x,z}));
+ rd.kind='highway';roads.push(rd);
+}
+outerHighway([PG,[-570,-205],[-920,-170],[-965,-510],[-880,-890],[-420,-950],[0,-900],[490,-980],[900,-900],[980,-480],[920,-125],[710,-90],DESERT_LOOKOUT]);
+outerHighway([[-920,-170],[-860,140],[-975,495],[-920,875],[-560,980],[-260,900],[20,930]]);
 const cityOffset=v=>Math.abs(v-48*Math.round(v/48));
 function cityLane(x,z){
  const dx=x-CITY.x,dz=z-CITY.z;
@@ -465,8 +479,13 @@ const landOK=(x,z,rd)=>Math.abs(x)<HALF-60&&Math.abs(z)<HALF-60&&seaR(x,z)>1.25&
 const SITES={camps:[]};
 {const c=[];for(let k=0;k<900;k++){const a=rnd(k,1,501)*6.28,d=90+rnd(k,2,502)*380,x=PS[0]+Math.cos(a)*d,z=PS[1]+Math.sin(a)*d;if(!landOK(x,z,40))continue;c.push({x,z,r:rangeH(x,z,22)})}
  c.sort((p,q)=>p.r-q.r);for(const p of c){if(SITES.camps.length>=3)break;if(SITES.camps.every(q=>Math.hypot(p.x-q.x,p.z-q.z)>170)){p.h=avgH(p.x,p.z,20);p.yaw=rnd(p.x|0,p.z|0,503)*6.28;SITES.camps.push(p);flat(p.x,p.z,28,14,p.h)}}}
+const outerCamps=[['مخيم الشمال',0,-820],['مخيم الغرب',-940,140],['مخيم الجنوب',-260,820],['مخيم الشرق',900,-480]];
+for(const [,x,z] of outerCamps){
+ const h=avgH(x,z,20);
+ flat(x,z,28,14,h);SITES.camps.push({x,z,h,yaw:0});
+}
 const nearOldSite=(x,z,m)=>SITES.camps.some(c=>Math.hypot(x-c.x,z-c.z)<42+m);
-const landmarkSite=window.findGatheringSite({hAt,roadInfo,isW,sea:SEA,roads});
+const landmarkSite=window.findGatheringSite({hAt,roadInfo,isW,sea:SEA,roads:roads.slice(0,7)});
 const inLandmark=(x,z,m=0)=>window.inGatheringDistrict(landmarkSite,x,z,m);
 // Northern sandstone range. The walking surface and terrain use the same height grid.
 const peaks=[
@@ -578,7 +597,8 @@ if(window.frontierMobile){
 }else initial.push(...await Promise.all(initialLoads.map((_,i)=>loadInitial(i))));
 const [texI,maskI,gC,gT,gTr,gN,gBd,gEc,gD1,gPl,gMd,gMaj]=initial;
 const mc=document.createElement('canvas');mc.width=mc.height=641;const mx=mc.getContext('2d');mx.drawImage(maskI,0,0);const MK=mx.getImageData(0,0,641,641).data;
-const mi=(x,z)=>((clamp(Math.round((z+HALF)/2),0,640)*641)+clamp(Math.round((x+HALF)/2),0,640))*4;
+const mirrorMask=v=>640-Math.abs((Math.round((v+CORE)/2)+1280)%1280-640);
+const mi=(x,z)=>(mirrorMask(z)*641+mirrorMask(x))*4;
 // Cut the final terrain grid below the pavement, including its outer lanes.
 // The grid margin accounts for interpolation between terrain vertices.
 for(const rd of roads){
@@ -637,12 +657,12 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(3500,32,20),new THREE.ShaderMa
  gl_FragColor=vec4(c,1.);}`}));
 sky.renderOrder=-1;scene.add(sky);
 // terrain
-const NG=window.frontierMobile?385:769,ST=1280/(NG-1),pos=new Float32Array(NG*NG*3),nor=new Float32Array(NG*NG*3),uv=new Float32Array(NG*NG*2);
+const NG=window.frontierMobile?641:1025,ST=2*HALF/(NG-1),pos=new Float32Array(NG*NG*3),nor=new Float32Array(NG*NG*3),uv=new Float32Array(NG*NG*2);
 for(let j=0;j<NG;j++)for(let i=0;i<NG;i++){const k=j*NG+i,x=-HALF+i*ST,z=-HALF+j*ST;pos[k*3]=x;pos[k*3+1]=hAt(x,z);pos[k*3+2]=z;
- let nx=hAt(x-ST,z)-hAt(x+ST,z),ny=2*ST,nz=hAt(x,z-ST)-hAt(x,z+ST);const l=Math.hypot(nx,ny,nz);nor[k*3]=nx/l;nor[k*3+1]=ny/l;nor[k*3+2]=nz/l;uv[k*2]=i/(NG-1);uv[k*2+1]=j/(NG-1)}
+ let nx=hAt(x-ST,z)-hAt(x+ST,z),ny=2*ST,nz=hAt(x,z-ST)-hAt(x,z+ST);const l=Math.hypot(nx,ny,nz);nor[k*3]=nx/l;nor[k*3+1]=ny/l;nor[k*3+2]=nz/l;uv[k*2]=(x+CORE)/(2*CORE);uv[k*2+1]=(z+CORE)/(2*CORE)}
 const idx=new Uint32Array((NG-1)*(NG-1)*6);let q=0;for(let j=0;j<NG-1;j++)for(let i=0;i<NG-1;i++){const a=j*NG+i,b=a+1,d=a+NG,c=d+1;idx.set([a,d,c,a,c,b],q);q+=6}
 const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('normal',new THREE.BufferAttribute(nor,3));tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));tg.setIndex(new THREE.BufferAttribute(idx,1));
-const tmap=new THREE.Texture(texI);tmap.flipY=false;tmap.encoding=THREE.sRGBEncoding;tmap.anisotropy=window.frontierMobile?1:Math.min(8,R.capabilities.getMaxAnisotropy());tmap.generateMipmaps=true;tmap.minFilter=THREE.LinearMipmapLinearFilter;tmap.needsUpdate=true;
+const tmap=new THREE.Texture(texI);tmap.flipY=false;tmap.wrapS=tmap.wrapT=THREE.MirroredRepeatWrapping;tmap.encoding=THREE.sRGBEncoding;tmap.anisotropy=window.frontierMobile?1:Math.min(8,R.capabilities.getMaxAnisotropy());tmap.generateMipmaps=true;tmap.minFilter=THREE.LinearMipmapLinearFilter;tmap.needsUpdate=true;
 const dc=document.createElement('canvas');dc.width=dc.height=256;const dx=dc.getContext('2d'),di=dx.createImageData(256,256);for(let i=0;i<65536;i++){const v=150+Math.random()*105;di.data.set([v,v,v,255],i*4)}dx.putImageData(di,0,0);
 const dtex=new THREE.CanvasTexture(dc);dtex.wrapS=dtex.wrapT=THREE.RepeatWrapping;
 const terrainTint=new Float32Array(NG*NG*3);
@@ -736,14 +756,14 @@ const water=new THREE.Mesh(new THREE.PlaneGeometry(SEA.rx*2.8,SEA.rz*2.8,2,2).ro
  fragmentShader:`uniform float uT,uFN,uFF;uniform sampler2D uH;uniform vec3 uSun,uEye,uFogC;uniform vec4 uSea;varying vec3 vW;
  float seaHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float seaNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(seaHash(i),seaHash(i+vec2(1.,0.)),f.x),mix(seaHash(i+vec2(0.,1.)),seaHash(i+vec2(1.,1.)),f.x),f.y);}
- void main(){vec2 uv=(vW.xz+640.)/1280.;float dep=texture2D(uH,uv).r*12.-2.;float r=length((vW.xz-uSea.xy)/uSea.zw);vec2 p=vW.xz;vec2 coastP=p;${COAST_GLSL} dep=max(dep,max(cityCD,0.)*.24);float t=uT;
+ void main(){vec2 uv=(vW.xz+1280.)/2560.;float dep=texture2D(uH,uv).r*12.-2.;float r=length((vW.xz-uSea.xy)/uSea.zw);vec2 p=vW.xz;vec2 coastP=p;${COAST_GLSL} dep=max(dep,max(cityCD,0.)*.24);float t=uT;
  vec3 n=normalize(vec3(sin(p.x*.9+t*1.3)*.05+sin(p.y*1.7-t*1.1+p.x*.3)*.04+sin((p.x+p.y)*.35+t*.6)*.07,1.,sin(p.y*.8+t*1.2)*.05+sin(p.x*1.9+t*1.4)*.03+cos((p.x-p.y)*.3-t*.5)*.07));
  float swellPhase=p.x*.11+p.y*.23+t*.7+seaNoise(p*.045)*3.;
  float crest=sin(swellPhase);
  n=normalize(n+vec3(.055*cos(swellPhase),0.,.11*cos(swellPhase)));
  n=normalize(mix(vec3(0.,1.,0.),n,.3+.7*(1.-smoothstep(45.,180.,length(uEye-vW)))));vec3 V=normalize(uEye-vW);float fr=pow(1.-max(dot(n,V),0.),3.)*.8+.05;vec3 rf=reflect(-V,n);vec3 sk=mix(vec3(.78,.80,.78),vec3(.40,.60,.85),clamp(rf.y,0.,1.));
  float sp=pow(max(dot(rf,normalize(uSun)),0.),160.)*2.; vec3 c=mix(vec3(.16,.58,.56),vec3(.02,.17,.30),smoothstep(0.,5.,dep));c=mix(c,sk,fr)+sp*vec3(1.,.9,.7);
- float edge=max(abs(p.x),abs(p.y));float ocean=smoothstep(640.,710.,edge);
+ float edge=max(abs(p.x),abs(p.y));float ocean=smoothstep(1226.,1232.,edge)*smoothstep(.05,.7,dep);
  float swell=.5+.5*sin(p.x*.035+p.y*.021+t*.45+sin(p.y*.014-t*.3));
  vec3 farSea=mix(vec3(.018,.13,.25),vec3(.025,.31,.39),swell*.55+.2)+sp*vec3(.45,.65,.72);
  float f=1.-smoothstep(0.,.5,dep+.12*sin(p.x*.8+t*1.5)+.1*sin(p.y*.9-t));c=mix(c,vec3(.95),f*.75);
@@ -897,7 +917,7 @@ function roadOpening(p){
 }
 const routeTitles=[
  ['ملتقى الوادي','Valley Junction'],['الشاطئ','Beach'],['قمة كثيب','Dune Summit'],
- ['الطريق الغربي','West Road'],['المدينة الحديثة','City'],['المطلات','Lookouts'],['غرب المدينة','West Gate']
+ ['الطريق الغربي','West Road'],['المدينة الحديثة','City'],['المطلات','Lookouts'],['غرب المدينة','West Gate'],['درب الشمال','Northern Pass'],['ساحل الجنوب','South Coast']
 ];
 roads.forEach((rd,i)=>{rd.number=i+1;rd.limit=rd.kind==='highway'?110:rd.kind==='urban'?80:70});
 function driveLabel(v,near){
@@ -925,7 +945,7 @@ roads.forEach(Rd=>{
   U.set([0,s/4,W/4,s/4,2*W/4,s/4],k*6);
   paintUV.set([0,s/12,.5,s/12,1,s/12],k*6);
   if(k<n-1){const a0=k*3,b0=(k+1)*3;I.push(a0,b0,a0+1,a0+1,b0,b0+1,a0+1,b0+1,a0+2,a0+2,b0+1,b0+2)}
-  p.open=roadOpening(p);p.rails=0;
+  p.open=roadOpening(p)||outerCamps.some(([,x,z])=>Math.hypot(p.x-x,p.z-z)<88);p.rails=0;
   if(!p.open&&k%3===0&&k>0&&k<n-1)for(const side of [-1,1]){
    const off=(W-.08)*side;
    reflectors.push([p.x+tz*off,y+.055,p.z-tx*off,Math.atan2(tx,tz)]);
@@ -1107,7 +1127,7 @@ roads.forEach(Rd=>{
   OB.push([x,z,.45]);
  }
  roads.forEach((rd,k)=>{
-  const returns=[['المخيم','Camp'],['ملتقى الوادي','Valley Junction'],['المخيم','Camp'],['ملتقى الوادي','Valley Junction'],['قمة كثيب','Dune Summit'],['طريق المدينة','City Road'],['ملتقى الوادي','Valley Junction']];
+  const returns=[['المخيم','Camp'],['ملتقى الوادي','Valley Junction'],['المخيم','Camp'],['ملتقى الوادي','Valley Junction'],['قمة كثيب','Dune Summit'],['طريق المدينة','City Road'],['ملتقى الوادي','Valley Junction'],['الطريق الغربي','West Road'],['درب الشمال','Northern Pass']];
   for(const dir of [1,-1]){
    const pts=dir===1?rd:rd.slice().reverse();
    const p=pts.find((p,i)=>i>=pts.length*.17&&!p.open&&!p.bridge);
@@ -1173,8 +1193,13 @@ const free=(x,z,rd,minH)=>Math.abs(x)<HALF-20&&Math.abs(z)<HALF-20&&seaR(x,z)>1.
 // rocks
 const rg=new THREE.IcosahedronGeometry(1,2),rp=rg.attributes.position;for(let i=0;i<rp.count;i++){const x=rp.getX(i),y=rp.getY(i),z=rp.getZ(i),k=1+.28*(Math.sin(x*3.1+y*2.3)*Math.cos(z*2.7+x*1.1)+.5*Math.sin(y*6+z*5));rp.setXYZ(i,x*k,y*k,z*k)}rg.computeVertexNormals();
 const rocks=[];
-for(let j=0;j<142;j++)for(let i=0;i<142;i++){const x=-HALF+i*9+rnd(i,j,1)*9,z=-HALF+j*9+rnd(i,j,2)*9,k=mi(x,z),rk=MK[k+1]/255,du=MK[k+2]/255;
+for(let j=0;j<142;j++)for(let i=0;i<142;i++){const x=-CORE+i*9+rnd(i,j,1)*9,z=-CORE+j*9+rnd(i,j,2)*9,k=mi(x,z),rk=MK[k+1]/255,du=MK[k+2]/255;
  if(rnd(i,j,7)<.012+.12*rk+.006*(1-du)&&free(x,z,7,-8)&&rocks.length<650){const s=.5+1.6*Math.pow(rnd(i,j,8),2.4)*(1+rk*1.8);rocks.push([x,z,s,rnd(i,j,11)*6.28])}}
+for(let i=0;i<1250;i++){
+ const x=(rnd(i,1,950)-.5)*2400,z=(rnd(i,2,951)-.5)*2400;
+ if(Math.max(Math.abs(x),Math.abs(z))<=CORE||!free(x,z,12,2))continue;
+ if(i%2)rocks.push([x,z,1+rnd(i,3,952)*4,i]);
+}
 for(let i=0;i<70;i++){const a=rnd(i,0,91)*6.28,seaPt=rnd(i,1,92)*6.28,x=SEA.x+Math.cos(seaPt)*SEA.rx*1.0,z=SEA.z+Math.sin(seaPt)*SEA.rz*1.0+(i%2?-8:8);if(seaR(x,z)>.88&&hAt(x,z)>-1.2&&roadDist(x,z)>7)rocks.push([x,z,1+rnd(i,2,93)*2.8,a])}
 for(let i=0;i<22;i++){const a=rnd(i,3,94)*6.28,d=22+rnd(i,4,95)*55,x=PS[0]+Math.cos(a)*d,z=PS[1]+Math.sin(a)*d;if(free(x,z,8,-8))rocks.push([x,z,2.2+rnd(i,5,96)*3.2,a])}
 for(let i=rocks.length-1;i>=0;i--)if(inLandmark(rocks[i][0],rocks[i][1])||trailAt(rocks[i][0],rocks[i][1],7))rocks.splice(i,1);
@@ -1199,9 +1224,14 @@ const acL=[],pmL=[];
 const natMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide});
 TT.push({parts:[{g:mergeG(acL),m:natMat,mat:new THREE.Matrix4()}],cr:.4,list:[]},{parts:[{g:mergeG(pmL),m:natMat,mat:new THREE.Matrix4()}],cr:.3,list:[]});
 const addT=(t,x,z,s)=>{const r=n=>rnd(Math.round(x*3),Math.round(z*3),900+n);TT[t].list.push([x,z,s,r(1)*6.28,.9+.25*r(2),.85+.35*r(3),.9+.25*r(4),(r(5)-.5)*.1,(r(6)-.5)*.1,.8+.3*r(7)])};
-for(let j=0;j<58;j++)for(let i=0;i<58;i++){const x=-HALF+i*22+rnd(i,j,21)*22,z=-HALF+j*22+rnd(i,j,22)*22,k=mi(x,z),de=MK[k]/255,rk=MK[k+1]/255,du=MK[k+2]/255,cl=vnz(x*.011,z*.011),p=(de>.4?.5:.03)*(1-rk)*(1-du)*(.15+1.8*sst(.42,.72,cl));
+for(let j=0;j<58;j++)for(let i=0;i<58;i++){const x=-CORE+i*22+rnd(i,j,21)*22,z=-CORE+j*22+rnd(i,j,22)*22,k=mi(x,z),de=MK[k]/255,rk=MK[k+1]/255,du=MK[k+2]/255,cl=vnz(x*.011,z*.011),p=(de>.4?.5:.03)*(1-rk)*(1-du)*(.15+1.8*sst(.42,.72,cl));
  if(rnd(i,j,23)<p&&free(x,z,6,-8)){const r=rnd(i,j,24),t=r<.3?5:r<.45?2:r<.57?1:r<.66?0:r<.74?4:3;addT(t,x,z,t===5?1+.5*rnd(i,j,25):.8+.5*rnd(i,j,25))}}
 for(let i=0;i<110;i++){const a=rnd(i,0,821)*6.28,rr=1.03+.3*rnd(i,1,822),x=SEA.x+Math.cos(a)*SEA.rx*rr,z=SEA.z+Math.sin(a)*SEA.rz*rr;if(!isW(x,z)&&free(x,z,6,-8))addT(6,x,z,.8+.5*rnd(i,2,823))}
+for(let i=0;i<1250;i++){
+ const x=(rnd(i,1,950)-.5)*2400,z=(rnd(i,2,951)-.5)*2400;
+ if(Math.max(Math.abs(x),Math.abs(z))<=CORE||!free(x,z,12,2))continue;
+ if(!(i%2))addT(i%4?5:3,x,z,.8+rnd(i,3,952));
+}
 SITES.camps.forEach((c,ci)=>{for(let i=0;i<10;i++){const a=rnd(ci,i,831)*6.28,d=44+rnd(ci,i,832)*18,x=c.x+Math.cos(a)*d,z=c.z+Math.sin(a)*d;if(free(x,z,6,-8))addT(i%3?6:5,x,z,.8+.5*rnd(ci,i,833))}});
 TT.forEach(T=>{if(!T.list.length)return;T.parts.forEach(p=>{const im=new THREE.InstancedMesh(p.g,p.m,T.list.length);T.list.forEach((t,i)=>{const [x,z,s,a,sx,sy,sz,tx,tz,tn]=t;Q.setFromEuler(EU0.set(tx,a,tz));M4.compose(V3.set(x,hAt(x,z)-.05,z),Q,SC.set(s*sx,s*sy,s*sz)).multiply(p.mat);im.setMatrixAt(i,M4);im.setColorAt(i,col.setRGB(tn,tn*(.96+.05*((i*7)%5)/5),tn*.92))});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;scene.add(im)});
  if(T.cr)T.list.forEach(t=>OB.push([t[0],t[1],T.cr*t[2]]))});
@@ -1808,6 +1838,7 @@ function tp(x,z){if(worldMP?.isRiding())worldMP.exitRide();exitCar();S.x=x;S.z=z
  }
  if(window.grocerySpawn&&Math.hypot(x-window.grocerySpawn.x,z-window.grocerySpawn.z)<.01){S.yaw=0;S.face=Math.PI;S.fa=Math.PI}}
 const POI=[["نقطة البداية",PS[0],PS[1]],["الشاطئ",PH[0],PH[1]],["ملتقى الوادي",PJ[0],PJ[1]],["قمة كثيب",PD[0],PD[1]],["المدينة الحديثة",CITY.x,CITY.z],...cityPlaces.slice(0,1),["ساحة المدينة",CITY.x+24,CITY.z+24],["كورنيش المدينة",500,573],...cityPlaces.slice(1),["تقاطع البر والمدينة",CITY_JUNCTION[0],CITY_JUNCTION[1]],["ممر الجبال",CITY_PASS[0],CITY_PASS[1]],...SITES.camps.map((c,i)=>{const [x,z]=c.L(8,15);return["بيت شعر "+(i+1),x,z]})];
+for(const [name,x,z] of outerCamps)POI.push([name,x,z+24]);
 for(const p of peaks)POI.push(['مسار '+p.name,p.x,p.z+180],['مطل '+p.name,p.x,p.z]);
 const iconPaths={menu:'M4 6h16M4 12h16M4 18h16',close:'M6 6l12 12M18 6 6 18',play:'M8 5v14l11-7z',pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z M12 10a2.5 2.5 0 1 0 0-.01Z',car:'M5 17h14l1-6-2-5H6l-2 5 1 6ZM5 11h14M7 17v2m10-2v2M7 14h.01M17 14h.01',weather:'M20 16.2A4.2 4.2 0 0 0 18 8.3 6 6 0 0 0 6.4 9.7 3.5 3.5 0 0 0 7 16.5h12M8 20l-1 2m6-2-1 2m6-2-1 2',camera:'M3 7h4l2-3h6l2 3h4v13H3z M12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15m6-12v15',compass:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM15.5 8.5l-2 5-5 2 2-5z',pause:'M8 5v14M16 5v14',flame:'M12 22a7 7 0 0 0 7-7c0-4-3-6-3-10-2 2-3 3-3 6-2-2-3-4-3-7-1 3-5 7-5 11a7 7 0 0 0 7 7Z M12 22a3 3 0 0 0 3-3c0-1.6-1-2.5-2-3.5-.3 1.4-1.4 2-2 2.8-.5 1.4-.2 3.7 1 3.7Z',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.9.4l-.1.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.7-1.1l-.2.1-3.1-1.8.1-.2a1.7 1.7 0 0 0-.4-1.9l-.1-.1v-3.6l.2-.1a1.7 1.7 0 0 0 1.1-1.7l-.1-.2L9.7 6.8l.2.1a1.7 1.7 0 0 0 1.9-.4l.1-.1h3.6l.1.2a1.7 1.7 0 0 0 1.7 1.1l.2-.1 3.1 1.8-.1.2a1.7 1.7 0 0 0 .4 1.9l.1.1v3.6z',target:'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z M9 12l2 2 4-4',jump:'M12 3v10m-5-5 5 5 5-5M5 19h14',run:'M13 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM6 12l4-3 4 2 3 4m-7-6-2 6-4 3m7-5 4 2-1 5m-2-10 3-3 3 1',exit:'M10 17l5-5-5-5m5 5H3m9-9h8v18h-8',brake:'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0ZM8 12h8',nitro:'M13 2 4 14h7l-1 8 10-13h-7z'};
 const svgIcon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(iconPaths[name]||iconPaths.settings)+'"/></svg>';
@@ -1910,7 +1941,7 @@ addEventListener('wheel',e=>{if(menuOpen||S.paused)return;S.dist=clamp(S.dist*(1
 function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();PSC.value=innerHeight*R.getPixelRatio()*.866}let resizeTimer;addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,window.frontierMobile?150:0)});resize();
 let last=performance.now();
 function drawMini(){
- const c=mini.getContext('2d'),s=mini.width,m=s/2,scale=s/440,mapX=x=>m+(x-S.x)*scale,mapY=z=>m-(z-S.z)*scale;
+ const c=mini.getContext('2d'),s=mini.width,m=s/2,scale=s/(440+420*sst(540,800,Math.max(Math.abs(S.x),Math.abs(S.z)))),mapX=x=>m+(x-S.x)*scale,mapY=z=>m-(z-S.z)*scale;
  c.clearRect(0,0,s,s);c.save();c.beginPath();c.arc(m,m,m-3,0,Math.PI*2);c.clip();
  c.fillStyle='rgba(105,130,92,.9)';c.fillRect(0,0,s,s);
  c.lineCap='round';c.lineJoin='round';
