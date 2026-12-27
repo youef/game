@@ -272,8 +272,6 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
    box(crate,light,0,.32,.41,.3,.09,.045);box(crate,light,0,.32,.41,.09,.3,.045);
   }
  }
- const hat=[];
- avatar.traverse(o=>{if(o.isMesh&&/^Head_.*(straw|Scarlet_vest)/i.test(o.name))hat.push(o)});
  const [vest,helmet,pack]=items;
  for(const it of items){
   it.model=new T.Group();
@@ -303,7 +301,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  document.body.append(button);
  function sync(){
   for(const item of items)item.model.visible=item.on;
-  for(const o of hat)o.visible=!helmet.on;
+  window.FrontierCrew.headgear(avatar,helmet.on);
   daypack.visible=!pack.on;daypack.scale.setScalar(.92+bag.level*.045);
   trim.color.setHex(tierColors[bag.level]);
   save();
@@ -523,6 +521,6 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
   }
  }
  function explore(rank){const prize=upgrade(rank);addStock();sync();return prize}
- return {explore,tick,collect,inventory,mitigate,fly,hang,mark,get boosted(){return energy>0},get open(){return wing.visible},
+ return {get helmetOn(){return !!helmet.on},explore,tick,collect,inventory,mitigate,fly,hang,mark,get boosted(){return energy>0},get open(){return wing.visible},
   get count(){return items.filter(it=>it.left).length}};
 };

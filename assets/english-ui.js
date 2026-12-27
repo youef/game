@@ -2,6 +2,8 @@
 // DOM node so changing language repeatedly never translates a translation.
 (function(){
  const arabicToEnglish={
+  'مخططات الأراضي':'Land plans','استعراض القطع والطرق':'Browse plots and roads',
+  'الشخصيات':'Explorers','شاشة البداية':'Lobby','الإعدادات':'Settings','مغامرة البر':'Desert Frontier',
   'جودة الرسوم':'Graphics','الخامات والظلال ومعدل الإطارات':'Materials, shadows and frame rate',
   'سلسة':'Smooth','تلقائية':'Automatic','فائقة':'Ultra','إطار/ثانية':'FPS','الحد المستهدف':'Target frame rate',
   'دقة أخف وبدون ظلال الشمس':'Reduced resolution without sun shadows',
@@ -232,6 +234,8 @@
   apply();
   new MutationObserver(records=>{
    for(const record of records){
+    const host=record.target.nodeType===1?record.target:record.target.parentElement;
+    if(host?.closest?.('[data-no-i18n]'))continue;
     if(record.type==='characterData')visit(record.target,isLobby(record.target));
     else if(record.type==='attributes')updateAttributes(record.target,isLobby(record.target));
     else for(const node of record.addedNodes)visit(node,isLobby(record.target));

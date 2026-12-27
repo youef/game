@@ -2,13 +2,13 @@
 window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,indoor,blocked,rainM,hero}){
  const mobile=!!window.frontierMobile,rand=Math.random;
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
- let first=false,audio,noise,master,muted=false;
+ let first=false,audio,noise,master,muted=!!window.frontierPrefs?.muted,level=.58*(window.frontierPrefs?.volume??80)/80;
  function unlock(){
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio||muted)return;
   try{
    if(!audio){
-    audio=new Audio();master=audio.createGain();master.gain.value=.58;master.connect(audio.destination);
+    audio=new Audio();master=audio.createGain();master.gain.value=level;master.connect(audio.destination);
     noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*4),audio.sampleRate);
     const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=rand()*2-1;
    }
@@ -324,7 +324,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   const active=window.frontierPlaying&&!S.paused&&!document.hidden;
   if(!active)dt=0;
   clock.value+=dt;
-  if(master&&master.enabled!==(active&&!muted)){master.enabled=active&&!muted;master.gain.setTargetAtTime(master.enabled ? .58 : 0,audio.currentTime,.04)}
+  if(master&&master.enabled!==(active&&!muted)){master.enabled=active&&!muted;master.gain.setTargetAtTime(master.enabled ? level : 0,audio.currentTime,.04)}
   if(eyes()){
    const bob=reduce?0:.019*Math.min(m.speed*.5,1)*Math.sin(m.phase*2);
    cam.position.set(S.x,S.y+(m.wet?1.16:1.57)+bob,S.z);
@@ -343,6 +343,10 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   marks.visible=!S.over&&clock.value-lastMark<19;
  }
  return {step,eyes,bindWind,supplyAudio,get first(){return first},get muted(){return muted},
+  setAudio(value,silent){
+   muted=!!silent;level=.58*Math.max(0,Math.min(100,value))/80;
+   if(master)master.gain.setTargetAtTime(!muted&&window.frontierPlaying?level:0,audio.currentTime,.03);
+  },
   toggleSound(){muted=!muted;if(!muted)unlock()},
   toggleView(){
    first=!first;S.pitch=first?.035:.24;

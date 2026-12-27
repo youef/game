@@ -1,23 +1,7 @@
-
-/* First-launch guard: don't show virtual controls until the game loader disappears. */
-(function(){
- const style=document.createElement('style');
- style.textContent=`
- body:has(#load){background:#101b1d!important}
- body:has(#load) #cv{opacity:0!important}
- body:has(#load) #joy,body:has(#load) #act,body:has(#load) #top,body:has(#load) #hud,body:has(#load) #miniMap,body:has(#load) #compass,body:has(#load) #bf,body:has(#load) #bd,body:has(#load) #gameMenu,body:has(#load) .world-room-toggle,body:has(#load) .world-room-panel{display:none!important;visibility:hidden!important;pointer-events:none!important}
- #load{position:fixed!important;inset:0!important;z-index:99999!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:18px!important;box-sizing:border-box!important;padding:24px!important;background:radial-gradient(ellipse at 50% 35%,#30484a 0%,#17282b 55%,#0b1518 100%)!important;color:#f7f5ed!important;text-align:center!important;direction:rtl!important;font:700 17px/1.8 system-ui,-apple-system,sans-serif!important}
- #load:before{content:"✦";display:grid;place-items:center;width:62px;height:62px;border-radius:19px;background:linear-gradient(145deg,#f7d58a,#c88c3c);color:#17211e;font-size:31px;box-shadow:0 8px 30px #d9a34c35}
- #load:after{content:"";display:block;width:min(220px,65vw);height:6px;border-radius:99px;background:linear-gradient(90deg,#bd8138,#f8dc9a,#bd8138);background-size:200% 100%;animation:firstWorldLoad 1.5s linear infinite;box-shadow:0 0 18px #e4b15b55}
- @keyframes firstWorldLoad{to{background-position:-200% 0}}
- #cv{transition:opacity .35s ease}
- `;
- document.head.appendChild(style);
-})();
 /* Full-bleed layout guard for iOS Safari and installed web apps. */
 (function(){
  const style=document.createElement('style');
- style.textContent=':root{box-sizing:border-box;padding-top:0!important}html,body{width:100%;height:100%;min-height:100%;margin:0!important;padding:0!important;overflow:hidden;background:#101b1d}canvas{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}#gameLobby{position:fixed!important;inset:0!important;min-height:100dvh;box-sizing:border-box;padding-top:calc(14px + env(safe-area-inset-top,0px))!important;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}';
+ style.textContent=':root{box-sizing:border-box;padding-top:0!important}html,body{width:100%;height:100%;min-height:100%;margin:0!important;padding:0!important;overflow:hidden;background:#101b1d}#cv{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}#gameLobby{position:fixed!important;inset:0!important;min-height:100dvh;box-sizing:border-box;padding-top:calc(14px + env(safe-area-inset-top,0px))!important;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}';
  document.head.appendChild(style);
 })();
 /* Shared game rooms using the project's existing realtime service. */
@@ -129,17 +113,18 @@ window.createWorldMultiplayer=function(){
       p.tag=tagFor(label);p.root.add(p.tag);p.label=label;
     }
     const paint=['sand','ocean','forest','ruby','pearl'].includes(v.paint)?v.paint:'sand';
-    const appearance=riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character;
+    const skin=['desert','forest','night','arctic'].includes(v.outfit)?v.outfit:'original';
+    const appearance=skin+':'+(riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character);
     if(appearance!==p.appearance){
       p.appearance=appearance;const version=++p.version;
       if(p.body){p.root.remove(p.body);p.body=null}
       if(p.occupant){p.root.remove(p.occupant);p.occupant=null}
-      Promise.resolve(riding?game.seatedAvatar(character,rideModel,1):kind?game.vehicle(kind,paint):game.avatar(character)).then(async body=>{
+      Promise.resolve(riding?game.seatedAvatar(character,rideModel,1,skin):kind?game.vehicle(kind,paint):game.avatar(character,skin)).then(async body=>{
         if(peers.get(v.id)!==p||version!==p.version)return;
         if(!body){p.appearance=null;return}
         p.body=body;p.root.add(body);
         if(kind&&!riding){
-          const occupant=await game.seatedAvatar(character,kind,0);
+          const occupant=await game.seatedAvatar(character,kind,0,skin);
           if(peers.get(v.id)!==p||version!==p.version)return;
           p.occupant=occupant;p.root.add(occupant);
         }
@@ -271,7 +256,7 @@ window.createWorldMultiplayer=function(){
   }
 
   /* Main lobby: a clean pre-game layer over the existing 3D world. */
-  let lobby=null,lobbySettings=null,playing=false;
+  let lobby=null;
   function buildLobby(){
     if(lobby)return;
     lobby=window.createFrontierLobby({name:()=>name,room:()=>room,connection:()=>connection,

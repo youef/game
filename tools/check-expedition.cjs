@@ -6,7 +6,7 @@ const dom=global.dom=[],makeEl=()=>({style:{},classList:{toggle(){}},dataset:{},
 global.document={createElement:makeEl,body:{append(...args){dom.push(...args)}},head:makeEl(),getElementById:()=>null};
 const db=global.db={};global.localStorage={getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=v};
 global.frontierPlaying=true;global.frontierMobile=true;
-require('../assets/gathering-landmark.js');require('../assets/summit-gear.js');require('../assets/expedition-sites.js');
+require('../assets/frontier-crew.js');require('../assets/gathering-landmark.js');require('../assets/summit-gear.js');require('../assets/expedition-sites.js');
 const src=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),chunk=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i+1);assert(i>=0&&j>i,a+' to '+b);return src.slice(i,j)};
 const terrain=chunk('const N=641','const gunz=')+chunk('const sst=(a,b,x)','const CHARACTER_OPTIONS=');
 const HM_B64=src.match(/const HM_B64="([^"]+)"/)[1];
@@ -67,6 +67,15 @@ function label(t){assert(action.style.display==='flex'&&action.textContent.inclu
 const ready=()=>JSON.parse(db['expedition-v1']||'{}');
 cs.traverse(o=>{if(o.isMesh&&/Warm skin|Indigo denim|Scarlet vest/.test(o.material.name)){assert(o.geometry.attributes.uv);assert(o.material.bumpMap)}});
 assert.equal(Object.keys(rigBones).length,15);
+for(const p of window.FrontierCrew.profiles){
+ currentCharacter=p.id;applyOutfit();
+ const head=cs.getObjectByName('frontier-Head');
+ assert(head&&head.parent===rigBones.Head);
+ assert.equal(cs.getObjectByName('Body_|_Scarlet_vest').material.color.getHex(),p.vest);
+ assert.equal(rigBones.Head.children.filter(g=>g.name==='frontier-Head').length,1);
+ window.FrontierCrew.headgear(cs,true);assert(!head.visible);
+ window.FrontierCrew.headgear(cs,false);assert(head.visible);
+}
 for(const [x,z,r] of expeditionSites)assert(!isW(x,z)&&roadClearance(x,z)>r);
 console.log(hz,'terrain & rig OK');
 tp(630,-159);ex.cycle();step(.5,1);assert.equal(ex.speed,1.42);ex.cycle();step(.5,1);assert.equal(ex.speed,.82);assert(armSpread()>.06);ex.cycle();step(.6);
@@ -104,10 +113,10 @@ try{
  assert.equal(seen.size,7);console.log(hz,'all 7 crash pads and delayed relocation OK');
 }finally{Date.now=now}
 `;
-const run=chunk('const player=new THREE.Group()','// ======== vehicles')+'\n'+chunk('function unstick()','function tp(')+chunk('function jump(){',"$('bj').onpointerdown")+chunk('function walk(dt,f,r,tm){','// Beach seating')+"\neffects={eyes:()=>false};\n"+chunk('gear=window.createSummitGear','const combat=window.createCombat(');
+const run=chunk('const player=new THREE.Group()','// ======== vehicles')+'\n'+chunk('function unstick()','function tp(')+chunk('function jump(){',"$('bj').onpointerdown")+chunk('function walk(dt,f,r,tm){','// Beach seating')+"\neffects={eyes:()=>false,bindWind:()=>{}};\n"+chunk('gear=window.createSummitGear','const combat=window.createCombat(');
 new THREE.GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'',gC=>{
  const before=`
-const scene=new THREE.Scene(),initialCharacter='luffy',nearestVeh=()=>null,mountainSlide={active:false,vx:0,vz:0},S={x:0,y:0,z:0,grounded:true,vy:0,face:0,fa:0,yaw:0,pitch:.25},keys={},worldMP=null,aboard=null,menuOpen=false,resolveV=()=>{},tmp={},stepMountainDust=()=>{},stepMountainRocks=()=>{},emitMountainDust=()=>{},spawnMountainRock=()=>{};
+const scene=new THREE.Scene(),initialCharacter='rakan',nearestVeh=()=>null,mountainSlide={active:false,vx:0,vz:0},S={x:0,y:0,z:0,grounded:true,vy:0,face:0,fa:0,yaw:0,pitch:.25},keys={},worldMP=null,aboard=null,menuOpen=false,resolveV=()=>{},tmp={},stepMountainDust=()=>{},stepMountainRocks=()=>{},emitMountainDust=()=>{},spawnMountainRock=()=>{};
 let lastSummit=null,mountainTumble=0,mountainTumblePhase=0;
 const cam=new THREE.PerspectiveCamera(),water=new THREE.Group(),sky=new THREE.Group(),head=new THREE.SpotLight(),log=[],msg=x=>log.push(x),clearInput=()=>{},renderMenu=()=>{},menuCard=(title,note,icon,cb)=>({title,note,icon,cb}),setOver=()=>{},playerDeath=()=>{S.dead=true};
 localStorage.removeItem=k=>delete db[k];for(const k of Object.keys(db))delete db[k];

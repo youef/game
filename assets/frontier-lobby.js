@@ -1,149 +1,262 @@
-window.createFrontierLobby=function({name,room,connection,switchRoom,saveName,quality,player,play,pause}){
- const el=document.createElement('section');el.id='frontierLobby';el.dir=window.GameI18n?.get()==='ar'?'rtl':'ltr';
- el.innerHTML=
- '<header class="fl-top"><div class="fl-brand"><i>✦</i><span>DESERT FRONTIER<small>OPEN WORLD EXPERIENCE</small></span></div><div class="fl-top-actions"><select id="flLanguage" data-no-i18n aria-label="Language"><option value="ar">العربية</option><option value="en">English</option></select><button id="flSettings">⚙ &nbsp; Settings</button></div></header>'+
- '<main class="fl-stage"><div class="fl-content"><div class="fl-kicker"><i></i> WORLD ONLINE</div>'+
- '<h1>DESERT<br><em>FRONTIER</em></h1><p class="fl-intro">Choose your explorer, customize their outfit, and begin your journey.</p>'+
- '<div class="fl-label"><span>01 / CHARACTER</span><b>Select explorer</b></div><div id="flProfiles" class="fl-profiles"></div>'+
- '<div class="fl-label"><span>02 / WARDROBE</span><b>Outfit skin</b></div><div id="flOutfits" class="fl-outfits"></div>'+
- '<div class="fl-actions"><button id="flConfirm">Confirm character</button><button id="flPlay" disabled>▶ &nbsp; ENTER WORLD</button></div>'+
- '<p id="flCharacterStatus" role="status"></p></div>'+
- '<div class="fl-showcase"><div class="fl-halo"></div><div class="fl-podium"></div><div id="flPreview" aria-label="Character preview"></div>'+
- '<div class="fl-caption"><small>EXPLORER PREVIEW</small><strong id="flPreviewName"></strong><span>Character selection</span></div></div></main>'+
- '<footer class="fl-foot"><div><small>SESSION</small><b id="flRoom"></b> <span id="flStatus"></span></div><div class="fl-hint">WASD · Move &nbsp; E · Interact &nbsp; M · Menu</div></footer>'+
- '<aside id="flPanel" hidden><div class="fl-panel-head"><div><small>CONTROL CENTER</small><h2>Settings</h2></div><button id="flClose" aria-label="Close settings">✕</button></div>'+
- '<nav class="fl-tabs"><button data-section="general">General</button><button data-section="graphics">Graphics</button><button data-section="world">World tools</button></nav>'+
- '<section data-page="general"><h3>Language</h3><label>Interface language<select id="flSettingsLanguage" data-no-i18n><option value="ar">العربية</option><option value="en">English</option></select></label><h3>Player profile</h3><label>Display name<input id="flName" maxlength="20"></label>'+
- '<h3>Multiplayer</h3><label>Public session<select id="flServer"><option value="public-1">Server 01</option><option value="public-2">Server 02</option><option value="public-3">Server 03</option></select></label>'+
- '<label>Private room code<input id="flCode" maxlength="6" placeholder="6 letters or numbers"></label><button id="flJoin">Join private room</button><p id="flNote"></p></section>'+
- '<section data-page="graphics" hidden><h3>Display</h3><label>Quality<select id="flQuality"><option value="low">Low</option><option value="auto">Automatic</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>'+
- '<label>Frame rate<select id="flFPS"><option value="30">30 FPS</option><option value="60">60 FPS</option></select></label></section>'+
- '<section data-page="world" hidden><h3>World tools</h3><p>Manage land parcels and road plans.</p><button id="flLand">Land plans & parcels →</button></section>'+
- '<button id="flSave">SAVE SETTINGS</button></aside>';
- document.body.append(el);
- const q=id=>el.querySelector('#'+id);
- function syncLanguage(){
-  const lang=window.GameI18n?.get()||'en';
-  el.dir=lang==='ar'?'rtl':'ltr';q('flLanguage').value=lang;q('flSettingsLanguage').value=lang;
-  q('flLanguage').setAttribute('aria-label',lang==='ar'?'اللغة':'Language');
+(function(){
+ const F=window.FrontierCrew;
+ const read=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
+ const write=(k,v)=>{try{localStorage.setItem(k,String(v))}catch{}};
+ const valid=(v,options,fallback)=>options.includes(v)?v:fallback;
+ const defaults={theme:'dunes',volume:80,muted:false,first:false,look:100,invert:false,map:false,compass:false,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+ function preferences(){
+  let p={};try{p=JSON.parse(read('frontier-prefs','{}'))||{}}catch{}
+  const result={...defaults};
+  for(const k in defaults)if(typeof p[k]===typeof defaults[k])result[k]=p[k];
+  result.volume=Math.max(0,Math.min(100,result.volume));result.look=Math.max(40,Math.min(180,result.look));
+  result.theme=result.theme==='moon'?'moon':'dunes';return result;
  }
- for(const id of ['flLanguage','flSettingsLanguage'])q(id).onchange=e=>window.GameI18n?.set(e.target.value);
- window.addEventListener('frontier-language-change',syncLanguage);syncLanguage();
- let playing=false,confirmed=false,draft=player()?.selected(),skin=player()?.outfit()||'original',previewVersion=0;
- window.frontierPlaying=false;
- const names={luffy:'Luffy'};
- const skins=[['original','Original'],['desert','Desert'],['forest','Forest'],['arctic','Arctic'],['night','Night']];
- let renderer,scene,camera,model,frame=0;
- const portraits=new Map(['luffy'].map(id=>[id,'./assets/portraits/'+id+'.png']));
- function initPreview(){
-  if(renderer||!window.THREE)return;
-  try{
-   const T=window.THREE;
-   renderer=new T.WebGLRenderer({alpha:true,antialias:!window.frontierMobile,powerPreference:'low-power'});
-   renderer.setPixelRatio(window.frontierMobile?.8:Math.min(devicePixelRatio||1,1.5));
-   q('flPreview').append(renderer.domElement);
-   scene=new T.Scene();camera=new T.PerspectiveCamera(34,1,.1,30);
-   camera.position.set(0,1.12,4.1);camera.lookAt(0,.9,0);
-   scene.add(new T.HemisphereLight(0xffe6c2,0x9bbbd4,2.1));
-   const key=new T.DirectionalLight(0xffdfaa,2.5);key.position.set(3,5,4);scene.add(key);
-   const rim=new T.DirectionalLight(0x83cfff,2);rim.position.set(-3,2,-3);scene.add(rim);
-   function draw(t){
-    frame=requestAnimationFrame(draw);
-    if(el.hidden||document.hidden)return;
-    const box=q('flPreview').getBoundingClientRect(),w=Math.round(box.width),h=Math.round(box.height);
-    if(!w||!h)return;
-    if(renderer.domElement.width!==Math.floor(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(h*renderer.getPixelRatio())){
-     renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
-    }
-    if(model)model.rotation.y=Math.sin(t*.00045)*.35;
-    renderer.render(scene,camera);
+ const prefs=window.frontierPrefs=preferences();
+ const t=(ar,en)=>window.GameI18n.t(ar,en);
+ const icons={
+  settings:'M10 2h4l.7 3 2 .9 2.7-1.4 2 3.3-2.1 2.2v4l2.1 2.2-2 3.3-2.7-1.4-2 .9-.7 3h-4l-.7-3-2-.9-2.7 1.4-2-3.3L4.7 14v-4L2.6 7.8l2-3.3 2.7 1.4 2-.9L10 2ZM15.5 12a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0Z',
+  edit:'m15 5 4 4M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1z',
+  back:'m9 5 7 7-7 7',close:'M5 5l14 14M19 5 5 19',
+  server:'M3 4h18v6H3zM3 14h18v6H3zM6 7h2m-2 10h2',
+  person:'M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM3 21c0-9 18-9 18 0',
+  check:'M4 12l5 5 11-11',play:'m5 5 7 7-7 7m8-14 7 7-7 7',
+  moon:'M21 14A10 10 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z',
+  sun:'M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+  graphics:'M2 4h20v13H2zM8 21h8m-4-4v4M5 14l4-5 3 3 2-2 5 4',
+  audio:'M3 9v6h4l5 4V5L7 9zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
+  controls:'M4 7c1-3 5-1 8-1s7-2 8 1l2 10q-1 4-6-2H8q-5 6-6 2zM6 10h4m-2-2v4m7-1h.1m2.9-2h.1',
+  exit:'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
+  globe:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20Z'
+ };
+ const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
+ const mark=`<svg class="df-mark" viewBox="0 0 64 62" aria-hidden="true"><path fill="#ffc153" stroke="none" d="M32 0 61 48 33 61 3 48l12-20 5 8-5 9 17 8 17-8-17-29-6 10 9 15-10-4-9-15 5-8 2 4z"/><path fill="white" stroke="none" d="m32 23 12 21-9-4-7-11z"/></svg>`;
+ let ui=null;
+ window.bootFrontier=function(startWorld){
+  if(ui)return;
+  window.frontierPlaying=false;
+  const shell=document.createElement('section');shell.id='frontierLobby';shell.setAttribute('data-no-i18n','');
+  document.body.append(shell);
+  const q=id=>shell.querySelector('#'+id);
+  const profiles=F.profiles;
+  let id=valid(read('frontier-character',''),profiles.map(p=>p.id),profiles[0].id);
+  let nick=read('world-player-name','').slice(0,20);
+  let room=read('world-room','public-1');
+  const url=new URL(location.href),invite=url.searchParams.get('room')?.toUpperCase();
+  if(invite&&/^[A-Z0-9]{6}$/.test(invite)){
+   room='private-'+invite;url.searchParams.delete('room');history.replaceState(null,'',url);
+  }
+  if(!/^(public-[123]|private-[A-Z0-9]{6})$/.test(room))room='public-1';
+  let game=null,busy=false,panel='',quick=false,draft=null;
+  const profile=()=>profiles.find(p=>p.id===id)||profiles[0];
+  const quality=()=>game?.quality()?.getMode()||valid(read('world-quality','auto'),['low','auto','high','ultra'],'auto');
+  const fps=()=>game?.quality()?.getTargetFPS()||(read('world-fps','')==='60'?60:read('world-fps','')==='30'?30:window.frontierMobile?30:60);
+  const serverName=r=>r.startsWith('public-')?t('خادم عام','Public server')+' 0'+r.slice(7):t('غرفة خاصة','Private room')+' · '+r.slice(8);
+  const tidy=v=>Array.from(v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,20).join('');
+  function remember(){
+   window.frontierSelection=id;window.frontierDisplayName=nick;
+   write('frontier-character',id);write('world-room',room);write('frontier-prefs',JSON.stringify(prefs));
+   write('world-player-name',nick);
+   if(game){
+    game.saveName(nick);nick=game.name();window.frontierDisplayName=nick;
+    if(game.room()!==room)game.switchRoom(room);
+    game.player().applyPreferences();
    }
-   frame=requestAnimationFrame(draw);
-  }catch(err){renderer=null;console.warn('Character preview unavailable',err)}
- }
- function releasePreview(){
-  ++previewVersion;cancelAnimationFrame(frame);
-  if(renderer){renderer.forceContextLoss();renderer.dispose();renderer.domElement.remove()}
-  renderer=null;scene=null;camera=null;model=null;
- }
- async function preview(){
-  const version=++previewVersion;
-  q('flPreviewName').textContent=names[draft]||draft||'';
-  initPreview();
-  if(!renderer||!draft)return;
-  try{
-   const next=await player().avatar(draft);
-   if(version!==previewVersion||!next)return;
-   const colors={desert:0x927247,forest:0x48634c,arctic:0xaabdc5,night:0x34394d};
-   if(colors[skin])next.traverse(o=>{
-    if(!o.isMesh||!o.material)return;
-    const tint=m=>{
-     if(!m?.color||!/cloth|shirt|pants|trouser|jacket|coat|outfit|fabric|sleeve|boot|shoe|vest/i.test((m.name||'')+' '+o.name))return m;
-     const c=m.clone();c.color.setHex(colors[skin]);return c;
-    };
-    o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material);
+  }
+  function theme(){
+   shell.dataset.theme=prefs.theme;shell.classList.toggle('still',!prefs.motion);
+   document.body.dataset.scenery=prefs.theme;
+   const next=prefs.theme==='moon'?'sun':'moon';
+   q('flTheme').innerHTML=icon(next);q('flTheme').setAttribute('aria-label',next==='moon'?t('الخلفية الليلية','Night backdrop'):t('خلفية الغروب','Sunset backdrop'));
+  }
+  function choose(next){
+   id=next;const p=profile(),i=profiles.indexOf(p);
+   shell.style.setProperty('--accent',p.color);
+   q('flPortrait').style.backgroundPositionX=(50*i)+'%';
+   q('flPortrait').classList.remove('arrive');void q('flPortrait').offsetWidth;q('flPortrait').classList.add('arrive');
+   q('flHeroName').textContent=t(p.name,p.en);q('flRole').textContent=t(p.role,p.title);
+   shell.querySelectorAll('[data-character]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.character===p.id)));
+  }
+  function home(){
+   panel='';shell.dir=document.documentElement.dir;
+   shell.innerHTML=`<div class="df-backdrop"></div>
+    <header class="df-top"><div class="df-logo">${mark}<div><strong>${t('مغامرة البر','Desert Frontier')}</strong><small dir="ltr">${t('DESERT FRONTIER','OPEN WORLD')}</small></div></div>
+     <div class="df-tools"><button id="flTheme"></button><button id="flLang" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button></div></header>
+    <div class="df-model" aria-hidden="true"><div id="flPortrait"></div></div>
+    <div class="df-roster"><div class="df-tag"><i></i>${t('اختيار الشخصية','EXPLORER SELECT')}</div>
+     <h1 id="flHeroName"></h1><div id="flRole"></div>
+     <div id="flRoster" role="group" aria-label="${t('الشخصيات','Explorers')}">${profiles.map((p,i)=>`<button data-character="${p.id}" style="--tone:${p.color};--pos:${i*50}%" aria-label="${t(p.name,p.en)}"><i></i><span>${t(p.name,p.en)}</span><b>${icon('check')}</b></button>`).join('')}</div>
+    </div>
+    <div class="df-launch">
+     <label class="df-name" for="flName">${icon('person')}<div><span>${t('اسم اللاعب','PLAYER NAME')}</span><input type="text" id="flName" dir="auto" maxlength="20" spellcheck="false" autocomplete="nickname" enterkeyhint="done" placeholder="${t('اكتب اسمك','Enter your name')}"></div>${icon('edit')}</label>
+     <button id="flServer">${icon('server')}<span>${serverName(room)}</span>${icon('back')}</button>
+     <button class="df-gold" id="flPlay"><span>${game?t('متابعة اللعب','RESUME'):t('ابدأ اللعب','PLAY')}</span>${icon('play')}</button>
+     <span id="flNote" role="status"></span>
+    </div>
+    <div class="df-overlay" hidden><section class="df-panel" role="dialog" aria-modal="true" aria-labelledby="dfTitle"></section></div>`;
+   shell.hidden=false;theme();choose(id);
+   window.frontierLoad(0);
+   q('flName').value=nick;
+   q('flName').oninput=e=>{nick=e.target.value;q('flNote').textContent=''};
+   q('flName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
+   q('flPlay').onclick=enter;
+   q('flTheme').onclick=()=>{prefs.theme=prefs.theme==='moon'?'dunes':'moon';theme();write('frontier-prefs',JSON.stringify(prefs))};
+   q('flLang').onclick=()=>{window.GameI18n.set(t('en','ar'));home()};
+   q('flGear').onclick=()=>open('account',false);
+   q('flServer').onclick=()=>open('server',false);
+   shell.querySelectorAll('[data-character]').forEach(b=>b.onclick=()=>choose(b.dataset.character));
+   let x=null;
+   const model=shell.querySelector('.df-model');
+   model.onpointerdown=e=>{x=e.clientX;model.setPointerCapture?.(e.pointerId)};
+   model.onpointercancel=()=>x=null;
+   model.onpointerup=e=>{
+    if(x!==null&&Math.abs(x-e.clientX)>32)choose(profiles[(profiles.indexOf(profile())+(e.clientX>x?2:1))%3].id);
+    x=null;
+   };
+  }
+  function enter(){
+   if(busy)return;
+   nick=tidy(q('flName').value);q('flName').value=nick;
+   if(!nick){q('flNote').textContent=t('اكتب اسمًا للشخصية أولًا','Enter a player name first');q('flName').focus();return}
+   remember();
+   if(game){
+    game.player().choose(id);
+    resume();return;
+   }
+   busy=true;shell.hidden=true;
+   const l=document.getElementById('load');if(l)l.hidden=false;
+   window.frontierLoad(1);
+   requestAnimationFrame(()=>requestAnimationFrame(startWorld));
+  }
+  function resume(){
+   busy=false;panel='';shell.hidden=true;
+   window.frontierEntered=true;window.frontierPlaying=true;game.play();
+   window.dispatchEvent(new Event('frontier-enter'));
+  }
+  function open(page,fromWorld){
+   quick=fromWorld;
+   if(fromWorld){
+    game.player().dismissMenu();game.pause();
+    nick=game.name();id=game.player().selected();room=game.room();
+    home();
+   }
+   if(!page)return;
+   draft={...prefs,quality:quality(),fps:fps(),name:nick,lang:window.GameI18n.get(),server:room.startsWith('public-')?room:'private',code:room.startsWith('private-')?room.slice(8):''};
+   shell.querySelector('.df-overlay').hidden=false;
+   shell.querySelectorAll('.df-top,.df-launch,.df-roster').forEach(o=>o.inert=true);
+   panel=page;settings();
+  }
+  function close(){
+   if(quick){resume();return}
+   home();q('flGear').focus();
+  }
+  function save(){
+   if(draft.server==='private'&&!/^[A-Z0-9]{6}$/.test(draft.code)){
+    panel='server';settings();
+    q('dfError').textContent=t('رمز الغرفة ٦ أحرف إنجليزية أو أرقام','Enter six letters or digits');q('dfCode').focus();return;
+   }
+   nick=tidy(draft.name);
+   if(game&&!nick){panel='account';settings();q('dfError').textContent=t('أدخل اسم اللاعب','Enter your name');q('dfNick').focus();return}
+   room=draft.server==='private'?'private-'+draft.code:draft.server;
+   for(const k in defaults)prefs[k]=draft[k];
+   write('world-quality',draft.quality);write('world-fps',draft.fps);
+   window.GameI18n.set(draft.lang);theme();
+   if(game){
+    const ql=game.quality();ql.setMode(draft.quality);ql.setTargetFPS(draft.fps);
+    if(game.room()===room&&game.connection()!=='متصل'&&panel==='server')game.switchRoom(room);
+   }
+   remember();close();
+  }
+  function settings(){
+   const tabs=[['account','person',t('الملف الشخصي','Profile')],['graphics','graphics',t('الرسوم','Graphics')],['controls','controls',t('التحكم','Controls')],['audio','audio',t('الصوت','Audio')],['server','server',t('غرف اللعب','Rooms')]];
+   const row=(label,value)=>`<div class="df-row"><strong>${label}</strong>${value}</div>`;
+   const choices=(key,label,items)=>row(label,`<div class="df-choices" role="group" aria-label="${label}">${items.map(([v,n])=>`<button data-key="${key}" data-choice="${v}" aria-pressed="${draft[key]===v}">${n}</button>`).join('')}</div>`);
+   const toggle=(key,label)=>choices(key,label,[[true,t('تفعيل','On')],[false,t('إيقاف','Off')]]);
+   const slider=(key,label,min,max)=>row(label,`<label class="df-slider"><input aria-label="${label}" type="range" min="${min}" max="${max}" data-slider="${key}" value="${draft[key]}" step="5"><output>${draft[key]}%</output></label>`);
+   let content='';
+   if(panel==='account'){
+    content=row(t('اسم اللاعب','Player name'),'<input type="text" autocomplete="nickname" maxlength="20" dir="auto" id="dfNick">')+
+     choices('lang',t('اللغة','Language'),[['ar','العربية'],['en','English']])+
+     choices('theme',t('خلفية البداية','Lobby backdrop'),[['dunes',t('الغروب','Sunset')],['moon',t('الليل','Night')]])+
+     toggle('motion',t('حركة الواجهة','Menu animation'));
+   }else if(panel==='graphics'){
+    content=choices('quality',t('جودة الرسوم','Quality'),[['low',t('سلسة','Low')],['auto',t('تلقائية','Auto')],['high',t('عالية','High')],['ultra',t('فائقة','Ultra')]])+
+     choices('fps',t('الإطارات المستهدفة','Target FPS'),[[30,'30 FPS'],[60,'60 FPS']])+
+     `<p>${draft.quality==='ultra'?t('تعرض الفائقة أدق ظلال الطريق وتستهلك طاقة أكبر.','Ultra adds road and shadow detail and uses more power.'):t('تضبط الجودة التلقائية الدقة حسب أداء جهازك.','Auto adjusts resolution based on device performance.')}</p>`;
+   }else if(panel==='controls'){
+    content=choices('first',t('منظور المشي','Camera'),[[false,t('ثالث','Third person')],[true,t('أول','First person')]])+
+     slider('look',t('حساسية الكاميرا','Look sensitivity'),40,180)+toggle('invert',t('عكس النظر الرأسي','Invert vertical look'))+
+     toggle('map',t('الخريطة المصغرة','Minimap'))+toggle('compass',t('البوصلة','Compass'))+
+     `<p>${t('اسحب لتدوير الكاميرا. على الكمبيوتر استخدم C للانحناء وX للتفاعل وV للمنظور وM للقائمة.','Drag to look. C stance · X interact · V view · M menu.')}</p>`;
+   }else if(panel==='audio'){
+    content=slider('volume',t('مستوى المؤثرات','Effects volume'),0,100)+toggle('muted',t('كتم الصوت','Mute'))+
+     `<p>${t('يتحكم بمستوى أصوات الخطوات والطقس والطائرة وكاشف المعادن.','Adjusts footsteps, weather, aircraft and detector sounds.')}</p>`;
+   }else{
+    content=choices('server',t('اختر الغرفة','Choose room'),[['public-1','01'],['public-2','02'],['public-3','03'],['private',t('خاصة','Private')]])+
+     (draft.server==='private'?row(t('رمز الغرفة','Room code'),'<input id="dfCode" maxlength="6" dir="ltr" placeholder="A1B2C3" autocomplete="off">')+
+     `<button id="dfGenerate">${t('توليد رمز جديد','Generate code')}</button>`:'')+
+     `<p>${game?(game.connection()==='متصل'?t('متصل','Connected'):t('غير متصل حاليًا. احفظ لإعادة المحاولة.','Offline. Save to retry.')):t('يبدأ الاتصال عند دخول العالم. اختر رقمًا عامًا أو شارك رمز غرفة خاصة مع أصدقائك.','Connect on entry. Select a public room or share a private room code.')}</p>`;
+   }
+   const area=shell.querySelector('.df-panel'),old=area.querySelector('.df-panel-body')?.scrollTop||0;
+   area.innerHTML=`<header><h2 id="dfTitle">${icon('settings')}${t('الإعدادات','Settings')}</h2><button id="dfClose" aria-label="${t('إغلاق','Close')}">${icon('close')}</button></header>
+    <nav>${tabs.map(([id,i,label])=>`<button data-page="${id}" aria-current="${id===panel?'page':'false'}">${icon(i)}${label}</button>`).join('')}</nav>
+    <div class="df-panel-body"><h3>${tabs.find(a=>a[0]===panel)[2]}</h3>${content}</div>
+    <footer><span id="dfError" role="alert"></span><button id="dfSave" class="df-gold">${icon('check')}${t('حفظ الإعدادات','Save settings')}</button></footer>`;
+   q('dfClose').onclick=close;q('dfSave').onclick=save;
+   if(q('dfNick')){q('dfNick').value=draft.name;q('dfNick').oninput=e=>draft.name=e.target.value}
+   if(q('dfCode')){
+    q('dfCode').value=draft.code;q('dfCode').oninput=e=>{draft.code=e.target.value.toUpperCase();e.target.value=draft.code};
+    q('dfGenerate').onclick=()=>{draft.code=Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');q('dfCode').value=draft.code};
+   }
+   area.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{panel=b.dataset.page;settings();area.querySelector('.df-panel-body').scrollTop=0});
+   area.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{
+    const {key,choice}=b.dataset;
+    draft[key]=typeof draft[key]==='boolean'?choice==='true':typeof draft[key]==='number'?Number(choice):choice;
+    settings();area.querySelector(`[data-key="${key}"][data-choice="${choice}"]`)?.focus({preventScroll:true});
    });
-   if(model)scene.remove(model);
-   model=next;model.position.x=0;model.position.z=0;scene.add(model);
-  }catch(err){if(version===previewVersion)q('flCharacterStatus').textContent='Preview could not be loaded. Select another character.'}
- }
- function options(){
-  const profiles=q('flProfiles'),outfits=q('flOutfits');profiles.replaceChildren();outfits.replaceChildren();
-  for(const p of player()?.profiles()||[]){
-   const b=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span');
-   b.dataset.profile=p.id;img.alt='';img.hidden=!portraits.has(p.id);if(portraits.has(p.id))img.src=portraits.get(p.id);
-   label.textContent=names[p.id]||p.name;b.append(img,label);b.classList.toggle('active',draft===p.id);
-   b.setAttribute('aria-pressed',String(draft===p.id));
-   b.onclick=()=>{draft=p.id;invalidate();options();preview()};profiles.append(b);
+   area.querySelectorAll('[data-slider]').forEach(s=>s.oninput=()=>{draft[s.dataset.slider]=Number(s.value);s.nextElementSibling.textContent=s.value+'%'});
+   area.querySelector('.df-panel-body').scrollTop=old;
   }
-  for(const [id,label] of skins){
-   const b=document.createElement('button');b.textContent=label;b.dataset.skin=id;b.classList.toggle('active',skin===id);
-   b.setAttribute('aria-pressed',String(skin===id));
-   b.onclick=()=>{skin=id;invalidate();options();preview()};outfits.append(b);
+  function bind(api){
+   game=api;
+   game.saveName(nick);
+   if(game.room()!==room)game.switchRoom(room);
+   game.player().choose(id);game.player().applyPreferences();
+   const header=document.querySelector('#gameMenu .menu-head'),x=header.querySelector('.menu-close');
+   function tool(key,title,fn){
+    const b=document.createElement('button');b.className='df-head-action';b.innerHTML=icon(key);b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;header.insertBefore(b,x);
+   }
+   tool('exit','شاشة البداية',()=>open('',true));
+   tool('settings','الإعدادات',()=>open('account',true));
+   resume();
+   return {sync(){}};
   }
- }
- function invalidate(){confirmed=false;q('flPlay').disabled=true;q('flConfirm').disabled=false;q('flCharacterStatus').textContent='Confirm your selection to enter the world.'}
- q('flConfirm').onclick=async()=>{
-  if(!draft)return;
-  q('flConfirm').disabled=true;q('flCharacterStatus').textContent='Preparing character…';
-  const id=draft,chosenSkin=skin;
-  try{
-   await player().choose(id);
-   if(id!==draft||chosenSkin!==skin){invalidate();return}
-   player().setOutfit(chosenSkin);confirmed=true;q('flPlay').disabled=false;
-   q('flCharacterStatus').textContent='Character confirmed. Ready to enter.';
-  }catch(err){invalidate();q('flCharacterStatus').textContent='Could not load character. Try again.'}
+  window.openFrontierPanel=page=>open(page,true);
+  document.addEventListener('keydown',e=>{
+   if(window.frontierPlaying)return;
+   if(e.key==='Escape'&&!busy){
+    if(panel)close();else if(game)resume();
+   }
+   if(e.key==='Tab'&&!shell.hidden){
+    const region=panel?shell.querySelector('.df-panel'):shell;
+    const fields=[...region.querySelectorAll('button,input')].filter(n=>n.offsetWidth>0);
+    const index=fields.indexOf(document.activeElement);
+    if(index<0||(!e.shiftKey&&index===fields.length-1)||(e.shiftKey&&index===0)){
+     e.preventDefault();fields[e.shiftKey?fields.length-1:0]?.focus();
+    }
+   }
+   e.stopImmediatePropagation();
+  },true);
+  document.addEventListener('keyup',e=>{if(!window.frontierPlaying)e.stopImmediatePropagation()},true);
+  ui={bind};home();
  };
- q('flPlay').onclick=()=>{
-  if(!confirmed)return;
-  playing=true;window.frontierEntered=true;window.frontierPlaying=true;el.hidden=true;releasePreview();play();
-  window.dispatchEvent(new Event('frontier-enter'));
+ window.createFrontierLobby=api=>ui.bind(api);
+ window.frontierLoad=pct=>{
+  const l=document.getElementById('load');if(!l)return;
+  if(!l.querySelector('progress')){
+   l.innerHTML=`<div class="df-loading">${mark}<h1>${t('مغامرة البر','Desert Frontier')}</h1><div class="df-progress"><span></span><b></b></div><progress max="100" value="0"></progress></div>`;
+  }
+  l.querySelector('.df-progress span').textContent=pct<90?t('تحميل العالم','Loading world'):t('تجهيز الشخصية والطرق','Preparing explorer and roads');
+  l.querySelector('.df-progress b').textContent=pct+'%';l.querySelector('progress').value=pct;
  };
- function sync(){
-  const r=room();q('flName').value=typeof name==='function'?name():name;
-  q('flRoom').textContent=r.startsWith('public-')?'Server '+r.slice(7):'Private '+r.slice(8);
-  q('flStatus').textContent=connection()==='متصل'?'Connected':'Connecting';
-  if(r.startsWith('public-'))q('flServer').value=r;
-  q('flQuality').value=quality()?.getMode?.()||'auto';q('flFPS').value=String(quality()?.getTargetFPS?.()||30);
- }
- function section(s){el.querySelectorAll('[data-page]').forEach(p=>p.hidden=p.dataset.page!==s);el.querySelectorAll('[data-section]').forEach(b=>b.classList.toggle('active',b.dataset.section===s))}
- function settings(){el.hidden=false;q('flPanel').hidden=false;section('general');sync();pause()}
- function close(){q('flPanel').hidden=true;if(playing){el.hidden=true;play()}}
- q('flSettings').onclick=settings;q('flClose').onclick=close;
- el.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>section(b.dataset.section));
- q('flJoin').onclick=()=>{const c=q('flCode').value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(c)){switchRoom('private-'+c);q('flNote').textContent='Joined private room';sync()}else q('flNote').textContent='Enter a six-character code.'};
- q('flLand').onclick=()=>{q('flPanel').hidden=true;el.hidden=true;window.frontierReturnFromLand=()=>{el.hidden=false;section('world');q('flPanel').hidden=false;window.frontierReturnFromLand=null};window.openLandPlans?.()};
- q('flSave').onclick=()=>{saveName(q('flName').value);if(room().startsWith('public-'))switchRoom(q('flServer').value);quality()?.setMode?.(q('flQuality').value);quality()?.setTargetFPS?.(q('flFPS').value);close();sync()};
- const menu=document.querySelector('#gameMenu .menu-head');
- if(menu){const b=document.createElement('button');b.className='gl-ingame-settings';b.textContent='⚙';b.title='Settings';b.onclick=settings;menu.append(b)}
- document.addEventListener('keydown',e=>{if(!window.frontierPlaying&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))e.stopImmediatePropagation()},true);
- document.addEventListener('keyup',e=>{if(!window.frontierPlaying)e.stopImmediatePropagation()},true);
- sync();section('general');options();
- // Auto-enter the world at the existing spawn point; skip the pre-game lobby and preview.
- (async()=>{
-  try{if(draft)await player().choose(draft);player().setOutfit(skin)}catch(err){console.warn('Using default explorer',err)}
-  playing=true;window.frontierEntered=true;window.frontierPlaying=true;el.hidden=true;releasePreview();play();
-  window.dispatchEvent(new Event('frontier-enter'));
- })();
- return {sync};
-};
+ window.finishGameLoading=()=>{document.getElementById('load')?.remove()};
+})();
