@@ -1,5 +1,5 @@
 // Local weather, surface contacts and camera. No extra world render passes.
-window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,materialAt,indoor,blocked,rainM,hero}){
+window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,indoor,blocked,rainM,hero}){
  const mobile=!!window.frontierMobile,rand=Math.random;
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
  let first=false,audio,noise,master,muted=false;
@@ -71,9 +71,9 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   });
  }
  bindWind(hero());
- const skyU=sky.material.uniforms,reflectU={fxHorizon:skyU.uHor,fxTop:skyU.uTop,fxSun:skyU.uSun,fxFlash:flash,fxWet:{value:0}};
+ const skyU=sky.material.uniforms,reflectU={fxHorizon:skyU.uHor,fxTop:skyU.uTop,fxSun:skyU.uSun,fxFlash:flash,fxWet:{value:0},fxRain:{value:0},fxClock:clock};
  const env=`uniform vec3 fxHorizon,fxTop,fxSun;
- uniform float fxFlash,fxWet;
+ uniform float fxFlash,fxWet,fxRain,fxClock;
  vec3 fxSky(vec3 d){
   float h=clamp(d.y,0.,1.);
   vec3 col=mix(fxHorizon,fxTop,sqrt(h));
@@ -96,10 +96,19 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
       vec3 roadNormal=inverseTransformDirection(normal,viewMatrix);
       vec3 reflected=reflect(-worldEye,roadNormal);
       float pool=smoothstep(-.94,.5,sin(vStreetXZ.x*.83+sin(vStreetXZ.y*.62))+sin(vStreetXZ.y*1.28+vStreetXZ.x*.37));
+      if(fxRain>.02&&pool>.18&&length(vViewPosition)<32.){
+       vec2 cell=vStreetXZ*1.65;
+       float age=fract(fxClock*1.85+fract(sin(dot(floor(cell),vec2(41.,73.)))*4713.));
+       vec2 local=fract(cell)-.5;
+       float wave=length(local)-age*.47;
+       float ring=(1.-smoothstep(.01,.068,abs(wave)))*(1.-age)*pool*fxRain;
+       reflected=normalize(reflected+vec3(local.x,.15,local.y)*ring*.45);
+       outgoingLight+=vec3(.21,.26,.3)*ring;
+      }
       float sheen=.08+.64*pow(1.-clamp(dot(roadNormal,worldEye),0.,1.),3.);
       vec2 lightUV=(vStreetXZ+reflected.xz*4.)/(2.*uStreetHalf)+.5;
       vec3 lamps=vec3(1.,.71,.34)*texture2D(uStreetMap,lightUV).r*uStreetLevel;
-      outgoingLight=mix(outgoingLight*.79,fxSky(reflected)+lamps,fxWet*sheen*(.35+.65*pool));
+      outgoingLight=mix(outgoingLight*(1.-.21*fxWet),fxSky(reflected)+lamps,fxWet*sheen*(.35+.65*pool));
      }
      gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
   };mat.needsUpdate=true;
@@ -137,6 +146,56 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   }
   lastMark=clock.value;dirty=true;slot=(slot+1)%cap;
  }
+ // One recycled particle buffer for both fine sand and droplets.
+ const count=mobile?160:360,sprayGeo=new T.BufferGeometry();
+ const sources=new Float32Array(count*3),velocity=new Float32Array(count*3),birth=new Float32Array(count).fill(-9),waterDrop=new Float32Array(count);
+ for(const [key,a,n] of [['position',sources,3],['velocity',velocity,3],['birth',birth,1],['waterDrop',waterDrop,1]])
+  sprayGeo.setAttribute(key,new T.BufferAttribute(a,n).setUsage(T.DynamicDrawUsage));
+ const spray=new T.Points(sprayGeo,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms:{elapsed:clock,lightLevel:{value:1}},
+  vertexShader:`attribute vec3 velocity;attribute float birth,waterDrop;
+   uniform float elapsed;varying float alpha,drop;
+   void main(){
+    float age=elapsed-birth;drop=waterDrop;
+    float life=mix(.86,.53,drop);
+    alpha=0.;gl_PointSize=1.;gl_Position=vec4(2.,2.,2.,1.);
+    if(age>=0.&&age<life){
+     vec3 p=position+velocity*age;
+     p.y-=mix(.48,4.9,drop)*age*age;
+     vec4 eye=modelViewMatrix*vec4(p,1.);
+     gl_Position=projectionMatrix*eye;
+     gl_PointSize=clamp(mix(46.+age*200.,22.,drop)/max(.8,-eye.z),1.,48.);
+     alpha=mix(.18,.67,drop)*(1.-smoothstep(.04,life,age))*smoothstep(.3,1.5,-eye.z);
+    }
+   }`,
+  fragmentShader:`varying float alpha,drop;uniform float lightLevel;
+   void main(){
+    vec3 tint=mix(vec3(.94,.72,.46),vec3(.73,.88,1.),drop);
+    float soft=1.-smoothstep(.04,.5,length(gl_PointCoord-.5));
+    gl_FragColor=vec4(tint*lightLevel,alpha*soft);
+   }`
+ }));
+ spray.frustumCulled=false;spray.visible=false;scene.add(spray);
+ let cursor=0,sprayEnd=0,changed=false;
+ function scatter(kind,x,z,dir,speed,side){
+  if(reduce||speed<(side?3.2:1.1))return;
+  const wet=kind==='road'&&A.wet>.25;
+  if(!wet&&(kind!=='sand'||A.wet>.32))return;
+  const strength=Math.min(1,speed/(side?18:6));
+  const amount=Math.ceil((side?5:4)*strength*(wet?A.wet*1.8:1));
+  const sn=Math.sin(dir),cs=Math.cos(dir),height=wet?surface(x,z):ground(x,z);
+  for(let j=0;j<amount;j++){
+   const i=cursor;cursor=(cursor+1)%count;
+   const lateral=(side||rand()*2-1)*(.4+rand()*1.6)*strength;
+   const trail=(.35+rand())*strength*(side?3.1:1);
+   sources[3*i]=x;sources[3*i+1]=height+.06;sources[3*i+2]=z;
+   velocity[3*i]=lateral*cs-trail*sn;
+   velocity[3*i+1]=(wet?2.6:.96)*(.33+rand()*.67)*Math.sqrt(strength);
+   velocity[3*i+2]=-lateral*sn-trail*cs;
+   birth[i]=clock.value;waterDrop[i]=wet?1:0;
+  }
+  changed=true;sprayEnd=clock.value+.88;
+ }
  function contacts(){
   const v=S.car;
   if(S.dead||S.over||S.towerFall||blocked()){prevCar=null;prevPhase=-1;return}
@@ -150,7 +209,9 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
     for(let i=0;i<n;i++)for(const side of [-1,1]){
      const u=(i+.5)/n,offset=side*(v.big?1.04:.82);
      const x=px+(v.x-px)*u+cs*offset-sn*1.36,z=pz+(v.z-pz)*u-sn*offset-cs*1.36;
-     if(materialAt(x,z)==='sand')mark(x,z,a,.24,d/n+.025,true);
+     const kind=materialAt(x,z);
+     if(kind==='sand')mark(x,z,a,.24,d/n+.025,true);
+     if(i===n-1)scatter(kind,x,z,a,Math.hypot(v.vx||0,v.vz||0),Math.cos(a-v.th)>0?side:-side);
     }
    }
    prevCar=v;px=v.x;pz=v.z;return;
@@ -161,6 +222,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   const side=phase?-.115:.115,sn=Math.sin(S.fa),cs=Math.cos(S.fa);
   const x=S.x+sn*.3+cs*side,z=S.z+cs*.3-sn*side;
   const kind=materialAt(x,z);footstep(kind);
+  if(!indoor())scatter(kind,x,z,S.fa,m.speed,0);
   if(kind==='sand')mark(x,z,S.fa,.145,.298,false);
  }
  // Camera-local dust wakes and discrete cloud-to-ground lightning.
@@ -184,7 +246,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  let next=3,thunder=-1;
  function weather(dt,inside){
   const t=clock.value;
-  reflectU.fxWet.value=A.wet;
+  reflectU.fxWet.value=A.wet;reflectU.fxRain.value=A.rain;
   haze.value=A.dust;dust.visible=!inside&&!S.over&&A.dust>.025;dust.position.copy(cam.position);
   rainM.visible=A.rain>.03&&!inside&&!S.over;
   wind.value=inside?0:(.25+.4*A.rain+1.05*A.dust+.045*Math.min(9,m.speed))*(1+.24*Math.sin(t*1.9));
@@ -233,6 +295,9 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(active)rainfall();
   weather(dt,indoor()||!!window.landmarkLift?.riding);
   if(dt>0)contacts();
+  if(changed){for(const a of Object.values(sprayGeo.attributes))a.needsUpdate=true;changed=false}
+  spray.visible=clock.value<sprayEnd&&!S.over&&!S.dead&&!indoor();
+  spray.material.uniforms.lightLevel.value=.44+.56*(A.L??1)+flash.value;
   if(dirty){for(const a of Object.values(track.attributes))a.needsUpdate=true;dirty=false}
   marks.visible=!S.over&&clock.value-lastMark<19;
  }
