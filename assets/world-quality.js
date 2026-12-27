@@ -51,14 +51,14 @@ window.createWorldQuality=function(renderer){
   let mode='auto',ratio=0,average=0,samples=0,elapsed=0,previous=0,stable=0,lastRender=0,targetFPS=touch?30:60;
   try{mode=localStorage.getItem('world-quality')||'auto'}catch{}
   if(!['auto','low','high'].includes(mode))mode='auto';try{const savedFPS=localStorage.getItem('world-fps');if(savedFPS!==null)targetFPS=Number(savedFPS)===60?60:30}catch{}
-  const ceiling=()=>Math.min(devicePixelRatio||1,touch?1:1.75);
-  function apply(n){ratio=Math.max(touch?.55:.7,Math.min(ceiling(),n));renderer.setPixelRatio(ratio)}
+  const ceiling=()=>Math.min(devicePixelRatio||1,touch?Math.min(mode==='high'?2.5:2.0,Math.sqrt((mode==='high'?2000000:1450000)/(innerWidth*innerHeight))):1.75);
+  function apply(n){ratio=Math.max(touch?1:.7,Math.min(ceiling(),n));if(Math.abs(renderer.getPixelRatio()-ratio)>.01)renderer.setPixelRatio(ratio)}
   function reset(){average=0;samples=0;elapsed=0;previous=0;stable=0}
   function setMode(m){
     if(!['auto','low','high'].includes(m))return;
     mode=m;try{localStorage.setItem('world-quality',m)}catch{}
     renderer.shadowMap.enabled=m==='high'||(!touch&&m!=='low');
-    apply(m==='low'?(touch?.6:.8):m==='high'?ceiling():Math.min(ceiling(),touch?.8:1.35));reset();
+    apply(m==='low'?(touch?1:.8):m==='high'?ceiling():Math.min(ceiling(),touch?1.8:1.35));reset();
   }
   function step(now){
     if(!previous){previous=now;return}
@@ -67,8 +67,8 @@ window.createWorldQuality=function(renderer){
     average+=delta;samples++;elapsed+=delta;
     if(elapsed<2500)return;
     const ms=average/samples;
-    if(ms>(touch?42:25)){apply(ratio-.1);stable=0}
-    else if(ms<(touch?35:20)){if(++stable>=3){apply(ratio+.05);stable=0}}
+    if(ms>1250/targetFPS){apply(ratio-.1);stable=0}
+    else if(ms<1060/targetFPS){if(++stable>=3){apply(ratio+.05);stable=0}}
     else stable=0;
     average=0;samples=0;elapsed=0;
   }
@@ -77,6 +77,7 @@ window.createWorldQuality=function(renderer){
     if(lastRender&&now-lastRender<1000/targetFPS-1)return false;
     lastRender=now;return true;
   }
+  window.addEventListener('resize',()=>apply(mode==='high'?ceiling():ratio));
   setMode(mode);
   function setTargetFPS(value){targetFPS=Number(value)===60?60:30;try{localStorage.setItem('world-fps',String(targetFPS))}catch{}lastRender=0}return {step,setMode,shouldRender,getMode:()=>mode,setTargetFPS,getTargetFPS:()=>targetFPS};
 };

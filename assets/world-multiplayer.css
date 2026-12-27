@@ -114,7 +114,7 @@ html,body{width:100%;height:100%;min-height:100%;margin:0!important;padding:0!im
 /* Full-bleed iPhone layout: remove the accidental top safe-area page offset. */
 :root{box-sizing:border-box;padding-top:0!important}
 html,body{width:100%;height:100%;min-height:100%;margin:0!important;padding:0!important;overflow:hidden;background:#101b1d}
-canvas{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}
+#cv{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}
 #gameLobby{position:fixed!important;inset:0!important;min-height:100dvh;box-sizing:border-box;padding-top:calc(14px + env(safe-area-inset-top,0px))!important;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
 #gameLobby .gl-center{max-width:650px;padding:clamp(18px,4vh,42px) 0!important}
 #gameLobby h1{font-size:clamp(36px,6.5vw,72px);overflow-wrap:anywhere}
@@ -165,3 +165,16 @@ body:has(#load) .world-room-panel{display:none!important;visibility:hidden!impor
   padding:11px 17px;background:#244b3feF;color:#fff;font:700 14px system-ui;touch-action:manipulation
 }
 .world-ride-button[hidden]{display:none}
+
+@media(pointer:coarse){
+ #joy{left:calc(16px + env(safe-area-inset-left,0px))}
+ #act,#top,#gameMenu{right:calc(14px + env(safe-area-inset-right,0px))}
+ #knob{left:calc(50% - 23px);top:calc(50% - 23px)}
+ #gameMenu{max-height:calc(100dvh - 76px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+ .menu-body{min-height:0;touch-action:pan-y}
+ #miniMap{left:auto;bottom:auto;right:calc(64px + env(safe-area-inset-right,0px))}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #act:not(.ride-ready){grid-template-columns:repeat(2,60px);grid-template-rows:60px;grid-template-areas:"jump run"}
+ #bf{right:calc(150px + env(safe-area-inset-right,0px))!important}
+}

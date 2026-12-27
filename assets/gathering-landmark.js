@@ -349,7 +349,8 @@
    g.scene.traverse(o=>{if(o.isMesh){o.castShadow=!window.frontierMobile;o.receiveShadow=!window.frontierMobile}});
    loadLandscape();
    installLift();
-   tp(entry.x,entry.z);S.yaw=Math.atan2(entry.x-x,entry.z-z);S.face=S.fa=S.yaw+Math.PI;S.dist=17;S.pitch=.12;
+   if(S.car||S.over||Math.hypot(S.x-x-40,S.z-z)>1)return;
+   tp(entry.x,entry.z);S.yaw=Math.atan2(entry.x-x,entry.z-z);S.face=S.fa=S.yaw+Math.PI;S.dist=window.frontierMobile?5.6:7.5;S.pitch=.24;
   }).catch(e=>console.warn('Pearl Tower could not be loaded',e));
   function installLift(){
    const a=angle+.28,lx=x+Math.cos(a)*17.5,lz=z+Math.sin(a)*17.5;
