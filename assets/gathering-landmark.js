@@ -68,7 +68,7 @@
   return dist(p,site)<PLAZA+3+m||dist(p,site.ring)<OUTER+5+m||
    segmentDistance(x,z,site,site.ring)<8+m||segmentDistance(x,z,site.ring,site.road)<23+m;
  };
- window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,roads,hAt,surfaceAt,isW,roadInfo,roadFinish,OB,tp,POI,S}){
+ window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,roads,hAt,surfaceAt,isW,roadInfo,roadFinish,OB,tp,POI,S,nightLighting}){
   if(!site)return;
   const {x,z,ring,ringY,ringDist,angle,seaAngle,plazaY:y,lo,road}=site;
   const ux=Math.cos(angle),uz=Math.sin(angle),group=new T.Group();
@@ -78,6 +78,7 @@
    bronze=mat(0xbc914f,{metalness:.45,roughness:.4}),dark=mat(0x35464a),
    green=mat(0x587744),wood=mat(0x886342),water=mat(0x348c98,{metalness:.25,roughness:.25}),
    glow=mat(0xffd992,{emissive:0xb97932,emissiveIntensity:.6});
+  if(nightLighting){for(const material of [stone,pave,asphalt])nightLighting.ground(material);nightLighting.glow(glow);}
   // A repeatable stone paving pattern, shared by the plaza and sidewalks.
   const tile=document.createElement('canvas');tile.width=tile.height=256;
   const ctx=tile.getContext('2d');ctx.fillStyle='#97938a';ctx.fillRect(0,0,256,256);
@@ -132,6 +133,7 @@
    box(dark,bx,.72,bz,.5,.4,2.9,a);
    for(let j=-2;j<=2;j++)box(wood,bx+Math.cos(a)*j*.14,.98,bz+Math.sin(a)*j*.14,.11,.15,2.9,a);
    box(glow,Math.cos(a)*51,.98,Math.sin(a)*51,.22,.8,.22,a);
+   nightLighting?.register(x+Math.cos(a)*51,y+1.2,z+Math.sin(a)*51,10,"plaza",.56);
   }
   // Two paved viewing terraces face the bay, well inside the land boundary.
   for(const a of [seaAngle-.42,seaAngle+.42]){
@@ -149,7 +151,7 @@
    const batch=new T.InstancedMesh(cube,m,transforms.length);
    transforms.forEach((v,i)=>batch.setMatrixAt(i,v));batch.receiveShadow=true;group.add(batch);
   }
-  // Roundabout and its two curved connections to the same existing road.
+  // Connected circular road and pedestrian plaza.
   const world=new T.Group();scene.add(world);
   band(world,ring.x,ring.z,ROAD_INNER,ROAD_OUTER,0,TAU,ringY,asphalt).userData.roadSurface="roundabout";
   const island=mesh(world,new T.CylinderGeometry(7.9,8.1,.45,64),stone);
@@ -205,6 +207,13 @@
    lampHeads.setMatrixAt(lampCount++,dummy.matrix);
   }
   lampPosts.count=lampHeads.count=lampCount;world.add(lampPosts,lampHeads);
+  if(nightLighting)for(let i=0;i<10;i++){
+   const a=(i+.5)*TAU/10;
+   if(delta(a,ringAngle)<.60||delta(a,ringAngle+Math.PI)<.35)continue;
+   const xx=ring.x+Math.cos(a)*17.85,zz=ring.z+Math.sin(a)*17.85;
+   nightLighting.pole({x:xx,z:zz,base:ringY+.18,dx:-Math.cos(a),dz:-Math.sin(a),height:4.9,arm:1.8,range:15,kind:'roundabout'});
+   OB.push([xx,zz,.28]);
+  }
   const surfaceLines=[];
   function ribbon(points,left,right,material,raise=0){
    const v=[],idx=[];
@@ -255,9 +264,17 @@
    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
    return mesh(world,geo,material);
   }
-  const entryMat=asphalt.clone();entryMat.polygonOffset=true;entryMat.polygonOffsetFactor=-1;
+  const entryMat=asphalt.clone();nightLighting?.ground(entryMat);entryMat.polygonOffset=true;entryMat.polygonOffsetFactor=-1;
   feederStrip(-ENTRY,ENTRY,entryMat).userData.roadSurface="feeder";
   feederStrip(-ENTRY-ENTRY_WALK,-ENTRY,pave,.18,true);feederStrip(ENTRY,ENTRY+ENTRY_WALK,pave,.18,true);
+  // Alternate compact fixtures on the feeder sidewalks.
+  if(nightLighting)for(let d=ROAD_OUTER+6,i=0;d<length-9;d+=16,i++){
+   const side=i%2?1:-1,w=(ENTRY+ENTRY_WALK-.25)*side;
+   const xx=ring.x+ex*d+nx*w,zz=ring.z+ez*d+nz*w,r=roadInfo(xx,zz);
+   if(r&&r.distance<r.width+1.5||nightLighting.nearPole(xx,zz,2))continue;
+   nightLighting.pole({x:xx,z:zz,base:feederY(d)+.18,dx:-nx*side,dz:-nz*side,height:4.8,arm:1.3,range:15,kind:'feeder'});
+   OB.push([xx,zz,.26]);
+  }
   // Clear yield line, short centre dashes and continuous boundaries.
   for(let d=ROAD_OUTER+4;d<length-9;d+=7){
    const points=[{x:ring.x+ex*d,z:ring.z+ez*d,y:feederY(d)},{x:ring.x+ex*(d+3),z:ring.z+ez*(d+3),y:feederY(d+3)}];
