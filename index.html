@@ -2640,6 +2640,7 @@ function wakeStep(dt){
  rig.rotation.set(0,0,0);rig.position.set(0,0,0);
  S.face=S.fa=0;S.yaw=Math.PI;S.pitch=.16;S.dist=window.frontierMobile?5.6:7;
  clearInput();unstick();player.position.set(S.x,S.y,S.z);player.rotation.set(0,0,0);
+ document.body.classList.remove('hospital-scene');
  recovery.style.display='none';heroCamera.mode='hero';heroCamera.dist=3.5;heroCamera.x=S.x;heroCamera.z=S.z;heroCamera.y=S.y+1.1;nextBlink=0;msg('تعافيت في مستشفى المدينة');
 }
 function wakeCamera(){
