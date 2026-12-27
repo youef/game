@@ -1790,6 +1790,8 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
    let b=batches.get(mat);if(!b){b=[];batches.set(mat,b)}
    b.push({x,y,z,w,h,d,ry,col});
   }
+  const ward=new THREE.Group(),wardBatches=new Map();
+  ward.visible=false;city.add(ward);
   const roadMat=nightLighting.ground(asphalt.clone());citySurface=roadMat;
   nightLighting.ground(curb);nightLighting.ground(pave);
   for(const key of ['map','normalMap','roughnessMap']){
@@ -1863,6 +1865,11 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
     for(let j=1;j<=8;j++)tc.lineTo(j*32,i*17+Math.sin(j*.8+i)*7);
     tc.stroke();
    }
+   if(type==='hospital'){
+    tc.fillStyle='#afc6c8';tc.fillRect(0,0,256,256);
+    tc.fillStyle='#dbe9e8';
+    for(const u of [0,128])for(const v of [0,128])tc.fillRect(u+1,v+1,126,126);
+   }
    const tileTex=new THREE.CanvasTexture(tile);tileTex.encoding=THREE.sRGBEncoding;
    tileTex.wrapS=tileTex.wrapT=THREE.RepeatWrapping;tileTex.repeat.set(w/2,d/2);
    const floorMesh=new THREE.Mesh(new THREE.PlaneGeometry(w-.6,d-.6).rotateX(-Math.PI/2),
@@ -1881,7 +1888,10 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
    const rug=standard(type==='house'?0xa96349:0x567c78,.95);
    if(type==='house')solid(rug,x,base+.065,z,w*.45,.025,d*.48);
    const furniture=(m,px,py,pz,bw,bh,bd,collide=false)=>{
-    solid(m,px,base+py,pz,bw,bh,bd);
+    if(type==='hospital'&&pz<front){
+     if(!wardBatches.has(m))wardBatches.set(m,[]);
+     wardBatches.get(m).push({x:px,y:base+py,z:pz,w:bw,h:bh,d:bd,ry:0});
+    }else solid(m,px,base+py,pz,bw,bh,bd);
     if(collide)cityBoxes.push({x:px,z:pz,w:bw,d:bd});
    };
    const table=(px,pz)=>{
@@ -1901,14 +1911,14 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
     const rail=standard(0xb2c7cd,.36,.42),ocean=standard(0x276686),screen=standard(0x09262f);
     const led=standard(0xf1ffff,.36,0,{emissive:0xd8faff,emissiveIntensity:1.3});
     const bayX=w/2-3.6;
-    hospitalSpawn={x:x-bayX,z:z+2,base,center:x};
+    hospitalSpawn={x:x-bayX,z:z+2,base,center:x,ward,zCenter:z};
     // All fixed fittings use the city's material batches.
-    function display(px,py,pz,width,height,paint){
-     const canvas=document.createElement('canvas');canvas.width=768;canvas.height=Math.round(768*height/width);
+    function display(px,py,pz,width,height,paint,res=512){
+     const canvas=document.createElement('canvas');canvas.width=res;canvas.height=Math.round(res*height/width);
      const ctx=canvas.getContext('2d'),tex=new THREE.CanvasTexture(canvas);
      tex.encoding=THREE.sRGBEncoding;tex.anisotropy=2;
      const sign=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));
-     sign.position.set(px,base+py,pz);city.add(sign);
+     sign.position.set(px,base+py,pz);ward.add(sign);
      function redraw(time){paint(ctx,canvas.width,canvas.height,time);tex.needsUpdate=true}
      redraw(0);redraw.mesh=sign;return redraw;
     }
@@ -1918,12 +1928,47 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
     });
     const wardName=label(x-bayX,3.13,z+3.74,3.05,.52,'مستشفى المدينة  ·  الإفاقة');
     wardName.mesh.rotation.y=Math.PI;
+    furniture(teal,x-bayX,3.13,z+3.8,3.14,.59,.09);
+    for(const j of [-1,1])furniture(rail,x-bayX+j,3.89,z+3.8,.035,.95,.035);
+    // Soft contact shading, shared by every bed and seat bank.
+    const shade=document.createElement('canvas');shade.width=shade.height=128;
+    const pen=shade.getContext('2d'),fade=pen.createRadialGradient(64,64,12,64,64,64);
+    fade.addColorStop(0,'rgba(12,46,52,.46)');fade.addColorStop(.66,'rgba(12,46,52,.24)');fade.addColorStop(1,'rgba(12,46,52,0)');
+    pen.fillStyle=fade;pen.fillRect(0,0,128,128);
+    const shadowMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shade),transparent:true,depthWrite:false});
+    const patch=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+    function contact(px,pz,a,b){
+     const mesh=new THREE.Mesh(patch,shadowMat);mesh.position.set(px,base+.052,pz);mesh.scale.set(a,1,b);ward.add(mesh);
+    }
+    // Recessed ceiling coves and uninterrupted floor guidance.
+    for(const k of [-1,1]){
+     furniture(led,x+k*2.05,4.33,z,.095,.035,d-1);
+     furniture(ocean,x+k*1.78,.063,z,.03,.01,d-1);
+     const sx=x+k*(bayX-.45),sz=front-1.35;
+     contact(sx,sz,4.9,1.65);
+     furniture(rail,sx,.34,sz,3.62,.13,.54,true);
+     for(const j of [-1,0,1]){
+      const seat=sx+j*1.18;
+      furniture(ocean,seat,.51,sz,1.11,.18,.68);
+      furniture(teal,seat,.89,sz+.33,1.11,.7,.14);
+      furniture(panel,seat,1.19,sz+.245,1.08,.05,.025);
+      for(const a of [-1,1]){
+       furniture(rail,seat+a*.49,.18,sz,.075,.29,.46);
+       furniture(rail,seat+a*.53,.68,sz,.045,.28,.06);
+       furniture(rail,seat+a*.53,.82,sz,.07,.05,.52);
+      }
+     }
+     furniture(panel,sx,2.44,front-.38,4.24,1.85,.1);
+     const wait=label(sx,2.5,front-.45,3.32,.56,'منطقة الانتظار');
+     wait.mesh.rotation.y=Math.PI;
+    }
     furniture(linen,x,4.42,z,w-.7,.12,d-.7);
     for(const col of [-bayX,0,bayX])for(const row of [-5,0,5]){
      furniture(rail,x+col,4.32,z+row,2.3,.08,1.12);
      furniture(led,x+col,4.265,z+row,2.16,.04,1);
      for(const j of [-1,1])furniture(rail,x+col+j*.38,4.235,z+row,.025,.025,1);
     }
+    let sharedMonitor;
     for(const side of [-1,1]){
      const wallX=x+side*(w/2-.38);
      furniture(linen,wallX,2.2,z,.09,4.32,d-.8);
@@ -1932,6 +1977,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
      furniture(teal,x+side*1.65,.064,z,.08,.012,d-1);
      for(const offset of [-3.5,2]){
       const bx=x+side*bayX,bz=z+offset;
+      contact(bx,bz,3.32,4.65);
       // Headwall, service outlets and reading light.
       furniture(panel,bx,1.43,bz-1.6,3.8,2.78,.14,true);
       furniture(teal,bx,1.42,bz-1.5,3.76,.24,.08);
@@ -1947,21 +1993,49 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
        furniture(rail,bx+j*.58,.28,bz+k*1.04,.09,.38,.09);
        furniture(dark,bx+j*.58,.14,bz+k*1.04,.16,.16,.18);
       }
-      furniture(teal,bx+side*.78,.9,bz,.065,.36,2.28);
+      for(const j of [-1,1]){
+       furniture(rail,bx+side*.78,.89,bz+j*.94,.05,.48,.06);
+       furniture(linen,bx+side*.78,.94,bz+j*.46,.065,.065,.81);
+       furniture(panel,bx+j*.68,.78,bz+1.3,.08,.48,.09);
+      }
+      furniture(teal,bx+side*.78,1.14,bz,.075,.085,2.02);
+      furniture(panel,bx,.83,bz+1.3,1.36,.23,.075);
+      furniture(teal,bx,.99,bz+1.3,1.47,.075,.09);
+      furniture(rail,bx,.27,bz,.56,.26,1.45);
+      furniture(ocean,bx,.58,bz+.18,1.57,.055,1.86);
+      furniture(led,bx,2.38,bz-1.49,.09,.045,.08);
       const mx=bx+side*1.29;
       furniture(rail,mx,.98,bz-1.06,.09,1.85,.09,true);
       furniture(screen,mx,1.73,bz-1.06,1,.72,.13);
-      const monitor=display(mx,1.73,bz-.988,.92,.62,(c,W,H,t)=>{
-       c.fillStyle='#071921';c.fillRect(0,0,W,H);c.fillStyle='#87ffc4';c.font='bold 84px monospace';c.fillText('ECG   '+(72+Math.round(2*Math.sin(t))),36,104);
-       c.strokeStyle='#6affb0';c.lineWidth=8;c.beginPath();
-       for(let j=0;j<W;j+=3){
-        const p=(j/W*3+t*1.2)%1;
-        const pulse=Math.exp(-((p-.4)**2)/.0006)-.32*Math.exp(-((p-.46)**2)/.0015)+.16*Math.exp(-((p-.68)**2)/.006);
-        c.lineTo(j,H*(.52-.29*pulse));
-       }
-       c.stroke();c.fillStyle='#62dcff';c.font='bold 68px monospace';c.fillText('SpO2  98%',36,H-40);
-      });
-      if(side<0&&offset===2)hospitalSpawn.monitor=monitor;
+      furniture(rail,mx,1.31,bz-1.06,.92,.08,.19);
+      furniture(led,mx+.38,1.4,bz-.986,.08,.024,.012);
+      if(!sharedMonitor){
+       sharedMonitor=display(mx,1.73,bz-.988,.92,.62,(c,W,H,t)=>{
+        c.setTransform(.5,0,0,.5,0,0);W*=2;H*=2;
+        c.fillStyle='#061722';c.fillRect(0,0,W,H);
+        c.fillStyle='#16313c';
+        for(let i=0;i<W*.7;i+=32)c.fillRect(i,0,1,H);
+        for(let i=0;i<H;i+=32)c.fillRect(0,i,W*.7,1);
+        function trace(row,col,title,value,curve){
+         const y=H*(row+.5)/3;
+         c.fillStyle=c.strokeStyle=col;c.font='bold 37px monospace';c.fillText(title,18,y-43);
+         c.lineWidth=5;c.beginPath();
+         for(let j=0;j<510;j+=2){
+          const p=(j/170+t*1.2)%1;
+          c.lineTo(14+j,y+24-78*curve(p));
+         }
+         c.stroke();c.font='bold 98px monospace';c.fillText(value,566,y+38);
+        }
+        trace(0,'#69ffb0','ECG',72+Math.round(2*Math.sin(t)),p=>Math.exp(-((p-.4)**2)/.0006)-.32*Math.exp(-((p-.46)**2)/.0015)+.16*Math.exp(-((p-.68)**2)/.006));
+        trace(1,'#58deff','SpO2 %',98,p=>.73*Math.exp(-((p-.55)**2)/.016)+.28*Math.exp(-((p-.79)**2)/.009));
+        trace(2,'#ffcf76','RESP',16,p=>.34*Math.sin(p*Math.PI*2));
+       },384);
+       const liveMap=sharedMonitor.mesh.material.map;
+       liveMap.generateMipmaps=false;liveMap.minFilter=THREE.LinearFilter;
+       hospitalSpawn.monitor=sharedMonitor;
+      }else{
+       const twin=sharedMonitor.mesh.clone();twin.position.set(mx,base+1.73,bz-.988);ward.add(twin);
+      }
       furniture(linen,mx,.57,bz+.22,.82,1,.82,true);
       for(const j of [.38,.72])furniture(rail,mx,j,bz+.65,.38,.055,.04);
       // IV stand and folded privacy curtain.
@@ -1984,7 +2058,16 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
      furniture(linen,x+k*4,3,front+.32,1.22,.36,.08);
      furniture(linen,x+k*4,3,front+.32,.36,1.22,.08);
     }
-    label(x,.79,deskZ+.73,3.3,.56,'الاستقبال');
+    contact(x,deskZ,8,2.8);
+    for(let j=-12;j<=12;j++)furniture(wood,x+j*.22,.74,deskZ+.725,.12,.75,.024);
+    furniture(teal,x,.79,deskZ+.76,3.45,.68,.06);
+    for(const k of [-1,1]){
+     furniture(screen,x+k*1.6,1.71,deskZ+.056,.95,.5,.015);
+     furniture(led,x+k*1.6,1.77,deskZ+.07,.32,.045,.012);
+     furniture(led,x+k*1.6,1.77,deskZ+.07,.045,.32,.012);
+     furniture(panel,x+k*1.6,1.28,deskZ+.45,.86,.045,.28);
+    }
+    label(x,.79,deskZ+.8,3.3,.56,'الاستقبال');
     label(x,2.94,z-d/2+.42,5.6,.9,'مستشفى المدينة');
     furniture(teal,x,4.88,front+.84,10,.18,2.2);
     furniture(led,x,4.75,front+1.75,9.6,.055,.13);
@@ -2022,7 +2105,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
     furniture(counter,x,.55,z-d/2+2,5,1.1,2,true);
     furniture(cream,x,1.14,z-d/2+2,5.2,.13,2.2);
    }
-   solid(light,x,base+4.28,z,w*.55,.08,.5);
+   if(type!=='hospital')solid(light,x,base+4.28,z,w*.55,.08,.5);
    const art=document.createElement('canvas');art.width=256;art.height=128;
    const ac=art.getContext('2d');ac.fillStyle='#234357';ac.fillRect(0,0,256,128);
    ac.fillStyle='#e6ad67';ac.beginPath();ac.arc(174,42,24,0,Math.PI*2);ac.fill();
@@ -2044,8 +2127,8 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
    if(type!=='mall'&&type!=='hospital')names[type]+=' '+number;
    const c=document.createElement('canvas');c.width=512;c.height=128;
    const ctx=c.getContext('2d');
-   function draw(){ctx.fillStyle='#182a35';ctx.fillRect(0,0,512,128);
-   ctx.strokeStyle='#d9b46a';ctx.lineWidth=5;ctx.strokeRect(5,5,502,118);
+   function draw(){ctx.fillStyle=type==='hospital'?'#085760':'#182a35';ctx.fillRect(0,0,512,128);
+   ctx.strokeStyle=type==='hospital'?'#64e7cd':'#d9b46a';ctx.lineWidth=5;ctx.strokeRect(5,5,502,118);
    ctx.direction='rtl';ctx.textAlign='center';ctx.font='bold 57px sans-serif';
    ctx.fillStyle='#fff1cb';ctx.fillText(names[type],256,84);
    }
@@ -2144,14 +2227,14 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
     OB.push([x,z,.27]);
    }
   }
-  for(const [mat,items] of batches){
+  for(const [group,list] of [[city,batches],[ward,wardBatches]])for(const [mat,items] of list){
    const mesh=new THREE.InstancedMesh(cube,mat,items.length),o=new THREE.Object3D();
    items.forEach((v,i)=>{
     o.position.set(v.x,v.y,v.z);o.rotation.y=v.ry;o.scale.set(v.w,v.h,v.d);o.updateMatrix();
     mesh.setMatrixAt(i,o.matrix);if(v.col)mesh.setColorAt(i,v.col);
    });
    mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-   mesh.castShadow=facades.includes(mat)||mat===dark;mesh.receiveShadow=true;city.add(mesh);
+   mesh.castShadow=facades.includes(mat)||mat===dark;mesh.receiveShadow=true;group.add(mesh);
   }
   cityGroup=city;scene.add(city);
   // Park along the curb, leaving intersections clear.
@@ -3022,7 +3105,11 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  POI.forEach(p=>{const d=Math.hypot(p[1]-S.x,p[2]-S.z);if(d<nearestDistance){nearestDistance=d;nearestPOI=p[0]}});
  hud.textContent=msgT>0?msgS:aboard?`🚤 ${(Math.abs(aboard.speed)*3.6).toFixed(0)} كم/س`:S.car?`🚙 ${(Math.hypot(S.car.vx,S.car.vz)*3.6).toFixed(0)} كم/س  |  ${driveLabel(S.car,nearestPOI)}`:`🚶 ${nearestPOI}  |  ارتفاع ${S.y.toFixed(1)}م`;
  if(waking)wakeCamera();
- if(hospitalSpawn&&tm-monitorTime>.125&&Math.hypot(S.x-hospitalSpawn.x,S.z-hospitalSpawn.z)<22){hospitalSpawn.monitor(tm);monitorTime=tm}
+ if(hospitalSpawn){
+  const b=hospitalSpawn,range=Math.hypot(S.x-b.center,S.z-b.zCenter);
+  b.ward.visible=waking||range<(b.ward.visible?43:36);
+  if(range<21&&tm-monitorTime>.125){b.monitor(tm);monitorTime=tm}
+ }
  streamWorld();R.render(scene,cam)}
 // Distant vegetation loads after the first playable frame, in small batches.
 const loadDistantDetails=async()=>{
