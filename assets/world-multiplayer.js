@@ -97,7 +97,7 @@ window.createWorldMultiplayer=function(){
   }
   function receive(v){
     if(!game||!v||v.id===id||typeof v.id!=='string'||v.id.length>80)return;
-    if(![v.x,v.y,v.z,v.yaw].every(Number.isFinite)||Math.abs(v.x)>700||Math.abs(v.z)>700||Math.abs(v.y)>160)return;
+    if(![v.x,v.y,v.z,v.yaw].every(Number.isFinite)||Math.abs(v.x)>1280||Math.abs(v.z)>1280||Math.abs(v.y)>160)return;
     let p=peers.get(v.id);
     if(!p){
       if(peers.size>=maxVisible)return;
