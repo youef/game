@@ -65,7 +65,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/world-effects.js?v=3"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=pearl3"></script>
+</style><script src="./assets/world-effects.js?v=3"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=pearl4"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=detail5"></script><script src="./assets/expedition-sites.js?v=1"></script>
 <script src="./assets/expedition.js?v=1"></script>
@@ -1316,11 +1316,13 @@ roads.forEach(Rd=>{
  const signMetal=new THREE.MeshStandardMaterial({color:0x576367,metalness:.6,roughness:.4});
  const post=new THREE.CylinderGeometry(.095,.12,3.5,8);
  function directionSign(p,label,number,warning=false,dir=1){
+  const rd=roads[number-1];
+  if(!warning&&rd.kind==='highway')return;
   const c=document.createElement('canvas');c.width=512;c.height=224;
   const ctx=c.getContext('2d');
   function draw(){
-  const L=window.GameI18n,rd=roads[number-1];
-  ctx.fillStyle=warning?'#83471a':rd.kind==='highway'?'#114578':'#075244';ctx.fillRect(0,0,512,224);
+  const L=window.GameI18n;
+  ctx.fillStyle=warning?'#83471a':'#075244';ctx.fillRect(0,0,512,224);
   ctx.strokeStyle='#f2f3e4';ctx.lineWidth=6;ctx.strokeRect(8,8,496,208);
   ctx.fillStyle='#fff';ctx.textAlign='right';ctx.direction='rtl';ctx.font='bold 46px sans-serif';
   ctx.fillText(warning?label:L.t(...label),474,79,356);
@@ -1331,7 +1333,7 @@ roads.forEach(Rd=>{
   }
   const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;window.GameI18n.bindCanvas(tex,draw);
   const face=new THREE.MeshStandardMaterial({map:tex,roughness:.62});
-  const g=new THREE.Group(),off=roadWidth(roads[number-1]||roads[0])+2.1;
+  const g=new THREE.Group(),off=roadWidth(rd)+2.1;
   const x=p.x-dir*p.tz*off,z=p.z+dir*p.tx*off,y=hAt(x,z);
   if(roadClearance(x,z)<1.65||inLandmark(x,z,2)||nightLighting.nearPole(x,z,2))return;
   for(const dx of [-1.25,1.25]){

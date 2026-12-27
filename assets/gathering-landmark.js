@@ -336,13 +336,6 @@
     const centerTree=g.scene.clone(true);centerTree.position.set(ring.x,ringY+.27,ring.z);
     centerTree.scale.setScalar(.8);world.add(centerTree);
    }).catch(console.warn);
-   loadGLBFile(districtPath+'saudi-road-sign.glb').then(g=>{
-    for(const side of [-1,1]){
-     const o=g.scene.clone(true);
-     o.position.set(walkStart.x-uz*side*5,y+.53,walkStart.z+ux*side*5);
-     o.rotation.y=-angle+Math.PI/2;scene.add(o);
-    }
-   }).catch(console.warn);
   }
   loadGLBFile('./assets/GatheringLandmark.glb').then(g=>{
    g.scene.scale.setScalar(2.1);group.add(g.scene);
