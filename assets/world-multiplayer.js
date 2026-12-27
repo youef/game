@@ -85,7 +85,7 @@ window.createWorldMultiplayer=function(){
   toggle.onclick=()=>{panel.hidden=!panel.hidden;draw()};
   function disposePeer(p){if(p.root)game?.scene.remove(p.root);if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose()}}
   function remove(k){const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
-  function clear(){if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());count=1}
+  function clear(){strike=null;if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());count=1}
   function switchRoom(r){if(room===r&&connection==='متصل')return;room=r;write('world-room',r);connect()}
   function tagFor(label){
     const T=window.THREE,c=document.createElement('canvas');c.width=384;c.height=80;
@@ -94,6 +94,18 @@ window.createWorldMultiplayer=function(){
     ctx.fillStyle='#fff';ctx.font='bold 29px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,192,40,360);
     const tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));
     tag.scale.set(2.8,.58,1);return tag;
+  }
+  let strike=null;
+  function punch(seq){
+    if(!game||ride||!channel||connection!=='متصل')return false;
+    const me=game.snapshot(),now=performance.now();let victim='',best=2.16;
+    for(const [key,p] of peers){
+      const t=p.target;if(!t||!t.damageable||t.vehicle||t.ride||now-p.last>550)continue;
+      const d=Math.hypot(t.x-me.x,t.z-me.z);
+      if(d<best&&game.combat.reach(me,t,2.15)){best=d;victim=key}
+    }
+    strike={seq,victim,until:now+310};lastSend=0;
+    return !!victim;
   }
   function receive(v){
     if(!game||!v||v.id===id||typeof v.id!=='string'||v.id.length>80)return;
@@ -110,7 +122,8 @@ window.createWorldMultiplayer=function(){
     const kind=game.vehicleIds.includes(v.vehicle)?v.vehicle:'';
     const riding=typeof v.ride==='string'&&v.ride!==v.id&&v.ride.length<=80&&game.vehicleIds.includes(v.rideModel)?v.ride:'';
     const rideModel=riding?v.rideModel:'';
-    const label=(typeof v.name==='string'?v.name.slice(0,20):'لاعب')+' · '+game.characterName(character);
+    const hp=Number.isInteger(v.hp)&&v.hp>=0&&v.hp<=100?v.hp:100;
+    const label=(typeof v.name==='string'?v.name.slice(0,20):'لاعب')+' · ♥ '+hp;
     if(label!==p.label){
       if(p.tag){p.root.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}
       p.tag=tagFor(label);p.root.add(p.tag);p.label=label;
@@ -134,7 +147,20 @@ window.createWorldMultiplayer=function(){
     }
     p.tag.position.set(kind ? .8 : riding ? -.8 : 0,kind||riding?2.35:2.08,0);
     const vehicleRef=kind&&typeof v.vehicleRef==='string'&&v.vehicleRef.length<=100?v.vehicleRef:'';
-    p.target={x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving,vehicle:kind,vehicleRef,ride:riding,rideModel};p.last=performance.now();
+    p.root.visible=hp>0;
+    const now=performance.now(),prior=p.target,elapsed=now-p.last;
+    if(kind&&prior?.vehicle===kind&&prior.vehicleRef===vehicleRef&&elapsed>30&&elapsed<500){
+      const speed=Math.hypot(v.x-prior.x,v.z-prior.z)*1000/elapsed;
+      if(speed<55)game.combat.car(p,v.x,v.y,v.z,v.yaw,speed,kind==='gmc');
+    }
+    if(prior&&!kind&&!riding&&hp>0&&Number.isSafeInteger(v.punch)&&v.punch>(p.seq||0)){
+      p.seq=v.punch;
+      if(now-(p.swingAt??-Infinity)>=530&&elapsed<700){
+        p.swingAt=now;
+        if(v.victim===id&&!ride&&game.combat.reach(v,game.snapshot(),2.55))game.combat.damage(20,'لكمة');
+      }
+    }
+    p.target={damageable:v.damageable===true&&hp>0,x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving,vehicle:kind,vehicleRef,ride:riding,rideModel};p.last=performance.now();
   }
   function nearestDriver(){
     if(!game||ride||!game.canRide())return null;
@@ -200,7 +226,7 @@ window.createWorldMultiplayer=function(){
       if(Math.hypot(r.position.x-t.x,r.position.y-t.y,r.position.z-t.z)>25)r.position.set(t.x,t.y,t.z);
       else {r.position.x+=(t.x-r.position.x)*blend;r.position.y+=(t.y-r.position.y)*blend;r.position.z+=(t.z-r.position.z)*blend}
       r.rotation.y+=Math.atan2(Math.sin(t.yaw-r.rotation.y),Math.cos(t.yaw-r.rotation.y))*blend;
-      if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving);
+      if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving,now-(p.swingAt??-Infinity),p.seq);
     }
     const local=game.snapshot(),remoteVehicles=new Map();
     for(const [key,p] of peers){
@@ -232,7 +258,7 @@ window.createWorldMultiplayer=function(){
       lastSend=now;const v=game.snapshot();
       const driver=ride&&peers.get(ride.driver);
       if(driver){v.x=driver.root.position.x;v.y=driver.root.position.y;v.z=driver.root.position.z;v.yaw=driver.root.rotation.y}
-      if(v&&[v.x,v.y,v.z,v.yaw].every(Number.isFinite))channel.send({type:'broadcast',event:'move',payload:{...v,id,name,ride:ride?.driver||'',rideModel:ride?.model||''}}).catch(()=>{});
+      if(v&&[v.x,v.y,v.z,v.yaw].every(Number.isFinite))channel.send({type:'broadcast',event:'move',payload:{...v,id,name,punch:strike&&now<strike.until?strike.seq:0,victim:strike&&now<strike.until?strike.victim:'',ride:ride?.driver||'',rideModel:ride?.model||''}}).catch(()=>{});
     }
     if(now-lastStatus>2500){lastStatus=now;draw()}
   }
@@ -254,6 +280,6 @@ window.createWorldMultiplayer=function(){
   window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
   window.addEventListener('pageshow',e=>{if(e.persisted){closed=false;start()}});
   draw();start();
-  return {bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step,tryEnter,exitRide,isRiding:()=>!!ride};
+  return {bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step,punch,tryEnter,exitRide,isRiding:()=>!!ride};
 
 };
