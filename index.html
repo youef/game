@@ -67,7 +67,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
 </style><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=ward1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
-<script src="./assets/world-quality.js?v=motion4"></script><script src="./assets/world-multiplayer.js?v=2560"></script><script src="./assets/english-ui.js"></script><script src="./assets/frontier-lobby.js?v=solo1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"></head><body>
+<script src="./assets/world-quality.js?v=motion4"></script><script src="./assets/world-multiplayer.js?v=2560"></script><script src="./assets/english-ui.js"></script><script src="./assets/frontier-lobby.js?v=solo1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
 <canvas id="cv"></canvas>
 <div id="load" class="ui">جارٍ تحميل العالم والمجسمات…</div>
 <div id="top" class="ui"></div>
@@ -1541,10 +1541,10 @@ function detailHero(o,m){
  return n;
 }
 let nextBlink=2,blinkStart=-1,eyeClosed=0,gaze=0;
-function animateFace(t,dt){
+function animateFace(t,dt,override){
  if(t>=nextBlink){blinkStart=t;nextBlink=t+2.8+Math.random()*3.2}
  const elapsed=t-blinkStart;
- const closed=elapsed<.18?Math.sin(Math.PI*elapsed/.18)**2:0;
+ const closed=override??(elapsed<.18?Math.sin(Math.PI*elapsed/.18)**2:0);
  const look=damp(gaze,clamp(locomotion.turn,-1,1)*.009,10,dt);
  if(!closed&&!eyeClosed&&Math.abs(look-gaze)<.00005)return;
  gaze=look;eyeClosed=closed;
@@ -1848,22 +1848,97 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
     furniture(ceramic,px,.89,pz,.34,.1,.34);
    };
    if(type==='hospital'){
-    hospitalSpawn={x,z:z+1.5};
-    const teal=standard(0x147e83),linen=standard(0xeaf4f4);
-    for(const side of [-1,1])for(const offset of [-3.5,2]){
-     const bx=x+side*(w/2-3),bz=z+offset;
-     furniture(teal,bx,.34,bz,2.2,.53,3.9,true);
-     furniture(linen,bx,.72,bz,2.25,.28,3.95);
-     furniture(cream,bx,.96,bz-1.34,1.7,.2,.8);
-     furniture(teal,bx,.89,bz+.76,2.28,.09,2.26);
+    const teal=standard(0x146e72,.45),linen=standard(0xeaf4f4,.82),panel=standard(0xb8d7d6,.65);
+    const rail=standard(0xb2c7cd,.36,.42),ocean=standard(0x276686),screen=standard(0x09262f);
+    const led=standard(0xf1ffff,.36,0,{emissive:0xd8faff,emissiveIntensity:1.3});
+    const bayX=w/2-3.6;
+    hospitalSpawn={x:x-bayX,z:z+2,base,center:x};
+    // All fixed fittings use the city's material batches.
+    function display(px,py,pz,width,height,paint){
+     const canvas=document.createElement('canvas');canvas.width=768;canvas.height=Math.round(768*height/width);
+     const ctx=canvas.getContext('2d'),tex=new THREE.CanvasTexture(canvas);
+     tex.encoding=THREE.sRGBEncoding;tex.anisotropy=2;
+     const sign=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));
+     sign.position.set(px,base+py,pz);city.add(sign);
+     function redraw(time){paint(ctx,canvas.width,canvas.height,time);tex.needsUpdate=true}
+     redraw(0);redraw.mesh=sign;return redraw;
     }
-    furniture(teal,x,.55,z-d/2+3,6,1.1,1.5,true);
-    furniture(linen,x,1.14,z-d/2+3,6.15,.12,1.6);
+    const label=(px,py,pz,width,height,text)=>display(px,py,pz,width,height,(c,W,H)=>{
+     c.fillStyle='#0a4752';c.fillRect(0,0,W,H);c.fillStyle='#52dbc5';c.fillRect(W-15,0,15,H);
+     c.direction='rtl';c.textAlign='center';c.textBaseline='middle';c.font='bold '+Math.round(H*.52)+'px system-ui';c.fillStyle='#f3ffff';c.fillText(text,W*.49,H*.51,W*.9);
+    });
+    const wardName=label(x-bayX,3.13,z+3.74,3.05,.52,'مستشفى المدينة  ·  الإفاقة');
+    wardName.mesh.rotation.y=Math.PI;
+    furniture(linen,x,4.42,z,w-.7,.12,d-.7);
+    for(const col of [-bayX,0,bayX])for(const row of [-5,0,5]){
+     furniture(rail,x+col,4.32,z+row,2.3,.08,1.12);
+     furniture(led,x+col,4.265,z+row,2.16,.04,1);
+     for(const j of [-1,1])furniture(rail,x+col+j*.38,4.235,z+row,.025,.025,1);
+    }
     for(const side of [-1,1]){
-     solid(teal,x+side*4,base+3,front+.22,1.8,1.8,.16);
-     solid(linen,x+side*4,base+3,front+.32,1.22,.36,.08);
-     solid(linen,x+side*4,base+3,front+.32,.36,1.22,.08);
+     const wallX=x+side*(w/2-.38);
+     furniture(linen,wallX,2.2,z,.09,4.32,d-.8);
+     furniture(panel,wallX-side*.06,.74,z,.06,1.38,d-.8);
+     furniture(teal,wallX-side*.12,1.44,z,.08,.09,d-.8);
+     furniture(teal,x+side*1.65,.064,z,.08,.012,d-1);
+     for(const offset of [-3.5,2]){
+      const bx=x+side*bayX,bz=z+offset;
+      // Headwall, service outlets and reading light.
+      furniture(panel,bx,1.43,bz-1.6,3.8,2.78,.14,true);
+      furniture(teal,bx,1.42,bz-1.5,3.76,.24,.08);
+      furniture(led,bx,2.57,bz-1.47,2.4,.07,.11);
+      for(const j of [-1,0,1])furniture(linen,bx+j*.25,1.44,bz-1.43,.14,.14,.08);
+      label(bx,2.12,bz-1.515,2.45,.48,'الإفاقة  ·  '+(side<0?(offset===2?'01':'02'):(offset===2?'03':'04')));
+      // Wheeled bed, padded headrest and an open side for getting up.
+      furniture(rail,bx,.46,bz,1.55,.16,2.62,true);
+      furniture(linen,bx,.645,bz,1.52,.21,2.58);
+      furniture(panel,bx,.785,bz-.79,1.12,.09,.55);
+      furniture(ocean,bx,.79,bz+1.08,1.54,.08,.4);
+      for(const j of [-1,1])for(const k of [-1,1]){
+       furniture(rail,bx+j*.58,.28,bz+k*1.04,.09,.38,.09);
+       furniture(dark,bx+j*.58,.14,bz+k*1.04,.16,.16,.18);
+      }
+      furniture(teal,bx+side*.78,.9,bz,.065,.36,2.28);
+      const mx=bx+side*1.29;
+      furniture(rail,mx,.98,bz-1.06,.09,1.85,.09,true);
+      furniture(screen,mx,1.73,bz-1.06,1,.72,.13);
+      const monitor=display(mx,1.73,bz-.988,.92,.62,(c,W,H,t)=>{
+       c.fillStyle='#071921';c.fillRect(0,0,W,H);c.fillStyle='#87ffc4';c.font='bold 84px monospace';c.fillText('ECG   '+(72+Math.round(2*Math.sin(t))),36,104);
+       c.strokeStyle='#6affb0';c.lineWidth=8;c.beginPath();
+       for(let j=0;j<W;j+=3){
+        const p=(j/W*3+t*1.2)%1;
+        const pulse=Math.exp(-((p-.4)**2)/.0006)-.32*Math.exp(-((p-.46)**2)/.0015)+.16*Math.exp(-((p-.68)**2)/.006);
+        c.lineTo(j,H*(.52-.29*pulse));
+       }
+       c.stroke();c.fillStyle='#62dcff';c.font='bold 68px monospace';c.fillText('SpO2  98%',36,H-40);
+      });
+      if(side<0&&offset===2)hospitalSpawn.monitor=monitor;
+      furniture(linen,mx,.57,bz+.22,.82,1,.82,true);
+      for(const j of [.38,.72])furniture(rail,mx,j,bz+.65,.38,.055,.04);
+      // IV stand and folded privacy curtain.
+      const pole=bx-side*1.12;
+      furniture(rail,pole,1.24,bz-1.2,.044,2.4,.044);
+      furniture(rail,pole,2.42,bz-1.2,.46,.04,.04);
+      furniture(linen,pole+.16,2.2,bz-1.2,.19,.38,.09);
+      furniture(rail,bx,3.9,bz+1.76,4.2,.055,.055);
+      for(let j=0;j<10;j++)furniture(j%2?panel:linen,bx+side*(1.03+j*.11),2.14,bz+1.76+(j%2)*.05,.115,3.46,.09);
+     }
     }
+    const deskZ=z-d/2+3;
+    furniture(teal,x,.59,deskZ,5.8,1.1,1.42,true);
+    furniture(linen,x,1.19,deskZ,6,.12,1.54);
+    furniture(led,x,.29,deskZ+.72,5.55,.035,.03);
+    for(const k of [-1,1]){
+     furniture(rail,x+k*1.6,1.43,deskZ,.11,.38,.11);
+     furniture(dark,x+k*1.6,1.71,deskZ,1.03,.58,.1);
+     furniture(teal,x+k*4,3,front+.22,1.8,1.8,.16);
+     furniture(linen,x+k*4,3,front+.32,1.22,.36,.08);
+     furniture(linen,x+k*4,3,front+.32,.36,1.22,.08);
+    }
+    label(x,.79,deskZ+.73,3.3,.56,'الاستقبال');
+    label(x,2.94,z-d/2+.42,5.6,.9,'مستشفى المدينة');
+    furniture(teal,x,4.88,front+.84,10,.18,2.2);
+    furniture(led,x,4.75,front+1.75,9.6,.055,.13);
    }else if(type==='house'){
     furniture(fabric,x-w/2+2, .5,z,2.2,.8,4,true);
     furniture(cream,x-w/2+1.1,1,z,.4,1.1,4);
@@ -2431,17 +2506,93 @@ function stepMountainRocks(dt,tm){
 }
 
 const recovery=document.createElement('div');
-recovery.style.cssText='position:fixed;inset:0;z-index:99999;display:none;place-items:center;direction:rtl;color:white;font:700 clamp(20px,4vw,34px) system-ui;text-shadow:0 2px 9px #000;text-align:center;touch-action:none';
-document.body.appendChild(recovery);
+recovery.style.cssText='overflow:hidden;position:fixed;inset:0;z-index:99999;display:none;place-items:center;direction:rtl;color:white;font:700 clamp(20px,4vw,34px) system-ui;text-shadow:0 2px 9px #000;text-align:center;touch-action:none';
+recovery.id='hospitalSequence';document.body.appendChild(recovery);
+// Eyelids cover the entire viewport, including the HUD, during the two cuts.
+const lids=[0,1].map(i=>{
+ const lid=document.createElement('div');
+ lid.style.cssText='position:absolute;left:-5%;width:110%;height:58%;background:#030709;box-shadow:0 0 22px 12px #030709;'+(i?'bottom:0;border-radius:45% 45% 0 0':'top:0;border-radius:0 0 45% 45%');
+ recovery.appendChild(lid);return lid;
+});
+const outcome=document.createElement('span');recovery.appendChild(outcome);
+let waking=false,wakeTime=0,monitorTime=-1;
+function eyelids(open){
+ for(let i=0;i<2;i++)lids[i].style.transform='translateY('+((i?1:-1)*open*132)+'%)';
+}
+eyelids(1);
+function wakeStart(){
+ waking=true;wakeTime=0;
+ const bed=hospitalSpawn;
+ window.landmarkLift?.reset();resetLocomotion();clearInput();
+ S.x=bed.x;S.z=bed.z;S.y=bed.base;S.vy=0;S.grounded=true;
+ S.face=S.fa=S.yaw=0;S.pitch=.16;S.dist=4.2;
+ for(const [name,rest] of boneRest)rigBones[name].quaternion.copy(rest);
+ modelRoot.position.y=modelBaseY;heroCamera.mode=null;
+ outcome.textContent='';recovery.style.background='transparent';eyelids(0);
+ wakeStep(0);
+}
+function wakeStep(dt){
+ wakeTime+=dt;
+ const t=wakeTime,bed=hospitalSpawn;
+ const opening=.47*sst(.32,.97,t)-.47*sst(.97,1.19,t)+sst(1.26,2.05,t);
+ const blink=sst(2.78,2.95,t)-sst(3.07,3.29,t);
+ const open=opening*(1-blink);
+ eyelids(open);animateFace(t,dt,1-open);
+ const sit=sst(3.3,4.6,t),turn=sst(4.22,5.42,t),stand=sst(5.62,6.9,t),step=sst(6.48,7.45,t);
+ const lean=Math.sin(stand*Math.PI),yaw=Math.PI*.5*(turn-step);
+ // Rotate around the pelvis so the hips remain supported as the torso lifts.
+ const pelvis=1.36*modelRoot.scale.y+modelBaseY;
+ const pitch=-Math.PI/2*(1-sit)+.24*lean;
+ const hipHeight=lerp(.925,.88,sit)+(pelvis-.88+.045)*stand;
+ S.x=bed.x+.66*turn+.51*stand +1.28*step;S.z=bed.z+.18*turn;
+ S.y=bed.base;S.face=S.fa=yaw;
+ player.position.set(S.x,S.y,S.z);player.rotation.set(0,yaw,0);
+ rig.rotation.set(pitch,0,0);rig.position.set(0,hipHeight-pelvis*Math.cos(pitch),-pelvis*Math.sin(pitch));
+ poseBone('Body',.13*Math.sin(sit*Math.PI)+.09*lean,-.12*Math.sin(turn*Math.PI),0);
+ poseBone('Head',.18*Math.sin(sit*Math.PI)-.08*lean,.21*Math.sin(turn*Math.PI),0);
+ for(const side of ['L','R']){
+  const sign=side==='L'?1:-1,walk=sign*Math.sin(step*Math.PI*2);
+  const knee=1.48*turn*(1-stand);
+  poseBone('Thigh.'+side,1.52*sit*(1-stand)+.25*walk,0,sign*.065*(1-stand));
+  poseBone('Shin.'+side,-knee-.25*Math.max(0,-walk),0,0);
+  poseBone('Foot.'+side,-.14*sit*(1-turn)-.14*walk,0,0);
+  poseBone('Arm.'+side,-.38*Math.sin(sit*Math.PI)-.24*turn*(1-stand)-.18*walk,0,sign*(-.19+.2*lean));
+  poseBone('Forearm.'+side,.12+.58*Math.sin(sit*Math.PI)+.26*lean,0,0);
+  poseBone('Hand.'+side,0,0,sign*.07*lean);
+ }
+ if(t<7.55)return;
+ waking=false;S.dead=false;player.visible=true;
+ rig.rotation.set(0,0,0);rig.position.set(0,0,0);
+ S.face=S.fa=0;S.yaw=Math.PI;S.pitch=.16;S.dist=3.5;
+ clearInput();unstick();player.position.set(S.x,S.y,S.z);player.rotation.set(0,0,0);
+ recovery.style.display='none';heroCamera.mode=null;nextBlink=0;msg('تعافيت في مستشفى المدينة');
+}
+function wakeCamera(){
+ const t=wakeTime,b=hospitalSpawn;
+ if(t<3){
+  player.visible=false;
+  const tilt=sst(.82,2.5,t),glance=sst(1.54,2.68,t);
+  cam.position.set(b.x,b.base+1.14+.08*tilt,b.z-.69);
+  cam.lookAt(b.x-.24*glance,b.base+4.32-1.24*tilt,b.z-.6+2.34*tilt);
+ }else{
+  player.visible=true;
+  const orbit=sst(3.15,7.45,t),angle=lerp(.87,1.94,sst(3.15,5.85,t))+lerp(0,Math.PI-1.94,sst(6.28,7.5,t));
+  const distance=lerp(3.12,3.5,orbit);
+  cam.position.set(S.x+Math.sin(angle)*distance,b.base+lerp(2.17,1.87,orbit),S.z+Math.cos(angle)*distance);
+  cam.lookAt(S.x,b.base+1.1+.19*Math.sin(orbit*Math.PI),S.z-.15*(1-orbit));
+ }
+ sky.position.copy(cam.position);
+}
 let deathTime=0;
 function towerImpact(){
  S.dead=true;S.towerFall=false;deathTime=0;race=-1;
  clearInput();resetLocomotion();S.run=false;br.classList.remove('on');
  S.over=false;S.dist=5;S.pitch=.42;S.yaw=S.fa+2.4;
  player.position.set(S.x,S.y,S.z);player.rotation.set(0,S.fa,0);
- recovery.style.display='grid';recovery.textContent='';
+ document.body.classList.add('hospital-scene');recovery.style.display='grid';outcome.textContent='';eyelids(1);
 }
 function deathStep(dt){
+ if(waking){wakeStep(dt);return}
  deathTime+=dt;
  const k=sst(0,.68,deathTime),bend=Math.sin(k*Math.PI);
  rig.rotation.x=-1.54*k;rig.position.y=.19*k-.13*bend;
@@ -2456,15 +2607,10 @@ function deathStep(dt){
   poseBone('Foot.'+side,.06*k,0,0);
  }
  recovery.style.background='rgba(10,18,23,'+(.53*sst(.4,1,deathTime)+.47*sst(2,2.75,deathTime))+')';
- recovery.textContent=deathTime<.6?'':deathTime<2?'لقد مت':'جارٍ نقلك إلى مستشفى المدينة…';
- if(deathTime<3.1)return;
- S.dead=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);
- for(const [name,rest] of boneRest)rigBones[name].quaternion.copy(rest);
- clearInput();tp(hospitalSpawn.x,hospitalSpawn.z);
- S.yaw=Math.PI;S.face=S.fa=0;S.pitch=.16;S.dist=4.2;
- player.position.set(S.x,S.y,S.z);player.rotation.set(0,0,0);
- modelRoot.position.y=modelBaseY;heroCamera.mode=null;
- recovery.style.display='none';msg('تعافيت في مستشفى المدينة');
+ outcome.textContent=deathTime>.58&&deathTime<1.85?'لقد مت':'';
+ eyelids(1-sst(1.45,2.2,deathTime));
+ animateFace(deathTime,dt,sst(.05,.54,deathTime));
+ if(deathTime>=2.35)wakeStart();
 }
 function towerFallPose(dt){
  const k=sst(3,17,-S.vy),blend=1-Math.exp(-14*dt);
@@ -2798,6 +2944,8 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  let nearestPOI='المناطق البرية',nearestDistance=Infinity;
  POI.forEach(p=>{const d=Math.hypot(p[1]-S.x,p[2]-S.z);if(d<nearestDistance){nearestDistance=d;nearestPOI=p[0]}});
  hud.textContent=msgT>0?msgS:aboard?`🚤 ${(Math.abs(aboard.speed)*3.6).toFixed(0)} كم/س`:S.car?`🚙 ${(Math.hypot(S.car.vx,S.car.vz)*3.6).toFixed(0)} كم/س  |  ${driveLabel(S.car,nearestPOI)}`:`🚶 ${nearestPOI}  |  ارتفاع ${S.y.toFixed(1)}م`;
+ if(waking)wakeCamera();
+ if(hospitalSpawn&&tm-monitorTime>.125&&Math.hypot(S.x-hospitalSpawn.x,S.z-hospitalSpawn.z)<22){hospitalSpawn.monitor(tm);monitorTime=tm}
  streamWorld();R.render(scene,cam)}
 // Distant vegetation loads after the first playable frame, in small batches.
 const loadDistantDetails=async()=>{
