@@ -1,5 +1,108 @@
+// Reuse one airframe, payload and smoke column throughout the session.
+window.createSupplyFlight=function({T,scene,S,shape,box,metal,accent,edge,surface,terrain,safe,obstacles,msg}){
+ const plane=new T.Group(),cargo=new T.Group(),canopy=new T.Group(),plume=new T.Group();
+ scene.add(plane,cargo,plume);cargo.add(canopy);
+ const ivory=new T.MeshStandardMaterial({color:0xf3e7d3}),orange=new T.MeshStandardMaterial({color:0xe6552e});
+ const oval=new T.SphereGeometry(1,18,12),rotors=[];
+ shape(plane,oval,ivory,0,0,0,2.15,2.1,10);
+ shape(plane,oval,metal,0,.85,7.3,1.7,1.03,1.92);
+ box(plane,edge,0,.8,1,23,.48,3.3);
+ box(plane,ivory,0,1.1,-7.9,9,.31,1.7);
+ box(plane,orange,0,2.35,-7.6,.35,4.3,2.6).rotation.x=-.32;
+ for(const k of [-1,1]){
+  box(plane,orange,k*11,.82,1,1.3,.51,3.33);
+  for(const x of [4,8]){
+   shape(plane,oval,metal,k*x,.24,1.77,.79,.83,2.06);
+   rotors.push(box(plane,ivory,k*x,.24,3.89,.2,3.8,.09));
+  }
+ }
+ box(cargo,orange,0,.8,0,2.2,1.6,2.2);box(cargo,metal,0,1.63,0,2.27,.18,2.27);
+ for(const k of [-1,1]){
+  box(cargo,accent,k*.69,.87,0,.18,1.75,2.3);
+  box(cargo,accent,0,.88,k*.69,2.3,1.76,.18);
+ }
+ const cords=[];
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6;
+  const seg=new T.SphereGeometry(1,4,10,a,Math.PI/6,0,Math.PI/2);
+  shape(canopy,seg,i%2?orange:ivory,0,9,0,5,3.8,5);
+  cords.push(Math.cos(a),1.7,Math.sin(a),5*Math.cos(a),9,5*Math.sin(a));
+ }
+ const lines=new T.BufferGeometry();lines.setAttribute('position',new T.Float32BufferAttribute(cords,3));
+ canopy.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:0xe7dfca})));
+ const puff=new T.IcosahedronGeometry(1,1);
+ for(let i=0;i<12;i++)plume.add(new T.Mesh(puff,new T.MeshBasicMaterial({transparent:true,depthWrite:false})));
+ plane.visible=cargo.visible=plume.visible=false;
+ let age=0,angle=0,delay=60,active=false,taken=false;
+ const drop={name:'الإيردروب',x:0,z:0,y:0,ready:false};
+ function findSite(){
+  for(let i=0;i<54;i++){
+   const a=Math.random()*Math.PI*2,d=95+Math.random()*(i<30?95:200);
+   const x=S.x+Math.sin(a)*d,z=S.z+Math.cos(a)*d;
+   if(Math.abs(x)>1200||Math.abs(z)>1200||!safe(x,z))continue;
+   const y=terrain(x,z);
+   if(!Number.isFinite(y)||y<0||y>32)continue;
+   if([[3,0],[-3,0],[0,3],[0,-3]].some(([u,v])=>!safe(x+u,z+v)||Math.abs(terrain(x+u,z+v)-y)>.64))continue;
+   if(obstacles.some(([ox,oz,r])=>(ox-x)**2+(oz-z)**2<(r+4)**2))continue;
+   Object.assign(drop,{x,z,y:surface(x,z)});return true;
+  }
+  return false;
+ }
+ function step(dt){
+  delay-=dt;
+  if(delay<=0){
+   if(!findSite()){delay=15;return}
+   delay=600;active=true;taken=false;age=0;drop.ready=false;
+   angle=Math.atan2(drop.x-S.x,drop.z-S.z)+(Math.random()-.5)*.6;
+   plane.rotation.y=angle;
+   const color=Math.random()<.5?0xff3535:0xcb48ff;
+   for(const p of plume.children)p.material.color.setHex(color);
+   msg('✈ إيردروب قادم · راقب الدائرة على الخريطة');
+  }
+  if(!active)return;
+  age+=dt;
+  const {x,y,z}=drop,dx=Math.sin(angle),dz=Math.cos(angle),flight=age-12;
+  plane.visible=age<29;
+  if(plane.visible){
+   plane.position.set(x+dx*flight*38,y+133,z+dz*flight*38);
+   for(const prop of rotors)prop.rotation.z+=dt*39;
+  }
+  cargo.visible=!taken&&flight>=0;
+  const t=Math.min(1,Math.max(0,flight/24));
+  if(cargo.visible){
+   const sway=Math.sin(t*Math.PI)*Math.sin(flight*1.2)*2;
+   cargo.position.set(x+dz*sway,y+130*(1-t),z-dx*sway);
+   cargo.rotation.z=sway*.04;
+   canopy.visible=t<1;canopy.scale.setScalar(Math.min(1,.06+flight*.72));
+   if(t===1&&!drop.ready){drop.ready=true;msg('هبط الإيردروب · اتبع الدخان الملوّن')}
+  }
+  plume.visible=drop.ready;
+  if(plume.visible){
+   plume.position.set(x,y+1.8,z);
+   plume.children.forEach((p,i)=>{
+    const q=(age*.16+i/12)%1;
+    p.position.set(q*4+Math.sin(i+age)*q,q*30,Math.cos(i+age)*q);
+    p.scale.setScalar(.68+q*3.7);p.material.opacity=.58*(1-q);
+   });
+  }
+  if(age>=540){active=drop.ready=cargo.visible=plume.visible=false}
+ }
+ function claim(){taken=true;active=drop.ready=cargo.visible=plume.visible=false}
+ function mark(c,X,Z,scale){
+  if(!active||taken)return;
+  c.save();c.fillStyle='#ff613a42';c.strokeStyle='#ffb785';c.lineWidth=2;
+  const m=c.canvas.width/2,dx=X(drop.x+8)-m,dz=Z(drop.z-6)-m;
+  const k=Math.min(1,(m-20)/Math.max(1,Math.hypot(dx,dz)));
+  c.beginPath();c.arc(m+dx*k,m+dz*k,k<1?9:24*scale,0,2*Math.PI);c.fill();c.stroke();c.restore();
+ }
+ function status(){
+  if(!active)return 'الرحلة القادمة بعد '+Math.ceil(delay)+' ث';
+  return (drop.ready?'الصندوق على الأرض':'الطائرة في الطريق')+' · '+Math.round(Math.hypot(drop.x-S.x,drop.z-S.z))+' م';
+ }
+ return {step,drop,claim,mark,status};
+};
 // One local inventory per browser. Only an actual deployment spends a parachute.
-window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks,camps=[],safe=()=>true,obstacles=[],surface,terrain=surface,blocked,msg,card,refresh}){
+window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks,camps=[],safe=()=>true,obstacles=[],surface,terrain=surface,blocked,msg,card,refresh,heal,close,openMap,dropSafe=safe}){
  const key='summit-kit-v1',cooldown=15*60*1000;
  const items=[
   {name:'درع الصدر',max:40,rate:.35,color:0x58e9db},
@@ -8,6 +111,42 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  ];
  let saved;
  try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+ const tiers=['عادي','نادر','ملحمي','أسطوري'],tierColors=[0xb9d6d6,0x47afff,0xc17aff,0xffbd36];
+ const extra=[
+  {name:'مفتاح الصندوق',color:0xfce165},
+  {name:'صندوق مقفل',color:0xb589ff},
+  {name:'كنز مدفون',color:0x76ead8},
+  {name:'مؤن طبية',color:0xff6370}
+ ];
+ const [keySite,locked,buried,supply]=extra,sites=items.concat(extra);
+ const prior=saved?.[sites.length]||{};
+ const bounded=(v,n)=>Number.isInteger(v)?Math.max(0,Math.min(n,v)):0;
+ const bag={level:bounded(prior.level,3),keys:bounded(prior.keys,3),stock:[0,1,2].map(i=>bounded(prior.stock?.[i],12))};
+ const capacity=()=>3+3*bag.level,used=()=>bag.stock.reduce((a,b)=>a+b,0);
+ const meds=['ضمادة','حقيبة إسعافات','مشروب طاقة'];
+ let scanning=false,energy=0,tracked=null;
+ function tier(item,n){
+  item.rank=n;
+  item.max=item.base===1?1:Math.round(item.base*(1+n*.25));
+  item.color=tierColors[n];item.light?.color.setHex(item.color);
+ }
+ function roll(){
+  const r=Math.random();return r<.5?0:r<.8?1:r<.95?2:3;
+ }
+ function upgrade(minRank){
+  const options=items.filter(o=>o.left&&o.rank<3);
+  const it=options[Math.floor(Math.random()*options.length)]||items.find(o=>!o.left)||items[0];
+  tier(it,Math.max(minRank,Math.min(3,it.left?it.rank+1:roll())));
+  it.left=it.max;it.on=true;it.until=0;it.crate.visible=false;
+  return it.name+' · '+tiers[it.rank];
+ }
+ function addStock(){
+  let added=0;
+  for(let i=0;i<3&&used()<capacity();i++){
+   const index=bag.stock.indexOf(Math.min(...bag.stock));bag.stock[index]++;added++;
+  }
+  return added;
+ }
  // Utility-based placement: validate a walkable approach, then sample by score.
  const zones=peaks.map(p=>({name:'مطل '+p.name,x:p.x,z:p.z,peak:true}));
  camps.forEach((c,i)=>zones.push({name:'بيت شعر '+(i+1),x:c.x,z:c.z,peak:false}));
@@ -39,7 +178,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
   return true;
  }
  function choose(item,now,candidates){
-  const others=items.filter(o=>o!==item&&o.zone&&!o.left);
+  const others=sites.filter(o=>o!==item&&o.zone&&!o.left);
   const pool=[];
   for(const zone of zones){
    if(others.some(o=>o.zone===zone))continue;
@@ -70,32 +209,34 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
   if(!choices.length)return false;
   let pick=Math.random()*choices.reduce((n,p)=>n+p.score,0);
   const next=choices.find(p=>(pick-=p.score)<=0)||choices[0];
+  if(items.includes(item))tier(item,roll());
   item.previous=item.zone?.name||'';
   item.zone=next.zone;item.x=next.x;item.z=next.z;item.y=surface(item.x,item.z);
   item.moved=now;item.until=0;
   item.crate?.position.set(item.x,item.y,item.z);
   return true;
  }
- items.forEach((item,i)=>{
+ sites.forEach((item,i)=>{
   const data=saved?.[i],zone=zones.find(z=>z.name===data?.region);
-  item.left=Number.isInteger(data?.left)?Math.max(0,Math.min(item.max,data.left)):0;
+  if(i<3){item.base=item.max;tier(item,bounded(data?.rank,3))}
+  item.left=i<3&&Number.isInteger(data?.left)?Math.max(0,Math.min(item.max,data.left)):0;
   item.on=!!(data?.on&&item.left);
   item.until=Number.isFinite(data?.until)?data.until:0;
   item.previous=data?.previous;
   item.moved=Number.isFinite(data?.moved)?data.moved:0;
-  if(zone&&valid(zone,data.x,data.z)&&!items.some(o=>o.zone===zone&&!o.left&&!item.left)){
+  if(zone&&valid(zone,data.x,data.z)&&!sites.some(o=>o.zone===zone&&!o.left&&!item.left)){
    item.zone=zone;item.x=data.x;item.z=data.z;item.y=surface(data.x,data.z);
   }
  });
  function save(){
-  try{localStorage.setItem(key,JSON.stringify(items.map(({left,on,until,zone,x,z,moved,previous})=>({left,on,until,region:zone?.name,x,z,moved,previous}))))}catch{}
+  try{localStorage.setItem(key,JSON.stringify([...sites.map(({left,on,until,zone,x,z,moved,previous,rank})=>({left,on,until,region:zone?.name,x,z,moved,previous,rank})),bag]))}catch{}
  }
  let nextCheck=0;
  function refreshSites(){
   const now=Date.now();if(now<nextCheck)return;
   nextCheck=now+1000;
   let changed=false,candidates;
-  for(const item of items){
+  for(const item of sites){
    if(item.left||item.until>now)continue;
    if(!item.zone||item.until||now-item.moved>=rotateAfter&&Math.hypot(item.x-S.x,item.z-S.z)>120){
     if(choose(item,now,candidates||(candidates=new Map())))changed=true;
@@ -111,7 +252,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
   const obj=new T.Mesh(g,m);obj.scale.set(w,h,d);obj.position.set(x,y,z);parent.add(obj);return obj;
  }
  const box=(p,m,...v)=>shape(p,cube,m,...v);
- for(const item of items){
+ for(const item of sites){
   const crate=item.crate=new T.Group(),light=new T.MeshBasicMaterial({color:item.color});
   if(item.zone)crate.position.set(item.x,item.y,item.z);
   scene.add(crate);crate.visible=false;
@@ -122,7 +263,14 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
    box(crate,accent,0,.58,k*.398,.18,.23,.04);
   }
   const beacon=shape(crate,new T.OctahedronGeometry(1),light,0,1.4,0,.19,.31,.19);
-  item.beacon=beacon;
+  item.beacon=beacon;item.light=light;
+  if(item===locked){
+   box(crate,accent,0,.49,.44,.29,.26,.1);
+   shape(crate,new T.TorusGeometry(.094,.025,6,14),accent,0,.65,.43,1,1,1);
+  }
+  if(item===supply){
+   box(crate,light,0,.32,.41,.3,.09,.045);box(crate,light,0,.32,.41,.09,.3,.045);
+  }
  }
  const hat=[];
  avatar.traverse(o=>{if(o.isMesh&&/^Head_.*(straw|Scarlet_vest)/i.test(o.name))hat.push(o)});
@@ -143,12 +291,21 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  box(helmet.model,accent,0,.59,.439,.16,.065,.036);
  box(pack.model,edge,0,.36,-.276,.5,.61,.235);
  for(const k of [-1,1])box(pack.model,accent,k*.145,.36,-.284,.049,.62,.245);
+ // The parachute harness replaces the day pack until deployment.
+ const daypack=new T.Group();bones.Body?.add(daypack);
+ const trim=new T.MeshStandardMaterial({color:0x91a8af,roughness:.55});
+ box(daypack,metal,0,.35,-.274,.46,.54,.23);
+ box(daypack,edge,0,.24,-.408,.39,.24,.09);
+ box(daypack,trim,0,.47,-.394,.4,.055,.029);
+ for(const k of [-1,1])box(daypack,edge,k*.18,.56,-.13,.074,.15,.34);
  const button=document.createElement('button');
  button.style.cssText='display:none;position:fixed;bottom:calc(62px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:1400;border-radius:13px;border:1px solid #ffd58e;background:#102a35ed;color:white;padding:13px 16px;font:600 14px system-ui;white-space:nowrap;touch-action:manipulation';
  document.body.append(button);
  function sync(){
   for(const item of items)item.model.visible=item.on;
   for(const o of hat)o.visible=!helmet.on;
+  daypack.visible=!pack.on;daypack.scale.setScalar(.92+bag.level*.045);
+  trim.color.setHex(tierColors[bag.level]);
   save();
  }
  sync();
@@ -165,13 +322,90 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
   if(absorbed)sync();
   return Math.max(0,amount-absorbed);
  }
- function available(it){return !!it.zone&&!it.left&&!it.until}
+ const flight=window.createSupplyFlight({T,scene,S,shape,box,metal,accent,edge,surface,terrain,safe:dropSafe,obstacles,msg});
+ const scanner=document.createElement('div');
+ scanner.style.cssText='position:fixed;bottom:calc(15px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:none;pointer-events:none;z-index:1300;background:#072f35ed;color:#9affde;padding:6px 10px;border:1px solid #60d5ae;border-radius:10px;font:600 12px system-ui;white-space:nowrap';
+ document.body.append(scanner);
+ const distTo=it=>Math.hypot(S.x-it.x,S.z-it.z);
+ function scan(t){
+  const show=scanning&&available(buried)&&!blocked()&&!S.dead&&!S.towerFall&&!S.car&&!S.over&&!S.paused&&window.frontierPlaying;
+  scanner.style.display=show?'block':'none';
+  if(!show)return;
+  const d=distTo(buried),strength=Math.max(0,1-d/85);
+  const bars=Math.ceil(strength*5);
+  scanner.textContent=d>85?'بعيد · '+buried.zone.name:d<2.65?'إشارة مؤكدة · احفر':'▮'.repeat(bars)+' · '+Math.ceil(d)+' م';
+  scanner.style.borderColor=Math.sin(t*(3+strength*11))>0?'#75ffba':'#285859';
+ }
+ function reward(it){
+  let text;
+  if(it===keySite){
+   if(bag.keys>=3){msg('معك ٣ مفاتيح بالفعل');return}
+   bag.keys++;text='حصلت على مفتاح · ابحث عن الصندوق المقفل';
+  }else if(it===supply){
+   const n=addStock();
+   if(!n){msg('الحقيبة ممتلئة · استخدم بعض المؤن أولًا');return}
+   text='جمعت مؤنًا طبية × '+n;
+  }else{
+   if(it===locked){
+    if(!bag.keys){msg('تحتاج مفتاحًا · راجع تلميحات الحقيبة');return}
+    bag.keys--;
+   }
+   if(it===buried)scanning=false;
+   if(bag.level<3)bag.level++;
+   text=upgrade(it===flight.drop?3:it===locked?2:1)+' · سعة الحقيبة '+capacity();
+   addStock();
+  }
+  if(tracked===it)tracked=null;
+  if(it===flight.drop)flight.claim();
+  else{it.until=Date.now()+(it===supply?180000:cooldown);it.crate.visible=false}
+  button.style.display='none';sync();msg(text);
+ }
+ function supplies(grid){
+  const add=(a,b,fn,on=false)=>grid.append(card(a,b,'target',fn,on));
+  add('حقيبة ظهر · مستوى '+(bag.level+1)+' · '+used()+'/'+capacity(),'تتطور بالكنوز والصناديق المقفلة والإيردروب',()=>{close();msg('المفاتيح والعتاد لا تشغل سعة المؤن')});
+  add('كاشف المعادن · '+(scanning?'إيقاف':'تشغيل'),scanning?'اتبع الإشارة حتى يظهر زر الحفر':'يقوى المؤشر كلما اقتربت من الكنز',()=>{
+   if(!scanning&&!available(buried)){close();msg('الكنز لم يظهر بعد · راجع وقت عودته');return}
+   scanning=!scanning;if(scanning)close();else refresh();
+  },scanning);
+  add('الإيردروب',flight.status()+' · عرض الخريطة',()=>{openMap();close()});
+  meds.forEach((name,i)=>{
+   const sub=['استعادة ٢٥ صحة','استعادة ٧٠ صحة','١٠ صحة وسرعة ركض إضافية لمدة ٣٠ ثانية'][i];
+   const b=card(name+' × '+bag.stock[i],sub,'target',()=>{
+    if(!bag.stock[i]||S.dead||S.towerFall||S.paused||S.car||!S.grounded||!window.frontierPlaying)return;
+    if(i===2&&energy>0){close();msg('مفعول الطاقة مستمر');return}
+    const gain=heal([25,70,10][i]);
+    if(i!==2&&!gain){close();msg('صحتك كاملة');return}
+    if(i===2)energy=30;
+    bag.stock[i]--;save();close();msg(name+' · +'+gain+' صحة'+(i===2?' · طاقة ٣٠ ث':''));
+   });
+   b.disabled=!bag.stock[i]||S.paused||!!S.car||!S.grounded;grid.append(b);
+  });
+  for(const it of extra){
+   const wait=Math.ceil((it.until-Date.now())/60000);
+   const hint=wait>0?'يعود بعد '+wait+' د':it.zone?'ابحث حول '+it.zone.name:'جارٍ اختيار موقع';
+   const b=card(it.name+(it===keySite?' × '+bag.keys:''),hint+(available(it)?' · تتبع':''),
+    'pin',()=>{tracked=tracked===it?null:it;openMap();close();msg(tracked?'اتجه إلى المنطقة الذهبية على الخريطة':'توقف التتبع')},tracked===it);
+   b.disabled=!available(it);grid.append(b);
+  }
+ }
+ function mark(c,X,Z,scale){
+  flight.mark(c,X,Z,scale);
+  if(!tracked||!available(tracked))return;
+  const m=c.canvas.width/2,dx=X(tracked.zone.x)-m,dz=Z(tracked.zone.z)-m;
+  const k=Math.min(1,(m-20)/Math.max(1,Math.hypot(dx,dz)));
+  c.save();c.strokeStyle='#ffde65';c.fillStyle='#ffe27055';c.lineWidth=3;
+  c.beginPath();c.arc(m+dx*k,m+dz*k,k<1?8:30*scale,0,Math.PI*2);c.fill();c.stroke();c.restore();
+ }
+ function available(it){
+  if(it===flight.drop)return it.ready;
+  return !!it.zone&&!it.left&&!it.until}
  function near(it){
-  return available(it)&&window.frontierPlaying&&!blocked()&&!S.dead&&!S.towerFall&&!S.paused&&!S.over&&!S.car&&S.grounded&&
+  return (it!==buried||scanning)&&available(it)&&window.frontierPlaying&&!blocked()&&!S.dead&&!S.towerFall&&!S.paused&&!S.over&&!S.car&&S.grounded&&
    Math.abs(S.y-it.y)<1.6&&Math.hypot(S.x-it.x,S.z-it.z)<2.65;
  }
  function collect(){
-  const it=items.find(near);if(!it)return false;
+  const it=near(flight.drop)?flight.drop:sites.find(near);if(!it)return false;
+  if(!items.includes(it)){reward(it);return true}
   it.left=it.max;it.on=true;it.crate.visible=false;button.style.display='none';sync();
   msg(it===pack?'جهزت المظلة · اقفز من حافة برج اللؤلؤة':'تم ارتداء '+it.name);
   return true;
@@ -179,11 +413,12 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
  button.onclick=collect;
  function inventory(grid){
   refreshSites();
+  supplies(grid);
   items.forEach((it,i)=>{
    const wait=Math.ceil((it.until-Date.now())/60000);
-   const hint=it.left?(it===pack?'تفتح تلقائيًا مرة واحدة عند السقوط من البرج':'الحماية المتبقية '+it.left+' / '+it.max+' · امتصاص '+Math.round(it.rate*100)+'٪'):
+   const hint=it.left?(it===pack?'استخدام واحد · سرعة التوجيه '+(7+it.rank)+' م/ث':'الحماية المتبقية '+it.left+' / '+it.max+' · امتصاص '+Math.round(it.rate*100)+'٪'):
     wait>0?'يعود الصندوق بعد '+wait+' د':it.zone?'ابحث في محيط '+it.zone.name:'جارٍ اختيار موقع مناسب';
-   const b=card(it.name+(it.left?(it.on?' · خلع':' · ارتداء'):''),hint,'target',()=>{
+   const b=card(it.name+(it.left?' · '+tiers[it.rank]:'')+(it.left?(it.on?' · خلع':' · ارتداء'):''),hint,'target',()=>{
     if(!it.left||S.towerFall||S.dead)return;
     it.on=!it.on;sync();refresh();
    },it.on);
@@ -191,18 +426,28 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
   });
  }
  let lastRoof=false;
- function tick(t){
+ function tick(t,dt){
+  if(window.frontierPlaying&&!S.paused&&dt>0){flight.step(dt);energy=S.dead?0:Math.max(0,energy-dt)}
+  scan(t);
   refreshSites();
   let nearby=null;
-  for(const it of items){
+  for(const it of sites){
+   if(it===buried){
+    it.crate.visible=false;if(near(it))nearby=it;continue;
+   }
    it.crate.visible=available(it)&&Math.hypot(S.x-it.x,S.z-it.z)<95;
    if(it.crate.visible){
     it.beacon.rotation.y=t*1.7;it.beacon.position.y=1.4+.1*Math.sin(t*2.5);
     if(near(it))nearby=it;
    }
   }
+  if(near(flight.drop))nearby=flight.drop;
   button.style.display=nearby?'block':'none';
-  if(nearby)button.textContent='خذ والبس · '+nearby.name+(window.frontierMobile?'':' [E]');
+  if(nearby){
+   const label=items.includes(nearby)?nearby.name+' · '+tiers[nearby.rank]:
+    nearby===buried?'احفر الكنز':nearby===locked?'فتح بمفتاح':nearby===flight.drop?'فتح الإيردروب':nearby.name;
+   button.textContent=label+(window.frontierMobile?'':' [E]');
+  }
   const roof=!!window.landmarkLift?.roof&&!window.landmarkLift?.riding;
   if(roof&&!lastRoof)msg(pack.on?'المظلة جاهزة · اقفز خارج الحافة':'خطر السقوط · المظلة غير مجهزة');
   lastRoof=roof;
@@ -238,7 +483,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
   }
   age+=dt;
   const k=1-Math.exp(-dt*3.4),mag=Math.max(1,Math.hypot(f,r)),sn=Math.sin(S.yaw),cs=Math.cos(S.yaw);
-  vx+=((cs*r-sn*f)*7/mag-vx)*k;vz+=((-sn*r-cs*f)*7/mag-vz)*k;
+  vx+=((cs*r-sn*f)*(7+pack.rank)/mag-vx)*k;vz+=((-sn*r-cs*f)*(7+pack.rank)/mag-vz)*k;
   S.x+=vx*dt;S.z+=vz*dt;
   const x=S.x-lift.x,z=S.z-lift.z,d=Math.hypot(x,z);
   const limit=20+Math.min(2,age*3);
@@ -266,6 +511,6 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
    pose('Shin.'+s,-.68,0,0);
   }
  }
- return {tick,collect,inventory,mitigate,fly,hang,get open(){return wing.visible},
+ return {tick,collect,inventory,mitigate,fly,hang,mark,get boosted(){return energy>0},get open(){return wing.visible},
   get count(){return items.filter(it=>it.left).length}};
 };

@@ -17,6 +17,10 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
   if(!hp)die();
   return true;
  }
+ function heal(n){
+  if(S.dead||hp<=0||!Number.isFinite(n)||n<=0)return 0;
+  const gain=Math.min(100-hp,Math.floor(n));hp+=gain;draw();return gain;
+ }
  function down(){hp=0;draw();spent=true;swing=-Infinity;flash.style.opacity='0';notice.textContent='';recoil=0}
  function revive(){hp=100;guard=now()+5000;lastHit=-Infinity;draw();note('تعافيت · حماية مؤقتة')}
  function car(key,x,y,z,yaw,speed,big){
@@ -52,7 +56,7 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
   if(recoil>0)pose('Body',-.23*recoil,0,.1*recoil);
  }
  draw();
- return {tick,down,revive,car,reach,attack,damage,vulnerable,get hp(){return hp}};
+ return {tick,heal,down,revive,car,reach,attack,damage,vulnerable,get hp(){return hp}};
 };
 window.heroStrike=function(pose,age,seq){
  if(age<0||age>=510)return;
