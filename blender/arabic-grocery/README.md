@@ -24,9 +24,9 @@ blender -b -P blender/arabic-grocery/build.py
 
 تظهر البقالة في المدينة الحديثة شمال ساحة المدينة. للوصول إليها اختر **بقالة الواحة** من قائمة المواقع. افتح الباب بزر E أو بالضغط على زر الباب، ثم تحرك عبر المدخل.
 
-تستخدم اللعبة نسخة مبسطة من المجسم في `assets/models/arabic-grocery.glb` وتحملها عند الاقتراب من المدينة. تصادمات الرفوف مستخرجة من المشهد في ملف JSON المجاور.
+تستخدم اللعبة نموذجًا هندسيًا خفيفًا في `assets/arabic-grocery.js` مع رفوف وتصادمات وباب تفاعلي. لا يحتاج المتصفح إلى تحميل ملف GLB للبقالة.
 
-بعد تعديل ملف Blender، أعد تصدير المجسم والتصادمات من جذر المشروع
+يمكن تصدير النسخة التفصيلية للمعاينة محليًا داخل مجلد Blender (خارج ملفات النشر)، وفحص تكامل البقالة في اللعبة بشكل مستقل.
 
 ```powershell
 blender -b blender/arabic-grocery/ArabicGrocery.blend --python-exit-code 1 -P blender/arabic-grocery/export-game.py
@@ -34,5 +34,3 @@ blender -b blender/arabic-grocery/ArabicGrocery.blend --python-exit-code 1 -P bl
 blender -b --python-exit-code 1 -P blender/arabic-grocery/check-game-export.py
 node blender/arabic-grocery/test-game.cjs
 ```
-
-يستثني التصدير باب Blender الأصلي لتستخدم اللعبة بابها التفاعلي.

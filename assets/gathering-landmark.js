@@ -60,7 +60,7 @@
   return dist(p,site)<PLAZA+3+m||dist(p,site.ring)<OUTER+5+m||
    segmentDistance(x,z,site,site.ring)<8+m||segmentDistance(x,z,site.ring,site.road)<23+m;
  };
- window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,roads,hAt,surfaceAt,isW,roadInfo,roadFinish,OB,tp,POI,S,streamModel}){
+ window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,roads,hAt,surfaceAt,isW,roadInfo,roadFinish,OB,tp,POI,S}){
   if(!site)return;
   const {x,z,ring,ringY,ringDist,angle,seaAngle,plazaY:y,lo,road}=site;
   const ux=Math.cos(angle),uz=Math.sin(angle),group=new T.Group();
@@ -278,24 +278,6 @@
     const centerTree=g.scene.clone(true);centerTree.position.set(ring.x,ringY+.27,ring.z);
     centerTree.scale.setScalar(.8);world.add(centerTree);
    }).catch(console.warn);
-   function addGroves(){
-    for(const [file,offset] of [['district-grove',105],['district-pines',-115]]){
-     const xx=x-uz*offset,zz=z+ux*offset,r=roadInfo(xx,zz);
-     if(isW(xx,zz)||window.inGatheringDistrict(site,xx,zz,22)||(r&&r.distance<r.width+25))continue;
-     if(streamModel){
-      OB.push([xx,zz,3]);
-      streamModel(districtPath+file+'.glb',xx,hAt(xx,zz),zz,angle);
-      continue;
-     }
-     loadGLBFile(districtPath+file+'.glb').then(g=>{
-      const o=g.scene;o.position.set(xx,hAt(xx,zz),zz);o.rotation.y=angle;scene.add(o);OB.push([xx,zz,3]);
-     }).catch(console.warn);
-    }
-   }
-   // Large landscape models are fetched when the player approaches the district.
-   const timer=setInterval(()=>{
-    if(window.frontierPlaying&&Math.hypot(S.x-x,S.z-z)<360){clearInterval(timer);addGroves()}
-   },1000);
    loadGLBFile(districtPath+'saudi-road-sign.glb').then(g=>{
     for(const side of [-1,1]){
      const o=g.scene.clone(true);

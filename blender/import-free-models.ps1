@@ -4,17 +4,8 @@ $blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'
 $items = @(
     @('1978_chevrolet_blazer_k5_cheyenne.glb', 'blazer', 4.8),
     @('2019_chevrolet_corvette_c8_stingray.glb', 'corvette', 4.7),
-    @('big_banyan_tree_3d_model_free.glb', 'banyan', 13),
-    @('building_buildify_nyc.glb', 'buildify', 23),
     @('chevrolet_kodiak_c70.glb', 'kodiak', 8),
-    @('dead_oak_tree_3d_model_free.glb', 'dead-oak', 8),
-    @('dirty_stones_pile.glb', 'stones', 3),
-    @('free_porsche_911_carrera_4s.glb', 'porsche', 4.5),
-    @('low_poly_coconut_palm_tree_3d_model_free.glb', 'palm', 9),
-    @('modern_parking_area.glb', 'parking', 22),
-    @('office_building.glb', 'office', 20),
-    @('supermarket.glb', 'supermarket', 24),
-    @('tree_broken_mossy_branch_pbr_photogrammetry_free.glb', 'mossy-tree', 8)
+    @('free_porsche_911_carrera_4s.glb', 'porsche', 4.5)
 )
 $log = Join-Path $root 'blender/model-import.log'
 foreach ($item in $items) {

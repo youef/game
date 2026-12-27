@@ -4,3 +4,6 @@ index.html.*-staged-*
 *.blend2
 __pycache__/
 _site/
+
+blender/arabic-grocery/ArabicGrocery-preview.glb
+blender/arabic-grocery/ArabicGrocery-preview-colliders.json

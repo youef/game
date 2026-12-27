@@ -65,7 +65,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/free-models.js"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js"></script><script src="./assets/arabic-grocery.js"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=20261222d"><script src="./assets/gathering-landmark.js?v=stream1"></script>
+</style><script src="./assets/free-models.js?v=lite2"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=20261222d"><script src="./assets/gathering-landmark.js?v=lite2"></script>
 <script src="./assets/land-plans.js"></script>
 <script src="./assets/world-quality.js"></script><script src="./assets/world-multiplayer.js?v=2560"></script><script src="./assets/english-ui.js"></script><script src="./assets/frontier-lobby.js"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"></head><body>
 <canvas id="cv"></canvas>
@@ -1222,27 +1222,6 @@ function localDetails(list,build,range=radius){
  });
  patches.push(...groups.values());streamX=Infinity;
 }
-// These standalone GLBs are not shared with vehicles or persistent scene objects.
-function streamModel(url,x,y,z,angle){
- localDetails([[x,z]],(_,group)=>{
-  loadGLBFile(url).then(({scene:root})=>{
-   if(group.parent!==scene){releaseModel(root);return}
-   root.position.set(x,y,z);root.rotation.y=angle;group.add(root);
-   group.userData.release=()=>releaseModel(root);
-  }).catch(error=>console.warn('Landscape unavailable',error));
- },320);
-}
-function releaseModel(root){
- const resources=new Set();
- root.traverse(o=>{
-  if(o.geometry)resources.add(o.geometry);
-  if(o.material)for(const m of [].concat(o.material)){
-   resources.add(m);
-   for(const t of Object.values(m))if(t&&t.isTexture)resources.add(t);
-  }
- });
- resources.forEach(r=>r.dispose());
-}
 function streamWorld(){
  const {x,z}=S;
  if(lastOverview!==S.over||Math.hypot(x-streamX,z-streamZ)>=12){
@@ -1259,7 +1238,7 @@ function streamWorld(){
   for(const p of patches){
    const d=distance(p,p.size);
    if(p.active&&d>p.range+64){
-    scene.remove(p.active);p.active.userData.release?.();p.active.traverse(o=>{if(o.isInstancedMesh)o.dispose()});p.active=null;
+    scene.remove(p.active);p.active.traverse(o=>{if(o.isInstancedMesh)o.dispose()});p.active=null;
    }else if(!p.active&&d<p.range)pending.push({p,d});
   }
   pending.sort((a,b)=>b.d-a.d);
@@ -1677,7 +1656,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
    // The neighborhood grocery faces the street north of the public square.
    if(dx===24&&dz===72){
     bi++;
-    window.addArabicGrocery({THREE,city,loadGLBFile,cityBoxes,cityDoors,cityPlaces,standard},x,z,Y+.36);
+    window.addArabicGrocery({THREE,city,cityBoxes,cityDoors,cityPlaces,standard},x,z,Y+.36);
     continue;
    }
    // A public square with a fountain occupies one block.
@@ -2394,8 +2373,8 @@ function seatDriver(){
  player.position.set(f.x,f.y,f.z).applyMatrix4(v.g.matrix);
  player.quaternion.copy(v.g.quaternion);player.scale.setScalar(f.scale);
 }
-let lastPausedNetwork=0,mobileSimTime=0;function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);worldMP.step(t);const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;window.updateFreeModels?.(S.x,S.z,t);
- fishStep(tm);harborStep(tm);if(window.updateArabicGrocery)window.updateArabicGrocery(S.x,S.z);if(cityServices)cityServices.step();if(desertQuests)desertQuests.step(dt,tm);
+let lastPausedNetwork=0,mobileSimTime=0;function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);worldMP.step(t);const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
+ fishStep(tm);harborStep(tm);if(cityServices)cityServices.step();if(desertQuests)desertQuests.step(dt,tm);
  const f=J.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=J.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
  if(!S.paused&&window.frontierPlaying){islandStep(dt,tm);cityDoorStep(dt);if(worldMP?.isRiding()){}else if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt)}
  if(S.car)seatDriver();
@@ -2456,7 +2435,7 @@ const loadDistantDetails=async()=>{
 const scheduleDistantDetails=()=>{if(window.frontierMobile)return;return 'requestIdleCallback'in window?requestIdleCallback(()=>loadDistantDetails(),{timeout:1800}):setTimeout(loadDistantDetails,900)};
 cityServices=window.createCityServices({removeVehicle:v=>{scene.remove(v.g);worldVehiclesById.delete(v.worldId);worldRemoteVehicles.delete(v.worldId);const i=VEH.indexOf(v);if(i>=0)VEH.splice(i,1)},THREE,scene,CITY,PS,S,VEH,OB,player,gmcP,nisP,mkVeh,enterCar,exitCar,isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard,refreshMenu:()=>renderMenu(),closeMenu:()=>setMenuOpen(false),isAboard:()=>!!aboard,leaveBoat:()=>toggleBoat()});
 harborStep=window.createHarbor({THREE,scene});
-window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S,streamModel});
+window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S});
 window.createLandPlans({THREE,scene,roads,roadWidth,hAt,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
 photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,OB});VEH.forEach(v=>photoDisplays.decorate(v.g));
 POI.push(['مرسى الشرق',620,397],['مرسى العبّارات',525,620],['الكورنيش الشرقي',590,505]);

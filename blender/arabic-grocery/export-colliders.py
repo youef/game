@@ -35,6 +35,6 @@ for j,row in enumerate(rows+[ [False]*nx ]):
                           round((end-start)*step,4),round((j-first)*step,4)])
     for key in runs:
         if key not in active: active[key]=j
-out=os.path.join(root,'..','..','assets','models','arabic-grocery-colliders.json')
+out=os.path.join(root,'ArabicGrocery-preview-colliders.json')
 with open(out,'w',encoding='utf-8') as f: json.dump(rects,f,separators=(',',':'))
 print('COLLIDERS',len(rects))

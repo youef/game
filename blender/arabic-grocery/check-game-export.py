@@ -2,7 +2,7 @@ import bpy,os
 from mathutils import Vector
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
-path=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets','models','arabic-grocery.glb')
+path=os.path.join(os.path.dirname(os.path.abspath(__file__)),'ArabicGrocery-preview.glb')
 bpy.ops.import_scene.gltf(filepath=path)
 bpy.context.view_layer.update()
 pts=[o.matrix_world @ Vector(v) for o in bpy.context.scene.objects if o.type=='MESH' for v in o.bound_box]

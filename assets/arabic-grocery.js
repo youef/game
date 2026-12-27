@@ -1,6 +1,5 @@
-// The grocery's model uses Blender's original origin. All collision coordinates
-// are in glTF X/Z units before the district scale is applied.
-window.addArabicGrocery = function addArabicGrocery({THREE, city, loadGLBFile,
+// Lightweight storefront and interior. Retain the entrance dimensions and door interaction.
+window.addArabicGrocery = function addArabicGrocery({THREE, city,
   cityBoxes, cityDoors, cityPlaces, standard}, x, z, base) {
   const sx=22/8.1119, sy=1.65, sz=21/8.1383;
   const ox=x+.118*sx, oz=z-.295*sz;
@@ -51,8 +50,12 @@ window.addArabicGrocery = function addArabicGrocery({THREE, city, loadGLBFile,
     block(wall,(.907+3.82)/2,1.5,3.208,3.82-.907,3,.15);
     block(wall,-.098,2.3,3.208,2.01,1.4,.15);
     block(wall,-.098,2.95,0,7.84,.1,7.5);
-    for(const px of [-2.3,0,2.3])for(const py of [.2,.65,1.1])
-      block(wood,px,py,0,.65,.12,3);
+    block(standard(0xa9a193,.85),-.098,.025,-.25,7.7,.05,6.8);
+    for(const px of [-2.3,0,2.3]){
+      block(wood,px,.09,0,.65,.18,3);
+      for(const py of [.2,.65,1.1])block(wood,px,py,0,.65,.12,3);
+      collider(px,0,.65,3);
+    }
     const c=document.createElement('canvas');c.width=512;c.height=128;
     const ctx=c.getContext('2d');function draw(){ctx.fillStyle='#104438';ctx.fillRect(0,0,512,128);
     ctx.direction='rtl';ctx.textAlign='center';ctx.font='bold 62px sans-serif';
@@ -62,35 +65,5 @@ window.addArabicGrocery = function addArabicGrocery({THREE, city, loadGLBFile,
       new THREE.MeshBasicMaterial({map:texture}));
     sign.position.set(-.1,2.06,3.31);g.add(sign);city.add(g);
   }
-  let started=false;
-  window.updateArabicGrocery=(px,pz)=>{
-    if(started||Math.hypot(px-x,pz-z)>150)return;
-    started=true;
-    // The detailed shop has hundreds of thousands of triangles. Touch devices
-    // use the built-in storefront and the same collision layout.
-    if(window.frontierMobile){
-      fallback();
-      fetch('./assets/models/arabic-grocery-colliders.json').then(r=>r.json())
-        .then(rects=>{for(const [cx,cz,w,d] of rects)collider(cx,cz,w,d,true)})
-        .catch(()=>{for(const px of [-2.3,0,2.3])collider(px,0,.65,3)});
-      return;
-    }
-    Promise.all([
-    loadGLBFile('./assets/models/arabic-grocery.glb'),
-    fetch('./assets/models/arabic-grocery-colliders.json').then(r=>{
-      if(!r.ok)throw Error('Grocery collisions: '+r.status);
-      return r.json();
-    })
-  ]).then(([gltf,rects])=>{
-    const model=gltf.scene;
-    model.position.set(ox,base,oz);model.scale.set(sx,sy,sz);
-    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-    city.add(model);
-    for(const [cx,cz,w,d] of rects)collider(cx,cz,w,d,true);
-    }).catch(error=>{
-    console.warn('Grocery model could not be loaded',error);
-    fallback();
-    for(const px of [-2.3,0,2.3])collider(px,0,.65,3);
-    });
-  };
+  fallback();
 };

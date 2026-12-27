@@ -1,7 +1,7 @@
 // Rebuild browser-friendly GLBs from the original models on Windows.
 // Geometry and base colour are preserved. Secondary PBR maps are omitted.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),cp=require('node:child_process');
-const root=path.resolve(__dirname,'..'),src=path.join(root,'assets/models'),out=path.join(root,'assets/models-mobile');
+const root=path.resolve(__dirname,'..'),src=process.argv[2]?path.resolve(process.argv[2]):path.join(root,'assets/models'),out=process.argv[3]?path.resolve(process.argv[3]):path.join(root,'assets/models-mobile');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'frontier-textures-'));
 fs.mkdirSync(out,{recursive:true});
 try {

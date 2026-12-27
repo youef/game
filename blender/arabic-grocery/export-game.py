@@ -49,5 +49,5 @@ for name,group in groups.items():
     bpy.ops.object.join()
     group[0].name='Grocery | '+name
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=os.path.join(root,'..','..','assets','models','arabic-grocery.glb'),
+bpy.ops.export_scene.gltf(filepath=os.path.join(root,'ArabicGrocery-preview.glb'),
                           export_format='GLB',use_selection=True,export_cameras=False,export_lights=False)
