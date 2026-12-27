@@ -65,7 +65,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=ward1"></script>
+</style><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=pearl2"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=motion4"></script><script src="./assets/combat.js?v=1"></script><script src="./assets/world-multiplayer.js?v=life1"></script><script src="./assets/english-ui.js"></script><script src="./assets/frontier-lobby.js?v=solo1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
 <canvas id="cv"></canvas>
@@ -2454,7 +2454,7 @@ function renderMenu(){
  body.appendChild(grid);
  const hint=document.createElement('p');hint.className='menu-hint';hint.textContent=activeTab==='play'?'تظل أدوات الحركة الأساسية ظاهرة. افتح القائمة مرة أخرى لإغلاقها.':'يمكن إظهار وإخفاء عناصر الواجهة من هنا في أي وقت.';body.appendChild(hint)
 }
-function setOver(v){S.over=v;ob.classList.toggle('on',v);S.dist=v?1500:(S.car?12:window.frontierMobile?5.6:7);S.pitch=v?1:.32}
+function setOver(v){if(v&&window.landmarkLift?.riding)return;S.over=v;ob.classList.toggle('on',v);S.dist=v?1500:(S.car?12:window.frontierMobile?5.6:7);S.pitch=v?1:.32}
 function nearestVeh(){let b=null,m=12;VEH.forEach(V=>{if(V.remoteBusy)return;const d=Math.hypot(V.x-S.x,V.z-S.z);if(d<m){m=d;b=V}});return b}
 function enterCar(V=nearestVeh()){if(S.dead||S.towerFall)return;if(!V||V.remoteBusy){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),'تفحيط','brake');setControl($('br'),'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=12;if(menuOpen)renderMenu()}
 function exitCar(){const V=S.car;if(!V)return;S.car=null;player.visible=true;player.scale.setScalar(1);S.x=V.x+Math.cos(V.th)*3.4;S.z=V.z-Math.sin(V.th)*3.4;V.vx=V.vz=0;unstick();bd.classList.remove('on');setControl(bd,'ركوب','car');setControl($('bj'),'قفز','jump');setControl($('br'),'ركض','run');$('br').classList.remove('on');S.dist=window.frontierMobile?5.6:7;S.run=false;if(menuOpen)renderMenu()}
@@ -2799,10 +2799,11 @@ function walk(dt,f,r,tm){
  locomotion.vx=damp(locomotion.vx,dx*sp,response,dt);locomotion.vz=damp(locomotion.vz,dz*sp,response,dt);
  if(!mv&&Math.hypot(locomotion.vx,locomotion.vz)<.025)locomotion.vx=locomotion.vz=0;
  S.x=clamp(S.x+locomotion.vx*dt,-HALF+4,HALF-4);S.z=clamp(S.z+locomotion.vz*dt,-HALF+4,HALF-4);
- if(!S.over){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.45);resolveV(tmp,.45,null);S.x=tmp.x;S.z=tmp.z}
+ if(window.landmarkLift?.roof)window.landmarkLift.resolveDeck(S,.45);
+ else if(!S.over){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.45);resolveV(tmp,.45,null);S.x=tmp.x;S.z=tmp.z}
  // Gravity-driven slide on steep slopes: the character accelerates downhill and throws up loose soil.
  const sample=1.35,gx=(surfaceAt(S.x+sample,S.z)-surfaceAt(S.x-sample,S.z))/(2*sample),gz=(surfaceAt(S.x,S.z+sample)-surfaceAt(S.x,S.z-sample))/(2*sample);
- const slope=Math.hypot(gx,gz),steep=!inW&&slope>.48&&!trailAt(S.x,S.z);
+ const slope=Math.hypot(gx,gz),steep=!window.landmarkLift?.roof&&!inW&&slope>.48&&!trailAt(S.x,S.z);
  if(wasGrounded&&steep&&(mv||mountainSlide.active||slope>.72)&&!S.car){
   const inv=1/Math.max(.001,slope),dx=-gx*inv,dz=-gz*inv,force=Math.min(26,(slope-.35)*30);
   mountainSlide.active=true;mountainSlide.vx+=dx*force*dt;mountainSlide.vz+=dz*force*dt;
@@ -2833,7 +2834,7 @@ function walk(dt,f,r,tm){
  S.fa+=da*(1-Math.exp(-dt*(running?11:15)));locomotion.turn=damp(locomotion.turn,clamp(da,-1,1),12,dt);
  locomotion.speed=damp(locomotion.speed,Math.min(12,Math.hypot(S.x-oldX,S.z-oldZ)/Math.max(.001,dt)),14,dt);
  player.position.set(S.x,S.y,S.z);
- let pitch=0,roll=0;if(!wet&&S.grounded){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
+ let pitch=0,roll=0;if(!wet&&S.grounded&&!lift?.roof){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
   const front=surfaceAt(S.x+fx*step,S.z+fz*step),back=surfaceAt(S.x-fx*step,S.z-fz*step),left=surfaceAt(S.x-rx*step,S.z-rz*step),right=surfaceAt(S.x+rx*step,S.z+rz*step);
   pitch=clamp(-Math.atan((front-back)/(step*2)),-.5,.5);roll=clamp(Math.atan((left-right)/(step*2)),-.32,.32)}
  const slideSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
@@ -3072,9 +3073,10 @@ function seatDriver(){
  player.quaternion.copy(v.g.quaternion);player.scale.setScalar(f.scale);
 }
 let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
+ window.landmarkLift?.step(dt,tm);
  fishStep(tm);harborStep(tm);if(cityServices)cityServices.step();if(desertQuests)desertQuests.step(dt,tm);
  const f=J.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=J.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
- if(S.dead){deathStep(dt)}else if(!S.paused&&window.frontierPlaying){islandStep(dt,tm);cityDoorStep(dt);if(worldMP?.isRiding()){}else if(window.landmarkLift?.riding){player.position.set(S.x,S.y,S.z);resetLocomotion();animateCharacter(tm,false,false,true,dt)}else if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);if(!S.dead){animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt);if(S.towerFall)towerFallPose(dt)}}
+ if(S.dead){deathStep(dt)}else if(!S.paused&&window.frontierPlaying){islandStep(dt,tm);cityDoorStep(dt);if(worldMP?.isRiding()){}else if(window.landmarkLift?.riding){player.rotation.y=S.fa;player.position.set(S.x,S.y,S.z);resetLocomotion();animateCharacter(tm,false,false,true,dt)}else if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);if(!S.dead){animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt);if(S.towerFall)towerFallPose(dt)}}
  if(S.car)seatDriver();
  if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d);atmStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt);atmStep(dt)}}
  combat.tick(dt);
@@ -3104,6 +3106,11 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  let nearestPOI='المناطق البرية',nearestDistance=Infinity;
  POI.forEach(p=>{const d=Math.hypot(p[1]-S.x,p[2]-S.z);if(d<nearestDistance){nearestDistance=d;nearestPOI=p[0]}});
  hud.textContent=msgT>0?msgS:aboard?`🚤 ${(Math.abs(aboard.speed)*3.6).toFixed(0)} كم/س`:S.car?`🚙 ${(Math.hypot(S.car.vx,S.car.vz)*3.6).toFixed(0)} كم/س  |  ${driveLabel(S.car,nearestPOI)}`:`🚶 ${nearestPOI}  |  ارتفاع ${S.y.toFixed(1)}م`;
+ if(window.landmarkLift?.riding){
+  const l=window.landmarkLift,view=Math.atan2(S.x-l.x,S.z-l.z)+.52;
+  cam.position.set(S.x+Math.sin(view)*5.3,S.y+1.57,S.z+Math.cos(view)*5.3);
+  cam.lookAt(S.x,S.y+1.23,S.z);sky.position.copy(cam.position);
+ }
  if(waking)wakeCamera();
  if(hospitalSpawn){
   const b=hospitalSpawn,range=Math.hypot(S.x-b.center,S.z-b.zCenter);
@@ -3145,7 +3152,7 @@ const loadDistantDetails=async()=>{
 const scheduleDistantDetails=()=>{if(window.frontierMobile)return;return 'requestIdleCallback'in window?requestIdleCallback(()=>loadDistantDetails(),{timeout:1800}):setTimeout(loadDistantDetails,900)};
 cityServices=window.createCityServices({removeVehicle:v=>{scene.remove(v.g);worldVehiclesById.delete(v.worldId);worldRemoteVehicles.delete(v.worldId);const i=VEH.indexOf(v);if(i>=0)VEH.splice(i,1)},THREE,scene,CITY,PS,S,VEH,OB,player,gmcP,nisP,mkVeh,enterCar,exitCar,isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard,refreshMenu:()=>renderMenu(),closeMenu:()=>setMenuOpen(false),isAboard:()=>!!aboard,leaveBoat:()=>toggleBoat()});
 harborStep=window.createHarbor({THREE,scene});
-window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S,nightLighting});
+window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S,nightLighting,clearInput,canLift:()=>!menuOpen&&!aboard&&!worldMP?.isRiding()});
 window.createLandPlans({THREE,scene,roads,roadWidth,hAt,roadClearance,decorClear,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
 photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,decorClear,OB});VEH.forEach(v=>photoDisplays.decorate(v.g));
 POI.push(['مرسى الشرق',620,397],['مرسى العبّارات',525,620],['الكورنيش الشرقي',590,505]);
@@ -3185,7 +3192,7 @@ const worldGame={combat,
   }
  },
  yieldVehicle:()=>{if(S.car)exitCar()},
- canRide:()=>!S.dead&&!S.towerFall&&!S.car&&!aboard&&!S.paused&&!S.over&&!menuOpen,
+ canRide:()=>!window.landmarkLift?.riding&&!window.landmarkLift?.roof&&!S.dead&&!S.towerFall&&!S.car&&!aboard&&!S.paused&&!S.over&&!menuOpen,
  message:msg,
  avatar:async id=>{
   const copy=cloneAvatar((await loadCharacterAsset(id)).scene);
