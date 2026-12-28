@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>مغامرة البر</title>
-<link rel="preload" as="image" href="./assets/frontier/crew.webp">
+<link rel="preload" as="image" href="./assets/frontier/crew.webp?v=field3">
 <link rel="preload" as="image" href="./assets/frontier/dunes.webp">
 <meta name="claude:search" content="لعبة عالم مفتوح ثلاثية الأبعاد بتضاريس صحراوية شمال السعودية: قيادة سيارات جي إم سي ودتسن مع تفحيط، مخيمات ببيوت شعر يمكن دخولها، نار مخيم تشعلها، غنم وكلاب وأطفال وناس، بحر، أشجار طبيعية، وتغيير الجو بين صحو وغيوم ومطر وغروب وليل.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -71,7 +71,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=1"></script>
 <script src="./assets/expedition.js?v=1"></script>
-<script src="./assets/summit-gear.js?v=explorers1"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=explorers1"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=explorers2"></script><script src="./assets/frontier-lobby.js?v=explorers1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=explorers1"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
+<script src="./assets/summit-gear.js?v=explorers1"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=field3"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=field3"></script><script src="./assets/frontier-lobby.js?v=field3"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -627,6 +627,7 @@ function mobileMajlis(){
 }
 const initialCharacter=window.frontierSelection||CHARACTER_OPTIONS[0].id;
 const initialLoads=[()=>loadImg(TEX),()=>loadImg(MASK),()=>loadGLB(G_TRUCK),()=>loadGLB(G_TREES),()=>loadGLB(G_NISSAN),()=>window.frontierMobile?Promise.resolve(mobilePlaceholderModel()):loadGLB(G_BED),()=>window.frontierMobile?Promise.resolve(mobilePlaceholderModel()):loadGLB(G_ECO),()=>window.frontierMobile?Promise.resolve(mobilePlaceholderModel()):loadGLB(G_DAY1),()=>window.frontierMobile?Promise.resolve(mobilePlaceholderModel()):loadGLB(G_PAL),()=>window.frontierMobile?Promise.resolve(mobilePlaceholderModel()):loadGLB(G_MED),()=>window.frontierMobile?Promise.resolve({scene:mobileMajlis()}):loadGLB(G_MAJLIS)];
+initialLoads.push(()=>window.FrontierCrew.preload(initialCharacter));
 const initial=[];
 const loadingEl=$('load');
 let loadedCount=0;
@@ -1532,12 +1533,14 @@ let rig=null,modelRoot=null,cs=null,rigBones={},modelBaseY=0,currentCharacter=in
 const locomotion={vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,grade:0,focus:0};
 function resetLocomotion(){Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,grade:0,focus:0});characterMoving=characterRunning=false}
 let outfit='original';
-try{outfit=localStorage.getItem('frontier-outfit')||'original'}catch{}
+try{const saved=localStorage.getItem('frontier-outfit');if(window.FrontierCrew.isOutfit(saved))outfit=saved}catch{}
 function applyOutfit(){
  if(!cs)return;
- window.FrontierCrew.dress(cs,currentCharacter,outfit);
- window.FrontierCrew.fabric(cs,pores,weave);
- effects?.bindWind(cs);
+ return window.FrontierCrew.dress(cs,currentCharacter,outfit).then(applied=>{
+  if(!applied)return;
+  window.FrontierCrew.fabric(cs,pores,weave);
+  effects?.bindWind(cs);
+ });
 }
 const boneRest=new Map(),soleContacts=[];
 const soleWorld=new THREE.Vector3();
@@ -1582,7 +1585,7 @@ function setupCharacter(){
   // The new ankle pivots 125 mm above the sole, with local +Y down.
   for(const z of [-.069,.175])soleContacts.push({bone,point:new THREE.Vector3(0,.125,z)});
  }
- resetLocomotion();applyOutfit();
+ resetLocomotion();return applyOutfit();
 }
 const poseEuler=new THREE.Euler(),poseQuaternion=new THREE.Quaternion();
 function poseBone(name,x,y,z,blend=1){const bone=rigBones[name],rest=boneRest.get(name);if(!bone||!rest)return;poseEuler.set(x,y,z);poseQuaternion.setFromEuler(poseEuler);poseQuaternion.premultiply(rest);bone.quaternion.slerp(poseQuaternion,blend)}
@@ -1649,7 +1652,7 @@ function animateCharacter(t,moving,running,grounded,dt){
   modelRoot.position.y-=clamp(clearance,-.18,.18)*.94;
  }
 }
-setupCharacter();
+await setupCharacter();
 // ======== vehicles (all drivable) ========
 const mkProto=sc=>{sc.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(sc),c=bb.getCenter(new THREE.Vector3());sc.position.set(-c.x,-bb.min.y,-c.z);const g=new THREE.Group();g.add(sc);sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g};
 const gmcP=mkProto(gT.scene),nisP=mkProto(gN.scene),VEH=[];
@@ -2434,7 +2437,8 @@ function renderMenu(){
   });
   const clothes=document.createElement('div');clothes.className='menu-section-title';clothes.textContent='ملابس الشخصية';
   body.append(crew,clothes);
-  for(const [id,label] of [['original','الأصلية'],['desert','الصحراء'],['forest','الغابة'],['arctic','الثلج'],['night','الليل']]){
+  for(const [id,look] of Object.entries(window.FrontierCrew.outfits)){
+   const label=window.GameI18n.t(look.ar,look.en);
    grid.append(menuCard(label,id===outfit?'الزي الحالي':'تغيير الزي','target',()=>{worldGame.setOutfit(id);renderMenu()},id===outfit))
   }
   body.appendChild(grid);return
@@ -3282,7 +3286,7 @@ const worldGame={combat,
   effects.setAudio(p.volume,p.muted);
  },
  outfit:()=>outfit,
- setOutfit:id=>{if(['original','desert','forest','arctic','night'].includes(id)){outfit=id;try{localStorage.setItem('frontier-outfit',id)}catch{}applyOutfit()}},
+ setOutfit:id=>{if(window.FrontierCrew.isOutfit(id)){outfit=id;try{localStorage.setItem('frontier-outfit',id)}catch{}applyOutfit()}},
  scene,quality:worldQuality,characters:CHARACTER_OPTIONS.map(c=>c.id),
  characterName:id=>CHARACTER_OPTIONS.find(c=>c.id===id)?.name||'لاعب',
  snapshot:()=>{const v=S.car,g=v?v.g:player;return {hp:combat.hp,damageable:combat.vulnerable(),x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,character:currentCharacter,outfit,kit:gear.kit,vehicle:v?v.modelId:'',vehicleRef:v?v.worldId:'',paint:v?.paintId||'sand',moving:!v&&characterMoving}},
@@ -3306,7 +3310,7 @@ const worldGame={combat,
  message:msg,
  avatar:async (id,skin)=>{
   const copy=window.FrontierCrew.rig();
-  window.FrontierCrew.dress(copy,id,skin);
+  await window.FrontierCrew.dress(copy,id,skin);
   copy.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
   const holder=new THREE.Group();holder.add(copy);
   holder.setKit=mask=>window.FrontierCrew.equipment(copy,{helmet:!!(mask&1),vest:!!(mask&2),chute:!!(mask&4)});

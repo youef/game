@@ -113,7 +113,7 @@ window.createWorldMultiplayer=function(){
       p.tag=tagFor(label);p.root.add(p.tag);p.label=label;
     }
     const paint=['sand','ocean','forest','ruby','pearl'].includes(v.paint)?v.paint:'sand';
-    const skin=['desert','forest','night','arctic'].includes(v.outfit)?v.outfit:'original';
+    const skin=window.FrontierCrew.isOutfit(v.outfit)?v.outfit:'original';
     // Changes to gear only toggle existing layers, never reload an avatar.
     const kit=Number.isInteger(v.kit)?v.kit&7:0;
     if(kit!==p.kit){

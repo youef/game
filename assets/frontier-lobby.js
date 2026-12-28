@@ -70,11 +70,12 @@
   }
   // Preview is opt-in. Render only when something changes and release the
   // context before starting the world, particularly on mobile Safari.
+  const outfits=Object.keys(F.outfits);
   let preview=null;
   function stopPreview(){
    if(!preview)return;
    preview.dispose();preview=null;
-   q('flPortrait').hidden=false;
+   q('flPortrait').hidden=false;q('flOutfit').hidden=true;
    q('flInspect').setAttribute('aria-pressed','false');
    q('flInspect').textContent=t('عرض 3D','View 3D');
   }
@@ -117,16 +118,23 @@
    window.addEventListener('resize',resize);
    host.append(canvas);
    preview={turn,select(){
-    F.dress(actor,id,read('frontier-outfit','original'));F.stance(actor,id);
+    canvas.hidden=true;q('flPortrait').hidden=false;
+    const ready=F.dress(actor,id,q('flOutfit').value);
+    F.stance(actor,id);
+    ready.then(applied=>{
+     if(!applied||preview!==this)return;
+     q('flPortrait').hidden=true;canvas.hidden=false;draw();
+    });
     canvas.setAttribute('aria-label',t(profile().name+'، اسحب أو استخدم السهمين للتدوير',profile().en+', drag or use arrow keys to rotate'));
-    draw();
    },dispose(){
     window.removeEventListener('resize',resize);
     canvas.removeEventListener('webglcontextlost',lost);
     cancelAnimationFrame(frame);F.release(actor);renderer.dispose();renderer.forceContextLoss?.();canvas.remove();
    }};
    q('flNote').textContent='';
-   q('flPortrait').hidden=true;q('flInspect').setAttribute('aria-pressed','true');
+   const outfit=game?.player().outfit()||read('frontier-outfit','original');
+   q('flOutfit').value=valid(outfit,outfits,'original');
+   q('flOutfit').hidden=false;q('flInspect').setAttribute('aria-pressed','true');
    q('flInspect').textContent=t('عرض الصورة','Artwork');
    preview.select();resize();
   }
@@ -146,7 +154,10 @@
     <header class="df-top"><div class="df-logo">${mark}<div><strong>${t('مغامرة البر','Desert Frontier')}</strong><small dir="ltr">${t('DESERT FRONTIER','OPEN WORLD')}</small></div></div>
      <div class="df-tools"><button id="flTheme"></button><button id="flLang" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button></div></header>
     <div class="df-model"><div id="flPortrait" aria-hidden="true"></div></div>
-    <button id="flInspect" aria-pressed="false">${t('عرض 3D','View 3D')}</button>
+    <div class="df-inspect">
+     <button id="flInspect" aria-pressed="false">${t('عرض 3D','View 3D')}</button>
+     <select id="flOutfit" hidden aria-label="${t('تغيير الزي','Change outfit')}">${outfits.map(key=>`<option value="${key}">${t(key==='original'?'زي الشخصية':'زي '+F.outfits[key].ar,F.outfits[key].en)}</option>`).join('')}</select>
+    </div>
     <div class="df-roster"><div class="df-tag"><i></i>${t('اختيار الشخصية','EXPLORER SELECT')}</div>
      <h1 id="flHeroName"></h1><div id="flRole"></div>
      <div id="flRoster" role="group" aria-label="${t('الشخصيات','Explorers')}">${profiles.map((p,i)=>`<button data-character="${p.id}" style="--tone:${p.color};--pos:${i*50}%" aria-label="${t(p.name,p.en)}"><i></i><span>${t(p.name,p.en)}</span><b>${icon('check')}</b></button>`).join('')}</div>
@@ -164,6 +175,11 @@
    q('flName').oninput=e=>{nick=e.target.value;q('flNote').textContent=''};
    q('flName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
    q('flInspect').onclick=inspect;
+   q('flOutfit').onchange=e=>{
+    if(game)game.player().setOutfit(e.target.value);
+    else write('frontier-outfit',e.target.value);
+    preview?.select();
+   };
    q('flPlay').onclick=enter;
    q('flTheme').onclick=()=>{prefs.theme=prefs.theme==='moon'?'dunes':'moon';theme();write('frontier-prefs',JSON.stringify(prefs))};
    q('flLang').onclick=()=>{window.GameI18n.set(t('en','ar'));home()};
@@ -317,7 +333,7 @@
    }
    if(e.key==='Tab'&&!shell.hidden){
     const region=panel?shell.querySelector('.df-panel'):shell;
-    const fields=[...region.querySelectorAll('button,input,canvas')].filter(n=>n.offsetWidth>0);
+    const fields=[...region.querySelectorAll('button,input,select,canvas')].filter(n=>n.offsetWidth>0);
     const index=fields.indexOf(document.activeElement);
     if(index<0||(!e.shiftKey&&index===fields.length-1)||(e.shiftKey&&index===0)){
      e.preventDefault();fields[e.shiftKey?fields.length-1:0]?.focus();

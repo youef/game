@@ -6,6 +6,15 @@ const dom=global.dom=[],makeEl=()=>({style:{},classList:{toggle(){}},dataset:{},
 global.document={createElement:makeEl,body:{append(...args){dom.push(...args)}},head:makeEl(),getElementById:()=>null};
 const db=global.db={};global.localStorage={getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=v};
 global.frontierPlaying=true;global.frontierMobile=true;
+// Parse the actual GLBs in Node. Only image decoding and network IO are stubbed.
+require('../vendor/GLTFLoader.js');
+THREE.TextureLoader.prototype.load=function(url,done){
+ const texture=new THREE.Texture();queueMicrotask(()=>done(texture));return texture;
+};
+THREE.GLTFLoader.prototype.loadAsync=function(url){
+ const bytes=fs.readFileSync(path.resolve(__dirname,'..',url));
+ return new Promise((resolve,reject)=>this.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'',resolve,reject));
+};
 require('../assets/frontier-crew.js');require('../assets/gathering-landmark.js');require('../assets/summit-gear.js');require('../assets/expedition-sites.js');
 const src=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),chunk=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i+1);assert(i>=0&&j>i,a+' to '+b);return src.slice(i,j)};
 const terrain=chunk('const N=641','const gunz=')+chunk('const sst=(a,b,x)','const CHARACTER_OPTIONS=');
@@ -64,13 +73,13 @@ function tp(x,z){
 }
 function label(t){assert(action.style.display==='flex'&&action.textContent.includes(t),[t,action.style.display,action.textContent,S.x,S.y,S.z,log.at(-1)])}
 const ready=()=>JSON.parse(db['expedition-v1']||'{}');
-assert.equal(Object.keys(rigBones).length,15);
+assert.equal(Object.keys(rigBones).length,21);
 assert.equal(soleContacts.length,4);
 const crew=window.FrontierCrew,part=(root,key)=>root.getObjectByName('frontier-'+key);
 for(const p of crew.profiles){
- currentCharacter=p.id;applyOutfit();
+ currentCharacter=p.id;await applyOutfit();
  const vest=part(cs,'vest'),head=part(cs,'crown');
- assert(vest.isSkinnedMesh&&head.isSkinnedMesh);
+ assert(vest.isSkinnedMesh&&head.isSkinnedMesh&&part(cs,'shirt').isSkinnedMesh);
  assert.equal(vest.material.color.clone().convertLinearToSRGB().getHex(),p.vest);
  assert(vest.material.bumpMap&&part(cs,'skin').material.bumpMap);
  let verts=0,draws=0;
@@ -80,11 +89,12 @@ for(const p of crew.profiles){
   const {position,normal,skinWeight,skinIndex}=o.geometry.attributes;
   assert(position.array.every(Number.isFinite)&&normal.array.every(Number.isFinite));
   if(!o.isSkinnedMesh)return;
-  assert.equal(o.skeleton.bones.length,15);
+  assert.equal(o.skeleton.bones.length,21);
   const v=new THREE.Vector3();
   for(let i=0;i<position.count;i++){
-   assert(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)-1)<.0001);
-   assert(skinIndex.getX(i)<15&&skinIndex.getY(i)<15);
+   const w=skinWeight.array,j=skinIndex.array,k=i*4;
+   assert(Math.abs(w[k]+w[k+1]+w[k+2]+w[k+3]-1)<.0001);
+   for(let n=k;n<k+4;n++)assert(j[n]<o.skeleton.bones.length);
    if(i%37===0){
     o.boneTransform(i,v);
     assert(v.distanceTo(new THREE.Vector3().fromBufferAttribute(position,i))<.001);
@@ -92,16 +102,30 @@ for(const p of crew.profiles){
   }
   verts+=position.count;
  });
- assert(verts>9000&&verts<24500&&draws<=12);
+ assert(verts>30000&&verts<55000&&draws<=20);
  crew.equipment(cs,{helmet:true,vest:true,chute:true});
  assert(!head.visible&&part(cs,'helmet').visible&&part(cs,'armor').visible);
  assert(!part(cs,'bag').visible&&part(cs,'chute').visible);
- const peer=crew.rig();crew.dress(peer,p.id,'forest');
+ const peer=crew.rig();await crew.dress(peer,p.id,'forest');
+ assert.equal(part(peer,'sleeves').material,part(peer,'shirt').material);
+ assert.notEqual(part(cs,'sleeves').material,part(cs,'shirt').material);
+ const bare=part(peer,'legs').material;
+ for(const outfit of ['night','arctic','desert','original']){
+  await crew.dress(peer,p.id,outfit);
+  assert.equal(part(peer,'legs').visible,outfit==='original');
+  assert.equal(part(peer,'trousers').visible,outfit!=='original');
+  assert.equal(part(peer,'vest').visible,['arctic','original'].includes(outfit));
+  assert.equal(part(peer,'sleeves').material===part(peer,'shirt').material,['night','arctic'].includes(outfit));
+  assert.equal(part(cs,'legs').material,bare);
+ }
  assert.equal(part(peer,'vest').geometry,vest.geometry);
  assert.notEqual(part(peer,'vest').material,vest.material);
  assert.notEqual(part(peer,'vest').skeleton,vest.skeleton);
  assert(part(peer,'crown').visible);
- crew.expression(cs,1,0);assert(!part(cs,'iris').visible&&part(peer,'iris').visible);
+ crew.expression(cs,1,.005);
+ assert(rigBones['orbicularis03.L'].rotation.x>0&&rigBones['eye.R'].rotation.y>0);
+ assert.equal(peer.getObjectByName('orbicularis03.L').rotation.x,0);
+ crew.release(peer);
  crew.expression(cs,0,0);crew.equipment(cs,{helmet:false,vest:false,chute:false});
  assert(head.visible&&part(cs,'bag').visible&&!part(cs,'chute').visible);
 }
@@ -143,7 +167,7 @@ try{
 }finally{Date.now=now}
 `;
 const run=chunk('const player=new THREE.Group()','// ======== vehicles')+'\n'+chunk('function unstick()','function tp(')+chunk('function jump(){',"$('bj').onpointerdown")+chunk('function walk(dt,f,r,tm){','// Beach seating')+"\neffects={eyes:()=>false,bindWind:()=>{}};\n"+chunk('gear=window.createSummitGear','const combat=window.createCombat(');
-{
+async function checkWorld(){
  const before=`
 const scene=new THREE.Scene(),initialCharacter='rakan',nearestVeh=()=>null,mountainSlide={active:false,vx:0,vz:0},S={x:0,y:0,z:0,grounded:true,vy:0,face:0,fa:0,yaw:0,pitch:.25},keys={},worldMP=null,aboard=null,menuOpen=false,resolveV=()=>{},tmp={},stepMountainDust=()=>{},stepMountainRocks=()=>{},emitMountainDust=()=>{},spawnMountainRock=()=>{};
 let lastSummit=null,mountainTumble=0,mountainTumblePhase=0;
@@ -152,7 +176,8 @@ localStorage.removeItem=k=>delete db[k];for(const k of Object.keys(db))delete db
 window.landmarkLift={roof:false,x:0,z:0,top:100,resolveDeck(){},reset(){this.roof=false}};
 window.frontierMobile=hz===30;
 `;
- new Function('assert','HM_B64',terrain+'\nfor(const hz of [30,60]){\n'+before+'\n'+run+'\n'+test+'\n}')(assert,HM_B64);
+ const AsyncFunction=(async()=>{}).constructor;
+ await new AsyncFunction('assert','HM_B64',terrain+'\nfor(const hz of [30,60]){\n'+before+'\n'+run+'\n'+test+'\n}')(assert,HM_B64);
 }
 
 // Run the actual peer appearance path with a local packet source instead of a room.
@@ -168,7 +193,7 @@ async function checkCrew(){
  const msg={x:0,y:0,z:0,yaw:0,id:'remote',hp:100};
  for(const id of game.characters){
   deliver({...msg,character:id,kit:7});
-  await Promise.resolve();
+  await new Promise(resolve=>setImmediate(resolve));
   const p=peers.get('remote'),actor=p.body;
   assert(actor&&actor.getObjectByName('frontier-helmet').visible);
   for(let i=0;i<30;i++)actor.worldAnimate(1+i/30,true,1000,0);
@@ -177,12 +202,17 @@ async function checkCrew(){
   deliver({...msg,character:id,kit:0});
   assert.equal(p.body,actor);
   assert(!actor.getObjectByName('frontier-armor').visible&&actor.getObjectByName('frontier-bag').visible);
+  deliver({...msg,character:id,outfit:'desert',kit:1});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert(p.body.getObjectByName('frontier-trousers').visible);
+  assert(p.body.getObjectByName('frontier-helmet').visible);
+  assert(!p.body.getObjectByName('frontier-vest').visible);
  }
  // The same preview instance must work at arbitrary angles after repeated swaps.
  const model=FrontierCrew.rig();
  for(const id of game.characters.concat(game.characters)){
   model.rotation.y+=.64;
-  FrontierCrew.dress(model,id);FrontierCrew.stance(model,id);
+  await FrontierCrew.dress(model,id);FrontierCrew.stance(model,id);
   model.updateMatrixWorld(true);
   const wrist=side=>model.worldToLocal(model.getObjectByName('Hand.'+side).getWorldPosition(new THREE.Vector3()));
   const separation=wrist('L').x-wrist('R').x;
@@ -193,4 +223,18 @@ async function checkCrew(){
  FrontierCrew.release(model);
  console.log('Preview poses, remote movement, seating and equipment swaps OK');
 }
-checkCrew().catch(e=>{console.error(e);process.exitCode=1});
+async function checkSwaps(){
+ const crew=FrontierCrew,model=crew.rig(),other=crew.rig();
+ assert.deepEqual(crew.profiles.map(({id,name})=>[id,name]),[['rakan','عز'],['nawaf','زياد'],['mazin','فواز']]);
+ assert(!crew.isOutfit('constructor')&&!crew.isOutfit(null));
+ const slow=crew.dress(model,'rakan'),latest=crew.dress(model,'nawaf','night');
+ const cancelled=crew.dress(other,'nawaf');
+ crew.release(other);
+ crew.equipment(model,{helmet:true});
+ assert.deepEqual(await Promise.all([slow,latest,cancelled]),[false,true,false]);
+ assert(!other.getObjectByName('frontier-skin'));
+ assert(model.getObjectByName('frontier-helmet').visible);
+ assert(!model.getObjectByName('frontier-vest').visible);
+ crew.release(model);
+}
+checkSwaps().then(checkWorld).then(checkCrew).catch(e=>{console.error(e);process.exitCode=1});

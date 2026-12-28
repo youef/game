@@ -5,8 +5,15 @@
   {id:'nawaf',name:'زياد',en:'Ziyad',role:'رحّال الواحة',title:'Oasis ranger',color:'#5be0c3',vest:0x40786b,shorts:0xd7c49e,scarf:0x095352,skin:0xd38a55,hair:0x201b22},
   {id:'mazin',name:'فواز',en:'Fawaz',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff',vest:0x8242a5,shorts:0x241f32,scarf:0x552a82,skin:0x995230,hair:0x171523}
  ];
- const colors={desert:0xb38446,forest:0x4d713e,arctic:0xe2effb,night:0x293449};
- const actors=new WeakMap(), designs=new Map();
+ const outfits={
+  original:{ar:'الأصلية',en:'Original',shirt:0x252936,vest:true,scarf:true},
+  desert:{ar:'الصحراء',en:'Desert',accent:0xb38446,shirt:0xbc935e,shorts:0x644938,pants:true,scarf:true},
+  forest:{ar:'الغابة',en:'Forest',accent:0x4d713e,shirt:0x2e4334,shorts:0x313930,vest:true,sleeves:true},
+  arctic:{ar:'الثلج',en:'Arctic',accent:0xe2effb,shirt:0xabc8df,shorts:0x52677d,vest:true,scarf:true,sleeves:true,pants:true},
+  night:{ar:'الليل',en:'Night',accent:0x293449,shirt:0x181f31,shorts:0x182031,sleeves:true,pants:true}
+ };
+ const isOutfit=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(outfits,id);
+ const actors=new WeakMap(),designs=new Map();
  const sides=[-1,1],tau=Math.PI*2,clamp=x=>Math.min(1,Math.max(0,x));
  // Rest coordinates in millimetres, looking along +Z. Limb frames have local +Y
  // pointing down the limb so a positive pitch moves the limb forward.
@@ -16,6 +23,11 @@
   joints.push(['Arm'+k,'Body',s*212,1350,0],['Forearm'+k,'Arm'+k,s*267,1070,-8],
    ['Hand'+k,'Forearm'+k,s*281,833,32],['Thigh'+k,'Root',s*97,906,0],
    ['Shin'+k,'Thigh'+k,s*123,490,12],['Foot'+k,'Shin'+k,s*140,125,0]);
+ }
+ // The face joints follow all 15 gameplay bones in the exported skins.
+ for(const side of ['.R','.L']){
+  for(const name of ['eye','orbicularis03','orbicularis04'])
+   joints.push([name+side,'Head',side==='.R'?-31:31,1588,91]);
  }
  const index=Object.fromEntries(joints.map(([name],i)=>[name,i]));
  const rest=Object.fromEntries(joints.map(([name,,x,y,z])=>[name,[x,y,z]]));
@@ -38,7 +50,7 @@
  // Build one indexed buffer per independently switchable layer. Details such
  // as laces, locks of hair and stitches add triangles, not extra draw calls.
  const pow=(x,e)=>Math.sign(x)*Math.pow(Math.abs(x),e);
- function build(p){
+ function build(p,gearOnly){
   const T=window.THREE,night=p.id==='mazin',oasis=p.id==='nawaf',dune=p.id==='rakan';
   const bins={},palette=new Map();
   const skin=p.skin,hair=p.hair,leather=night?0x322835:0x603923,dark=0x231e21,
@@ -126,7 +138,8 @@
    tube(color,points,r);
   }
 
-  // Continuous skin surfaces interpolate across knees, elbows and the neck.
+  if(!gearOnly){
+  // Keep a built-in body for failed downloads.
   use('skin','Head','Body',1446,50);
   loft(skin,[[1330,83,74],[1390,69,70,0,0,.65],[1445,60,64,0,-1,.47],[1500,67,73,0,-5,.57]],20);
   for(const s of sides){
@@ -222,6 +235,7 @@
   use('cloth');
   loft(ink,[[911,143,101],[956,166,117,0,0,.8],[1000,148,107],[1096,142,104],[1170,167,118],
    [1260,189,123],[1320,197,114],[1364,187,100],[1396,112,85],[1410,60,64]],22,.87);
+  }
   // Each opening is shaped around the sternum rather than a solid chest slab.
   use('vest');
   const hem=night?859:963;
@@ -239,7 +253,7 @@
    const trim=panels.map(([y,w,d])=>{
     const q=[0,y,0];cut(q,0);return [q[0]*s,y,q[2]];
    });
-   use('cloth');
+   use('webbing');
    tube(edge,trim,6);tube(brass,trim.map(([x,y,z])=>[x-4*s,y,z+4]),2.4,5);
    // Front bellows pockets, flap seams, press studs and shoulder buckles.
    for(const [x,y,z,w,h] of [[96,hem+86,125,57,63],[103,1226,129,43,47]]){
@@ -248,11 +262,11 @@
     use('vest');
     pad(0xffffff,s*x,y,z,w,h,18,a,0,.79);
     pad(0xffffff,s*(x+4),y+h*.48,z+14,w+2,h*.39,11,a);
-    use('cloth');
+    use('webbing');
     oval(brass,(x+9)*s,y+h*.39,z+25,6,6,5,8,5);
     line(edge,[(x-w+6)*s,y-h+10,z+33],[(x+w-4)*s,y-h+10,z+3],1.7);
    }
-   use('cloth');
+   use('webbing');
    const web=night?0x332839:oasis?0x493c32:strap;
    tube(web,[[s*151,1186,105,13],[s*152,1254,119],[s*148,1321,115],[s*144,1394,71],[s*137,1404,15],[s*135,1396,-67],[s*139,1336,-114],[s*111,1140,-138]],19,10);
    pad(0xafa397,150*s,1304,131,23,26,6,.43*s);
@@ -262,7 +276,7 @@
   if(night){
    use('vest');
    loft(0xffffff,[[1310,122,130],[1380,111,103],[1440,128,126],[1464,145,142]],20,.78,null,.87,tau-1.74);
-   use('cloth');tube(piping,[[-69,1325,137],[-99,1385,91],[-117,1462,98]],4);
+   use('webbing');tube(piping,[[-69,1325,137],[-99,1385,91],[-117,1462,98]],4);
    tube(piping,[[69,1325,137],[99,1385,91],[117,1462,98]],4);
   }else{
    use('sash');
@@ -271,6 +285,32 @@
     [1399,153,126],[1420,141,124],[1449,136,113,0,0,.78],[1463,112,108],
     [1466,65,72,0,0,.68]],28,1,fold);
    tube(p.scarf,[[-133,1408,46],[-97,1370,111],[-31,1354,140],[38,1363,151],[104,1391,114],[136,1421,54]],16,10);
+  }
+  if(gearOnly){
+   use('harness');
+   pad(strap,0,1201,-114,108,138,30);
+   // The light outfits carry the same pack without the field jacket.
+   for(const s of sides){
+    use('harness');
+    tube(strap,[[105*s,1116,-144],[120*s,1129,-80],[147*s,1142,-14],[147*s,1156,33],[135*s,1206,76],
+     [119*s,1266,108],[117*s,1314,92],[115*s,1370,50],[114*s,1401,-10],[116*s,1390,-68],[123*s,1324,-122],[106*s,1155,-145]],16,10);
+    pad(0xaa997c,122*s,1268,119,21,21,5,.32*s);
+    pad(strap,123*s,1268,124,15,16,5,.32*s);
+    pad(0xbca784,124*s,1268,129,18,3,3,.32*s);
+    // Separate trouser legs keep the knee bend free. The upper edge tucks
+    // inside the shorts and the cuffs cover the tops of the trainers.
+    const k=s>0?'.L':'.R';
+    use('trousers','Thigh'+k,'Shin'+k,490,76);
+    loft(0xffffff,[[179,41,48,145*s,-5,.63],[184,49,55,145*s,-5,.72],
+     [206,49,55,145*s,-5],[212,45,53,145*s,-5,.72],[232,53,63,144*s,-6],
+     [248,49,61,143*s,-6,.86],[344,61,73,135*s,-10],[391,64,73,132*s,-6],
+     [448,60,65,128*s,3,.83],[472,64,71,126*s,12],[501,66,73,125*s,13],
+     [545,67,74,121*s,8,.88],[621,74,84,114*s,7],[699,81,90,109*s,5],
+     [737,82,92,106*s,4],[772,70,73,104*s,3,.6]],20,.92);
+    pad(0xd9d9d9,171*s,658,28,37,53,15,1.12*s);
+    pad(0xffffff,173*s,686,30,40,22,19,1.12*s);
+    pad(0x666666,190*s,678,38,5,5,3,1.12*s);
+   }
   }
   // Contoured rucksack, rank tape and an optional parachute in the same slot.
   const bag=oasis?0x39514a:night?0x33283e:0x714527;
@@ -306,6 +346,7 @@
   }
   pad(brass,0,1223,200,34,10,5);
 
+  if(!gearOnly){
   // Jaw, cheekbones and temples use different profiles for each explorer.
   use('skin','Head');
   const jaw=night?1.08:oasis?.94:1;
@@ -447,6 +488,7 @@
     line(dark,[s*114,1572,94],[s*134,1570,15],8);
    }
   }
+  }
   use('helmet','Head');
   loft(0x36454f,[[1594,141,150,0,-7],[1601,151,158,0,-7],[1620,152,159,0,-7],
    [1683,144,154,0,-8],[1727,114,124,0,-10],[1756,64,78,0,-11],[1766,1,1]],28,.9);
@@ -468,6 +510,9 @@
     geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(b.skin,4));
     geo.setAttribute('skinWeight',new T.Float32BufferAttribute(b.weight,4));
    }else geo.translate(0,-1.562,0);
+   if(gearOnly&&name==='helmet'){
+    geo.translate(0,-1.59,0);geo.scale(.76,.8,.83);geo.translate(0,1.608,0);
+   }
    geo.setIndex(b.index);geo.computeVertexNormals();geo.computeBoundingSphere();
    const shiny=/iris|eyes|visor/.test(name);
    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:shiny?.22:name==='skin'?.59:.79,
@@ -478,54 +523,115 @@
   }
   return data;
  }
- // Mesh instances have their own skeleton and uniforms. All players using a
- // design share the immutable geometry, including animation weights.
- function dress(root,id,outfit='original',helmet){
-  const p=profiles.find(v=>v.id===id)||profiles[0],a=actors.get(root),T=window.THREE;
-  if(!a)throw Error('Missing explorer skeleton');
-  if(p.id!==a.id){
-   if(!designs.has(p.id))designs.set(p.id,build(p));
-   for(const part of Object.values(a.pieces)){
-    part.parent.remove(part);
-    if(part.userData.ownMaterial)part.material.dispose();
+ // The GLBs have already been fitted to this rest pose. Reuse their vertex
+ // weights with the game's rig so locomotion, seating and equipment agree.
+ async function loadDesign(p){
+  const {scene}=await new window.THREE.GLTFLoader().loadAsync('./assets/characters/'+p.id+'.glb');
+  const design=build(p,true);
+  scene.traverse(mesh=>{
+   if(!mesh.isSkinnedMesh)return;
+   const {geometry:geo,material}=mesh,key=material.name;
+   if(mesh.skeleton.bones.length!==joints.length||
+     joints.some(([name],i)=>mesh.skeleton.bones[i].name!==name.replace('.','_')))
+    throw Error('Incompatible explorer skeleton');
+   if(key==='crown'){
+    material.name='Explorer hair';material.roughness=.84;
    }
-   a.pieces={};a.id=p.id;
-   for(const [key,{geo,material,rigid}] of Object.entries(designs.get(a.id))){
-    const own=key==='vest'||key==='rank';
-    const mat=own?material.clone():material;
-    const part=rigid?new T.Mesh(geo,mat):new T.SkinnedMesh(geo,mat);
-    part.name='frontier-'+key;part.userData.ownMaterial=own;
-    part.frustumCulled=false;part.castShadow=true;part.receiveShadow=true;
-    if(rigid){
-     a.bones[index.Head].add(part);part.position.y=.116;
-    }else{
-     part.bind(a.skeleton,new T.Matrix4());root.add(part);
-    }
-    a.pieces[key]=part;
-   }
+   if(key==='iris')material.color.multiplyScalar(.53);
+   design[key]={geo,material};
+  });
+  for(const key of ['skin','shirt','shorts','trim','sleeves','legs','crown','iris']){
+   if(!design[key])throw Error('Missing explorer layer '+key);
   }
-  a.pieces.vest.material.color.setHex(colors[outfit]||p.vest).convertSRGBToLinear();
-  equipment(root,helmet===undefined?{}:{helmet});
+  return design;
+ }
+ function prepare(p){
+  if(!designs.has(p.id)){
+   designs.set(p.id,loadDesign(p).catch(error=>{
+    console.warn('Explorer asset unavailable, using built-in model',p.id,error);
+    return build(p,false);
+   }));
+  }
+  return designs.get(p.id);
+ }
+ // Geometry is shared across players. Tintable layers belong to one instance.
+ function mount(root,a,design){
+  const T=window.THREE;
+  for(const part of Object.values(a.pieces)){
+   part.parent.remove(part);
+   if(part.userData.ownMaterial)part.material.dispose();
+  }
+  a.pieces={};a.design=design;
+  for(const [key,{geo,material,rigid}] of Object.entries(design)){
+   const own=['vest','rank','shirt','shorts','trim','trousers'].includes(key);
+   const mat=own?material.clone():material;
+   const part=rigid?new T.Mesh(geo,mat):new T.SkinnedMesh(geo,mat);
+   part.name='frontier-'+key;part.userData.ownMaterial=own;
+   part.frustumCulled=false;part.castShadow=true;part.receiveShadow=true;
+   if(rigid){
+    a.bones[index.Head].add(part);part.position.y=.116;
+   }else{
+    part.bind(a.skeleton,new T.Matrix4());root.add(part);
+   }
+   a.pieces[key]=part;
+  }
+ }
+ function style(a,p,outfit){
+  const v=a.pieces,tint=(mesh,color)=>mesh.material.color.setHex(color).convertSRGBToLinear();
+  const look=isOutfit(outfit)?outfits[outfit]:outfits.original;
+  const accent=look.accent||p.vest,bottom=look.shorts||p.shorts;
+  tint(v.vest,accent);
+  if(!v.shirt)return;
+  tint(v.shirt,look.shirt);tint(v.shorts,bottom);tint(v.trousers,bottom);
+  tint(v.trim,outfit==='night'?p.vest:accent);
+  v.vest.visible=v.webbing.visible=!!look.vest;
+  if(v.sash)v.sash.visible=!!look.scarf;
+  v.sleeves.material=look.sleeves?v.shirt.material:a.design.sleeves.material;
+  v.legs.visible=!look.pants;v.trousers.visible=!!look.pants;
+  v.harness.visible=!look.vest;
+ }
+ async function dress(root,id,outfit='original',helmet){
+  const p=profiles.find(v=>v.id===id)||profiles[0],a=actors.get(root);
+  if(!a)throw Error('Missing explorer skeleton');
+  if(helmet!==undefined)a.gear.helmet=helmet;
+  const request={};a.request=request;
+  const design=await prepare(p);
+  // Preview switches, changes of outfit and releases can overtake a download.
+  if(!actors.has(root)||a.request!==request)return false;
+  if(a.design!==design)mount(root,a,design);
+  style(a,p,outfit);
+  equipment(root,{});
+  return true;
  }
  function equipment(root,options){
   const a=actors.get(root);if(!a)return;
   const v=a.pieces,g=Object.assign(a.gear,options);
+  if(!v.helmet)return;
   v.helmet.visible=!!g.helmet;v.crown.visible=!g.helmet;
   v.armor.visible=!!g.vest;v.chute.visible=!!g.chute;
   v.bag.visible=v.rank.visible=!g.chute;
   v.rank.material.color.setHex(g.rank??0xf4c882).convertSRGBToLinear();
  }
  function expression(root,closed,gaze){
-  const {eyes,iris}=actors.get(root).pieces;
-  eyes.scale.y=iris.scale.y=1-.95*clamp(closed);
-  iris.position.x=Math.max(-.005,Math.min(.005,gaze));
-  iris.visible=closed<.82;
+  const {bones,pieces:{eyes,iris}}=actors.get(root);
+  if(!iris)return;
+  if(eyes){
+   eyes.scale.y=iris.scale.y=1-.95*clamp(closed);
+   iris.position.x=Math.max(-.005,Math.min(.005,gaze));
+   iris.visible=closed<.82;
+   return;
+  }
+  for(const side of ['.R','.L']){
+   bones[index['eye'+side]].rotation.y=Math.max(-.32,Math.min(.32,gaze*40));
+   bones[index['orbicularis03'+side]].rotation.x=.38*clamp(closed);
+   bones[index['orbicularis04'+side]].rotation.x=-.12*clamp(closed);
+  }
  }
  function fabric(root,pores,weave){
   for(const [name,mesh] of Object.entries(actors.get(root).pieces)){
    const m=mesh.material;
    if(name==='skin'){if(!m.bumpMap)m.needsUpdate=true;m.bumpMap=pores;m.bumpScale=.0016}
-   else if(/^(vest|cloth|sash|bag|chute)$/.test(name)){
+   else if(/^(vest|shirt|trousers|cloth|sash|bag|chute)$/.test(name)){
     if(!m.bumpMap)m.needsUpdate=true;
     m.bumpMap=weave;m.bumpScale=.0024;
    }
@@ -567,5 +673,6 @@
    }
   }
  }
- window.FrontierCrew={profiles,rig,dress,equipment,expression,fabric,release,stance};
+ function preload(id){return prepare(profiles.find(p=>p.id===id)||profiles[0])}
+ window.FrontierCrew={profiles,outfits,isOutfit,rig,preload,dress,equipment,expression,fabric,release,stance};
 })();

@@ -25,7 +25,7 @@
 #frontierLobby #flGear{padding:0 15px}
 .df-model{position:absolute;top:8%;bottom:8%;left:50%;width:36%;transform:translateX(-50%);touch-action:none;cursor:grab;display:flex;justify-content:center;align-items:end}
 .df-model:after{content:"";position:absolute;bottom:-1%;width:84%;height:7%;border-radius:50%;background:radial-gradient(ellipse,#0d0e17da,transparent 69%);filter:blur(4px);z-index:-1}
-#flPortrait{height:min(100%,76vw);aspect-ratio:1;flex:none;pointer-events:none;background-image:url("./frontier/crew.webp");background-size:300% 100%;background-repeat:no-repeat;filter:drop-shadow(0 14px 10px #180e0866)}
+#flPortrait{height:min(100%,76vw);aspect-ratio:1;flex:none;pointer-events:none;background-image:url("./frontier/crew.webp?v=field3");background-size:300% 100%;background-repeat:no-repeat;filter:drop-shadow(0 14px 10px #180e0866)}
 #flPortrait.arrive{animation:dfReveal .4s cubic-bezier(.25,.85,.22,1) both}
 @keyframes dfReveal{from{opacity:.25;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 #frontierLobby.still *{animation:none!important;transition:none!important}
@@ -38,7 +38,7 @@
 #flRoster{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,.7vw,15px)}
 #frontierLobby #flRoster button{position:relative;isolation:isolate;aspect-ratio:.81;width:100%;overflow:hidden;overflow:clip;background:linear-gradient(120deg,#253947,#0c1722);border:1px solid #def1ff60;border-radius:6px;box-shadow:0 7px 14px #0003}
 #flRoster button:before{position:absolute;inset:0;content:"";background:linear-gradient(145deg,var(--tone),transparent 86%);opacity:.46}
-#flRoster i{position:absolute;top:3%;left:50%;transform:translateX(-50%);height:330%;aspect-ratio:1;background:url("./frontier/crew.webp") var(--pos) top / 300% 100% no-repeat}
+#flRoster i{position:absolute;top:3%;left:50%;transform:translateX(-50%);height:330%;aspect-ratio:1;background:url("./frontier/crew.webp?v=field3") var(--pos) top / 300% 100% no-repeat}
 #flRoster span{font-size:clamp(12px,1.1vw,17px);font-weight:850;position:absolute;bottom:0;width:100%;background:linear-gradient(transparent,#04101efd 60%);padding:20% 0 5%}
 #flRoster b{display:none}
 #frontierLobby #flRoster button[aria-pressed=true]{box-shadow:0 0 0 2px #ffcc63,0 0 21px #ffab355c;border-color:#ffc052;transform:translateY(-5%)}
@@ -206,7 +206,7 @@ body #load::before,body #load::after{display:none!important;content:none!importa
 #gameMenu .df-team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:17px}
 #gameMenu .df-team button{display:block;position:relative;isolation:isolate;overflow:hidden;overflow:clip;border:1px solid var(--df-edge);height:clamp(76px,17vh,148px);background:linear-gradient(130deg,var(--tone),#0a1726 116%);border-radius:6px;padding:0}
 #gameMenu .df-team button[aria-pressed=true]{border:2px solid #ffd174;box-shadow:0 0 17px #ffbf322e}
-#gameMenu .df-team i{position:absolute;top:2%;height:270%;aspect-ratio:1;left:50%;transform:translateX(-50%);background:url("./frontier/crew.webp") var(--pos) top/300% 100% no-repeat}
+#gameMenu .df-team i{position:absolute;top:2%;height:270%;aspect-ratio:1;left:50%;transform:translateX(-50%);background:url("./frontier/crew.webp?v=field3") var(--pos) top/300% 100% no-repeat}
 #gameMenu .df-team span{display:block;position:absolute;inset:auto 0 0;padding:14px 0 5px;background:linear-gradient(transparent,#030b14ec);font-weight:800}
 #gameMenu .df-team [aria-pressed=true] span{color:var(--df-gold)}
 #gameMenu .menu-body *{touch-action:pan-y}
@@ -217,12 +217,15 @@ body #miniMap{inset:auto;position:fixed!important;top:calc(66px + env(safe-area-
 /* The model is rendered in its own clipped area, outside both side panels. */
 #frontierLobby .df-model canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #frontierLobby .df-model canvas:active{cursor:grabbing}
-#frontierLobby #flInspect{position:absolute;z-index:2;bottom:calc(1.4% + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);border-radius:22px;padding:8px 17px;min-height:37px;white-space:nowrap;background:#081623df;color:#ffda8e;border:1px solid #ffca6199;font-size:14px;box-shadow:0 4px 12px #0003}
+.df-inspect{display:flex;gap:8px;position:absolute;z-index:2;bottom:calc(1.4% + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%)}
+#frontierLobby #flInspect,#flOutfit{font-family:inherit;cursor:pointer;font-weight:750;border-radius:22px;padding:8px 17px;min-height:37px;white-space:nowrap;background:#081623df;color:#ffda8e;border:1px solid #ffca6199;font-size:14px;box-shadow:0 4px 12px #0003}
 #frontierLobby #flInspect[aria-pressed=true]{background:#ffd174;color:#152033}
 @media(max-height:540px) and (orientation:landscape){
- #frontierLobby #flInspect{bottom:auto;top:calc(9px + env(safe-area-inset-top,0px));font-size:12px;min-height:34px;padding:6px 13px}
+ .df-inspect{bottom:auto;top:calc(9px + env(safe-area-inset-top,0px))}
+ #frontierLobby #flInspect,#flOutfit{font-size:12px;min-height:34px;padding:6px 10px}
  .df-model{top:calc(45px + env(safe-area-inset-top,0px));bottom:calc(3% + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:660px) and (orientation:portrait), (max-aspect-ratio:4/5){
- #frontierLobby #flInspect{left:auto;right:14px;transform:none;bottom:auto;top:calc(74px + env(safe-area-inset-top,0px));padding:7px 11px;font-size:12px}
+ .df-inspect{left:auto;right:14px;transform:none;bottom:auto;top:calc(74px + env(safe-area-inset-top,0px));flex-direction:column}
+ #frontierLobby #flInspect,#flOutfit{padding:7px 9px;font-size:12px}
 }
