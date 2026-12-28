@@ -1,0 +1,4 @@
+#survivalUI{position:fixed;z-index:30;left:10px;top:calc(46px + env(safe-area-inset-top));color:#fff;font:600 13px system-ui;max-width:calc(100vw - 20px)}
+#survivalUI button{position:static;cursor:pointer;font:inherit;color:inherit;background:#20342fea;border:1px solid #668279;border-radius:8px;padding:7px 10px;margin:2px}
+#survivalUI small{display:block;color:#e9c78e;font-size:11px}.sv-menu{background:#122621f5;border:1px solid #658477;width:min(350px,85vw);border-radius:12px;padding:12px;max-height:56vh;overflow:auto;overscroll-behavior:contain}.sv-menu header{display:flex;align-items:center;justify-content:space-between}.sv-menu h4{margin:10px 0 3px;color:#edcfa2}.sv-menu p{margin:6px 0}.sv-placing{background:#142820bb;border-radius:8px}
+body:has(#frontierLobby:not([hidden])) #survivalUI,body:has(#gameMenu.open) #survivalUI,#survivalUI[hidden],#survivalUI [hidden]{display:none}
