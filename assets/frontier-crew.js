@@ -1,9 +1,9 @@
 // The lobby, local player and peers use the same three articulated explorers.
 (function(){
  const profiles=[
-  {id:'rakan',name:'راكان',en:'Rakan',role:'دليل الصحراء',title:'Dune scout',color:'#ffb638',vest:0xe89331,shorts:0x202d44,scarf:0xcc4822,skin:0xc5794c,hair:0x35231e},
-  {id:'nawaf',name:'نواف',en:'Nawaf',role:'رحّال الواحة',title:'Oasis ranger',color:'#5be0c3',vest:0x40786b,shorts:0xd7c49e,scarf:0x095352,skin:0xd38a55,hair:0x201b22},
-  {id:'mazin',name:'مازن',en:'Mazin',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff',vest:0x8242a5,shorts:0x241f32,scarf:0x552a82,skin:0x995230,hair:0x171523}
+  {id:'rakan',name:'عز',en:'Ezz',role:'دليل الصحراء',title:'Dune scout',color:'#ffb638',vest:0xe89331,shorts:0x202d44,scarf:0xcc4822,skin:0xc5794c,hair:0x35231e},
+  {id:'nawaf',name:'زياد',en:'Ziyad',role:'رحّال الواحة',title:'Oasis ranger',color:'#5be0c3',vest:0x40786b,shorts:0xd7c49e,scarf:0x095352,skin:0xd38a55,hair:0x201b22},
+  {id:'mazin',name:'فواز',en:'Fawaz',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff',vest:0x8242a5,shorts:0x241f32,scarf:0x552a82,skin:0x995230,hair:0x171523}
  ];
  const colors={desert:0xb38446,forest:0x4d713e,arctic:0xe2effb,night:0x293449};
  const actors=new WeakMap(), designs=new Map();
