@@ -1,5 +1,5 @@
 // Four-metre bays and three-metre storeys. Local Z points towards the front.
-window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,active,notify:worldNotice}){
+window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bones={},active,notify:worldNotice}){
  const T=THREE,{recipes,tools,edges:edge}=window.survivalCatalog;
  const names={wood:'خشب',stone:'حجر',food:'ثمار',water:'ماء'};
  const models={},root=new T.Group();root.name='Survival settlement';scene.add(root);
@@ -8,11 +8,38 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
   const {scene:model}=await loader.loadAsync('./assets/survival/'+id+'.glb');models[id]=model;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  }));
+ // Shared surface relief keeps the resource meshes light on mobile.
+ const relief=document.createElement('canvas');relief.width=relief.height=128;
+ const context=relief.getContext('2d'),pixels=context.createImageData(128,128);
+ for(let i=0;i<128*128;i++){
+  const x=i%128,y=Math.floor(i/128);
+  const shade=125+35*Math.sin(x*.7+Math.sin(y*.18))+20*Math.sin(x*2.3+y*1.7);
+  pixels.data.set([shade,shade,shade,255],i*4);
+ }
+ context.putImageData(pixels,0,0);
+ const bark=new T.CanvasTexture(relief);bark.wrapS=bark.wrapT=T.RepeatWrapping;bark.repeat.set(3,2);
+ for(const id of ['tree','ore'])models[id].traverse(o=>{
+  if(!o.isMesh)return;
+  for(const mat of Array.isArray(o.material)?o.material:[o.material]){
+   if(id==='ore'||/bark/i.test(mat.name)){mat.bumpMap=bark;mat.bumpScale=id==='tree'?.065:.045;mat.needsUpdate=true}
+  }
+ });
  const key='frontier-settlement-v1';
  let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
  const state=Object.assign({wood:0,stone:0,food:0,water:0,hunger:90,thirst:90,owned:[],tool:'',parts:[],depleted:{},origin:[S.x,S.z]},saved);
- const parts=[],nodes=[];
- let hitNode=null;
+ const parts=[],nodes=[],chips=[];
+ const chipGeometry=new T.IcosahedronGeometry(.075,0);
+ const chipMaterials={tree:new T.MeshStandardMaterial({color:0x936338,roughness:1}),ore:new T.MeshStandardMaterial({color:0x797669,roughness:.9})};
+ function debris(n){
+  if(!chipMaterials[n.type])return;
+  for(let i=0;i<9;i++){
+   const m=new T.Mesh(chipGeometry,chipMaterials[n.type]);
+   m.position.copy(n.m.position);m.position.y+=n.type==='tree'?1.1:.45;
+   root.add(m);chips.push({m,life:.65,v:new T.Vector3(Math.sin(i*2.4)*2,1.3+i*.12,Math.cos(i*2.4)*2)});
+  }
+ }
+ let hitNode=null,workTime=0;
+ function work(x,z){S.fa=Math.atan2(x-S.x,z-S.z);workTime=.65}
  let kind='',rotation=0,level=0,ghost=null,held=null,cool=0,elapsed=0,saveTime=0,panel=false,warning=false;
  function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{if(!warning){notify('تعذّر حفظ المستوطنة في المتصفح');warning=true}}}
  function mesh(id,x,y,z,r=0){
@@ -45,9 +72,10 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
  const nearest=(arr,limit)=>arr.filter(v=>v.m.visible&&Math.abs(S.y-v.m.position.y)<3.2&&distance(v.m.position.x,v.m.position.z)<limit).sort((a,b)=>distance(a.m.position.x,a.m.position.z)-distance(b.m.position.x,b.m.position.z))[0];
  for(let i=0;i<84;i++){
   const a=i*2.39996,r=4+Math.pow(i,.85)*2.5,x=state.origin[0]+Math.sin(a)*r,z=state.origin[1]+Math.cos(a)*r;
-  if(water(x,z)||blocked(x,z,.9))continue;
+  if(water(x,z)||blocked(x,z,3)||state.parts.some(p=>Math.hypot(p.x-x,p.z-z)<5))continue;
+  if([[3,0],[-3,0],[0,3],[0,-3]].some(([dx,dz])=>water(x+dx,z+dz)||blocked(x+dx,z+dz,1)||Math.abs(ground(x+dx,z+dz)-ground(x,z))>1.2))continue;
   const type=['tree','ore','bush','spring','tree','ore','bush'][i%7];
-  const m=mesh(type,x,ground(x,z),z,i%4);m.userData.resource=type;nodes.push({m,id:i,type,hits:0});m.visible=!(state.depleted[i]>Date.now());
+  const m=mesh(type,x,ground(x,z),z,i%4);m.userData.resource=type;m.rotation.y=i*2.39996;nodes.push({m,id:i,type,hits:0});m.visible=!(state.depleted[i]>Date.now());
  }
  function equip(id){
   if(held)held.removeFromParent?held.removeFromParent():hand.remove(held);
@@ -131,7 +159,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
   const p={kind,x,y:y+3*deck,z,r:rotation,cellX:x,cellZ:z,level:deck,grade:0};
   if(edge.includes(kind)){p.x+=2*Math.sin(rotation*Math.PI/2);p.z+=2*Math.cos(rotation*Math.PI/2)}
   let reason='';
-  if(water(x,z)||blocked(x,z,1.9)||Math.abs(ground(x,z)-y)>1.12)reason='اختر أرضًا خالية ومستوية';
+  if(water(x,z)||blocked(x,z,2.9)||nodes.some(n=>n.m.visible&&Math.hypot(n.m.position.x-x,n.m.position.z-z)<4)||Math.abs(ground(x,z)-y)>1.12)reason='اختر أرضًا خالية ومستوية';
   if(kind!=='floor'&&!base)reason='ابنِ أساسًا هنا أولًا';
   if(kind==='floor'&&level)reason='الأساس في الطابق الأرضي';
   if(level&&!state.parts.some(q=>q.kind==='roof'&&q.cellX===x&&q.cellZ===z&&q.level===level))reason='ابنِ أرضية الطابق أولًا';
@@ -140,7 +168,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
   if(distance(p.x,p.z)>7||Math.abs(S.y-p.y)>6.5)reason='اقترب من مكان البناء';
   return {p,reason};
  }
- function preview(){if(!ghost)return;const {p,reason}=target();ghost.position.set(p.x,p.y,p.z);ghost.rotation.y=p.r*Math.PI/2;ghostMat.color.setHex(reason?0xfb766d:0x72edac);placing.querySelector('[data-a=level]').textContent=t('الطابق ','Level ')+level}
+ function preview(){if(!ghost)return;const {p,reason}=target();ghost.position.set(p.x,p.y,p.z);ghost.rotation.y=p.r*Math.PI/2;ghostMat.color.setHex(reason?0xfb766d:0x72edac);placing.querySelector('[data-a=place]').disabled=!!reason;placing.title=reason;placing.querySelector('[data-a=level]').textContent=t('الطابق ','Level ')+level}
  function pay(w,s){if(state.wood<w||state.stone<s){notify('تحتاج '+w+' خشب و'+s+' حجر');return false}state.wood-=w;state.stone-=s;return true}
  function strike(part){
   const hp=part.p.hp??(part.p.grade?10:5);
@@ -164,9 +192,9 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
   if(cool>0)return;
   const n=nearest(nodes,4),d=nearest(parts.filter(v=>v.hinge),2.7);
   if(d&&(!n||distance(d.p.x,d.p.z)<distance(n.m.position.x,n.m.position.z))){d.p.open=!d.p.open;d.hinge.rotation.y=d.p.open?-Math.PI/2:0;save();return}
-  if(!n&&['hammer','mallet'].includes(state.tool)){const part=nearest(parts,3);if(part){cool=.38;strike(part);return}}
+  if(!n&&['hammer','mallet'].includes(state.tool)){const part=nearest(parts,3);if(part){cool=.65;work(part.p.x,part.p.z);strike(part);return}}
   if(!n){notify('اقترب من شجرة أو صخرة أو شجيرة أو نبع');return}
-  cool=.38;n.hits++;hitNode=n.m;const tool=state.tool;
+  cool=.65;work(n.m.position.x,n.m.position.z);n.hits++;debris(n);hitNode=n.m;const tool=state.tool;
   const [res,boost]=({tree:['wood',['axe','saw']],ore:['stone',['pick','shovel']],spring:['water',[]],bush:['food',['sickle']]})[n.type];
   const count=boost.includes(tool)?(tool==='saw'?4:3):1;state[res]+=count;
   if(n.type!=='spring'&&n.hits*(boost.includes(tool)?2:1)>=4){n.m.visible=false;state.depleted[n.id]=Date.now()+90000;n.hits=0}
@@ -186,7 +214,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
   if(a==='place'&&kind){
    const {p,reason}=target();if(reason){notify(reason);return}
    const [,w,s]=recipes[kind];if(!pay(w,s))return;
-   attach(p);state.parts.push(p);refreshLandings();notify('اكتمل بناء '+recipes[kind][0]);
+   work(p.x,p.z);attach(p);state.parts.push(p);refreshLandings();notify('اكتمل بناء '+recipes[kind][0]);
   }else if(a.startsWith('tool-')){
    const id=a.slice(5),[,w,s]=tools[id];
    if(!state.owned.includes(id)){
@@ -210,8 +238,20 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
  return {tick(dt){
   ui.hidden=!active();if(ui.hidden)return;
   cool=Math.max(0,cool-dt);
-  if(hitNode){hitNode.rotation.x=.045*Math.sin(cool*38)*cool/.38;if(!cool)hitNode=null}
-  if(held)held.rotation.x=1.45-.85*Math.sin(Math.PI*cool/.38);
+  for(let i=chips.length-1;i>=0;i--){
+   const c=chips[i];c.life-=dt;c.v.y-=9.8*dt;c.m.position.addScaledVector(c.v,dt);c.m.rotation.x+=dt*8;
+   c.m.scale.setScalar(Math.max(0,c.life/.65));
+   if(c.life<=0){root.remove(c.m);chips.splice(i,1)}
+  }
+  if(hitNode){hitNode.rotation.x=.045*Math.sin(cool*38)*cool/.65;if(!cool)hitNode=null}
+  if(workTime>0){
+   workTime=Math.max(0,workTime-dt);
+   const phase=1-workTime/.65,swing=Math.sin(Math.PI*phase);
+   if(bones['Arm.R'])bones['Arm.R'].rotation.x=-1.6*swing;
+   if(bones['Forearm.R'])bones['Forearm.R'].rotation.x=.25+1.1*swing;
+   if(bones['Hand.R'])bones['Hand.R'].rotation.x=-.35*swing;
+   if(held)held.rotation.x=1.45-.6*swing;
+  }else if(held)held.rotation.x=1.45;
   elapsed+=dt;saveTime+=dt;preview();
   if(elapsed>=1){state.hunger=Math.max(0,state.hunger-elapsed*.035);state.thirst=Math.max(0,state.thirst-elapsed*.055);elapsed=0;
    if((!state.hunger||!state.thirst)&&saveTime>=5)damage(3,'الإرهاق');
