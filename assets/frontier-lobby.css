@@ -213,3 +213,16 @@ body #load::before,body #load::after{display:none!important;content:none!importa
 #gameMenu .menu-body button{touch-action:pan-y}
 body #hud[data-notice=true]{z-index:9;pointer-events:none;top:calc(52px + env(safe-area-inset-top,0px));bottom:auto!important;white-space:normal;width:max-content;max-width:60vw;direction:inherit}
 body #miniMap{inset:auto;position:fixed!important;top:calc(66px + env(safe-area-inset-top,0px))!important;right:calc(15px + env(safe-area-inset-right,0px))!important;left:auto!important;width:clamp(92px,18vmin,156px)!important;height:clamp(92px,18vmin,156px)!important}
+
+/* The model is rendered in its own clipped area, outside both side panels. */
+#frontierLobby .df-model canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#frontierLobby .df-model canvas:active{cursor:grabbing}
+#frontierLobby #flInspect{position:absolute;z-index:2;bottom:calc(1.4% + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);border-radius:22px;padding:8px 17px;min-height:37px;white-space:nowrap;background:#081623df;color:#ffda8e;border:1px solid #ffca6199;font-size:14px;box-shadow:0 4px 12px #0003}
+#frontierLobby #flInspect[aria-pressed=true]{background:#ffd174;color:#152033}
+@media(max-height:540px) and (orientation:landscape){
+ #frontierLobby #flInspect{bottom:auto;top:calc(9px + env(safe-area-inset-top,0px));font-size:12px;min-height:34px;padding:6px 13px}
+ .df-model{top:calc(45px + env(safe-area-inset-top,0px));bottom:calc(3% + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:660px) and (orientation:portrait), (max-aspect-ratio:4/5){
+ #frontierLobby #flInspect{left:auto;right:14px;transform:none;bottom:auto;top:calc(74px + env(safe-area-inset-top,0px));padding:7px 11px;font-size:12px}
+}

@@ -102,7 +102,7 @@ window.createSupplyFlight=function({T,scene,S,shape,box,metal,accent,edge,surfac
  return {step,drop,claim,mark,status,engine:()=>plane.visible?plane.position:null};
 };
 // One local inventory per browser. Only an actual deployment spends a parachute.
-window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks,camps=[],safe=()=>true,obstacles=[],surface,terrain=surface,blocked,msg,card,refresh,heal,close,openMap,dropSafe=safe,supplyAudio=()=>{}}){
+window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps=[],safe=()=>true,obstacles=[],surface,terrain=surface,blocked,msg,card,refresh,heal,close,openMap,dropSafe=safe,supplyAudio=()=>{}}){
  const key='summit-kit-v1',cooldown=15*60*1000;
  const items=[
   {name:'درع الصدر',max:40,rate:.35,color:0x58e9db},
@@ -273,37 +273,11 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
   }
  }
  const [vest,helmet,pack]=items;
- for(const it of items){
-  it.model=new T.Group();
-  (it===helmet?bones.Head:bones.Body)?.add(it.model);
- }
- box(vest.model,metal,0,.36,0,.6,.55,.39);
- box(vest.model,edge,0,.42,.2,.49,.3,.045);
- for(const s of [-1,1]){
-  box(vest.model,edge,s*.203,.6,0,.115,.155,.36);
-  box(vest.model,metal,s*.135,.2,.225,.234,.155,.09);
-  box(vest.model,accent,s*.135,.23,.276,.17,.026,.008);
- }
- shape(helmet.model,new T.SphereGeometry(1,24,12,0,Math.PI*2,0,1.6),metal,0,.52,0,.455,.344,.45);
- shape(helmet.model,new T.CylinderGeometry(1,1,.07,24),edge,0,.52,0,.47,1,.46);
- box(helmet.model,accent,0,.59,.439,.16,.065,.036);
- box(pack.model,edge,0,.36,-.276,.5,.61,.235);
- for(const k of [-1,1])box(pack.model,accent,k*.145,.36,-.284,.049,.62,.245);
- // The parachute harness replaces the day pack until deployment.
- const daypack=new T.Group();bones.Body?.add(daypack);
- const trim=new T.MeshStandardMaterial({color:0x91a8af,roughness:.55});
- box(daypack,metal,0,.35,-.274,.46,.54,.23);
- box(daypack,edge,0,.24,-.408,.39,.24,.09);
- box(daypack,trim,0,.47,-.394,.4,.055,.029);
- for(const k of [-1,1])box(daypack,edge,k*.18,.56,-.13,.074,.15,.34);
  const button=document.createElement('button');
  button.style.cssText='display:none;position:fixed;bottom:calc(62px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:1400;border-radius:13px;border:1px solid #ffd58e;background:#102a35ed;color:white;padding:13px 16px;font:600 14px system-ui;white-space:nowrap;touch-action:manipulation';
  document.body.append(button);
  function sync(){
-  for(const item of items)item.model.visible=item.on;
-  window.FrontierCrew.headgear(avatar,helmet.on);
-  daypack.visible=!pack.on;daypack.scale.setScalar(.92+bag.level*.045);
-  trim.color.setHex(tierColors[bag.level]);
+  window.FrontierCrew.equipment(avatar,{helmet:helmet.on,vest:vest.on,chute:pack.on,rank:tierColors[bag.level]});
   save();
  }
  sync();
@@ -521,6 +495,6 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,bones,pose,peaks
   }
  }
  function explore(rank){const prize=upgrade(rank);addStock();sync();return prize}
- return {get helmetOn(){return !!helmet.on},explore,tick,collect,inventory,mitigate,fly,hang,mark,get boosted(){return energy>0},get open(){return wing.visible},
+ return {get kit(){return (helmet.on?1:0)|(vest.on?2:0)|(pack.on?4:0)},explore,tick,collect,inventory,mitigate,fly,hang,mark,get boosted(){return energy>0},get open(){return wing.visible},
   get count(){return items.filter(it=>it.left).length}};
 };

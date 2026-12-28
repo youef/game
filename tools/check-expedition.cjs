@@ -1,7 +1,7 @@
 // Run with Node 20+ from a game checkout. Only the DOM, input and renderer are stubbed.
 // Extract the same gameplay functions that the inline page invokes, with its real map and rig.
 const path=require('node:path');
-global.THREE=require('../vendor/three.min.js');global.self=global;global.window=global;require('../vendor/GLTFLoader.js');const fs=require('fs');const assert=require('assert');
+global.THREE=require('../vendor/three.min.js');global.self=global;global.window=global;const fs=require('fs');const assert=require('assert');
 const dom=global.dom=[],makeEl=()=>({style:{},classList:{toggle(){}},dataset:{},append(){},setAttribute(){},addEventListener(){},replaceChildren(){}});
 global.document={createElement:makeEl,body:{append(...args){dom.push(...args)}},head:makeEl(),getElementById:()=>null};
 const db=global.db={};global.localStorage={getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=v};
@@ -40,7 +40,6 @@ new Function('assert',`
  }
  console.log('Graphics modes and texture reuse OK');
 `)(assert);
-const bytes=fs.readFileSync(path.join(__dirname,'../assets/characters/Luffy_Rigged.glb'));
 const test=`
 const ex=expedition;
 function armSpread(){
@@ -65,16 +64,46 @@ function tp(x,z){
 }
 function label(t){assert(action.style.display==='flex'&&action.textContent.includes(t),[t,action.style.display,action.textContent,S.x,S.y,S.z,log.at(-1)])}
 const ready=()=>JSON.parse(db['expedition-v1']||'{}');
-cs.traverse(o=>{if(o.isMesh&&/Warm skin|Indigo denim|Scarlet vest/.test(o.material.name)){assert(o.geometry.attributes.uv);assert(o.material.bumpMap)}});
 assert.equal(Object.keys(rigBones).length,15);
-for(const p of window.FrontierCrew.profiles){
+assert.equal(soleContacts.length,4);
+const crew=window.FrontierCrew,part=(root,key)=>root.getObjectByName('frontier-'+key);
+for(const p of crew.profiles){
  currentCharacter=p.id;applyOutfit();
- const head=cs.getObjectByName('frontier-Head');
- assert(head&&head.parent===rigBones.Head);
- assert.equal(cs.getObjectByName('Body_|_Scarlet_vest').material.color.getHex(),p.vest);
- assert.equal(rigBones.Head.children.filter(g=>g.name==='frontier-Head').length,1);
- window.FrontierCrew.headgear(cs,true);assert(!head.visible);
- window.FrontierCrew.headgear(cs,false);assert(head.visible);
+ const vest=part(cs,'vest'),head=part(cs,'crown');
+ assert(vest.isSkinnedMesh&&head.isSkinnedMesh);
+ assert.equal(vest.material.color.clone().convertLinearToSRGB().getHex(),p.vest);
+ assert(vest.material.bumpMap&&part(cs,'skin').material.bumpMap);
+ let verts=0,draws=0;
+ cs.traverseVisible(o=>{
+  if(!o.isMesh)return;
+  draws++;
+  const {position,normal,skinWeight,skinIndex}=o.geometry.attributes;
+  assert(position.array.every(Number.isFinite)&&normal.array.every(Number.isFinite));
+  if(!o.isSkinnedMesh)return;
+  assert.equal(o.skeleton.bones.length,15);
+  const v=new THREE.Vector3();
+  for(let i=0;i<position.count;i++){
+   assert(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)-1)<.0001);
+   assert(skinIndex.getX(i)<15&&skinIndex.getY(i)<15);
+   if(i%37===0){
+    o.boneTransform(i,v);
+    assert(v.distanceTo(new THREE.Vector3().fromBufferAttribute(position,i))<.001);
+   }
+  }
+  verts+=position.count;
+ });
+ assert(verts>9000&&verts<24500&&draws<=12);
+ crew.equipment(cs,{helmet:true,vest:true,chute:true});
+ assert(!head.visible&&part(cs,'helmet').visible&&part(cs,'armor').visible);
+ assert(!part(cs,'bag').visible&&part(cs,'chute').visible);
+ const peer=crew.rig();crew.dress(peer,p.id,'forest');
+ assert.equal(part(peer,'vest').geometry,vest.geometry);
+ assert.notEqual(part(peer,'vest').material,vest.material);
+ assert.notEqual(part(peer,'vest').skeleton,vest.skeleton);
+ assert(part(peer,'crown').visible);
+ crew.expression(cs,1,0);assert(!part(cs,'iris').visible&&part(peer,'iris').visible);
+ crew.expression(cs,0,0);crew.equipment(cs,{helmet:false,vest:false,chute:false});
+ assert(head.visible&&part(cs,'bag').visible&&!part(cs,'chute').visible);
 }
 for(const [x,z,r] of expeditionSites)assert(!isW(x,z)&&roadClearance(x,z)>r);
 console.log(hz,'terrain & rig OK');
@@ -114,7 +143,7 @@ try{
 }finally{Date.now=now}
 `;
 const run=chunk('const player=new THREE.Group()','// ======== vehicles')+'\n'+chunk('function unstick()','function tp(')+chunk('function jump(){',"$('bj').onpointerdown")+chunk('function walk(dt,f,r,tm){','// Beach seating')+"\neffects={eyes:()=>false,bindWind:()=>{}};\n"+chunk('gear=window.createSummitGear','const combat=window.createCombat(');
-new THREE.GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'',gC=>{
+{
  const before=`
 const scene=new THREE.Scene(),initialCharacter='rakan',nearestVeh=()=>null,mountainSlide={active:false,vx:0,vz:0},S={x:0,y:0,z:0,grounded:true,vy:0,face:0,fa:0,yaw:0,pitch:.25},keys={},worldMP=null,aboard=null,menuOpen=false,resolveV=()=>{},tmp={},stepMountainDust=()=>{},stepMountainRocks=()=>{},emitMountainDust=()=>{},spawnMountainRock=()=>{};
 let lastSummit=null,mountainTumble=0,mountainTumblePhase=0;
@@ -123,5 +152,45 @@ localStorage.removeItem=k=>delete db[k];for(const k of Object.keys(db))delete db
 window.landmarkLift={roof:false,x:0,z:0,top:100,resolveDeck(){},reset(){this.roof=false}};
 window.frontierMobile=hz===30;
 `;
- new Function('gC','assert','HM_B64',terrain+'\nfor(const hz of [30,60]){\n'+before+'\n'+run+'\n'+test+'\n}')(gC,assert,HM_B64);
-},e=>{throw e});
+ new Function('assert','HM_B64',terrain+'\nfor(const hz of [30,60]){\n'+before+'\n'+run+'\n'+test+'\n}')(assert,HM_B64);
+}
+
+// Run the actual peer appearance path with a local packet source instead of a room.
+async function checkCrew(){
+ const actorSource=chunk(' avatar:async (id,skin)=>{','\n};\nconst worldRemoteVehicles');
+ const motion=chunk('const damp=(x,y,rate,dt)','function animateCharacter(');
+ const game=new Function("const lerp=(a,b,t)=>a+(b-a)*t,clamp=(n,a,b)=>Math.max(a,Math.min(n,b));"+motion+"return {"+actorSource+"}")();
+ const mp=fs.readFileSync(path.join(__dirname,'../assets/world-multiplayer.js'),'utf8');
+ const receive=mp.slice(mp.indexOf('  function receive(v)'),mp.indexOf('  function nearestDriver('));
+ Object.assign(game,{scene:new THREE.Scene(),vehicleIds:[],characters:FrontierCrew.profiles.map(p=>p.id)});
+ const peers=new Map();
+ const deliver=new Function('game','peers',"const maxVisible=12,id='self',tagFor=()=>new THREE.Group();let count=1;"+receive+"return receive")(game,peers);
+ const msg={x:0,y:0,z:0,yaw:0,id:'remote',hp:100};
+ for(const id of game.characters){
+  deliver({...msg,character:id,kit:7});
+  await Promise.resolve();
+  const p=peers.get('remote'),actor=p.body;
+  assert(actor&&actor.getObjectByName('frontier-helmet').visible);
+  for(let i=0;i<30;i++)actor.worldAnimate(1+i/30,true,1000,0);
+  actor.worldSeat(true);actor.updateMatrixWorld(true);
+  assert(actor.getObjectByName('Shin.L').getWorldPosition(new THREE.Vector3()).z>.34);
+  deliver({...msg,character:id,kit:0});
+  assert.equal(p.body,actor);
+  assert(!actor.getObjectByName('frontier-armor').visible&&actor.getObjectByName('frontier-bag').visible);
+ }
+ // The same preview instance must work at arbitrary angles after repeated swaps.
+ const model=FrontierCrew.rig();
+ for(const id of game.characters.concat(game.characters)){
+  model.rotation.y+=.64;
+  FrontierCrew.dress(model,id);FrontierCrew.stance(model,id);
+  model.updateMatrixWorld(true);
+  const wrist=side=>model.worldToLocal(model.getObjectByName('Hand.'+side).getWorldPosition(new THREE.Vector3()));
+  const separation=wrist('L').x-wrist('R').x;
+  if(id==='rakan')assert(separation>.32&&separation<.55);
+  if(id==='mazin')assert(separation<0);
+  if(id==='nawaf')assert(separation>.48);
+ }
+ FrontierCrew.release(model);
+ console.log('Preview poses, remote movement, seating and equipment swaps OK');
+}
+checkCrew().catch(e=>{console.error(e);process.exitCode=1});

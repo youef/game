@@ -94,7 +94,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
    if(!o.isMesh)return;
    for(const mat of [].concat(o.material||[])){
     const hair=/hair/i.test(mat.name);
-    if(patched.has(mat)||(!hair&&!/vest|sash|denim|brass buttons/i.test(mat.name)))continue;
+    if(patched.has(mat)||(!hair&&!/sash/i.test(mat.name)))continue;
     patched.add(mat);
     const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey();
     mat.customProgramCacheKey=()=>key+'|breeze-'+hair;
@@ -106,7 +106,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
       float phase=wp.x*2.7+wp.z*1.4+wp.y*5.3-fxTime*5.;
       float flutter=(.45+.37*sin(phase)+.18*sin(phase*1.91))*fxWind*AMOUNT;
       transformed+=(vec3(flutter,flutter*.15,flutter*.31)*mat3(modelMatrix))/max(.0001,dot(modelMatrix[0].xyz,modelMatrix[0].xyz));
-      #include <project_vertex>`.replace('AMOUNT',hair?'0.033':'0.016') );
+      #include <project_vertex>`.replace('AMOUNT',hair?'0.004':'0.008') );
     };mat.needsUpdate=true;
    }
   });

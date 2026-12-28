@@ -68,20 +68,85 @@
    const next=prefs.theme==='moon'?'sun':'moon';
    q('flTheme').innerHTML=icon(next);q('flTheme').setAttribute('aria-label',next==='moon'?t('الخلفية الليلية','Night backdrop'):t('خلفية الغروب','Sunset backdrop'));
   }
+  // Preview is opt-in. Render only when something changes and release the
+  // context before starting the world, particularly on mobile Safari.
+  let preview=null;
+  function stopPreview(){
+   if(!preview)return;
+   preview.dispose();preview=null;
+   q('flPortrait').hidden=false;
+   q('flInspect').setAttribute('aria-pressed','false');
+   q('flInspect').textContent=t('عرض 3D','View 3D');
+  }
+  function inspect(){
+   if(preview){stopPreview();return}
+   const T=window.THREE,host=shell.querySelector('.df-model'),canvas=document.createElement('canvas');
+   const unavailable=()=>{
+    stopPreview();
+    q('flNote').textContent=t('المعاينة تحتاج إلى دعم WebGL','3D preview requires WebGL');
+   };
+   let renderer;
+   try{
+    renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
+   }catch{unavailable();return}
+   const scene=new T.Scene(),actor=F.rig(),cam=new T.PerspectiveCamera(22,1,.1,14);
+   const sun=new T.DirectionalLight(0xffefd7,2.1),rim=new T.DirectionalLight(0xcfeaff,2.4);
+   sun.position.set(-2,3,3);rim.position.set(2,2,-3);
+   scene.add(actor,sun,rim,new T.HemisphereLight(0xe8f5ff,0xe4b28c,1.1));
+   renderer.outputEncoding=T.sRGBEncoding;
+   renderer.toneMapping=T.ACESFilmicToneMapping;
+   renderer.toneMappingExposure=1.07;
+   actor.rotation.y=.18;
+   cam.position.set(0,1.14,4.86);cam.lookAt(0,.891,0);
+   canvas.tabIndex=0;canvas.setAttribute('role','img');
+   const draw=()=>renderer.render(scene,cam);
+   function resize(){
+    const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
+    const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(1150000/(w*h)));
+    renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
+    cam.aspect=w/h;cam.position.z=Math.max(4.86,2.44/cam.aspect);
+    cam.lookAt(0,.891,0);cam.updateProjectionMatrix();draw();
+   }
+   let frame=0;
+   function turn(radians){
+    actor.rotation.y+=radians;
+    if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()});
+   }
+   function lost(e){e.preventDefault();unavailable()}
+   canvas.addEventListener('webglcontextlost',lost);
+   window.addEventListener('resize',resize);
+   host.append(canvas);
+   preview={turn,select(){
+    F.dress(actor,id,read('frontier-outfit','original'));F.stance(actor,id);
+    canvas.setAttribute('aria-label',t(profile().name+'، اسحب أو استخدم السهمين للتدوير',profile().en+', drag or use arrow keys to rotate'));
+    draw();
+   },dispose(){
+    window.removeEventListener('resize',resize);
+    canvas.removeEventListener('webglcontextlost',lost);
+    cancelAnimationFrame(frame);F.release(actor);renderer.dispose();renderer.forceContextLoss?.();canvas.remove();
+   }};
+   q('flNote').textContent='';
+   q('flPortrait').hidden=true;q('flInspect').setAttribute('aria-pressed','true');
+   q('flInspect').textContent=t('عرض الصورة','Artwork');
+   preview.select();resize();
+  }
   function choose(next){
    id=next;const p=profile(),i=profiles.indexOf(p);
    shell.style.setProperty('--accent',p.color);
+   preview?.select();
    q('flPortrait').style.backgroundPositionX=(50*i)+'%';
    q('flPortrait').classList.remove('arrive');void q('flPortrait').offsetWidth;q('flPortrait').classList.add('arrive');
    q('flHeroName').textContent=t(p.name,p.en);q('flRole').textContent=t(p.role,p.title);
    shell.querySelectorAll('[data-character]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.character===p.id)));
   }
   function home(){
+   stopPreview();
    panel='';shell.dir=document.documentElement.dir;
    shell.innerHTML=`<div class="df-backdrop"></div>
     <header class="df-top"><div class="df-logo">${mark}<div><strong>${t('مغامرة البر','Desert Frontier')}</strong><small dir="ltr">${t('DESERT FRONTIER','OPEN WORLD')}</small></div></div>
      <div class="df-tools"><button id="flTheme"></button><button id="flLang" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button></div></header>
-    <div class="df-model" aria-hidden="true"><div id="flPortrait"></div></div>
+    <div class="df-model"><div id="flPortrait" aria-hidden="true"></div></div>
+    <button id="flInspect" aria-pressed="false">${t('عرض 3D','View 3D')}</button>
     <div class="df-roster"><div class="df-tag"><i></i>${t('اختيار الشخصية','EXPLORER SELECT')}</div>
      <h1 id="flHeroName"></h1><div id="flRole"></div>
      <div id="flRoster" role="group" aria-label="${t('الشخصيات','Explorers')}">${profiles.map((p,i)=>`<button data-character="${p.id}" style="--tone:${p.color};--pos:${i*50}%" aria-label="${t(p.name,p.en)}"><i></i><span>${t(p.name,p.en)}</span><b>${icon('check')}</b></button>`).join('')}</div>
@@ -98,6 +163,7 @@
    q('flName').value=nick;
    q('flName').oninput=e=>{nick=e.target.value;q('flNote').textContent=''};
    q('flName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
+   q('flInspect').onclick=inspect;
    q('flPlay').onclick=enter;
    q('flTheme').onclick=()=>{prefs.theme=prefs.theme==='moon'?'dunes':'moon';theme();write('frontier-prefs',JSON.stringify(prefs))};
    q('flLang').onclick=()=>{window.GameI18n.set(t('en','ar'));home()};
@@ -108,8 +174,12 @@
    const model=shell.querySelector('.df-model');
    model.onpointerdown=e=>{x=e.clientX;model.setPointerCapture?.(e.pointerId)};
    model.onpointercancel=()=>x=null;
+   model.onpointermove=e=>{
+    if(!preview||x===null||!e.isPrimary)return;
+    preview.turn((e.clientX-x)*Math.PI*2/Math.max(180,model.clientWidth));x=e.clientX;
+   };
    model.onpointerup=e=>{
-    if(x!==null&&Math.abs(x-e.clientX)>32)choose(profiles[(profiles.indexOf(profile())+(e.clientX>x?2:1))%3].id);
+    if(!preview&&x!==null&&Math.abs(x-e.clientX)>32)choose(profiles[(profiles.indexOf(profile())+(e.clientX>x?2:1))%3].id);
     x=null;
    };
   }
@@ -117,7 +187,7 @@
    if(busy)return;
    nick=tidy(q('flName').value);q('flName').value=nick;
    if(!nick){q('flNote').textContent=t('اكتب اسمًا للشخصية أولًا','Enter a player name first');q('flName').focus();return}
-   remember();
+   stopPreview();remember();
    if(game){
     game.player().choose(id);
     resume();return;
@@ -128,7 +198,7 @@
    requestAnimationFrame(()=>requestAnimationFrame(startWorld));
   }
   function resume(){
-   busy=false;panel='';shell.hidden=true;
+   stopPreview();busy=false;panel='';shell.hidden=true;
    window.frontierEntered=true;window.frontierPlaying=true;game.play();
    window.dispatchEvent(new Event('frontier-enter'));
   }
@@ -140,9 +210,10 @@
     home();
    }
    if(!page)return;
+   stopPreview();
    draft={...prefs,quality:quality(),fps:fps(),name:nick,lang:window.GameI18n.get(),server:room.startsWith('public-')?room:'private',code:room.startsWith('private-')?room.slice(8):''};
    shell.querySelector('.df-overlay').hidden=false;
-   shell.querySelectorAll('.df-top,.df-launch,.df-roster').forEach(o=>o.inert=true);
+   shell.querySelectorAll('.df-top,.df-launch,.df-roster,#flInspect').forEach(o=>o.inert=true);
    panel=page;settings();
    q('dfClose').focus({preventScroll:true});
   }
@@ -236,12 +307,17 @@
   window.openFrontierPanel=page=>open(page,true);
   document.addEventListener('keydown',e=>{
    if(window.frontierPlaying)return;
+   if(preview&&e.target===shell.querySelector('canvas')&&e.key.startsWith('Arrow')){
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+     e.preventDefault();preview.turn(e.key==='ArrowLeft'?-.42:.42);
+    }
+   }
    if(e.key==='Escape'&&!busy){
-    if(panel)close();else if(game)resume();
+    if(panel)close();else if(preview)stopPreview();else if(game)resume();
    }
    if(e.key==='Tab'&&!shell.hidden){
     const region=panel?shell.querySelector('.df-panel'):shell;
-    const fields=[...region.querySelectorAll('button,input')].filter(n=>n.offsetWidth>0);
+    const fields=[...region.querySelectorAll('button,input,canvas')].filter(n=>n.offsetWidth>0);
     const index=fields.indexOf(document.activeElement);
     if(index<0||(!e.shiftKey&&index===fields.length-1)||(e.shiftKey&&index===0)){
      e.preventDefault();fields[e.shiftKey?fields.length-1:0]?.focus();

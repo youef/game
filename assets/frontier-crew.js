@@ -1,106 +1,571 @@
-// Explorer clothing and equipment share the existing skeleton and motion controller.
+// The lobby, local player and peers use the same three articulated explorers.
 (function(){
  const profiles=[
-  {id:'rakan',name:'راكان',en:'Rakan',role:'دليل الصحراء',title:'Dune scout',color:'#ffb638',vest:0xf39920,shorts:0x202d44,scarf:0xcc4822,skin:0xc67b49,hair:0x35231e},
-  {id:'nawaf',name:'نواف',en:'Nawaf',role:'رحّال الواحة',title:'Oasis ranger',color:'#5be0c3',vest:0x12877f,shorts:0xd7c49e,scarf:0x095352,skin:0xd89862,hair:0x201b22},
-  {id:'mazin',name:'مازن',en:'Mazin',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff',vest:0x823bba,shorts:0x241f32,scarf:0x552a82,skin:0x8f4c2e,hair:0x171523}
+  {id:'rakan',name:'راكان',en:'Rakan',role:'دليل الصحراء',title:'Dune scout',color:'#ffb638',vest:0xe89331,shorts:0x202d44,scarf:0xcc4822,skin:0xc5794c,hair:0x35231e},
+  {id:'nawaf',name:'نواف',en:'Nawaf',role:'رحّال الواحة',title:'Oasis ranger',color:'#5be0c3',vest:0x40786b,shorts:0xd7c49e,scarf:0x095352,skin:0xd38a55,hair:0x201b22},
+  {id:'mazin',name:'مازن',en:'Mazin',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff',vest:0x8242a5,shorts:0x241f32,scarf:0x552a82,skin:0x995230,hair:0x171523}
  ];
  const colors={desert:0xb38446,forest:0x4d713e,arctic:0xe2effb,night:0x293449};
- const actors=new WeakMap(),details=new Map();
- function accessories(T,id){
-  if(details.has(id))return details.get(id);
-  const profile=profiles.find(p=>p.id===id),set={},cloth=profile.scarf,ink=0x141e2a;
-  const sphere=new T.SphereGeometry(1,22,14),block=new T.BoxGeometry(),materials=new Map();
-  function part(bone,shape,color,x,y,z,w,h,d,shine=false){
-   const group=set[bone]||(set[bone]=new T.Group());
-   const key=color+'-'+shine;
-   if(!materials.has(key))materials.set(key,new T.MeshStandardMaterial({color,roughness:shine?.2:.78,metalness:shine?.46:.04}));
-   const mesh=new T.Mesh(shape,materials.get(key));
-   mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.name='Explorer kit';group.add(mesh);return mesh;
-  }
-  const head=(...args)=>part('Head',sphere,...args);
-  const torso=(...args)=>part('Body',sphere,...args);
-  torso(ink,0,.365,0,.227,.338,.18);
-  torso(cloth,0,.632,0,.315,.094,.237);
-  torso(cloth,0,.57,.057,.295,.066,.225).rotation.z=.12;
-  for(const s of [-1,1]){
-   const side=s>0?'L':'R';
-   part('Foot.'+side,sphere,0x302b2b,0,-.055,.057,.129,.15,.268);
-   part('Foot.'+side,sphere,cloth,0,.032,0,.119,.11,.136);
-   part('Body',block,profile.vest,.178*s,.318,.134,.139,.36,.129).rotation.z=-s*.07;
-   part('Body',block,ink,.168*s,.322,.208,.1,.026,.015);
-   part('Body',block,0xf5bd60,.17*s,.326,.22,.033,.042,.016,true);
-   part('Hand.'+side,sphere,ink,0,-.02,0,.106,.12,.103);
-  }
-  if(id==='rakan'){
-   head(ink,0,.594,0,.433,.064,.39);
-   for(const s of [-1,1]){
-    head(0x52391f,s*.158,.612,.346,.157,.121,.071,true);
-    head(0xf7a121,s*.158,.614,.375,.129,.095,.063,true);
-    head(0xffedbb,s*.16,.654,.43,.052,.012,.009);
-   }
-  }else if(id==='nawaf'){
-   head(0x15393b,0,.613,-.012,.452,.262,.445);
-   head(0x205156,0,.564,.333,.411,.046,.304);
-   head(0x152829,0,.866,0,.05,.025,.05);
-   for(const s of [-1,1])part('Head',block,0xe9eee8,s*.041,.7,.411,.032,.115,.013).rotation.z=.7*s;
-  }else{
-   head(ink,0,.404,.35,.345,.119,.103);
-   head(0x8027bd,0,.414,.384,.328,.093,.096,true);
-   head(0xc79cff,.064,.47,.451,.132,.009,.009);
-   const band=new T.TorusGeometry(.438,.035,8,36,Math.PI);
-   part('Head',band,ink,0,.375,.01,1,1,1);
-   for(const s of [-1,1]){
-    head(ink,.434*s,.36,0,.091,.166,.142);
-    head(0x913ece,.49*s,.36,0,.049,.121,.105,true);
-    head(0xcac1e3,.155*s,.68,.17,.077,.076,.129);
-   }
-  }
-  details.set(id,set);return set;
+ const actors=new WeakMap(), designs=new Map();
+ const sides=[-1,1],tau=Math.PI*2,clamp=x=>Math.min(1,Math.max(0,x));
+ // Rest coordinates in millimetres, looking along +Z. Limb frames have local +Y
+ // pointing down the limb so a positive pitch moves the limb forward.
+ const joints=[['Root',null,0,0,0],['Body','Root',0,906,0],['Head','Body',0,1446,0]];
+ for(const s of sides){
+  const k=s>0?'.L':'.R';
+  joints.push(['Arm'+k,'Body',s*212,1350,0],['Forearm'+k,'Arm'+k,s*267,1070,-8],
+   ['Hand'+k,'Forearm'+k,s*281,833,32],['Thigh'+k,'Root',s*97,906,0],
+   ['Shin'+k,'Thigh'+k,s*123,490,12],['Foot'+k,'Shin'+k,s*140,125,0]);
  }
- function dress(root,id,skin='original',helmet=false){
-  const profile=profiles.find(p=>p.id===id)||profiles[0];
-  const T=window.THREE;
-  let state=actors.get(root);
-  if(!state){
-   const parts=[],bones={};
-   root.traverse(o=>{
-    if(o.isBone)bones[o.name.replace(/\./g,'')]=o;
-    if(!o.isMesh||!o.material?.name)return;
-    const name=o.material.name;
-    if(/straw|Healed scars/i.test(name)||/^Head.*Scarlet_vest/.test(o.name)){o.visible=false;return}
-    if(!/Warm skin|hair|vest|denim|sash/i.test(name))return;
-    // Never recolor the shared source model or other players.
-    o.material=o.material.clone();parts.push({name,mat:o.material});
-   });
-   state={parts,bones,groups:[]};actors.set(root,state);
+ const index=Object.fromEntries(joints.map(([name],i)=>[name,i]));
+ const rest=Object.fromEntries(joints.map(([name,,x,y,z])=>[name,[x,y,z]]));
+ function rig(){
+  const T=window.THREE,root=new T.Group(),bones=[];
+  for(const [name,parent,x,y,z] of joints){
+   const bone=new T.Bone(),up=parent?bones[index[parent]]:root;
+   bone.name=name;up.add(bone);
+   const [a,b,c]=rest[parent]||[0,0,0];
+   const sign=/^(Arm|Forearm|Thigh|Shin)/.test(parent)?-1:1;
+   bone.position.set(sign*(x-a)*.001,sign*(y-b)*.001,(z-c)*.001);
+   if(/^(Thigh|Arm)/.test(name))bone.rotation.z=Math.PI;
+   bones.push(bone);
   }
-  const vest=colors[skin]||profile.vest;
-  for(const {name,mat} of state.parts){
-   mat.color.setHex(/Warm skin/i.test(name)?profile.skin:/hair/i.test(name)?profile.hair:
-    /denim/i.test(name)?profile.shorts:/sash|piping/i.test(name)?profile.scarf:vest);
+  root.updateMatrixWorld(true);
+  actors.set(root,{bones,skeleton:new T.Skeleton(bones),pieces:{},gear:{}});
+  return root;
+ }
+
+ // Build one indexed buffer per independently switchable layer. Details such
+ // as laces, locks of hair and stitches add triangles, not extra draw calls.
+ const pow=(x,e)=>Math.sign(x)*Math.pow(Math.abs(x),e);
+ function build(p){
+  const T=window.THREE,night=p.id==='mazin',oasis=p.id==='nawaf',dune=p.id==='rakan';
+  const bins={},palette=new Map();
+  const skin=p.skin,hair=p.hair,leather=night?0x322835:0x603923,dark=0x231e21,
+   edge=night?0x482657:oasis?0x234541:0x824421,ink=0x1e222b,strap=night?0x302533:0x4b3228,
+   piping=night?0xbf72fd:oasis?0xb9c6a1:0xffc264,brass=0xcf9d63,cloth=p.shorts,
+   sole=0x272327,boot=night?0x423244:0x855233,laces=night?0xc676ff:0xe6af6e;
+  let layer,boneA,boneB,at,fade;
+  function use(key,bone='Body',next=bone,joint=0,radius=1){
+   layer=bins[key]||(bins[key]={v:[],color:[],index:[],skin:[],weight:[],uv:[]});
+   boneA=index[bone];boneB=index[next];at=joint;fade=radius;
   }
-  if(state.id!==profile.id){
-   for(const g of state.groups){
-    g.parent?.remove(g);
-    for(const part of g.children)if(part.userData.uniform)part.material.dispose();
-   }
-   state.groups=[];state.id=profile.id;
-   for(const [key,source] of Object.entries(accessories(T,profile.id))){
-    const bone=state.bones[key.replace(/\./g,'')];if(!bone)continue;
-    const g=source.clone();
-    if(key==='Body')for(const part of g.children){
-     if(part.material.color.getHex()===profile.vest){
-      part.material=part.material.clone();part.userData.uniform=true;
+  function vertex(x,y,z,color,occlusion=1){
+   let rgb=palette.get(color);
+   if(!rgb){rgb=new T.Color(color).convertSRGBToLinear();palette.set(color,rgb)}
+   const f=boneA===boneB?0:clamp(.5+(at-y)/(fade*2)),w=f*f*(3-2*f);
+   layer.v.push(x*.001,y*.001,z*.001);
+   layer.color.push(rgb.r*occlusion,rgb.g*occlusion,rgb.b*occlusion);
+   layer.skin.push(boneA,boneB,0,0);layer.weight.push(1-w,w,0,0);
+   layer.uv.push((x+.47*z)/520,(y-.38*z)/520);
+  }
+  function quad(a,b,c,d){layer.index.push(a,b,c,a,c,d)}
+  // Rings: height, horizontal and depth radii, x/z offset, ambient shade.
+  // Partial arcs leave an opening for the front of the field jacket.
+  function loft(color,rows,n=16,e=1,modify=null,start=0,span=tau){
+   const closed=span===tau,cols=n+(closed?0:1);
+   let last=-1;
+   for(const [y,w,d,x=0,z=0,shade=1] of rows){
+    const base=layer.v.length/3;
+    for(let i=0;i<cols;i++){
+     const a=start+i*span/n;
+     let pt=[x+w*pow(Math.sin(a),e),y,z+d*pow(Math.cos(a),e),color,shade];
+     if(modify)modify(pt,a,i);
+     vertex(...pt);
+     if(last>=0&&i<n){
+      const j=(i+1)%cols;
+      quad(last+i,last+j,base+j,base+i);
      }
     }
-    g.name='frontier-'+key;bone.add(g);state.groups.push(g);
-    if(key==='Head')state.head=g;
+    last=base;
    }
   }
-  for(const g of state.groups)for(const part of g.children)if(part.userData.uniform)part.material.color.setHex(vest);
-  if(state.head)state.head.visible=!helmet;
+  function oval(color,x,y,z,w,h,d,n=12,m=8,tilt=0,shade=1){
+   const rings=[];
+   for(let i=0;i<=m;i++){
+    const a=(i/m-.5)*Math.PI,r=Math.max(.001,Math.cos(a));
+    rings.push([y+h*Math.sin(a),w*r,d*r,x,z,shade*(.9+.1*Math.sin(a))]);
+   }
+   loft(color,rings,n,1,tilt?pt=>{const u=pt[0]-x,v=pt[1]-y;pt[0]=x+u*Math.cos(tilt)-v*Math.sin(tilt);pt[1]=y+v*Math.cos(tilt)+u*Math.sin(tilt)}:null);
+  }
+  // Bevelled panels. Dimensions are half extents, yaw follows the surface.
+  function pad(color,x,y,z,w,h,d,yaw=0,tilt=0,shade=1){
+   const b=Math.min(w,h,d)*.38;
+   loft(color,[[y-h,.01,.01,x,z,.5*shade],[y-h,w-b,d-b,x,z,.72*shade],
+    [y-h+b,w,d,x,z,.92*shade],[y+h-b,w,d,x,z,shade],[y+h,w-b,d-b,x,z,shade],[y+h,.01,.01,x,z,shade]],12,.32,
+    yaw||tilt?pt=>{
+     const u=pt[0]-x,v=pt[1]-y,t=pt[2]-z,q=u*Math.cos(tilt)-v*Math.sin(tilt);
+     pt[0]=x+q*Math.cos(yaw)+t*Math.sin(yaw);pt[1]=y+u*Math.sin(tilt)+v*Math.cos(tilt);
+     pt[2]=z+t*Math.cos(yaw)-q*Math.sin(yaw);
+    }:null);
+  }
+  // Parallel-transport a frame along each curved seam, tapered strand or cable.
+  function tube(color,path,r,n=7){
+   const points=path.map(q=>new T.Vector3(...q)),v=new T.Vector3(),u=new T.Vector3(),t=new T.Vector3();
+   let last=-1;
+   for(let k=0;k<points.length;k++){
+    const q=points[k],radius=path[k][3]??r;
+    t.subVectors(points[Math.min(k+1,points.length-1)],points[Math.max(0,k-1)]).normalize();
+    if(!k)u.set(0,0,1);
+    if(Math.abs(t.dot(u))>.98)u.set(0,1,0);
+    v.crossVectors(t,u).normalize();u.crossVectors(v,t).normalize();
+    const base=layer.v.length/3;
+    for(let i=0;i<n;i++){
+     const a=i*tau/n,f=Math.cos(a)*radius,g=Math.sin(a)*radius;
+     vertex(q.x+u.x*f+v.x*g,q.y+u.y*f+v.y*g,q.z+u.z*f+v.z*g,color,.93+.07*Math.cos(a));
+     const j=(i+1)%n;
+     if(last>=0)quad(last+i,last+j,base+j,base+i);
+    }
+    last=base;
+   }
+  }
+  function line(color,start,end,r){tube(color,[start,end],r,6)}
+  function rim(color,x,y,z,w,h,r,n=20){
+   const points=[];
+   for(let i=0;i<=n;i++)points.push([x+w*Math.cos(i*tau/n),y+h*Math.sin(i*tau/n),z]);
+   tube(color,points,r);
+  }
+
+  // Continuous skin surfaces interpolate across knees, elbows and the neck.
+  use('skin','Head','Body',1446,50);
+  loft(skin,[[1330,83,74],[1390,69,70,0,0,.65],[1445,60,64,0,-1,.47],[1500,67,73,0,-5,.57]],20);
+  for(const s of sides){
+   const k=s>0?'.L':'.R';
+   use('skin','Thigh'+k,'Shin'+k,490,71);
+   loft(skin,[[135,37,37,s*140,0,.55],[215,36,41,s*139,-6,.85],[270,41,46,s*138,-10],
+    [341,53,60,s*135,-10],[384,56,63,s*132,-6],[433,49,51,s*129,3],
+    [467,48,53,s*125,12,.9],[489,52,55,s*123,16,.95],[513,53,57,s*121,12],
+    [555,62,66,s*117,10,.77],[631,73,79,s*114,9,.6],[766,76,82,s*109,0]],16);
+   use('skin','Arm'+k,'Forearm'+k,1070,63);
+   loft(skin,[[810,33,30,s*281,32,.54],[850,35,33,s*282,30,.73],[897,38,36,s*282,22,.88],
+    [964,50,48,s*281,12],[1004,52,52,s*278,4],[1041,45,45,s*272,-4],
+    [1067,43,45,s*267,-9,.93],[1093,44,47,s*262,-6],[1128,50,57,s*256,5],
+    [1181,night?52:59,night?58:66,s*249,7],[1226,55,66,s*241,1,.92],[1250,57,66,s*236,0],
+    [1300,70,79,s*224,-1],[1341,73,78,s*212,-1],[1375,59,68,s*202,0],
+    [1396,33,50,s*188,0],[1401,1,1,s*180,0]],18);
+   if(night){
+    use('cloth','Arm'+k);
+    loft(ink,[[1140,57,65,s*254,3],[1165,63,72,s*250,5],[1180,61,71,s*249,4,.7],
+     [1190,62,73,s*247,3],[1204,60,74,s*243,2],[1245,66,76,s*236,1],[1300,75,86,s*224,0],
+     [1345,81,89,s*212,0],[1386,56,72,s*198],[1403,25,46,s*175],[1406,1,1,s*170]],18);
+   }
+   // Split leather gloves with exposed fingers and articulated cuffs.
+   use('cloth','Forearm'+k);
+   loft(dark,[[819,42,41,s*281,33],[829,46,46,s*281,32],[866,45,44,s*282,26],[873,41,40,s*282,24]],14);
+   pad(leather,s*283,848,68,31,12,5);
+   pad(brass,s*300,848,74,6,8,3);
+   use('cloth','Hand'+k);
+   oval(ink,s*284,779,40,47,69,53);
+   pad(oasis?0x42665a:leather,s*324,783,40,10,34,39);
+   for(let j=0;j<4;j++){
+    const z=5+23*j,y=731+Math.abs(1.4-j)*7;
+    oval(ink,s*292,y+14,z,31,29,15,9,6);
+    oval(skin,s*276,y-4,z,24,23,13,9,6,s*-.28);
+   }
+   oval(ink,s*260,777,83,22,40,21,10,7,-s*.58);
+   oval(skin,s*244,750,84,16,20,16,10,6,-s*.58);
+
+   // Cargo shorts with folded hems, strapped pockets and a contrast panel.
+   use('cloth','Root','Thigh'+k,871,64);
+   loft(cloth,[[567,80,85,s*117,8,.56],[582,87,90,s*117,8],[601,86,94,s*116,8,.85],
+    [633,85,95,s*114,7],[690,87,98,s*111,4],[721,93,107,s*108,1,.78],
+    [748,90,109,s*106,-1],[800,98,119,s*104,-3],[864,100,120,s*97,0,.84],
+    [916,75,101,s*95,0],[938,56,84,s*93,0]],18,.84);
+   loft(cloth,[[561,81,89,s*117,6,.62],[567,94,98,s*117,6],[601,92,101,s*117,7,1.18],
+    [608,88,99,s*117,7,.68],[608,79,83,s*117,7,.55]],16,.77);
+   const pocket=oasis?0xc6ac8d:night?0x302b3b:0x2a3345;
+   pad(pocket,s*193,729,37,51,75,22,s*1.21,-s*.08);
+   pad(oasis?0xe3cfaf:leather,s*204,772,43,56,24,20,s*1.21,-s*.08);
+   pad(strap,s*223,743,49,10,22,6,s*1.21);
+   oval(brass,s*229,745,51,4,6,5,8,4);
+   if(dune)loft(strap,[[646,89,101,s*114,8],[674,91,103,s*113,6]],16,.82);
+
+   // The entire boot is attached to the foot including both contact patches.
+   use('cloth','Shin'+k,'Foot'+k,169,50);
+   loft(ink,[[130,43,46,s*140],[197,43,45,s*140,-5],[236,44,48,s*138,-8],[241,41,43,s*138,-8]],14);
+   use('cloth','Foot'+k);
+   const x=s*140;
+   loft(sole,[[0,64,122,x,53,.6],[7,74,133,x,53],[29,76,134,x,53],[42,75,132,x,53],[46,62,123,x,53]],20,.64);
+   loft(boot,[[37,73,131,x,53,.69],[53,73,130,x,53],[79,69,124,x,52],[96,64,109,x,40],
+    [107,60,91,x,22],[132,58,70,x,6],[174,59,65,x,-2],[190,60,66,x,-3],[194,48,58,x,-4]],20,.72);
+   loft(dark,[[161,61,66,x,-2,.68],[168,66,69,x,-3],[192,65,68,x,-4],[198,56,61,x,-5],[197,39,36,x,-5],[176,1,1,x,-5,.5]],16,.82);
+   oval(leather,x,57,140,70,31,48,14,6);
+   pad(boot,x,143,73,34,59,12,0,0,.81);
+   for(let j=0;j<4;j++){
+    const y=97+j*20,z=115-29*Math.min(1,j*.79);
+    for(const d of sides){
+     oval(brass,x+35*d,y,z-4,8,8,6,7,4);
+     line(laces,[x+35*d,y,z],[x-35*d,y+14,z-(j?3:20)],3.6);
+    }
+   }
+   for(const d of sides)for(let j=0;j<4;j++)pad(sole,x+66*d,12,-30+j*47,10,10,12);
+  }
+
+  use('cloth','Root');
+  loft(cloth,[[785,87,62],[803,157,94],[845,181,113],[914,168,114],[959,152,108]],22,.86);
+  loft(strap,[[894,180,125],[899,183,128],[953,171,121],[959,166,119]],24,.86);
+  pad(0xbca389,0,925,128,41,26,7);pad(leather,0,925,136,33,19,4);
+  line(brass,[-33,925,141],[7,925,141],4);
+  for(const s of sides){
+   pad(leather,98*s,927,106,13,37,9,.44*s);
+   pad(strap,s*169,899,52,34,54,38,s*.55);
+   pad(edge,s*175,920,70,36,20,26,s*.55);
+   oval(brass,s*184,909,94,7,7,5,8,5);
+  }
+  if(dune){
+   use('cloth','Root','Thigh.R',856,62);
+   for(const [z,h] of [[0,14],[8,11]]){
+    tube(z?0x805032:leather,[[-201,786,48+z],[-167,809,109+z],[-109,834,132+z],
+     [-52,872,137+z],[16,906,126+z]],h,9);
+   }
+  }
+  use('cloth');
+  loft(ink,[[911,143,101],[956,166,117,0,0,.8],[1000,148,107],[1096,142,104],[1170,167,118],
+   [1260,189,123],[1320,197,114],[1364,187,100],[1396,112,85],[1410,60,64]],22,.87);
+  // Each opening is shaped around the sternum rather than a solid chest slab.
+  use('vest');
+  const hem=night?859:963;
+  const panels=[[hem,185,139,0,0,.62],[hem+8,192,146],[hem+25,190,144,0,0,.87],
+   [night?970:1009,180,134],[1088,168,129],[1160,183,136],[1228,195,146],
+   [1282,202,146],[1330,206,137],[1370,199,118],[1399,161,99],[1411,100,86,0,0,.78]];
+  function cut(pt,a){
+   const gap=.13+.34*clamp((pt[1]-1160)/244);
+   const u=(a/tau)*(tau-2*gap)+gap;
+   const row=panels.find(q=>q[0]===pt[1]);
+   pt[0]=row[1]*pow(Math.sin(u),.78);pt[2]=row[2]*pow(Math.cos(u),.78);
+  }
+  loft(0xffffff,panels,30,.78,cut,0,tau-1e-6);
+  for(const s of sides){
+   const trim=panels.map(([y,w,d])=>{
+    const q=[0,y,0];cut(q,0);return [q[0]*s,y,q[2]];
+   });
+   use('cloth');
+   tube(edge,trim,6);tube(brass,trim.map(([x,y,z])=>[x-4*s,y,z+4]),2.4,5);
+   // Front bellows pockets, flap seams, press studs and shoulder buckles.
+   for(const [x,y,z,w,h] of [[96,hem+86,125,57,63],[103,1226,129,43,47]]){
+    if(night&&y===1226)continue;
+    const a=s*.32;
+    use('vest');
+    pad(0xffffff,s*x,y,z,w,h,18,a,0,.79);
+    pad(0xffffff,s*(x+4),y+h*.48,z+14,w+2,h*.39,11,a);
+    use('cloth');
+    oval(brass,(x+9)*s,y+h*.39,z+25,6,6,5,8,5);
+    line(edge,[(x-w+6)*s,y-h+10,z+33],[(x+w-4)*s,y-h+10,z+3],1.7);
+   }
+   use('cloth');
+   const web=night?0x332839:oasis?0x493c32:strap;
+   tube(web,[[s*151,1186,105,13],[s*152,1254,119],[s*148,1321,115],[s*144,1394,71],[s*137,1404,15],[s*135,1396,-67],[s*139,1336,-114],[s*111,1140,-138]],19,10);
+   pad(0xafa397,150*s,1304,131,23,26,6,.43*s);
+   pad(web,153*s,1304,137,16,19,5,.43*s);
+   pad(0xb2a89c,155*s,1304,142,18,3,3,.43*s);
+  }
+  if(night){
+   use('vest');
+   loft(0xffffff,[[1310,122,130],[1380,111,103],[1440,128,126],[1464,145,142]],20,.78,null,.87,tau-1.74);
+   use('cloth');tube(piping,[[-69,1325,137],[-99,1385,91],[-117,1462,98]],4);
+   tube(piping,[[69,1325,137],[99,1385,91],[117,1462,98]],4);
+  }else{
+   use('sash');
+   const fold=(v,a)=>{v[1]-=(30*Math.cos(a)+14*Math.sin(a*2));v[2]+=13};
+   loft(p.scarf,[[1328,98,108,0,0,.6],[1355,133,131],[1382,151,129,0,0,.82],
+    [1399,153,126],[1420,141,124],[1449,136,113,0,0,.78],[1463,112,108],
+    [1466,65,72,0,0,.68]],28,1,fold);
+   tube(p.scarf,[[-133,1408,46],[-97,1370,111],[-31,1354,140],[38,1363,151],[104,1391,114],[136,1421,54]],16,10);
+  }
+  // Contoured rucksack, rank tape and an optional parachute in the same slot.
+  const bag=oasis?0x39514a:night?0x33283e:0x714527;
+  use('bag');
+  pad(bag,0,1196,-177,140,167,75);
+  pad(leather,0,1195,-226,127,136,42,0,0,.8);
+  pad(bag,0,1143,-258,117,76,37);
+  pad(bag,0,1300,-244,129,48,35);
+  pad(edge,0,1260,-273,103,7,6);
+  for(const s of sides){
+   pad(strap,s*74,1195,-290,13,128,9);
+   pad(brass,s*74,1231,-303,16,19,5);
+   pad(dark,s*74,1231,-310,11,12,4);
+   pad(strap,s*142,1140,-181,22,68,43);
+  }
+  use('rank');
+  for(const s of sides)line(0xffffff,[s*35,1130,-300],[0,1154,-300],6);
+  use('chute');
+  pad(0x343944,0,1180,-204,156,213,91);
+  pad(0x686755,0,1188,-280,140,182,35);
+  for(const s of sides){
+   pad(ink,s*90,1192,-319,18,190,8);
+   line(0xff902f,[s*69,1256,-321],[0,1193,-322],12);
+  }
+  use('armor');
+  loft(0x29343b,[[976,180,175],[1004,199,185],[1131,199,175],
+   [1265,212,185],[1311,199,169],[1358,130,115]],22,.7,null,-1.65,3.3);
+  pad(0x46535a,0,1187,174,139,103,23);
+  for(const s of sides){
+   pad(0x23303a,s*77,1062,197,68,58,33,s*.16);
+   pad(0x596364,s*78,1084,221,64,21,12,s*.16);
+   line(0x818985,[s*110,1170,202],[s*16,1170,202],5);
+  }
+  pad(brass,0,1223,200,34,10,5);
+
+  // Jaw, cheekbones and temples use different profiles for each explorer.
+  use('skin','Head');
+  const jaw=night?1.08:oasis?.94:1;
+  loft(skin,[[1439,5,10,0,65,.58],[1446,49*jaw,56,0,51,.8],[1461,71*jaw,84,0,31],
+   [1481,88*jaw,102,0,18],[1503,98*jaw,115,0,8],[1524,110,122,0,0],
+   [1544,117,124,0,-3],[1564,116,122,0,-4],[1581,117,126,0,-4,.95],
+   [1601,120,130,0,-4,.89],[1632,121,129,0,-6,.73],[1675,106,113,0,-7,.68],
+   [1705,71,77,0,-9,.7],[1718,2,3]],32,.88,(v,a)=>{
+    const x=Math.abs(v[0]),y=v[1];
+    if(Math.cos(a)<=0)return;
+    const cheek=Math.exp(-(((x-74)/33)**2+((y-1535)/21)**2));
+    const socket=Math.exp(-(((x-49)/28)**2+((y-1566)/19)**2));
+    v[2]+=cheek*6-socket*5;
+    v[4]*=1-.31*socket;
+    if(cheek>.36)v[3]=night?0x974829:oasis?0xd68150:0xc56e45;
+   });
+  for(const s of sides){
+   oval(skin,s*115,1536,-2,26,38,20,14,9,s*-.27);
+   oval(night?0x6d382b:0xb0603c,s*123,1537,15,12,21,6,10,7,s*-.24);
+   oval(skin,s*118,1524,19,9,11,6);
+  }
+  // Nose bridge and tip taper back into the cheeks.
+  loft(skin,[[1515,5,5,0,126,.66],[1520,17,13,0,129,.82],[1528,18,18,0,133],
+   [1535,14,16,0,131],[1559,10,10,0,119],[1580,11,9,0,112]],14);
+  for(const s of sides){
+   oval(skin,s*14,1524,129,10,9,10);
+   oval(night?0x48231d:0x814630,s*12,1519,138,5,2,2,7,4);
+  }
+  // Follow the face curvature with the lip line and a single inset smile.
+  const lip=night?0x673025:0x973f2d;
+  const smile=(x,dy=0)=>[x,1488+11*(x/55)**2+(dune?x/10:0)+dy,121-11*(x/55)**2];
+  const width=dune?47:night?51:55;
+  for(const [color,h,y,z] of [[lip,night?8:7,-5,1],[0x432323,dune?3:9,0,2],[0xfff8dc,dune?0:5.8,2,7]]){
+   if(!h)continue;
+   const path=[];
+   for(let j=-6;j<=6;j++){
+    const q=smile(j/6*width,y);
+    q[2]+=z;q[3]=Math.max(.5,(1-(j/6)**2)*h);path.push(q);
+   }
+   tube(color,path,h,9);
+  }
+  if(night){
+   loft(hair,[[1435,8,7,0,78],[1440,40,25,0,76],[1453,49,22,0,88],[1460,30,10,0,103]],14);
+   for(const s of sides)tube(hair,[[s*4,1509,123,3],[s*24,1508,121,4],[s*42,1502,116,1]],4);
+  }
+  for(const s of sides){
+   tube(hair,[[s*16,1592,126,3],[s*25,1595,124,8],[s*49,1603+(dune?3*s:0),119,8],
+    [s*74,1605,105,6],[s*90,1597,91,1]],6,9);
+   // Eye layers are rigid children of the skull. Blink and gaze move them
+   // independently, without modifying shared buffers or other players.
+   use('eyes','Head');
+   oval(0x623223,s*49,1562,106,34,20,14,20,10,s*.11);
+   oval(0xfff5e8,s*49,1560,109,31,17,14,22,10,s*.09);
+   tube(hair,[[s*19,1561,122,1],[s*31,1575,122,2.5],[s*48,1580,118,3],
+    [s*65,1579,110,3],[s*83,1569,97,1]],2,7);
+   use('iris','Head');
+   oval(0x351b15,s*45,1562,120,13,15,5,16,9);
+   oval(0x884928,s*45,1560,123,10,11,4,14,8);
+   oval(0x130f14,s*45,1563,126,8,10,3,14,8);
+   oval(0xffffff,s*45-4,1568,129,3.4,3.6,1.2,8,6);
+   use('skin','Head');
+  }
+  use('hair','Head');
+  // Fitted hairline remains underneath all hats.
+  loft(hair,[[1460,77,64,0,-57],[1496,102,90,0,-42],[1545,120,112,0,-26],
+   [1608,125,128,0,-10],[1640,122,131,0,-8],[1700,84,98]],24,1,null,1.32,tau-2.64);
+  for(const s of sides)tube(hair,[[s*101,1634,39,25],[s*114,1595,33,18],[s*116,1550,30,4]],12,10);
+  use('crown','Head');
+  oval(hair,0,1656,-13,134,93,140,24,12);
+  const streak=night?0x34303b:dune?0x553328:0x36272a;
+  // Layered, swept locks follow the skull and taper toward the ends.
+  for(let i=0;i<18;i++){
+   const a=tau*i/18,dx=Math.sin(a),dz=Math.cos(a);
+   if(dz>.47)continue;
+   const y=1540+56*dz+11*Math.cos(i*2.4);
+   tube(i%3?hair:streak,[[dx*95,1664,dz*106,32],[dx*114,1618,dz*119-5,27],
+    [dx*121+dz*14,Math.max(1530,y+16),dz*136-dx*14-7,19],[dx*101+dz*39,y,dz*133-dx*39-12,1]],22,8);
+  }
+  if(!oasis){
+   for(let j=0;j<3;j++)for(let i=-3;i<=3;i++){
+    const x=i*31,z=93-j*68-4*i*i,y=1670-i*i*3+(i%3)*4+(night?3:0);
+    tube((i+j)%4?hair:streak,[[x-16,y-28,z-14,31],[x-13,y+12,z+12,39],
+     [x+9,y+51,z+11,32],[x+29,y+68,z-2,18],[x+39,y+73+9*Math.sin(i*8+j),z-39,1]],28,9);
+   }
+   // Broken silhouette at the temples and back of the crown.
+   for(let i=3;i<14;i++){
+    const a=i*tau/16,dx=Math.sin(a),dz=Math.cos(a),y=1651+13*Math.sin(i*3.6);
+    tube(i%3===0?streak:hair,[[dx*88,y+46,dz*99,30],[dx*121+dz*12,y+21,dz*125-dx*12,29],
+     [dx*136+dz*17,y-4,dz*142-dx*17,15],[dx*147+dz*42,y,dz*145-dx*42,1]],18,8);
+   }
+   for(let i=-2;i<=2;i++){
+    const x=i*41,z=111-i*i*5;
+    tube(i%3?hair:streak,[[x+11,1688,z-1,26],[x-13,1653,z+12,24],[x-18,1628,z+12,12],
+     [x-8,1611+7*i,z+16,1]],22,9);
+   }
+  }
+  if(dune){
+   loft(strap,[[1619,142,149,0,-6],[1658,144,153,0,-6]],28);
+   pad(brass,0,1654,156,20,7,7);
+   for(const s of sides){
+    oval(dark,s*59,1653,143,61,48,22,18,10);
+    rim(0xe6aa54,s*59,1654,161,53,40,7);
+    oval(0x703913,s*59,1653,163,48,35,13,18,9);
+    oval(0xe49727,s*59,1659,168,44,28,11,16,8);
+    tube(0xffdc8d,[[s*59-33,1657,177,1],[s*59-24,1670,179,4],[s*59-7,1678,176,2]],3);
+    pad(brass,s*124,1644,87,12,17,7,s*1.1);
+   }
+  }else if(oasis){
+   loft(0x1c383d,[[1617,143,151,0,-6,.75],[1630,146,156,0,-6],[1697,138,148,0,-5],
+    [1734,108,117,0,-7],[1752,64,79,0,-8],[1760,4,6,0,-11]],26,.84);
+   oval(0x102930,0,1620,132,154,14,102,26,7);
+   oval(0x21464b,0,1626,131,153,12,101,26,7);
+   oval(ink,0,1761,-8,14,8,14);
+   for(const s of sides){
+    tube(0x476263,[[s*95,1630,124],[s*91,1694,122],[s*60,1740,86],[0,1763,-7]],2);
+    tube(0xeef4ed,[[0,1706,142],[s*42,1656,154]],5);
+    line(0xeef4ed,[0,1681,151],[s*19,1656,156],4);
+   }
+  }else{
+   const arc=[];
+   for(let i=0;i<=20;i++)arc.push([153*Math.cos(i*Math.PI/20),1551+192*Math.sin(i*Math.PI/20),-24]);
+   tube(ink,arc,15,9);
+   tube(piping,arc.map(([x,y,z])=>[x,y,z+15]),3);
+   for(const s of sides){
+    oval(dark,142*s,1548,-11,41,76,62,16,10);
+    oval(0x7642ac,165*s,1548,-11,30,65,56,16,10);
+    oval(0x272339,183*s,1548,-11,17,52,45,16,10);
+    oval(piping,198*s,1548,-11,6,35,32,14,8);
+    oval(0x502785,202*s,1548,-11,6,29,26,14,8);
+    tube(0xbfc1c6,[[s*28,1700,108,20],[s*56,1723,90,20],[s*80,1752,58,9],[s*85,1753,29,2]],12,9);
+   }
+   use('visor','Head');
+   pad(0x22192d,0,1567,136,25,10,9);
+   for(const s of sides){
+    pad(0x26162d,s*57,1563,117,61,33,19,.36*s,s*.11);
+    pad(0x7223aa,s*61,1563,130,56,29,15,.36*s,s*.11);
+    pad(0xaf42dc,s*62,1575,135,52,10,11,.36*s,s*.11);
+    line(0xd893fd,[s*48-8,1585,151],[s*48+9,1567,151],3.2);
+    line(dark,[s*114,1572,94],[s*134,1570,15],8);
+   }
+  }
+  use('helmet','Head');
+  loft(0x36454f,[[1594,141,150,0,-7],[1601,151,158,0,-7],[1620,152,159,0,-7],
+   [1683,144,154,0,-8],[1727,114,124,0,-10],[1756,64,78,0,-11],[1766,1,1]],28,.9);
+  loft(0x202834,[[1595,153,162,0,-6],[1611,154,163,0,-6],[1617,152,161,0,-6]],26,.9);
+  pad(0x556874,0,1655,148,40,38,12);
+  for(const s of sides){
+   pad(0x202b35,s*133,1591,-33,19,36,66);
+   pad(0x708087,s*150,1588,-39,5,17,49);
+   line(brass,[0,1672,163],[s*23,1643,163],5);
+  }
+
+  const data={};
+  for(const [name,b] of Object.entries(bins)){
+   const geo=new T.BufferGeometry(),rigid=name==='eyes'||name==='iris';
+   geo.setAttribute('position',new T.Float32BufferAttribute(b.v,3));
+   geo.setAttribute('color',new T.Float32BufferAttribute(b.color,3));
+   geo.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));
+   if(!rigid){
+    geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(b.skin,4));
+    geo.setAttribute('skinWeight',new T.Float32BufferAttribute(b.weight,4));
+   }else geo.translate(0,-1.562,0);
+   geo.setIndex(b.index);geo.computeVertexNormals();geo.computeBoundingSphere();
+   const shiny=/iris|eyes|visor/.test(name);
+   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:shiny?.22:name==='skin'?.59:.79,
+    metalness:shiny?.19:.025,side:T.DoubleSide});
+   if('skinning' in material)material.skinning=!rigid;
+   material.name='Explorer '+({crown:'hair locks',sash:'sash',cloth:'field canvas'}[name]||name);
+   data[name]={geo,material,rigid};
+  }
+  return data;
  }
- function headgear(root,on){const head=actors.get(root)?.head;if(head)head.visible=!on}
- window.FrontierCrew={profiles,dress,headgear};
+ // Mesh instances have their own skeleton and uniforms. All players using a
+ // design share the immutable geometry, including animation weights.
+ function dress(root,id,outfit='original',helmet){
+  const p=profiles.find(v=>v.id===id)||profiles[0],a=actors.get(root),T=window.THREE;
+  if(!a)throw Error('Missing explorer skeleton');
+  if(p.id!==a.id){
+   if(!designs.has(p.id))designs.set(p.id,build(p));
+   for(const part of Object.values(a.pieces)){
+    part.parent.remove(part);
+    if(part.userData.ownMaterial)part.material.dispose();
+   }
+   a.pieces={};a.id=p.id;
+   for(const [key,{geo,material,rigid}] of Object.entries(designs.get(a.id))){
+    const own=key==='vest'||key==='rank';
+    const mat=own?material.clone():material;
+    const part=rigid?new T.Mesh(geo,mat):new T.SkinnedMesh(geo,mat);
+    part.name='frontier-'+key;part.userData.ownMaterial=own;
+    part.frustumCulled=false;part.castShadow=true;part.receiveShadow=true;
+    if(rigid){
+     a.bones[index.Head].add(part);part.position.y=.116;
+    }else{
+     part.bind(a.skeleton,new T.Matrix4());root.add(part);
+    }
+    a.pieces[key]=part;
+   }
+  }
+  a.pieces.vest.material.color.setHex(colors[outfit]||p.vest).convertSRGBToLinear();
+  equipment(root,helmet===undefined?{}:{helmet});
+ }
+ function equipment(root,options){
+  const a=actors.get(root);if(!a)return;
+  const v=a.pieces,g=Object.assign(a.gear,options);
+  v.helmet.visible=!!g.helmet;v.crown.visible=!g.helmet;
+  v.armor.visible=!!g.vest;v.chute.visible=!!g.chute;
+  v.bag.visible=v.rank.visible=!g.chute;
+  v.rank.material.color.setHex(g.rank??0xf4c882).convertSRGBToLinear();
+ }
+ function expression(root,closed,gaze){
+  const {eyes,iris}=actors.get(root).pieces;
+  eyes.scale.y=iris.scale.y=1-.95*clamp(closed);
+  iris.position.x=Math.max(-.005,Math.min(.005,gaze));
+  iris.visible=closed<.82;
+ }
+ function fabric(root,pores,weave){
+  for(const [name,mesh] of Object.entries(actors.get(root).pieces)){
+   const m=mesh.material;
+   if(name==='skin'){if(!m.bumpMap)m.needsUpdate=true;m.bumpMap=pores;m.bumpScale=.0016}
+   else if(/^(vest|cloth|sash|bag|chute)$/.test(name)){
+    if(!m.bumpMap)m.needsUpdate=true;
+    m.bumpMap=weave;m.bumpScale=.0024;
+   }
+  }
+ }
+ function release(root){
+  const a=actors.get(root);if(!a)return;
+  for(const m of Object.values(a.pieces))if(m.userData.ownMaterial)m.material.dispose();
+  a.skeleton.dispose?.();actors.delete(root);
+ }
+ // Display poses use the same arm chains as gameplay. Aim in parent space to
+ // keep wrist length and hand orientation consistent when a shoulder turns.
+ function stance(root,id){
+  const T=window.THREE,a=actors.get(root);
+  function aim(name,tip,point){
+   const bone=a.bones[index[name]];
+   const rest=tip?a.bones[index[tip]].position.clone():new T.Vector3(0,.1,0);
+   const current=rest.applyQuaternion(bone.quaternion).normalize();
+   bone.parent.updateWorldMatrix(true,false);
+   const dir=bone.parent.worldToLocal(root.localToWorld(new T.Vector3(...point))).sub(bone.position).normalize();
+   bone.quaternion.premultiply(new T.Quaternion().setFromUnitVectors(current,dir));
+  }
+  for(const s of sides){
+   const k=s>0?'.L':'.R',arm='Arm'+k,fore='Forearm'+k,hand='Hand'+k;
+   a.bones[index[arm]].rotation.set(0,0,Math.PI);
+   a.bones[index[fore]].rotation.set(0,0,0);
+   a.bones[index[hand]].rotation.set(0,0,0);
+   if(id==='rakan'){
+    aim(arm,fore,[.414*s,1.15,-.038]);
+    aim(fore,hand,[.213*s,.985,.105]);
+    aim(hand,null,[.143*s,.896,.122]);
+   }else if(id==='mazin'){
+    aim(arm,fore,[.172*s,1.152+.027*s,.216]);
+    aim(fore,hand,[-.08*s,1.188+.055*s,.253]);
+    aim(hand,null,[-.178*s,1.201+.055*s,.192]);
+   }else{
+    aim(arm,fore,[.291*s,1.082,-.048]);
+    aim(fore,hand,[.283*s,.839,.065]);
+   }
+  }
+ }
+ window.FrontierCrew={profiles,rig,dress,equipment,expression,fabric,release,stance};
 })();

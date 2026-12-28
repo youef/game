@@ -67,7 +67,7 @@ window.createWorldMultiplayer=function(){
     const close=element('button','إغلاق');close.onclick=()=>{panel.hidden=true};panel.append(close);
   }
   toggle.onclick=()=>{panel.hidden=!panel.hidden;draw()};
-  function disposePeer(p){if(p.root)game?.scene.remove(p.root);if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose()}}
+  function disposePeer(p){p.body?.releaseActor?.();p.occupant?.releaseActor?.();if(p.root)game?.scene.remove(p.root);if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose()}}
   function remove(k){const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
   function clear(){strike=null;if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());count=1}
   function switchRoom(r){if(room===r&&connection==='متصل')return;room=r;write('world-room',r);connect()}
@@ -114,19 +114,24 @@ window.createWorldMultiplayer=function(){
     }
     const paint=['sand','ocean','forest','ruby','pearl'].includes(v.paint)?v.paint:'sand';
     const skin=['desert','forest','night','arctic'].includes(v.outfit)?v.outfit:'original';
+    // Changes to gear only toggle existing layers, never reload an avatar.
+    const kit=Number.isInteger(v.kit)?v.kit&7:0;
+    if(kit!==p.kit){
+      p.kit=kit;p.body?.setKit?.(kit);p.occupant?.setKit?.(kit);
+    }
     const appearance=skin+':'+(riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character);
     if(appearance!==p.appearance){
       p.appearance=appearance;const version=++p.version;
-      if(p.body){p.root.remove(p.body);p.body=null}
-      if(p.occupant){p.root.remove(p.occupant);p.occupant=null}
+      if(p.body){p.body.releaseActor?.();p.root.remove(p.body);p.body=null}
+      if(p.occupant){p.occupant.releaseActor?.();p.root.remove(p.occupant);p.occupant=null}
       Promise.resolve(riding?game.seatedAvatar(character,rideModel,1,skin):kind?game.vehicle(kind,paint):game.avatar(character,skin)).then(async body=>{
-        if(peers.get(v.id)!==p||version!==p.version)return;
+        if(peers.get(v.id)!==p||version!==p.version){body?.releaseActor?.();return}
         if(!body){p.appearance=null;return}
-        p.body=body;p.root.add(body);
+        body.setKit?.(p.kit);p.body=body;p.root.add(body);
         if(kind&&!riding){
           const occupant=await game.seatedAvatar(character,kind,0,skin);
-          if(peers.get(v.id)!==p||version!==p.version)return;
-          p.occupant=occupant;p.root.add(occupant);
+          if(peers.get(v.id)!==p||version!==p.version){occupant?.releaseActor?.();return}
+          occupant.setKit?.(p.kit);p.occupant=occupant;p.root.add(occupant);
         }
       }).catch(()=>{if(version===p.version)p.appearance=null});
     }
