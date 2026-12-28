@@ -71,7 +71,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=1"></script>
 <script src="./assets/expedition.js?v=1"></script>
-<script src="./assets/summit-gear.js?v=explorers1"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=studio1"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><link rel="stylesheet" href="./assets/survival.css"><script src="./assets/survival-catalog.js"></script><script src="./assets/survival.js"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
+<script src="./assets/summit-gear.js?v=explorers1"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=studio1"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><link rel="stylesheet" href="./assets/survival.css?v=camp2"><script src="./assets/survival-catalog.js"></script><script src="./assets/survival.js?v=camp2"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -2955,6 +2955,9 @@ islandMesh(new THREE.BoxGeometry(5.6,1.2,1.5),mat(.58,.45,.29),archX,archY+4,arc
 let race=-1,raceTime=0,bestTime=Infinity,finished=0;
 const islandPanel=document.createElement('div');islandPanel.id='islandStatus';
 islandPanel.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:4;background:#103b42e8;color:#fff;padding:8px 14px;border:1px solid #86d7ce;border-radius:12px;text-align:center;direction:rtl;font: bold 14px system-ui;pointer-events:none;display:none';
+islandPanel.dataset.noI18n='';
+islandPanel.innerHTML='<span class="island-site">'+svgIcon('pin')+'<span></span></span><span class="island-loot">'+svgIcon('bag')+'<b dir="ltr"></b></span><span class="island-race">'+svgIcon('play')+'<span></span></span>';
+const islandSiteText=islandPanel.querySelector('.island-site span'),islandLoot=islandPanel.querySelector('b'),islandRace=islandPanel.querySelector('.island-race span');
 document.body.appendChild(islandPanel);
 const islandAction=document.createElement('button');
 islandAction.style.cssText='position:fixed;bottom:calc(190px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:6;background:#126c69;color:white;border:1px solid #8de0cd;border-radius:14px;padding:11px 18px;font:bold 15px system-ui;display:none;touch-action:manipulation';
@@ -2987,7 +2990,14 @@ function islandStep(dt,tm){
  }
  rings.forEach((r,i)=>{r.ring.visible=race<0||i>=race;r.ring.material=race===i?gold:teal});
  islandAction.style.display=islandUse?'block':'none';islandAction.textContent=label+' [G]';
- if(near)islandPanel.textContent='🏝 جزيرة الأنشطة | الكنوز '+count+'/'+treasures.length+' | '+(race>=0?'السباق '+(race+1)+'/'+rings.length+' · '+raceTime.toFixed(1)+' ث':finished?'أفضل وقت '+bestTime.toFixed(1)+' ث':'السباق متاح');
+ if(near){
+  const tr=window.GameI18n.t,site=tr('جزيرة الأنشطة','Activity Island'),loot=count+'/'+treasures.length;
+  const result=race>=0?(race+1)+'/'+rings.length+' · '+raceTime.toFixed(1)+'s':finished?bestTime.toFixed(1)+'s':tr('سباق','Race');
+  if(islandSiteText.textContent!==site)islandSiteText.textContent=site;
+  if(islandLoot.textContent!==loot){islandLoot.textContent=loot;islandLoot.parentElement.title=tr('الكنوز','Treasure')+' '+loot}
+  if(islandRace.textContent!==result)islandRace.textContent=result;
+ }
+
 }
 POI.push(['جزيرة الأنشطة',ix,iz]);
 // Small motorboats with a floating hull, seating and a wake.

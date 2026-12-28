@@ -11,26 +11,22 @@ def material(name,color,metal=0):
  return m
 wood=[material('Oiled cedar '+str(i),(.245+i*.023,.116+i*.012,.052+i*.007)) for i in range(4)]
 beam=material('Charred timber',(.11,.062,.039));iron=material('Forged steel',(.145,.185,.19),.76);brass=material('Brass bolts',(.56,.33,.105),.7);stone=material('Granite',(.29,.33,.32));leaf=material('Pine needles',(.065,.22,.125));berry=material('Wild berry',(.55,.06,.035));cloth=material('Waxed teal canvas',(.09,.30,.28))
-# A packed, tileable cedar grain is shared by the timber materials in each GLB.
+# Bake the cedar tint into each grain map so the web export matches Blender.
 size=128
-image=bpy.data.images.new('Cedar grain',width=size,height=size)
-pixels=[]
+grain=[]
 for j in range(size):
  for i in range(size):
   u=2*math.pi*i/size;v=2*math.pi*j/size
   warp=.85*math.sin(v)+.23*math.sin(3*v+2*u)
-  line=math.sin(14*u+warp)
-  shade=.84+.09*line+.04*math.sin(37*u+2*warp)+random.uniform(-.024,.024)
-  pixels.extend([shade,shade,shade,1])
-image.pixels.foreach_set(pixels);image.pack()
+  grain.append(.84+.09*math.sin(14*u+warp)+.04*math.sin(37*u+2*warp)+random.uniform(-.024,.024))
 for m in wood+[beam]:
- nodes=m.node_tree.nodes
- texture=nodes.new('ShaderNodeTexImage');texture.image=image
- # glTF supports the texture multiplied by a base color factor.
- mix=nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1
- mix.inputs[2].default_value=m.diffuse_color
- m.node_tree.links.new(texture.outputs['Color'],mix.inputs[1])
- m.node_tree.links.new(mix.outputs[0],nodes['Principled BSDF'].inputs['Base Color'])
+ image=bpy.data.images.new(m.name+' grain',width=size,height=size)
+ pixels=[]
+ for shade in grain:
+  pixels.extend([1.055*(channel*shade)**(1/2.4)-.055 for channel in m.diffuse_color[:3]]+[1.0])
+ image.pixels.foreach_set(pixels);image.pack()
+ texture=m.node_tree.nodes.new('ShaderNodeTexImage');texture.image=image
+ m.node_tree.links.new(texture.outputs['Color'],m.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
 def finish(o,m):
  o.data.materials.append(m);return o
 def box(x,y,z,w,d,h,m,tilt=0):
@@ -88,12 +84,34 @@ def make(k):
   for i in range(4):plank(0,(i-1.5)*.23,.99,1.9,.223,.15)
   box(-.48,.15,1.14,.34,.23,.2,iron)
  elif k=='tree':
-  cone(0,0,1.55,.27,.13,3.1,beam)
-  for i in range(6):
-   o=cone(0,0,2.05+i*.42,1.35-i*.17,.035,1.65-i*.11,leaf,11);o.rotation_euler.z=i*.65
+  # Desert acacia with a forked trunk and an uneven umbrella crown.
+  bark=material('Acacia bark',(.16,.092,.052))
+  foliage=[material('Acacia olive '+str(i),c) for i,c in enumerate([(.10,.16,.061),(.147,.215,.077),(.17,.25,.083),(.21,.282,.10)])]
+  rng=random.Random(71)
+  def branch(start,end,r0,r1):
+   u,v=Vector(start),Vector(end);axis=v-u
+   o=cone(*((u+v)/2),r0,r1,axis.length,bark,9)
+   o.rotation_euler=axis.to_track_quat('Z','Y').to_euler()
+  bend=(.13,-.06,1.45)
+  branch((0,0,0),bend,.245,.165)
+  for i in range(7):
+   a=i*2.399;r=1.05+.22*(i%3)
+   fork=(math.cos(a)*.65,math.sin(a)*.65,2.18+rng.uniform(-.2,.2))
+   branch(bend,fork,.14,.079)
+   for side in [-1,1]:
+    angle=a+side*.31;h=2.85+rng.uniform(-.16,.38);x=r*math.cos(angle);y=r*math.sin(angle)
+    branch(fork,(x,y,h),.079,.032)
+    for j in range(4):
+     az=j*1.57+a;rad=.28+j*.065
+     rock(x+rad*math.cos(az),y+rad*math.sin(az),h+.065*j,(.67+rng.random()*.23,.54+rng.random()*.18,.26+rng.random()*.16),foliage[(i+j)%4])
+  rock(.06,.02,3.38,(1.02,.92,.43),foliage[2])
  elif k=='ore':
-  for i in range(9):
-   a=i*2.4;r=.24*math.sqrt(i);rock(math.cos(a)*r,math.sin(a)*r,.32,(.55,.47,.38+random.random()*.4),stone if i%3 else iron)
+  slate=[material('Ironstone '+str(i),tone) for i,tone in enumerate([(.17,.18,.16),(.23,.23,.20),(.32,.29,.235),(.37,.32,.24)])]
+  for i in range(11):
+   a=i*2.4;r=.25*math.sqrt(i);x=math.cos(a)*r;y=math.sin(a)*r
+   o=rock(x,y,.24,(.52,.44,.28+.56/(1+r)),slate[i%4])
+   if i%2==0:
+    vein=rock(x+.12,y-.11,.49,(.17,.075,.20),brass);vein.rotation_euler.y=.64
  elif k=='bush':
   for i in range(12):
    a=i*2.4;r=.18*math.sqrt(i);x=math.cos(a)*r;y=math.sin(a)*r

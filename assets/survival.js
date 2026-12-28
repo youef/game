@@ -1,5 +1,5 @@
 // Four-metre bays and three-metre storeys. Local Z points towards the front.
-window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,active,notify}){
+window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,active,notify:worldNotice}){
  const T=THREE,{recipes,tools,edges:edge}=window.survivalCatalog;
  const names={wood:'خشب',stone:'حجر',food:'ثمار',water:'ماء'};
  const models={},root=new T.Group();root.name='Survival settlement';scene.add(root);
@@ -55,15 +55,68 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
   if(id&&models[id]){held=models[id].clone(true);held.rotation.set(1.45,0,.2);held.position.set(0,.065,0);hand.add(held)}
  }
  equip(state.tool);
- const ui=document.createElement('section');ui.id='survivalUI';ui.dir='rtl';document.body.append(ui);
- ui.innerHTML='<div class="sv-bar"><button data-a="menu">البقاء والبناء</button><button data-a="use">تفاعل</button></div><div class="sv-placing" hidden><button data-a="place">تثبيت</button><button data-a="rotate">تدوير</button><button data-a="level">الطابق</button><button data-a="cancel">إلغاء</button></div><section class="sv-menu" hidden></section>';
- const list=ui.querySelector('.sv-menu'),placing=ui.querySelector('.sv-placing'),use=ui.querySelector('[data-a=use]');
- function button(action,text){return '<button data-a="'+action+'">'+text+'</button>'}
+ const t=(ar,en)=>window.GameI18n.t(ar,en);
+ const labels={floor:'Foundation',wall:'Wall',door:'Doorway',window:'Window',stairs:'Stairs',roof:'Roof deck',bench:'Workbench',axe:'Axe',pick:'Pickaxe',hammer:'Hammer',sickle:'Sickle',shovel:'Shovel',mallet:'Mallet',saw:'Saw',wood:'Wood',stone:'Stone',food:'Berries',water:'Water'};
+ const paths={
+  camp:'M2 18 10 4l4 7 2-3 6 10H2Zm5-8 3 2 2-3',
+  build:'m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5',
+  tools:'m4 4 3-1 4 4-3 3-4-4V4Zm5 6 10 10 2-2L11 8M3 21l5-5m7-7 5-5',
+  pack:'M5 9h14v12H5zM8 9V6a4 4 0 0 1 8 0v3M8 14h8v4H8z',
+  use:'m5 14 4 5h7l4-7-2-2-4 4V5a2 2 0 0 0-4 0v9l-3-3-2 3Z',
+  wood:'m3 14 10-9c4-2 9 3 6 6l-9 9c-4 3-10-2-7-6Zm1 0c4-2 8 2 6 6m4-12 4 4',
+  stone:'m2 17 4-8 8-4 7 8-3 5-12 1-4-2Zm4-8 6 4 2-8m-2 8 6 5',
+  food:'M8 10c-6 0-6 10 0 10 3 0 4-1 5-1 7 2 10-10 3-10l-5 2-3-1Zm3 0c-1-4 2-7 7-7 0 4-3 6-7 7Z',
+  water:'M12 2c-1 5-7 9-7 13a7 7 0 0 0 14 0c0-4-5-9-7-13Zm-4 13c0 2 1 3 3 4',
+  close:'m6 6 12 12M6 18 18 6',rotate:'M3 10a9 9 0 1 1 1 7M3 4v6h6',level:'m4 17 8-4 8 4-8 4-8-4Zm8-6V2m-4 4 4-4 4 4',
+  check:'m4 12 5 5L21 5',repair:'m4 20 8-8a6 6 0 0 0 8-8l-4 4-3-3 4-4a6 6 0 0 0-8 8l-8 8Z',remove:'M4 7h16m-13 0 1 14h8l1-14M9 4h6'
+ };
+ const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
+ const button=(a,content,attrs='')=>'<button type="button" data-a="'+a+'" '+attrs+'>'+content+'</button>';
+ const label=k=>t((recipes[k]||tools[k]||[names[k]])[0],labels[k]||k);
+ const image=k=>'<img alt="" draggable="false" src="./assets/survival/previews/'+k+'.webp">';
+ const ui=document.createElement('section');ui.id='survivalUI';ui.dir=t('rtl','ltr');ui.dataset.noI18n='';document.body.append(ui);
+ const camp=t('مخيم البقاء','Field camp'),interact=t('تفاعل','Interact');
+ ui.innerHTML='<div class="sv-bar">'+button('menu',icon('camp')+'<span>'+camp+'</span>')+button('use',icon('use')+'<span>'+interact+'</span>')+'</div><div class="sv-placing" hidden>'+button('place',icon('check')+t('تثبيت','Place'))+button('rotate',icon('rotate')+t('تدوير','Rotate'))+button('level','')+button('cancel',icon('close'),'aria-label="'+t('إلغاء','Cancel')+'"')+'</div><section class="sv-menu" aria-label="'+camp+'" hidden></section>';
+ const list=ui.querySelector('.sv-menu'),placing=ui.querySelector('.sv-placing'),use=ui.querySelector('[data-a=use] span');
+ let tab='build',selected='floor',feedback='';
+ function notify(text){
+  if(!panel){worldNotice(text);return}
+  feedback=text;
+  const status=list.querySelector('.sv-feedback');if(status)status.textContent=text;
+ }
+ list.setAttribute('role','dialog');list.setAttribute('aria-modal','true');
+ ui.addEventListener('error',event=>{
+  const img=event.target;
+  if(img.tagName==='IMG'&&!img.dataset.fallback){img.dataset.fallback='1';img.src='./assets/survival/previews/bench.webp'}
+ },true);
+ const resources=['wood','stone','food','water'],resourceArt={wood:'tree',stone:'ore',food:'bush',water:'spring'};
+ function amount(k,n){return '<span class="sv-amt '+k+'" title="'+label(k)+'" aria-label="'+n+' '+label(k)+'">'+icon(k)+'<b>'+n+'</b></span>'}
+ function stats(){
+  return resources.map(k=>amount(k,state[k])).join('')+'<span class="sv-divider"></span>'+['hunger','thirst'].map((k,i)=>{
+   const v=Math.ceil(state[k]),name=i?t('الارتواء','Hydration'):t('الشبع','Nutrition');
+   return '<span class="sv-vital" title="'+name+'" aria-label="'+name+' '+v+'%">'+icon(i?'water':'food')+'<i><b style="width:'+v+'%"></b></i>'+v+'%</span>';
+  }).join('');
+ }
  function render(){
-  list.hidden=!panel;placing.hidden=!kind;
+  list.hidden=!panel;placing.hidden=!kind;ui.classList.toggle('sv-open',panel);
   if(!panel)return;
-  const rows=(catalog,action)=>Object.entries(catalog).map(([k,[name,w,s]])=>button(action+k,name+'<small>'+(action==='tool-'&&state.owned.includes(k)?(state.tool===k?'مجهّز':'تجهيز'):w+' خشب · '+s+' حجر')+'</small>')).join('');
-  list.innerHTML='<header><strong>مخيم البقاء</strong>'+button('menu','إغلاق')+'</header><p>الشبع '+Math.ceil(state.hunger)+'٪ · الارتواء '+Math.ceil(state.thirst)+'٪</p><p>'+Object.keys(names).map(k=>names[k]+' '+state[k]).join(' · ')+'</p><div>'+button('eat','أكل الثمار')+button('drink','شرب الماء')+'</div><h4>قطع البناء</h4><div>'+rows(recipes,'build-')+'</div><h4>صناعة الأدوات</h4><div>'+rows(tools,'tool-')+'</div><p>اقترب من شجرة أو صخرة واجمع بيدك. المنشار ومطرقة النجار يحتاجان منضدة قريبة.</p><div>'+button('upgrade','تقوية أقرب قطعة')+button('remove','تفكيك أقرب قطعة')+'</div>';
+  const focus=list.contains(document.activeElement)?document.activeElement.dataset.a:null;
+  const offset=list.querySelector('.sv-grid')?.scrollTop||0;
+  const catalog=tab==='build'?recipes:tools,inventory=tab==='pack';
+  const keys=inventory?resources:Object.keys(catalog);
+  if(!keys.includes(selected))selected=keys[0];
+  const art=k=>image(inventory?resourceArt[k]:k);
+  const owned=tab==='tools'&&state.owned.includes(selected);
+  const cards=keys.map(k=>button('select-'+k,art(k)+'<span>'+label(k)+'</span>','aria-pressed="'+(k===selected)+'"')).join('');
+  const cost=inventory?amount(selected,state[selected]):owned?icon('check')+t('مملوك','Owned'):amount('wood',catalog[selected][1])+amount('stone',catalog[selected][2]);
+  let primary='';
+  if(inventory){
+   if(selected==='food'||selected==='water')primary=button(selected==='food'?'eat':'drink',icon(selected)+t(selected==='food'?'أكل':'شرب',selected==='food'?'Eat':'Drink'));
+  }else primary=button((tab==='build'?'build-':'tool-')+selected,icon(tab==='build'?'build':'tools')+(tab==='build'?t('معاينة البناء','Place on map'):owned?(state.tool===selected?t('مجهّز','Equipped'):t('تجهيز','Equip')):t('صناعة وتجهيز','Craft & equip')));
+  list.innerHTML='<header><div class="sv-brand">'+icon('camp')+'<h2>'+camp+'</h2></div>'+button('menu',icon('close'),'aria-label="'+t('إغلاق','Close')+'"')+'</header><div class="sv-stock">'+stats()+'</div><nav>'+[['build','البناء','Build'],['tools','الأدوات','Tools'],['pack','المخزون','Supplies']].map(([k,a,e])=>button('tab-'+k,icon(k)+t(a,e),'aria-pressed="'+(k===tab)+'"')).join('')+'</nav><div class="sv-body"><div class="sv-grid">'+cards+'</div><article><div class="sv-stage">'+art(selected)+'</div><h3>'+label(selected)+'</h3><div class="sv-price">'+cost+'</div><div class="sv-primary">'+primary+'</div></article></div><footer><span class="sv-feedback" role="status"></span>'+button('upgrade',icon('repair')+t('تقوية قطعة','Reinforce'))+button('remove',icon('remove')+t('تفكيك قطعة','Dismantle'))+'</footer>';
+  list.querySelector('.sv-feedback').textContent=feedback;
+  list.querySelector('.sv-grid').scrollTop=offset;
+  if(focus)list.querySelector('[data-a="'+focus+'"]')?.focus({preventScroll:true});
  }
  function closeBuild(){if(ghost)root.remove(ghost);ghost=null;kind='';level=0;render()}
  const ghostMat=new T.MeshBasicMaterial({color:0x72edac,transparent:true,opacity:.47,depthWrite:false});
@@ -87,7 +140,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
   if(distance(p.x,p.z)>7||Math.abs(S.y-p.y)>6.5)reason='اقترب من مكان البناء';
   return {p,reason};
  }
- function preview(){if(!ghost)return;const {p,reason}=target();ghost.position.set(p.x,p.y,p.z);ghost.rotation.y=p.r*Math.PI/2;ghostMat.color.setHex(reason?0xfb766d:0x72edac);placing.querySelector('[data-a=level]').textContent='الطابق '+level}
+ function preview(){if(!ghost)return;const {p,reason}=target();ghost.position.set(p.x,p.y,p.z);ghost.rotation.y=p.r*Math.PI/2;ghostMat.color.setHex(reason?0xfb766d:0x72edac);placing.querySelector('[data-a=level]').textContent=t('الطابق ','Level ')+level}
  function pay(w,s){if(state.wood<w||state.stone<s){notify('تحتاج '+w+' خشب و'+s+' حجر');return false}state.wood-=w;state.stone-=s;return true}
  function strike(part){
   const hp=part.p.hp??(part.p.grade?10:5);
@@ -121,7 +174,10 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
  }
  function action(a){
   if(!active())return;
-  if(a==='menu'){panel=!panel;if(panel)closeBuild();render();return}
+  feedback='';
+  if(a.startsWith('tab-')){tab=a.slice(4);selected='';render();return}
+  if(a.startsWith('select-')){selected=a.slice(7);render();return}
+  if(a==='menu'){panel=!panel;if(panel)closeBuild();render();(panel?list.querySelector('[data-a=menu]'):ui.querySelector('.sv-bar [data-a=menu]')).focus({preventScroll:true});return}
   if(a==='use'){gather();return}
   if(a.startsWith('build-')){pick(a.slice(6));return}
   if(a==='cancel'){closeBuild();return}
@@ -160,9 +216,10 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,ac
   if(elapsed>=1){state.hunger=Math.max(0,state.hunger-elapsed*.035);state.thirst=Math.max(0,state.thirst-elapsed*.055);elapsed=0;
    if((!state.hunger||!state.thirst)&&saveTime>=5)damage(3,'الإرهاق');
    nodes.forEach(n=>{if(!n.m.visible&&Date.now()>=state.depleted[n.id])n.m.visible=true});
-   const n=nearest(nodes,4);use.textContent=nearest(parts.filter(v=>v.hinge),2.7)?'الباب':n?({tree:'قطع خشب',ore:'كسر صخر',bush:'جمع ثمار',spring:'تعبئة ماء'})[n.type]:'تفاعل';
+   const n=nearest(nodes,4);use.textContent=nearest(parts.filter(v=>v.hinge),2.7)?t('الباب','Door'):n?({tree:t('قطع خشب','Chop'),ore:t('كسر صخر','Mine'),bush:t('جمع ثمار','Gather'),spring:t('تعبئة ماء','Refill')})[n.type]:interact;
+   if(panel)list.querySelector('.sv-stock').innerHTML=stats();
    if(saveTime>=5){saveTime=0;
-    if(state.hunger<18||state.thirst<18)notify(state.thirst<18?'العطش مرتفع · اجمع الماء واشرب':'الجوع مرتفع · اجمع الثمار وكُل');save();if(panel)render()}
+    if(state.hunger<18||state.thirst<18)notify(state.thirst<18?'العطش مرتفع · اجمع الماء واشرب':'الجوع مرتفع · اجمع الثمار وكُل');save()}
   }
  },surface(x,z,y,base){let h=base;
   for(const {p} of parts){if(!['stairs','floor','roof'].includes(p.kind)||Math.abs(x-p.x)>2.03||Math.abs(z-p.z)>2.03)continue;
