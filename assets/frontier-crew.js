@@ -266,7 +266,7 @@
     oval(brass,(x+9)*s,y+h*.39,z+25,6,6,5,8,5);
     line(edge,[(x-w+6)*s,y-h+10,z+33],[(x+w-4)*s,y-h+10,z+3],1.7);
    }
-   use('webbing');
+   use(gearOnly?'straps':'webbing');
    const web=night?0x332839:oasis?0x493c32:strap;
    tube(web,[[s*151,1186,105,13],[s*152,1254,119],[s*148,1321,115],[s*144,1394,71],[s*137,1404,15],[s*135,1396,-67],[s*139,1336,-114],[s*111,1140,-138]],19,10);
    pad(0xafa397,150*s,1304,131,23,26,6,.43*s);
@@ -278,13 +278,14 @@
    loft(0xffffff,[[1310,122,130],[1380,111,103],[1440,128,126],[1464,145,142]],20,.78,null,.87,tau-1.74);
    use('webbing');tube(piping,[[-69,1325,137],[-99,1385,91],[-117,1462,98]],4);
    tube(piping,[[69,1325,137],[99,1385,91],[117,1462,98]],4);
-  }else{
+  }
+  if(!night||gearOnly){
    use('sash');
    const fold=(v,a)=>{v[1]-=(30*Math.cos(a)+14*Math.sin(a*2));v[2]+=13};
-   loft(p.scarf,[[1328,98,108,0,0,.6],[1355,133,131],[1382,151,129,0,0,.82],
+   loft(0xffffff,[[1328,98,108,0,0,.6],[1355,133,131],[1382,151,129,0,0,.82],
     [1399,153,126],[1420,141,124],[1449,136,113,0,0,.78],[1463,112,108],
     [1466,65,72,0,0,.68]],28,1,fold);
-   tube(p.scarf,[[-133,1408,46],[-97,1370,111],[-31,1354,140],[38,1363,151],[104,1391,114],[136,1421,54]],16,10);
+   tube(0xffffff,[[-133,1408,46],[-97,1370,111],[-31,1354,140],[38,1363,151],[104,1391,114],[136,1421,54]],16,10);
   }
   if(gearOnly){
    use('harness');
@@ -307,6 +308,7 @@
      [448,60,65,128*s,3,.83],[472,64,71,126*s,12],[501,66,73,125*s,13],
      [545,67,74,121*s,8,.88],[621,74,84,114*s,7],[699,81,90,109*s,5],
      [737,82,92,106*s,4],[772,70,73,104*s,3,.6]],20,.92);
+    use('cargo','Thigh'+k);
     pad(0xd9d9d9,171*s,658,28,37,53,15,1.12*s);
     pad(0xffffff,173*s,686,30,40,22,19,1.12*s);
     pad(0x666666,190*s,678,38,5,5,3,1.12*s);
@@ -525,14 +527,17 @@
  }
  // The GLBs have already been fitted to this rest pose. Reuse their vertex
  // weights with the game's rig so locomotion, seating and equipment agree.
+ function compatible(mesh){
+  return mesh.skeleton.bones.length===joints.length&&
+   joints.every(([name],i)=>mesh.skeleton.bones[i].name===name.replace('.','_'));
+ }
  async function loadDesign(p){
   const {scene}=await new window.THREE.GLTFLoader().loadAsync('./assets/characters/'+p.id+'.glb');
   const design=build(p,true);
   scene.traverse(mesh=>{
    if(!mesh.isSkinnedMesh)return;
    const {geometry:geo,material}=mesh,key=material.name;
-   if(mesh.skeleton.bones.length!==joints.length||
-     joints.some(([name],i)=>mesh.skeleton.bones[i].name!==name.replace('.','_')))
+   if(!compatible(mesh))
     throw Error('Incompatible explorer skeleton');
    if(key==='crown'){
     material.name='Explorer hair';material.roughness=.84;
@@ -543,6 +548,7 @@
   for(const key of ['skin','shirt','shorts','trim','sleeves','legs','crown','iris']){
    if(!design[key])throw Error('Missing explorer layer '+key);
   }
+  window.FrontierAtelier.prepareCloth(design);
   return design;
  }
  function prepare(p){
@@ -555,18 +561,22 @@
   return designs.get(p.id);
  }
  // Geometry is shared across players. Tintable layers belong to one instance.
- function mount(root,a,design){
+ function discard(part){
+  if(part.userData.ownMaterial)part.material.dispose();
+  if(part.userData.ownGeometry)part.geometry.dispose();
+ }
+ function mount(root,a,design,extras){
   const T=window.THREE;
   for(const part of Object.values(a.pieces)){
    part.parent.remove(part);
-   if(part.userData.ownMaterial)part.material.dispose();
+   discard(part);
   }
-  a.pieces={};a.design=design;
-  for(const [key,{geo,material,rigid}] of Object.entries(design)){
-   const own=['vest','rank','shirt','shorts','trim','trousers'].includes(key);
+  a.pieces={};a.design=design;a.face=null;
+  for(const [key,{geo,material,rigid,slot,dye}] of Object.entries({...design,...extras})){
+   const own=!!dye||['skin','vest','rank','shirt','shorts','trim','trousers','trainers','crown','brows','iris','sash'].includes(key);
    const mat=own?material.clone():material;
    const part=rigid?new T.Mesh(geo,mat):new T.SkinnedMesh(geo,mat);
-   part.name='frontier-'+key;part.userData.ownMaterial=own;
+   part.name='frontier-'+key;part.userData={ownMaterial:own,slot,dye,textured:!!material.map};
    part.frustumCulled=false;part.castShadow=true;part.receiveShadow=true;
    if(rigid){
     a.bones[index.Head].add(part);part.position.y=.116;
@@ -576,30 +586,50 @@
    a.pieces[key]=part;
   }
  }
- function style(a,p,outfit){
-  const v=a.pieces,tint=(mesh,color)=>mesh.material.color.setHex(color).convertSRGBToLinear();
-  const look=isOutfit(outfit)?outfits[outfit]:outfits.original;
-  const accent=look.accent||p.vest,bottom=look.shorts||p.shorts;
-  tint(v.vest,accent);
-  if(!v.shirt)return;
-  tint(v.shirt,look.shirt);tint(v.shorts,bottom);tint(v.trousers,bottom);
-  tint(v.trim,outfit==='night'?p.vest:accent);
-  v.vest.visible=v.webbing.visible=!!look.vest;
-  if(v.sash)v.sash.visible=!!look.scarf;
-  v.sleeves.material=look.sleeves?v.shirt.material:a.design.sleeves.material;
-  v.legs.visible=!look.pants;v.trousers.visible=!!look.pants;
-  v.harness.visible=!look.vest;
+ const extras=new Map();
+ // Only paths from the local catalogue can reach the GLTF loader.
+ function accessory(file){
+  if(!extras.has(file)){
+   const load=new THREE.GLTFLoader().loadAsync('./assets/characters/wardrobe/'+file).then(({scene})=>{
+    const layers=[];
+    scene.traverse(mesh=>{
+     if(!mesh.isSkinnedMesh)return;
+     if(!compatible(mesh))throw Error('Incompatible wardrobe rig');
+     layers.push({geo:mesh.geometry,material:mesh.material,dye:mesh.material.name==='Dye'});
+    });
+    if(!layers.length)throw Error('Empty wardrobe item');
+    return layers;
+   }).catch(error=>{
+    console.warn('Unavailable wardrobe item',file,error);extras.delete(file);return null;
+   });
+   extras.set(file,load);
+  }
+  return extras.get(file);
  }
  async function dress(root,id,outfit='original',helmet){
   const p=profiles.find(v=>v.id===id)||profiles[0],a=actors.get(root);
   if(!a)throw Error('Missing explorer skeleton');
   if(helmet!==undefined)a.gear.helmet=helmet;
   const request={};a.request=request;
-  const design=await prepare(p);
-  // Preview switches, changes of outfit and releases can overtake a download.
+  const W=window.FrontierWardrobe,look=W.normalize(p.id,outfit);
+  const hair=look.hair!=='bare'&&look.hair!==W.defaultHair[p.id]?look.hair+'.glb':null;
+  const files=[hair,W.catalog.top[look.top][2],W.catalog.bottom[look.bottom][2]];
+  const [design,...options]=await Promise.all([prepare(p),...files.map(file=>file&&accessory(file))]);
   if(!actors.has(root)||a.request!==request)return false;
-  if(a.design!==design)mount(root,a,design);
-  style(a,p,outfit);
+  const pieces={};
+  if(design.shirt&&options[0]){
+   pieces.crown={...options[0][0],material:design.crown.material};
+  }
+  if(design.shirt)for(const [i,slot] of [[1,'top'],[2,'bottom']]){
+   options[i]?.forEach((layer,j)=>pieces[slot+j]={...layer,slot});
+   if(files[i]&&!options[i])look[slot]=slot==='top'?'long':'shorts';
+  }
+  const signature=files.map((file,i)=>options[i]?file:'').join('/');
+  if(a.design!==design||a.signature!==signature){
+   mount(root,a,design,pieces);a.signature=signature;
+  }
+  root.userData.missingItem=!design.shirt||files.some((file,i)=>file&&!options[i]);
+  window.FrontierAtelier.dress(a,p,look);
   equipment(root,{});
   return true;
  }
@@ -607,7 +637,7 @@
   const a=actors.get(root);if(!a)return;
   const v=a.pieces,g=Object.assign(a.gear,options);
   if(!v.helmet)return;
-  v.helmet.visible=!!g.helmet;v.crown.visible=!g.helmet;
+  v.helmet.visible=!!g.helmet;v.crown.visible=!g.helmet&&!a.bare;
   v.armor.visible=!!g.vest;v.chute.visible=!!g.chute;
   v.bag.visible=v.rank.visible=!g.chute;
   v.rank.material.color.setHex(g.rank??0xf4c882).convertSRGBToLinear();
@@ -631,7 +661,7 @@
   for(const [name,mesh] of Object.entries(actors.get(root).pieces)){
    const m=mesh.material;
    if(name==='skin'){if(!m.bumpMap)m.needsUpdate=true;m.bumpMap=pores;m.bumpScale=.0016}
-   else if(/^(vest|shirt|trousers|cloth|sash|bag|chute)$/.test(name)){
+   else if(mesh.userData.dye||/^(vest|shirt|shorts|trousers|cloth|sash|bag|chute)$/.test(name)){
     if(!m.bumpMap)m.needsUpdate=true;
     m.bumpMap=weave;m.bumpScale=.0024;
    }
@@ -639,7 +669,7 @@
  }
  function release(root){
   const a=actors.get(root);if(!a)return;
-  for(const m of Object.values(a.pieces))if(m.userData.ownMaterial)m.material.dispose();
+  for(const m of Object.values(a.pieces))discard(m);
   a.skeleton.dispose?.();actors.delete(root);
  }
  // Display poses use the same arm chains as gameplay. Aim in parent space to

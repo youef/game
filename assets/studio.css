@@ -1,0 +1,31 @@
+#frontierLobby #flStyle{background:#ffd174;color:#19232d;padding:8px 14px;border-radius:22px}
+#frontierLobby.editing :is(.df-top,.df-roster,.df-launch,.df-inspect){display:none}
+#frontierLobby.editing .df-model{left:0;top:2%;bottom:10%;width:56%;transform:none}
+.look{--edge:#40515a;--gold:#ffd174;position:absolute;inset:0;pointer-events:none}
+.look-panel,.look-view{pointer-events:auto}
+.look-panel{position:absolute;inset:3% 2% 3% 56%;border:1px solid var(--edge);border-radius:18px;overflow:hidden;background:#10212bf7;box-shadow:0 20px 70px #08101680;display:flex;flex-direction:column}
+.look-panel header,.look-panel footer,.look-panel nav,.look-view,.look-camera,.look-new,.look-files,.look-entry{display:flex;align-items:center;gap:8px}
+.look-panel header,.look-panel footer{padding:12px 16px;background:#152c38}
+.look-panel header>div{flex:1}.look-panel h2,.look-panel h3{margin:0}.look-panel h2{font-size:25px}.look-panel small{color:#eac78e}
+#frontierLobby .look button{padding:7px 11px;background:#213541;border:1px solid var(--edge);border-radius:8px;font-size:14px;min-height:35px}
+#frontierLobby .look button[aria-pressed=true],#frontierLobby .look button[data-act=apply]{background:var(--gold);color:#10212b;border-color:var(--gold)}
+.look-panel nav{padding:8px;gap:3px;border-bottom:1px solid var(--edge)}.look-panel nav button,.look-panel footer button{flex:1}
+.look-content{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding:6px 16px 14px;scrollbar-color:#556c77 transparent}
+.look-field,.look-slider{padding:12px 0;border-bottom:1px solid #ffffff17}.look-field h3{font-size:14px;margin-bottom:8px}.look-field>div{display:flex;gap:6px;flex-wrap:wrap}
+#frontierLobby .look-paint button,.look-custom{width:31px;height:31px;min-height:0;border-radius:50%;padding:0;background:var(--swatch);border:2px solid #ffffff50}
+#frontierLobby .look-paint button[aria-pressed=true]{background:var(--swatch);outline:2px solid var(--gold);outline-offset:1px}
+.look-paint button[data-value=""]{background:linear-gradient(45deg,transparent 45%,white 50%,transparent 55%)!important}
+.look-custom{display:block;overflow:hidden}.look-custom input{width:44px;height:44px;margin:-7px;cursor:pointer}
+.look-slider{display:grid;grid-template-columns:1fr auto;gap:8px}.look-slider input{grid-column:span 2;accent-color:var(--gold);width:100%}
+.look-view{position:absolute;bottom:3%;left:28%;transform:translateX(-50%);background:#0e202de8;padding:5px;border-radius:12px}
+.look-note:not(:empty){padding:6px 15px;color:#ffdf98}.look-new,.look-files,.look-entry{margin:12px 0}.look-new input{flex:1;min-width:0;background:#091720;border:1px solid var(--edge);padding:10px;color:white;border-radius:8px}.look-entry button:first-child{flex:1;justify-content:start!important}.look-entry small,.look-entry b{display:block}.look-entry i{display:inline-block;width:13px;height:22px}.look-empty{display:flex;gap:12px;align-items:center;color:#c7d8de}.look-content p{font-size:13px;color:#b7cbd5}
+@media(max-width:700px) and (orientation:portrait){
+ #frontierLobby.editing .df-model{top:0;bottom:60%;width:100%}
+ .look-panel{inset:45% 0 0;border-radius:16px 16px 0 0}
+ .look-view{bottom:55.5%;left:50%}.look-panel header,.look-panel footer{padding:6px 12px}.look-panel header h2{font-size:20px}.look-panel nav{padding:5px}.look-panel footer{padding-bottom:max(7px,env(safe-area-inset-bottom))}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .look-panel{inset:1% 1% 1% 50%}.look-panel nav button svg{display:none}
+ #frontierLobby.editing .df-model{width:50%;bottom:13%}.look-view{left:25%;bottom:1%}
+ .look-panel header,.look-panel nav,.look-panel footer{padding:4px 8px}
+}

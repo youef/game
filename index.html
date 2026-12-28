@@ -71,7 +71,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=1"></script>
 <script src="./assets/expedition.js?v=1"></script>
-<script src="./assets/summit-gear.js?v=explorers1"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=field3"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=field3"></script><script src="./assets/frontier-lobby.js?v=field3"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
+<script src="./assets/summit-gear.js?v=explorers1"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=studio1"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -1532,15 +1532,17 @@ let gear=null,effects=null,expedition=null;
 let rig=null,modelRoot=null,cs=null,rigBones={},modelBaseY=0,currentCharacter=initialCharacter,characterMoving=false,characterRunning=false;
 const locomotion={vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,grade:0,focus:0};
 function resetLocomotion(){Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,grade:0,focus:0});characterMoving=characterRunning=false}
-let outfit='original';
-try{const saved=localStorage.getItem('frontier-outfit');if(window.FrontierCrew.isOutfit(saved))outfit=saved}catch{}
-function applyOutfit(){
+const wardrobe=window.FrontierWardrobe;
+let outfit,appearance,lookPatch;
+async function applyOutfit(){
  if(!cs)return;
- return window.FrontierCrew.dress(cs,currentCharacter,outfit).then(applied=>{
-  if(!applied)return;
+ appearance=wardrobe.current(currentCharacter);
+ outfit=appearance.base;
+ lookPatch=wardrobe.pack(currentCharacter,appearance);
+ if(await window.FrontierCrew.dress(cs,currentCharacter,appearance)){
   window.FrontierCrew.fabric(cs,pores,weave);
   effects?.bindWind(cs);
- });
+ }
 }
 const boneRest=new Map(),soleContacts=[];
 const soleWorld=new THREE.Vector3();
@@ -2437,6 +2439,8 @@ function renderMenu(){
   });
   const clothes=document.createElement('div');clothes.className='menu-section-title';clothes.textContent='ملابس الشخصية';
   body.append(crew,clothes);
+  grid.append(menuCard(window.GameI18n.t('تخصيص الشخصية','Customize'),
+   window.GameI18n.t('الشعر والملامح والملابس والسكنات','Hair, face, clothes and saved looks'),'target',()=>window.openFrontierPanel('wardrobe')));
   for(const [id,look] of Object.entries(window.FrontierCrew.outfits)){
    const label=window.GameI18n.t(look.ar,look.en);
    grid.append(menuCard(label,id===outfit?'الزي الحالي':'تغيير الزي','target',()=>{worldGame.setOutfit(id);renderMenu()},id===outfit))
@@ -3286,10 +3290,13 @@ const worldGame={combat,
   effects.setAudio(p.volume,p.muted);
  },
  outfit:()=>outfit,
- setOutfit:id=>{if(window.FrontierCrew.isOutfit(id)){outfit=id;try{localStorage.setItem('frontier-outfit',id)}catch{}applyOutfit()}},
+ setOutfit:id=>{
+  if(!window.FrontierCrew.isOutfit(id))return;
+  wardrobe.apply(currentCharacter,wardrobe.changeOutfit(currentCharacter,appearance,id));applyOutfit();
+ },
  scene,quality:worldQuality,characters:CHARACTER_OPTIONS.map(c=>c.id),
  characterName:id=>CHARACTER_OPTIONS.find(c=>c.id===id)?.name||'لاعب',
- snapshot:()=>{const v=S.car,g=v?v.g:player;return {hp:combat.hp,damageable:combat.vulnerable(),x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,character:currentCharacter,outfit,kit:gear.kit,vehicle:v?v.modelId:'',vehicleRef:v?v.worldId:'',paint:v?.paintId||'sand',moving:!v&&characterMoving}},
+ snapshot:()=>{const v=S.car,g=v?v.g:player;return {hp:combat.hp,damageable:combat.vulnerable(),x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,character:currentCharacter,outfit,look:lookPatch,kit:gear.kit,vehicle:v?v.modelId:'',vehicleRef:v?v.worldId:'',paint:v?.paintId||'sand',moving:!v&&characterMoving}},
  vehicleIds:['gmc','nissan','blazer','corvette','porsche','kodiak'],
  vehicle:(kind,paint)=>{const g=worldVehicleModels.get(kind)?.clone(true);if(g&&photoDisplays)photoDisplays.decorate(g);if(g&&paint!=='sand')cityServices.paintVehicle({g},paint);return g||null},
  syncVehicles:remotes=>{

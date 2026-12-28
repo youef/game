@@ -1,5 +1,5 @@
 (function(){
- const F=window.FrontierCrew;
+ const F=window.FrontierCrew,W=window.FrontierWardrobe;
  const read=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
  const write=(k,v)=>{try{localStorage.setItem(k,String(v))}catch{}};
  const valid=(v,options,fallback)=>options.includes(v)?v:fallback;
@@ -71,7 +71,27 @@
   // Preview is opt-in. Render only when something changes and release the
   // context before starting the world, particularly on mobile Safari.
   const outfits=Object.keys(F.outfits);
-  let preview=null;
+  let preview=null,studio=null;
+  function customize(fromWorld=false){
+   if(!preview)inspect();
+   if(!preview)return;
+   shell.classList.add('editing');
+   studio=window.createLookStudio(shell,profile(),{
+    select:look=>preview.select(look),
+    zoom:mode=>preview.zoom(mode),
+    rotate:angle=>preview.turn(angle),
+    close:applied=>{
+     studio=null;shell.classList.remove('editing');
+     if(applied){
+      write('frontier-character',id);
+      if(game)game.player().choose(id);
+     }
+     if(fromWorld){resume();return}
+     preview.zoom('full');preview.select();q('flStyle').focus();
+    }
+   });
+   studio.start();
+  }
   function stopPreview(){
    if(!preview)return;
    preview.dispose();preview=null;
@@ -83,7 +103,7 @@
    if(preview){stopPreview();return}
    const T=window.THREE,host=shell.querySelector('.df-model'),canvas=document.createElement('canvas');
    const unavailable=()=>{
-    stopPreview();
+    studio?.cancel();stopPreview();
     q('flNote').textContent=t('المعاينة تحتاج إلى دعم WebGL','3D preview requires WebGL');
    };
    let renderer;
@@ -101,12 +121,15 @@
    cam.position.set(0,1.14,4.86);cam.lookAt(0,.891,0);
    canvas.tabIndex=0;canvas.setAttribute('role','img');
    const draw=()=>renderer.render(scene,cam);
+   let zoom='full';
    function resize(){
     const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
     const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(1150000/(w*h)));
     renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
-    cam.aspect=w/h;cam.position.z=Math.max(4.86,2.44/cam.aspect);
-    cam.lookAt(0,.891,0);cam.updateProjectionMatrix();draw();
+    cam.aspect=w/h;
+    const [target,z]=zoom==='face'?[1.55,1.21]:zoom==='torso'?[1.175,2.85]:[.882,4.86];
+    cam.position.set(0,target+.05*z,Math.max(z,z*.51/cam.aspect));
+    cam.lookAt(0,target,0);cam.updateProjectionMatrix();draw();
    }
    let frame=0;
    function turn(radians){
@@ -117,13 +140,15 @@
    canvas.addEventListener('webglcontextlost',lost);
    window.addEventListener('resize',resize);
    host.append(canvas);
-   preview={turn,select(){
-    canvas.hidden=true;q('flPortrait').hidden=false;
-    const ready=F.dress(actor,id,q('flOutfit').value);
-    F.stance(actor,id);
+   preview={turn,zoom(mode){zoom=mode;resize()},select(look=W.current(id)){
+    q('flOutfit').value=look.base;
+    if(!studio){canvas.hidden=true;q('flPortrait').hidden=false}
+    F.stance(actor,studio?'nawaf':id);
+    const ready=F.dress(actor,id,look);
     ready.then(applied=>{
      if(!applied||preview!==this)return;
      q('flPortrait').hidden=true;canvas.hidden=false;draw();
+     studio?.loaded(actor.userData.missingItem);
     });
     canvas.setAttribute('aria-label',t(profile().name+'، اسحب أو استخدم السهمين للتدوير',profile().en+', drag or use arrow keys to rotate'));
    },dispose(){
@@ -132,8 +157,6 @@
     cancelAnimationFrame(frame);F.release(actor);renderer.dispose();renderer.forceContextLoss?.();canvas.remove();
    }};
    q('flNote').textContent='';
-   const outfit=game?.player().outfit()||read('frontier-outfit','original');
-   q('flOutfit').value=valid(outfit,outfits,'original');
    q('flOutfit').hidden=false;q('flInspect').setAttribute('aria-pressed','true');
    q('flInspect').textContent=t('عرض الصورة','Artwork');
    preview.select();resize();
@@ -155,6 +178,7 @@
      <div class="df-tools"><button id="flTheme"></button><button id="flLang" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button></div></header>
     <div class="df-model"><div id="flPortrait" aria-hidden="true"></div></div>
     <div class="df-inspect">
+     <button id="flStyle">${icon('edit')}${t('تخصيص','Customize')}</button>
      <button id="flInspect" aria-pressed="false">${t('عرض 3D','View 3D')}</button>
      <select id="flOutfit" hidden aria-label="${t('تغيير الزي','Change outfit')}">${outfits.map(key=>`<option value="${key}">${t(key==='original'?'زي الشخصية':'زي '+F.outfits[key].ar,F.outfits[key].en)}</option>`).join('')}</select>
     </div>
@@ -175,9 +199,11 @@
    q('flName').oninput=e=>{nick=e.target.value;q('flNote').textContent=''};
    q('flName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
    q('flInspect').onclick=inspect;
+   q('flStyle').onclick=()=>customize();
    q('flOutfit').onchange=e=>{
-    if(game)game.player().setOutfit(e.target.value);
-    else write('frontier-outfit',e.target.value);
+    const saved=W.apply(id,W.changeOutfit(id,W.current(id),e.target.value));
+    if(!saved)q('flNote').textContent=t('الحفظ غير متاح في هذا المتصفح','Storage is unavailable');
+    if(game&&game.player().selected()===id)game.player().choose(id);
     preview?.select();
    };
    q('flPlay').onclick=enter;
@@ -226,10 +252,11 @@
     home();
    }
    if(!page)return;
+   if(page==='wardrobe'){customize(true);return}
    stopPreview();
    draft={...prefs,quality:quality(),fps:fps(),name:nick,lang:window.GameI18n.get(),server:room.startsWith('public-')?room:'private',code:room.startsWith('private-')?room.slice(8):''};
    shell.querySelector('.df-overlay').hidden=false;
-   shell.querySelectorAll('.df-top,.df-launch,.df-roster,#flInspect').forEach(o=>o.inert=true);
+   shell.querySelectorAll('.df-top,.df-launch,.df-roster,.df-inspect').forEach(o=>o.inert=true);
    panel=page;settings();
    q('dfClose').focus({preventScroll:true});
   }
@@ -329,7 +356,7 @@
     }
    }
    if(e.key==='Escape'&&!busy){
-    if(panel)close();else if(preview)stopPreview();else if(game)resume();
+    if(studio)studio.cancel();else if(panel)close();else if(preview)stopPreview();else if(game)resume();
    }
    if(e.key==='Tab'&&!shell.hidden){
     const region=panel?shell.querySelector('.df-panel'):shell;

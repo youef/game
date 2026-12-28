@@ -1,0 +1,101 @@
+// One catalogue drives the studio, the saved looks and remote appearance checks.
+(function(){
+ const F=window.FrontierCrew;
+ const catalog={
+  hair:{
+   sweep:['مسرّح','Sweep'],fade:['تدريج','Fade'],knot:['مربوط','Knot'],curls:['مجعد','Curls'],bare:['حليق','Shaved']
+  },
+  top:{
+   tee:['قميص قصير','T-shirt'],long:['كم طويل','Long sleeve'],
+   summit:['جاكيت بسحّاب','Trail jacket','summit.glb']
+  },
+  outer:{off:['بدون','None'],field:['سترة جيوب','Field vest']},
+  bottom:{shorts:['شورت','Shorts'],cargo:['كارغو','Cargo'],denim:['جينز','Jeans']},
+  fabric:{cotton:['قطن','Cotton'],check:['مربعات','Plaid'],camo:['تمويه','Camo'],stripe:['مخطط','Stripes']},
+  scarf:{off:['بدون','None'],on:['وشاح','Scarf']}
+ };
+ const defaultHair={rakan:'sweep',nawaf:'knot',mazin:'curls'};
+ const faceKeys=['jaw','nose','mouth','brow','chin','stubble'];
+ const paints=['hairColor','skin','iris','shirt','accent','pants','shoes','neck'];
+ const has=(dict,v)=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(dict,v);
+ const hex=n=>'#'+n.toString(16).padStart(6,'0');
+ function preset(id,key='original'){
+  const p=F.profiles.find(p=>p.id===id)||F.profiles[0];
+  const base=F.isOutfit(key)?key:'original',look=F.outfits[base];
+  return {base,hair:defaultHair[p.id],hairColor:'#302018',skin:'',iris:'',
+   top:look.sleeves?'long':'tee',bottom:look.pants?'cargo':'shorts',outer:look.vest?'field':'off',
+   fabric:'cotton',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
+   shirt:hex(look.shirt),accent:hex(look.accent??p.vest),pants:hex(look.shorts??p.shorts),
+   shoes:'#ffffff',neck:hex(p.scarf),jaw:0,nose:0,mouth:0,brow:0,chin:0,stubble:0};
+ }
+ function normalize(id,raw){
+  if(!raw||typeof raw!=='object')return preset(id,raw);
+  const result=preset(id,raw.base);
+  for(const key of Object.keys(catalog))if(has(catalog[key],raw[key]))result[key]=raw[key];
+  for(const k of paints)if(typeof raw[k]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[k]))result[k]=raw[k].toLowerCase();
+  for(const k of faceKeys)if(Number.isFinite(raw[k]))result[k]=Math.max(k==='stubble'?0:-100,Math.min(100,Math.round(raw[k])));
+  return result;
+ }
+ // Presets change clothing only. A named snapshot also includes face and hair.
+ function changeOutfit(id,raw,key){
+  const next=preset(id,key),before=normalize(id,raw);
+  for(const k of ['hair','skin','hairColor','iris',...faceKeys])next[k]=before[k];
+  return next;
+ }
+ // Only send non-default values. Never send snapshot names or storage contents.
+ function pack(id,look){
+  const defaults=preset(id,look.base),patch={};
+  for(const k of Object.keys(defaults))if(look[k]!==defaults[k])patch[k]=look[k];
+  return patch;
+ }
+ function unpack(id,base,patch){
+  const look=normalize(id,patch);
+  const safe=preset(id,base);
+  if(patch&&typeof patch==='object')for(const k of Object.keys(safe)){
+   if(k!=='base'&&Object.hasOwn(patch,k))safe[k]=look[k];
+  }
+  return safe;
+ }
+ const key='frontier-wardrobe-v1',currentById=new Map();
+ let library=[];
+ const cleanName=name=>typeof name==='string'?name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,32):'';
+ let data,legacy;
+ try{legacy=localStorage.getItem('frontier-outfit');data=JSON.parse(localStorage.getItem(key))}catch{}
+ for(const {id} of F.profiles)currentById.set(id,normalize(id,data?.active?.[id]??legacy));
+ if(Array.isArray(data?.library)){
+  for(const record of data.library){
+   if(currentById.has(record?.id)&&cleanName(record.name)&&record.look)
+    library.push({id:record.id,name:cleanName(record.name),look:normalize(record.id,record.look)});
+  }
+ }
+ function persist(){
+  try{
+   localStorage.setItem(key,JSON.stringify({active:Object.fromEntries(currentById),library}));
+   return true;
+  }catch{return false}
+ }
+ function current(id){return {...currentById.get(id)}}
+ function apply(id,look){
+  if(!currentById.has(id))return false;
+  const previous=currentById.get(id);
+  currentById.set(id,normalize(id,look));
+  if(!persist()){currentById.set(id,previous);return false}
+  try{localStorage.setItem('frontier-outfit',currentById.get(id).base)}catch{}
+  return true;
+ }
+ function save(id,label,look){
+  const name=cleanName(label);
+  if(!currentById.has(id)||!name)return false;
+  library.unshift({id,name,look:normalize(id,look)});
+  if(persist())return true;
+  library.shift();return false;
+ }
+ function remove(index){
+  if(!library[index])return false;
+  const [old]=library.splice(index,1);
+  if(persist())return true;
+  library.splice(index,0,old);return false;
+ }
+ window.FrontierWardrobe={catalog,defaultHair,normalize,preset,changeOutfit,pack,unpack,current,apply,save,remove,
+  list:()=>library.map(r=>({...r,look:{...r.look}}))};
+})();

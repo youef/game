@@ -113,13 +113,13 @@ window.createWorldMultiplayer=function(){
       p.tag=tagFor(label);p.root.add(p.tag);p.label=label;
     }
     const paint=['sand','ocean','forest','ruby','pearl'].includes(v.paint)?v.paint:'sand';
-    const skin=window.FrontierCrew.isOutfit(v.outfit)?v.outfit:'original';
+    const skin=window.FrontierWardrobe.unpack(character,v.outfit,v.look);
     // Changes to gear only toggle existing layers, never reload an avatar.
     const kit=Number.isInteger(v.kit)?v.kit&7:0;
     if(kit!==p.kit){
       p.kit=kit;p.body?.setKit?.(kit);p.occupant?.setKit?.(kit);
     }
-    const appearance=skin+':'+(riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character);
+    const appearance=JSON.stringify(skin)+':'+(riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character);
     if(appearance!==p.appearance){
       p.appearance=appearance;const version=++p.version;
       if(p.body){p.body.releaseActor?.();p.root.remove(p.body);p.body=null}

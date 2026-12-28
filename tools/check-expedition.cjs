@@ -15,7 +15,7 @@ THREE.GLTFLoader.prototype.loadAsync=function(url){
  const bytes=fs.readFileSync(path.resolve(__dirname,'..',url));
  return new Promise((resolve,reject)=>this.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'',resolve,reject));
 };
-require('../assets/frontier-crew.js');require('../assets/gathering-landmark.js');require('../assets/summit-gear.js');require('../assets/expedition-sites.js');
+require('../assets/frontier-crew.js');require('../assets/wardrobe.js');require('../assets/atelier.js');require('../assets/gathering-landmark.js');require('../assets/summit-gear.js');require('../assets/expedition-sites.js');
 const src=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),chunk=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i+1);assert(i>=0&&j>i,a+' to '+b);return src.slice(i,j)};
 const terrain=chunk('const N=641','const gunz=')+chunk('const sst=(a,b,x)','const CHARACTER_OPTIONS=');
 const HM_B64=src.match(/const HM_B64="([^"]+)"/)[1];
@@ -116,7 +116,7 @@ for(const p of crew.profiles){
   assert.equal(part(peer,'trousers').visible,outfit!=='original');
   assert.equal(part(peer,'vest').visible,['arctic','original'].includes(outfit));
   assert.equal(part(peer,'sleeves').material===part(peer,'shirt').material,['night','arctic'].includes(outfit));
-  assert.equal(part(cs,'legs').material,bare);
+  assert.notEqual(part(cs,'legs').material,bare);
  }
  assert.equal(part(peer,'vest').geometry,vest.geometry);
  assert.notEqual(part(peer,'vest').material,vest.material);
