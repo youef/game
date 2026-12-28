@@ -106,6 +106,19 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  const camp=t('مخيم البقاء','Field camp'),interact=t('تفاعل','Interact');
  ui.innerHTML='<div class="sv-bar">'+button('menu',icon('camp')+'<span>'+camp+'</span>')+button('use',icon('use')+'<span>'+interact+'</span>')+'</div><div class="sv-placing" hidden>'+button('place',icon('check')+t('تثبيت','Place'))+button('rotate',icon('rotate')+t('تدوير','Rotate'))+button('level','')+button('cancel',icon('close'),'aria-label="'+t('إلغاء','Cancel')+'"')+'</div><section class="sv-menu" aria-label="'+camp+'" hidden></section>';
  const list=ui.querySelector('.sv-menu'),placing=ui.querySelector('.sv-placing'),use=ui.querySelector('[data-a=use] span');
+ const useButton=use.closest('button');
+ useButton.hidden=true;
+ useButton.onclick=e=>{e.stopPropagation();action('use')};
+ window.addContextAction?.(useButton);
+ function updateInteraction(){
+  const n=nearest(nodes,4),door=nearest(parts.filter(v=>v.hinge),2.7);
+  const part=!n&&['hammer','mallet'].includes(state.tool)?nearest(parts,3):null;
+  useButton.hidden=!active()||panel||!!kind||!(n||door||part);
+  use.textContent=door&&(!n||distance(door.p.x,door.p.z)<distance(n.m.position.x,n.m.position.z))?
+   (door.p.open?t('إغلاق الباب','Close door'):t('فتح الباب','Open door')):
+   n?({tree:t('قطع خشب','Chop'),ore:t('كسر صخر','Mine'),bush:t('جمع ثمار','Gather'),spring:t('تعبئة ماء','Refill')})[n.type]:
+   t('تفكيك القطعة','Break structure');
+ }
  let tab='build',selected='floor',feedback='';
  function notify(text){
   if(!panel){worldNotice(text);return}
@@ -236,7 +249,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   const a={KeyB:'menu',KeyF:'use',KeyR:kind&&'rotate',Enter:kind&&'place',Escape:kind?'cancel':panel?'menu':''}[e.code];if(a){e.preventDefault();e.stopImmediatePropagation();action(a)}},true);
  function local(p,x,z){const a=p.r*Math.PI/2,c=Math.cos(a),s=Math.sin(a),dx=x-p.x,dz=z-p.z;return [dx*c-dz*s,dx*s+dz*c]}
  return {tick(dt){
-  ui.hidden=!active();if(ui.hidden)return;
+  ui.hidden=!active();updateInteraction();if(ui.hidden)return;
   cool=Math.max(0,cool-dt);
   for(let i=chips.length-1;i>=0;i--){
    const c=chips[i];c.life-=dt;c.v.y-=9.8*dt;c.m.position.addScaledVector(c.v,dt);c.m.rotation.x+=dt*8;
@@ -256,7 +269,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   if(elapsed>=1){state.hunger=Math.max(0,state.hunger-elapsed*.035);state.thirst=Math.max(0,state.thirst-elapsed*.055);elapsed=0;
    if((!state.hunger||!state.thirst)&&saveTime>=5)damage(3,'الإرهاق');
    nodes.forEach(n=>{if(!n.m.visible&&Date.now()>=state.depleted[n.id])n.m.visible=true});
-   const n=nearest(nodes,4);use.textContent=nearest(parts.filter(v=>v.hinge),2.7)?t('الباب','Door'):n?({tree:t('قطع خشب','Chop'),ore:t('كسر صخر','Mine'),bush:t('جمع ثمار','Gather'),spring:t('تعبئة ماء','Refill')})[n.type]:interact;
+
    if(panel)list.querySelector('.sv-stock').innerHTML=stats();
    if(saveTime>=5){saveTime=0;
     if(state.hunger<18||state.thirst<18)notify(state.thirst<18?'العطش مرتفع · اجمع الماء واشرب':'الجوع مرتفع · اجمع الثمار وكُل');save()}

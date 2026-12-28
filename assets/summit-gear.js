@@ -275,7 +275,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
  const [vest,helmet,pack]=items;
  const button=document.createElement('button');
  button.style.cssText='display:none;position:fixed;bottom:calc(62px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:1400;border-radius:13px;border:1px solid #ffd58e;background:#102a35ed;color:white;padding:13px 16px;font:600 14px system-ui;white-space:nowrap;touch-action:manipulation';
- document.body.append(button);
+ document.body.append(button);window.addContextAction?.(button);
  function sync(){
   window.FrontierCrew.equipment(avatar,{helmet:helmet.on,vest:vest.on,chute:pack.on,rank:tierColors[bag.level]});
   save();

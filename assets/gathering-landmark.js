@@ -474,7 +474,7 @@
    status.style.cssText=css+'display:none;bottom:calc(25px + env(safe-area-inset-bottom,0px));pointer-events:none;text-align:center';
    const caption=document.createElement('div'),bar=document.createElement('div');
    bar.style.cssText='height:3px;background:#70f6cc;margin-top:7px;transform-origin:right;border-radius:3px';
-   status.append(caption,bar);document.body.append(prompt,status);
+   status.append(caption,bar);document.body.append(prompt,status);window.addContextAction?.(prompt);
    function ease(t){t=clamp(t,0,1);return t*t*(3-2*t)};
    const travel=8,close=.75,open=.75,exit=.8,arrival=close+travel;
    let riding=false,elapsed=0,from=0,ready=false;

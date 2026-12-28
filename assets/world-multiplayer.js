@@ -26,7 +26,7 @@ window.createWorldMultiplayer=function(){
   panel.className='world-room-panel';panel.hidden=true;panel.dir='rtl';
   document.body.append(panel);
   const rideButton=document.createElement('button');rideButton.type='button';rideButton.className='world-ride-button';
-  rideButton.hidden=true;rideButton.onclick=()=>tryEnter();document.body.append(rideButton);
+  rideButton.hidden=true;rideButton.onclick=()=>tryEnter();document.body.append(rideButton);window.addContextAction?.(rideButton);
 
   const element=(tag,txt)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;return e};
   const roomLabel=r=>r.startsWith('public-')?'السيرفر '+r.slice(7):'غرفة '+r.slice(8);

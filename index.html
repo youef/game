@@ -67,11 +67,12 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/world-effects.js?v=explorers1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=pearl4"></script>
+</style><script src="./assets/world-effects.js?v=explorers1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=context4"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=1"></script>
-<script src="./assets/expedition.js?v=1"></script>
-<script src="./assets/summit-gear.js?v=explorers1"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=studio1"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><link rel="stylesheet" href="./assets/survival.css?v=camp2"><script src="./assets/survival-catalog.js"></script><script src="./assets/survival.js?v=harvest3"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
+<script src="./assets/context-actions.js?v=1"></script>
+<script src="./assets/expedition.js?v=context4"></script>
+<script src="./assets/summit-gear.js?v=context4"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=context4"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><link rel="stylesheet" href="./assets/survival.css?v=context4"><script src="./assets/survival-catalog.js"></script><script src="./assets/survival.js?v=context4"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -2242,7 +2243,7 @@ function clipCityCamera(tx,tz,ex,ez){
 }
 const doorButton=document.createElement('button');doorButton.type='button';
 doorButton.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(205px + env(safe-area-inset-bottom,0px));z-index:9;padding:12px 22px;border:1px solid #e4c47e;border-radius:16px;background:#233440;color:#fff;font-size:16px;direction:rtl;touch-action:manipulation';
-doorButton.onclick=toggleCityDoor;document.body.appendChild(doorButton);
+doorButton.onclick=toggleCityDoor;window.addContextAction(doorButton);
 const SKIN=[[.62,.45,.34],[.55,.38,.28],[.7,.52,.4]],KC=[[.85,.25,.2],[.2,.45,.8],[.9,.75,.2],[.3,.65,.35],[.95,.95,.95],[.9,.5,.7]];
 function mkPerson(kind,sd){const g=new THREE.Group(),up=new THREE.Group();g.add(up);const man=kind==='man',wom=kind==='woman',sk=SKIN[sd%3];
  const rc=man?[.94,.93,.9]:wom?[.05,.05,.06]:KC[sd%KC.length],mr=mat(...rc),ms=mat(...sk);
@@ -2356,7 +2357,7 @@ $('resumeGame').onclick=()=>setPaused(false);
 const ob=document.createElement('button');ob.textContent='نظرة علوية';ob.onclick=()=>{setOver(!S.over);if(menuOpen)renderMenu()};
 const bd=$('bd');
 const wb=document.createElement('button');wb.textContent=PRE.clear.n;wb.onclick=()=>{wi=(wi+1)%ORD.length;TGT=PRE[ORD[wi]];wb.textContent=TGT.n;if(TGT.rain>.5)msg('المطر يطفئ النيران');if(menuOpen)renderMenu()};
-const bf=document.createElement('button');bf.id='bf';bf.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:5;padding:10px 18px;font-size:15px;border-radius:14px;border:0;background:#e8761a;color:#fff';document.body.appendChild(bf);
+const bf=document.createElement('button');bf.id='bf';bf.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:5;padding:10px 18px;font-size:15px;border-radius:14px;border:0;background:#e8761a;color:#fff';window.addContextAction(bf);
 let nearF=null;bf.onclick=()=>{if(!nearF)return;if(!nearF.on&&TGT.rain>.5){msg('المطر يمنع إشعال النار');return}nearF.on=!nearF.on;msg(nearF.on?'تم إشعال النار 🔥':'تم إطفاء النار')};
 function unstick(){resetLocomotion();for(let i=0;i<4;i++){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.5);resolveV(tmp,.5,null);S.x=tmp.x;S.z=tmp.z}S.y=surfaceAt(S.x,S.z);S.vy=0;S.grounded=true}
 function tp(x,z){if(S.dead||S.towerFall)return;expedition?.reset();S.towerFall=false;window.landmarkLift?.reset();if(worldMP?.isRiding())worldMP.exitRide();exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false);
@@ -2961,7 +2962,7 @@ const islandSiteText=islandPanel.querySelector('.island-site span'),islandLoot=i
 document.body.appendChild(islandPanel);
 const islandAction=document.createElement('button');
 islandAction.style.cssText='position:fixed;bottom:calc(190px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:6;background:#126c69;color:white;border:1px solid #8de0cd;border-radius:14px;padding:11px 18px;font:bold 15px system-ui;display:none;touch-action:manipulation';
-document.body.appendChild(islandAction);
+window.addContextAction(islandAction);
 let islandUse=null;
 function islandInteract(){if(islandUse&&!S.paused&&!menuOpen){islandUse();return true}return false}
 islandAction.onclick=islandInteract;
@@ -3124,6 +3125,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  if(S.car)seatDriver();
  if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d);atmStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt);atmStep(dt)}}
  expedition.tick(dt,tm);gear.tick(tm,dt);combat.tick(dt);window.frontierSurvival?.tick(dt);
+ const contextDock=document.getElementById('contextActions');if(contextDock)contextDock.hidden=!window.frontierPlaying||S.paused||S.dead||S.over||menuOpen;
  if(S.car&&lid===null&&!S.over){const d=Math.atan2(Math.sin(S.car.th+Math.PI-S.yaw),Math.cos(S.car.th+Math.PI-S.yaw));S.yaw+=d*Math.min(1,dt*2)}
  if(!S.paused&&Math.hypot(S.x-gCx,S.z-gCz)>6)rebuildGrass(S.x,S.z);
  if(!effects?.eyes()&&!S.over)S.pitch=Math.max(.05,S.pitch);

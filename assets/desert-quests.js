@@ -113,7 +113,7 @@ window.createDesertQuests=function(api){
   document.body.append(panel);
   const button=document.createElement('button');
   button.style.cssText='display:none;position:fixed;bottom:calc(240px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:7;background:#456a43;color:white;border:1px solid #d8bd80;border-radius:14px;padding:12px 20px;font:bold 15px system-ui;touch-action:manipulation';
-  document.body.append(button);
+  document.body.append(button);window.addContextAction?.(button);
   let nearby=null,target=null,lastPos=null,scan=0,lastSave=0,tracked=true;
   const distance=p=>Math.hypot(S.x-p.x,S.z-p.z);
   function mission(){return missions[Math.min(state.mission,missions.length-1)]}

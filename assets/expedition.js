@@ -22,6 +22,7 @@ window.createExpedition=function(ctx){
  }
  const poseKey=control('انحناء','right:calc(var(--pad-x,22px) + var(--step,77px) * 2);bottom:var(--pad-y,28px);width:var(--key,60px);padding:0;font-size:11px;border-radius:50%;height:var(--key,60px)',cycle);
  const action=control('استكشاف','bottom:calc(max(10px, 199px - 32vw) + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);border-color:#edc879;color:#ffe09c',act);
+ window.addContextAction?.(action);
  const meter=document.createElement('div'),airFill=document.createElement('div');
  meter.style.cssText='position:fixed;display:none;z-index:11;top:calc(57px + env(safe-area-inset-top,0px));left:calc(15px + env(safe-area-inset-left,0px));width:94px;height:7px;background:#102c3add;overflow:hidden;border:1px solid #defa;border-radius:6px;pointer-events:none';
  meter.setAttribute('aria-label','الأكسجين');meter.setAttribute('role','meter');
