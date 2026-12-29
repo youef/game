@@ -73,7 +73,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=detail12"></script>
-<script src="./assets/arsenal.js?v=bag3"></script>
+<script src="./assets/arsenal.js?v=grip4"></script>
 <style>
 #survivalUI .sv-bar [data-a=menu]{display:none!important}
 body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-index:2;background:#152e40}
@@ -3044,6 +3044,7 @@ function walk(dt,f,r,tm){
  else mountainTumble=lerp(mountainTumble,0,Math.min(1,dt*2.4));
  mountainTumblePhase+=dt*(5+slideSpeed*1.6)*mountainTumble;
  player.position.y=S.y-mountainTumble*.12;
+ if(window.arsenal?.armed)S.face=S.fa=S.yaw+Math.PI;
  player.rotation.set(damp(player.rotation.x,pitch+Math.sin(mountainTumblePhase)*mountainTumble*.72,12,dt),S.fa+Math.sin(mountainTumblePhase)*mountainTumble*.24,damp(player.rotation.z,roll+Math.cos(mountainTumblePhase*.8)*mountainTumble*.92,12,dt));
  characterMoving=locomotion.speed>.25;characterRunning=running}
 // Beach seating and shade on the sandy shore.

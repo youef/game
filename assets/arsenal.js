@@ -3,6 +3,72 @@ window.fieldWeapons=[
  {id:'falcon',name:'صقر',damage:95,range:160,delay:1100,zoom:5,length:.93},
  {id:'storm',name:'عاصفة',damage:68,range:32,delay:460,zoom:1.5,length:.73}
 ];
+// Support palm position along the fore-end, stock reach and recoil in metres.
+const gripProfiles={
+ pulse:{support:.245,reach:.26,kick:.022},
+ falcon:{support:.32,reach:.24,kick:.046},
+ storm:{support:.285,reach:.25,kick:.034}
+};
+window.createWeaponPose=function(T,bones,pose){
+ const vector=()=>new T.Vector3();
+ const center=vector(),shoulder=vector(),axis=vector(),bend=vector(),elbow=vector();
+ const wrist=vector(),palm=vector(),forward=vector(),side=vector(),from=vector(),to=vector();
+ const delta=new T.Quaternion(),inverse=new T.Quaternion(),up=new T.Vector3(0,1,0);
+ function point(bone,localAxis,target){
+  bone.parent.getWorldQuaternion(inverse).invert();
+  to.copy(target).sub(bone.getWorldPosition(from)).applyQuaternion(inverse).normalize();
+  from.copy(localAxis).applyQuaternion(bone.quaternion).normalize();
+  bone.quaternion.premultiply(delta.setFromUnitVectors(from,to));
+ }
+ function solve(suffix,sign){
+  const arm=bones['Arm.'+suffix],fore=bones['Forearm.'+suffix],hand=bones['Hand.'+suffix];
+  for(const bone of [arm,fore,hand])pose(bone.name,0,0,0);
+  arm.getWorldPosition(shoulder);
+  const upper=fore.getWorldPosition(from).distanceTo(shoulder);
+  const lower=hand.getWorldPosition(to).distanceTo(from);
+  axis.subVectors(wrist,shoulder);
+  const d=T.MathUtils.clamp(axis.length(),Math.abs(upper-lower)+.001,upper+lower-.001);
+  axis.normalize();
+  // Project the elbow guide onto the plane perpendicular to the shoulder-wrist axis.
+  bend.copy(side).multiplyScalar(sign*.52).addScaledVector(up,-1);
+  bend.addScaledVector(axis,-bend.dot(axis)).normalize();
+  const along=(upper*upper-lower*lower+d*d)/(2*d);
+  elbow.copy(shoulder).addScaledVector(axis,along).addScaledVector(bend,Math.sqrt(Math.max(0,upper*upper-along*along)));
+  point(arm,fore.position,elbow);
+  point(fore,hand.position,wrist);
+  point(hand,up,palm);
+  hand.updateMatrixWorld(true);
+ }
+ return function(model,id,cam,focus,recoil){
+  const profile=gripProfiles[id];
+  bones['Arm.R'].getWorldPosition(center);
+  center.lerp(bones['Arm.L'].getWorldPosition(from),.5);
+  cam.getWorldDirection(forward);
+  side.crossVectors(up,forward).normalize();
+  model.position.copy(center).addScaledVector(side,-.065).addScaledVector(up,-.17+.09*focus)
+   .addScaledVector(forward,profile.reach-profile.kick*recoil);
+  model.lookAt(to.copy(cam.position).addScaledVector(forward,65));
+  model.rotateX(-recoil*profile.kick);
+  model.updateMatrixWorld(true);
+  // Keep the support wrist within reach even on steep camera angles.
+  const supportY=id==='storm'?.007:.037;
+  wrist.set(.027,supportY,profile.support).applyMatrix4(model.matrixWorld)
+   .addScaledVector(side,.041).addScaledVector(forward,-.06);
+  bones['Arm.L'].getWorldPosition(shoulder);
+  const reach=bones['Forearm.L'].position.length()+bones['Hand.L'].position.length()-.006;
+  const excess=axis.subVectors(wrist,shoulder).length()-reach;
+  if(excess>0){
+   model.position.addScaledVector(axis.normalize(),-excess);
+   model.updateMatrixWorld(true);
+  }
+  palm.set(-.012,.002,0).applyMatrix4(model.matrixWorld);
+  wrist.set(-.044,-.021,-.059).applyMatrix4(model.matrixWorld);
+  solve('R',-1);
+  palm.set(.027,supportY,profile.support).applyMatrix4(model.matrixWorld);
+  wrist.copy(palm).addScaledVector(side,.041).addScaledVector(forward,-.06);
+  solve('L',1);
+ };
+};
 window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground,active,canLoot=active,msg,network,combat}){
  const guns=window.fieldWeapons,models={},loader=new T.GLTFLoader();
  await Promise.all([...guns.map(g=>g.id),'optic0','optic1','optic2','ammo','bolt','spark'].map(async id=>{
@@ -110,13 +176,14 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   scene.add(obj);effects.push({obj,from,to,start:performance.now()});
  }
  const glow=[0xffb737,0xff5533,0x65f5ff].map(color=>new T.MeshBasicMaterial({color}));
- const direction=new T.Vector3(),hand=new T.Vector3();
+ const holdWeapon=window.createWeaponPose(T,bones,pose);
+ let lastShot=-Infinity,lastPose=performance.now(),focus=0;
  function fire(){
   if(!weapon||!active()||performance.now()<next)return;
   const g=guns[current],ammo=g.id+'Ammo';
   next=performance.now()+g.delay;
   if(!save[ammo]){held=false;msg('اجمع ذخيرة '+g.name);return}
-  save[ammo]--;store();
+  lastShot=performance.now();save[ammo]--;store();
   const start=weapon.localToWorld(new T.Vector3(0,.11,g.length));
   const ray=new T.Ray(cam.position.clone(),cam.getWorldDirection(new T.Vector3()));
   let best=g.range+cam.position.distanceTo(start),hit=null;
@@ -176,10 +243,10 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   if(weapon){
    weapon.visible=show;scope.hidden=!save[g.id+'Scope'];scope.textContent=g.zoom+'×';
    if(show){
-    pose('Arm.R',1.28,0,.09);pose('Forearm.R',.29,0,0);
-    pose('Arm.L',1.34,0,-.38);pose('Forearm.L',.3,0,0);
-    bones['Hand.R'].getWorldPosition(hand);weapon.position.copy(hand);
-    cam.getWorldDirection(direction);weapon.lookAt(direction.multiplyScalar(60).add(cam.position));
+    focus+=((aim?1:0)-focus)*(1-Math.exp(-(now-lastPose)/85));
+    lastPose=now;
+    const age=(now-lastShot)/65;
+    holdWeapon(weapon,g.id,cam,focus,age<8?age*Math.exp(1-age):0);
     if(held)fire();
    }
   }
