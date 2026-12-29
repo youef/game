@@ -2,7 +2,7 @@
 window.createCityServices = function(api) {
   const {THREE,scene,CITY,PS,S,VEH,OB,player,gmcP,nisP,mkVeh,enterCar,exitCar,
     isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard} = api;
-  const catalog=new Map([['gmc',['جي إم سي',gmcP]],['nissan',['نيسان',nisP]]]);
+  const catalog=new Map([['gmc',['جي إم سي',gmcP]],['nissan',['نيسان',nisP]],['trail-bike',['بسكليت جبلي',null]]]);
   const paints=[
     ['sand','اللون الأصلي',0xc5ab79,0],['ocean','أزرق بحري',0x1674a4,100],
     ['forest','أخضر داكن',0x27785d,100],['ruby','أحمر ياقوتي',0xa92f42,150],
@@ -43,17 +43,26 @@ window.createCityServices = function(api) {
   }
   function summon(id){
     const item=catalog.get(id);if(!item)return;
-    if(api.isAboard())api.leaveBoat();
-    if(S.car)exitCar();
-    if(summoned){api.removeVehicle(summoned);summoned=null}
+    const bike=id==='trail-bike'?api.trailBike:null;
+    if(bike?.remoteBusy){msg('الدراجة مستخدمة الآن');return}
+    if(bike&&S.car===bike){api.closeMenu();return}
     let spot=null;
     for(let r=7;r<=23&&!spot;r+=4)for(let k=0;k<16;k++){
       const a=k*Math.PI/8,x=S.x+Math.sin(a)*r,z=S.z+Math.cos(a)*r;
-      if(Math.abs(x)>630||Math.abs(z)>630||isW(x,z)||VEH.some(v=>Math.hypot(v.x-x,v.z-z)<6))continue;
-      const p={x,z};resolve(p,2);resolveV(p,2,null);
+      if(Math.abs(x)>(bike?api.mapLimit:630)||Math.abs(z)>(bike?api.mapLimit:630)||isW(x,z)||VEH.some(v=>v!==bike&&Math.hypot(v.x-x,v.z-z)<6))continue;
+      const p={x,z};resolve(p,2);resolveV(p,2,bike);
       if(Math.hypot(p.x-x,p.z-z)<.1){spot=p;break}
     }
-    if(!spot){msg('لا توجد مساحة كافية لاستدعاء السيارة');return}
+    if(!spot){msg(bike?'لا توجد مساحة كافية لاستعادة الدراجة':'لا توجد مساحة كافية لاستدعاء السيارة');return}
+    if(api.isAboard())api.leaveBoat();
+    if(S.car)exitCar();
+    if(bike){
+      bike.x=spot.x;bike.z=spot.z;bike.th=S.fa;bike.vx=bike.vz=bike.lean=bike.cadence=0;
+      api.place(bike.g,bike.x,bike.z,bike.th);
+      S.x=bike.x;S.z=bike.z;S.y=surfaceAt(bike.x,bike.z);
+      enterCar(bike);api.closeMenu();msg('تمت استعادة الدراجة');return;
+    }
+    if(summoned){api.removeVehicle(summoned);summoned=null}
     summoned=mkVeh(item[1],spot.x,spot.z,S.yaw+Math.PI,null,'spawn-'+(window.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36)));
     if(id==='gmc'||id==='kodiak')summoned.big=true;
     paintVehicle(summoned);
@@ -73,7 +82,7 @@ window.createCityServices = function(api) {
     const grid=document.createElement('div');grid.className='menu-grid';
     if(tab==='garage'){
       title.textContent='معرض السيارات';
-      for(const [id,[label]] of catalog)grid.append(menuCard(label,'استدعاء والركوب','car',()=>summon(id)));
+      for(const [id,[label]] of catalog)grid.append(menuCard(label,id==='trail-bike'?'استعادة وركوب':'استدعاء والركوب','car',()=>summon(id)));
     }else if(tab==='store'){
       title.textContent='متجر الألوان · الرصيد '+saved.credits;
       for(const [id,label,,cost] of paints){

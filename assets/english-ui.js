@@ -55,7 +55,7 @@
   'يتم تبديل الشخصية مع الحفاظ على موقعك وحركة اللعب.':'Switch characters while keeping your position and progress.',
   'تم اختيار':'Selected','تعذر تحميل الشخصية':'Could not load character','تعذر تحميل':'Could not load',
   '؛ تحقق من الملفات وافتح اللعبة عبر خادم محلي':' · Check the files and open the game through a local server',
-  'معرض السيارات':'Vehicle showroom','استدعاء والركوب':'Summon and enter','متجر الألوان':'Paint store',
+  'بسكليت جبلي':'Mountain bike','استعادة وركوب':'Recall and ride','تمت استعادة الدراجة':'Bike recalled','الدراجة مستخدمة الآن':'Bike is in use','لا توجد مساحة كافية لاستعادة الدراجة':'No space nearby to recall the bike','معرض السيارات':'Vehicle showroom','استدعاء والركوب':'Summon and enter','متجر الألوان':'Paint store',
   'شراء':'Buy','اختيار اللون':'Select color','اللون المختار':'Selected color','اللون الأصلي':'Original color',
   'أزرق بحري':'Ocean blue','أخضر داكن':'Forest green','أحمر ياقوتي':'Ruby red','أبيض لؤلؤي':'Pearl white',
   'لا توجد مساحة كافية لاستدعاء السيارة':'Not enough space to summon a vehicle','تم استدعاء':'Vehicle summoned:',
