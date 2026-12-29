@@ -1,0 +1,49 @@
+/* Keep the catalogue usable on phones with short landscape screens. */
+#survivalUI .sv-menu nav{touch-action:pan-x;scrollbar-width:none;flex-shrink:0}
+#survivalUI .sv-menu nav::-webkit-scrollbar{display:none}
+#survivalUI .sv-menu nav button{flex:1 0 auto;padding-inline:12px;min-height:36px}
+#survivalUI .sv-size{position:absolute;bottom:3px;left:4px;padding:2px 7px;border:1px solid #fff3;
+ border-radius:4px;background:#071a2ada;color:#ffe8b2;font:700 11px/1.3 system-ui}
+#survivalUI .sv-menu[data-tab=ready] .sv-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(104px,1fr)}
+#survivalUI .sv-body{min-width:0;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+#survivalUI .sv-body img{max-width:100%;pointer-events:none}
+#survivalUI .sv-grid button{grid-template-columns:minmax(0,1fr)}
+#survivalUI .sv-grid{touch-action:pan-y;scrollbar-color:#588496 transparent}
+#survivalUI .sv-menu footer button[data-a=move]{background:#235663;border-color:#6ccabf}
+#survivalUI .sv-tip{font-size:12px;color:#9ed4dd;margin-inline-end:10px}
+#survivalUI .sv-placing button[data-a=range]{color:#fff0be;font-variant-numeric:tabular-nums}
+#survivalUI .sv-menu :is(article,header,nav,.sv-stock){min-width:0}
+#survivalUI .sv-menu{overflow:hidden;min-width:0}
+@media(max-height:500px) and (orientation:landscape){
+ #survivalUI .sv-menu[data-tab=ready] .sv-grid{grid-auto-rows:minmax(76px,1fr)}
+ #survivalUI .sv-menu nav button{font-size:12px;padding:5px 9px;min-height:32px}
+ #survivalUI .sv-menu .sv-stock{flex-shrink:0;gap:10px;touch-action:pan-x;scrollbar-width:none}
+ #survivalUI .sv-menu article{gap:2px}
+ #survivalUI .sv-size{font-size:10px}
+ #survivalUI .sv-menu footer{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0;justify-content:safe end}
+ #survivalUI .sv-menu footer button{flex-shrink:0}
+ #survivalUI .sv-menu .sv-feedback{min-width:0}
+ #survivalUI .sv-grid button span{font-size:11px}
+}
+@media(max-width:540px) and (orientation:portrait){
+ #survivalUI .sv-menu nav{padding:1px 5px 0;gap:1px}
+ #survivalUI .sv-menu nav button{padding:5px;font-size:11px;gap:3px}
+ #survivalUI .sv-menu nav button svg{width:15px;height:15px}
+ #survivalUI .sv-body{grid-template-columns:minmax(0,1fr)}
+ #survivalUI .sv-grid button span{font-size:12px}
+ #survivalUI .sv-menu .sv-stock{flex-wrap:wrap;flex-shrink:0;gap:4px 10px;justify-content:center;padding:5px 8px}
+ #survivalUI .sv-menu .sv-stock .sv-divider{display:none}
+ #survivalUI .sv-menu .sv-stock .sv-amt{gap:3px}
+ #survivalUI .sv-tip{width:100%;font-size:11px;text-align:center;margin:0}
+ #survivalUI .sv-menu h3{font-size:16px}
+ #survivalUI .sv-menu article{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:5px}
+ #survivalUI .sv-primary button{padding:8px 4px;font-size:12px}
+ #survivalUI .sv-menu footer .sv-feedback:not(:empty){flex-basis:100%}
+}
+@media(max-height:410px) and (orientation:landscape){
+ #survivalUI .sv-menu[data-tab=tools] article{display:grid;align-content:start;grid-template-columns:32% minmax(0,1fr);column-gap:7px}
+ #survivalUI .sv-menu[data-tab=tools] .sv-guide{font-size:11px;line-height:1.35;margin:0}
+ #survivalUI .sv-menu[data-tab=tools] .sv-stage{grid-row:span 4;height:100%}
+ #survivalUI .sv-menu[data-tab=tools] .sv-price{justify-content:center;font-size:11px}
+ #survivalUI .sv-menu[data-tab=tools] .sv-primary button{padding:5px;font-size:12px}
+}

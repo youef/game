@@ -95,8 +95,11 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 #gameMenu .bagContents img{width:30px;height:30px;object-fit:contain}
 @media(max-width:520px){#weaponTray{left:8px;top:calc(49px + env(safe-area-inset-top))}#gameMenu .weaponTile{font-size:10px;padding:4px}#gameMenu .weaponTile span img{width:18px}}
 </style>
-<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=arsenal1"></script><script src="./assets/english-ui.js?v=bike22"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/survival-catalog.js?v=saudi19"></script><script src="./assets/survival.js?v=field21"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=field21"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
+<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=arsenal1"></script><script src="./assets/english-ui.js?v=bike22"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/diyar-build.js?v=diyar1"></script>
+<script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/survival.js?v=diyar1"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=field21"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
+<link rel="stylesheet" href="./assets/diyar.css?v=diyar1">
 <script src="./assets/field-ui.js?v=field21"></script>
 </head><body>
 <canvas id="cv"></canvas>
@@ -1562,8 +1565,9 @@ gmat.onBeforeCompile=sh=>{sh.uniforms.uT=gu;sh.vertexShader=sh.vertexShader.repl
  float kk=position.y*position.y;mvPosition.xz+=vec2(sin(uT*1.7+mvPosition.x*.3+mvPosition.z*.2)+.4,cos(uT*1.3+mvPosition.z*.3))*.16*kk*hh;
  mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`)};
 const grass=new THREE.InstancedMesh(tuftGeo(),gmat,GM);grass.setColorAt(0,new THREE.Color(1,1,1));grass.frustumCulled=false;scene.add(grass);let gCx=1e9,gCz=1e9;const gA=grass.instanceMatrix.array,gCol=grass.instanceColor.array;
+let trimmedGrass=new Set();
 function rebuildGrass(cx,cz){gCx=cx;gCz=cz;const st=.78,i0=Math.floor((cx-GR)/st),i1=Math.ceil((cx+GR)/st),j0=Math.floor((cz-GR)/st),j1=Math.ceil((cz+GR)/st);let n=0;
- for(let j=j0;j<=j1&&n<GM;j++)for(let i=i0;i<=i1&&n<GM;i++){const x=(i+rnd(i,j,1)*.95)*st,z=(j+rnd(i,j,2)*.95)*st,dd=Math.hypot(x-cx,z-cz);if(dd>GR||Math.abs(x)>HALF-3||Math.abs(z)>HALF-3)continue;
+ for(let j=j0;j<=j1&&n<GM;j++)for(let i=i0;i<=i1&&n<GM;i++){const x=(i+rnd(i,j,1)*.95)*st,z=(j+rnd(i,j,2)*.95)*st,dd=Math.hypot(x-cx,z-cz);if(dd>GR||Math.abs(x)>HALF-3||Math.abs(z)>HALF-3||trimmedGrass.has(Math.floor(x)*4096+Math.floor(z)))continue;
   const k=mi(x,z),de=MK[k]/255,rk=MK[k+1]/255,d=de*(1-rk*1.2);if(d<=.03||rnd(i,j,3)>Math.pow(d,.55)||isW(x,z)||seaR(x,z)<.95||roadClearance(x,z)<1.5||inLandmark(x,z)||nearSite(x,z,-14))continue;
   const y=hAt(x,z),fade=1-sst(GR*.72,GR,dd),s=(.7+.9*rnd(i,j,4))*(.6+.6*de)*fade;if(s<.08)continue;const a=rnd(i,j,5)*6.28,cs=Math.cos(a)*s,sn=Math.sin(a)*s,o=n*16,dry=clamp(rnd(i,j,6)*.5+(1-de)*.7,0,1);
   gA.set([cs,0,-sn,0,0,s,0,0,sn,0,cs,0,x,y-.03,z,1],o);gCol[n*3]=lerp(.85,1.7,dry);gCol[n*3+1]=lerp(1,1.15,dry);gCol[n*3+2]=lerp(.9,.5,dry);n++}
@@ -3367,7 +3371,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  else{heroCamera.dist=damp(heroCamera.dist,targetDist,7,dt);heroCamera.y=mode==='hero'?damp(heroCamera.y,targetY,11,dt):targetY}
  Object.assign(heroCamera,{x:tx,z:tz,mode});const ty=heroCamera.y,cameraDist=heroCamera.dist;
  let ex=tx+Math.sin(S.yaw)*cp*cameraDist,ez=tz+Math.cos(S.yaw)*cp*cameraDist,ey=ty+.2+Math.sin(S.pitch)*cameraDist;ey=Math.max(ey,hAt(ex,ez)+1,isW(ex,ez)?.8:-1e9);
- if(!S.car&&!S.over){const k=clipCityCamera(tx,tz,ex,ez);ex=lerp(tx,ex,k);ez=lerp(tz,ez,k);ey=lerp(ty,ey,k)}
+ if(!S.car&&!S.over){const k=Math.min(clipCityCamera(tx,tz,ex,ez),mode==='hero'?(window.frontierSurvival?.camera?.(tx,ty,tz,ex,ey,ez)??1):1);ex=lerp(tx,ex,k);ez=lerp(tz,ez,k);ey=lerp(ty,ey,k)}
  cam.position.set(ex,ey,ez);cam.lookAt(tx,ty,tz);if(mountainImpactShake>.001||mountainTumble>.08){const q=Math.max(mountainImpactShake,mountainTumble*.22),st=tm*42;cam.position.x+=Math.sin(st)*q*.12;cam.position.y+=Math.cos(st*1.31)*q*.09;cam.position.z+=Math.sin(st*.77)*q*.08;if(mountainTumble>.08)cam.rotateZ(Math.sin(tm*10)*mountainTumble*.035);}sky.position.copy(cam.position);if(!S.car&&!aboard)player.visible=Math.hypot(cam.position.x-S.x,cam.position.z-S.z)>2.2;
  if(window.arsenal?.armed){
   const shoulder=.52;
@@ -3687,7 +3691,14 @@ function refreshGround(changes){
 // Keep the underlying heights so removing a build restores the original slope.
 const originalGround=new Map();
 let plots=new Map();
-function gradePlots(builds){
+function gradePlots(builds,sites){
+ // Clear grass under actual footprints. A metre grid avoids testing every tuft against every building.
+ const mask=new Set();
+ for(const {area:b} of sites){
+  for(let x=Math.floor(b.x-b.w-.4);x<b.x+b.w+.4;x++)for(let z=Math.floor(b.z-b.d-.4);z<b.z+b.d+.4;z++)mask.add(x*4096+z);
+ }
+ if(mask.size!==trimmedGrass.size||Array.from(mask).some(k=>!trimmedGrass.has(k)))gCx=1e9;
+ trimmedGrass=mask;
  const next=new Map();
  for(const {p} of builds){
   if(p.kind!=='floor'&&p.kind!=='pool')continue;
