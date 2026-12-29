@@ -25,10 +25,16 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   }
  });
  const key='frontier-settlement-v1';
- let saved={},isNew=false;try{const raw=localStorage.getItem(key);isNew=raw===null;saved=JSON.parse(raw)||{}}catch{}
- const starter=isNew?2000000:0;
- const state=Object.assign({wood:starter,stone:starter,food:starter,water:starter,hunger:90,thirst:90,owned:[],tool:'',coins:starter,tiers:{},terrain:[],parts:[],depleted:{},origin:[S.x,S.z]},saved);
- if(isNew){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+ let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+ const state=Object.assign({wood:0,stone:0,food:0,water:0,hunger:90,thirst:90,owned:[],tool:'',coins:0,tiers:{},terrain:[],parts:[],depleted:{},origin:[S.x,S.z]},saved);
+ if(state.communityGiftVersion!==1){
+  for(const resource of ['coins','wood','stone','food','water']){
+   const balance=Number.isFinite(state[resource])?state[resource]:0;
+   state[resource]=balance+2000000;
+  }
+  state.communityGiftVersion=1;
+  try{localStorage.setItem(key,JSON.stringify(state))}catch{worldNotice('تعذّر حفظ الهدية في المتصفح')}
+ }
  state.tiers??={};state.terrain??=[];state.coins=Number.isFinite(state.coins)?state.coins:0;
  state.terrain.forEach(editTerrain);
  const outdoor=['fence','gate','farm','pool','paving','pergola'];
