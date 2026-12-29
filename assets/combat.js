@@ -61,11 +61,19 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
 window.heroStrike=function(pose,age,seq){
  if(age<0||age>=510)return;
  const side=seq%2?'R':'L',sign=side==='L'?1:-1;
- const f=age<175?age/175:1-(age-175)/335;
- const k=f*f*(3-2*f);
- pose('Body',.10*k,-sign*.31*k,0);
- pose('Arm.'+side,1.44*k,0,-sign*.24);
- pose('Forearm.'+side,.14+.65*Math.sin(k*Math.PI),0,0);
- pose('Hand.'+side,-.08*k,0,0);
- pose('Forearm.'+(side==='R'?'L':'R'),.24+.86*k,0,0);
+ // Wind up, extend at the damage frame, then return to guard.
+ const smooth=n=>{const u=Math.max(0,Math.min(1,n));return u*u*(3-2*u)};
+ const guard=smooth(age/85)*(1-smooth((age-285)/225));
+ const drive=smooth((age-45)/110)*(1-smooth((age-165)/195));
+ const wind=smooth(age/55)*(1-smooth((age-55)/90));
+ const turn=sign*(.13*wind-.39*drive);
+ const other=side==='R'?'L':'R';
+ pose('Root',0,turn*.30,0,guard);
+ pose('Body',.08+.13*drive,turn,sign*.045*drive,guard);
+ pose('Head',-.07-.09*drive,-turn*.65,0,guard);
+ pose('Arm.'+side,.29-.24*wind+1.21*drive,0,-sign*(.14+.11*drive),guard);
+ pose('Forearm.'+side,1.29+.26*wind-1.17*drive,0,-sign*.08,guard);
+ pose('Hand.'+side,-.06,sign*.13*drive,0,guard);
+ pose('Arm.'+other,.38-.16*drive,0,sign*.18,guard);
+ pose('Forearm.'+other,1.35+.25*drive,0,sign*.22,guard);
 };

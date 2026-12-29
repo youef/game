@@ -72,7 +72,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=1"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=context4"></script>
-<script src="./assets/summit-gear.js?v=context4"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=glass9"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><link rel="stylesheet" href="./assets/survival.css?v=round6"><script src="./assets/survival-catalog.js?v=home5"></script><script src="./assets/survival.js?v=glass9"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=crystal10"></head><body>
+<script src="./assets/summit-gear.js?v=context4"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=glass9"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><link rel="stylesheet" href="./assets/survival.css?v=round6"><script src="./assets/survival-catalog.js?v=home5"></script><script src="./assets/survival.js?v=glass9"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=crystal10"></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -1603,21 +1603,27 @@ function evaluateHeroPose(m,t,dt,grounded,running,wet,vy,sliding,pose){
  m.land=Math.max(0,m.land-dt*3.7);
  const stride=w*(1-swim)*(1-slide*.8),impact=Math.sin(Math.PI*m.land)*Math.sqrt(m.land),rise=clamp(vy/7,0,1),grade=m.grade||0;
  // Stance travels backward by the distance covered on the ground.
- const reach=lerp(.32,.46,run),stance=lerp(.53,.295,run);
+ const reach=lerp(.34,.49,run),stance=lerp(.56,.30,run);
  const cadence=Math.min(3.25,m.speed*stance/(2*reach));
  m.phase=(m.phase+dt*(wet?5.4:grounded?cadence*Math.PI*2:0))%(Math.PI*2);
  const ph=m.phase,breath=Math.sin(t*2.5),twist=Math.cos(ph)*stride,fall=clamp(-vy/7,0,1);
- pose('Root',0,-twist*.055,0);
- pose('Body',.012*breath+.08*stride+.14*run+.31*grade+.12*air+.20*swim+.19*impact,twist*.16,m.turn*.10+Math.sin(ph)*.026*stride);
- pose('Head',-.055*stride-.09*run-.12*air+grade*.28-.23*swim-.11*impact,-twist*.09-m.turn*.18+(m.focus||0),-m.turn*.08);
+ // Transfer weight to the planted leg and counter-rotate the shoulders.
+ const balance=Math.sin(ph+.17)*stride*(1-.48*run);
+ const compression=Math.sin(2*ph+.35)*stride;
+ pose('Root',0,-twist*(.075+.035*run),-.042*balance);
+ pose('Body',.012*breath+.06*stride+.20*run+.023*compression+.31*grade+.12*air+.20*swim+.19*impact,twist*(.18+.055*run),m.turn*.10+.068*balance);
+ pose('Head',-.055*stride-.14*run-.017*compression-.12*air+grade*.28-.23*swim-.11*impact,-twist*.09-m.turn*.18+(m.focus||0),-m.turn*.08-.025*balance);
  for(const side of ['L','R']){
   const sign=side==='L'?1:-1,u=(ph/(2*Math.PI)+(sign<0?.5:0))%1;
   const swing=u>=stance,f=swing?(u-stance)/(1-stance):u/stance;
-  const lift=swing?Math.sin(Math.PI*f)**2:0;
+  // The heel rises first, then the knee extends before contact.
+  const lift=swing?Math.sin(Math.PI*(f+.10*Math.sin(Math.PI*f)))**2:0;
+  const heel=swing?0:Math.max(0,(f-.72)/.28)**2;
+  const toe=swing?0:Math.max(0,1-f/.20)**2;
   const z=reach*(swing?2*f*f*(3-2*f)-1:1-2*f);
   // Two-link solution in the sagittal plane using the rig's thigh and shin lengths.
   const upper=.416,lower=.365;
-  const down=Math.sqrt((upper+lower-.006)**2-z*z)-lift*lerp(.15,.31,run);
+  const down=Math.sqrt((upper+lower-.006)**2-z*z)-lift*lerp(.115,.34,run)-heel*.035;
   const dist=clamp(Math.hypot(down,z),.05,upper+lower-.001);
   const bend=Math.acos(clamp((dist*dist-upper**2-lower**2)/(2*upper*lower),-1,1));
   const hip=Math.atan2(z,down)+Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend));
@@ -1626,10 +1632,10 @@ function evaluateHeroPose(m,t,dt,grounded,running,wet,vy,sliding,pose){
   const thigh=hip*stride+air*(.43+.28*sign+.25*rise-.26*fall)+swim*flutter*.32+.34*impact+.15*slide;
   pose('Thigh.'+side,thigh,0,sign*.025*stride);
   pose('Shin.'+side,-knee,0,0);
-  pose('Foot.'+side,knee-thigh-lift*stride*lerp(.28,1.12,run)*(1-f)-.29*air-.25*swim,0,0);
-  const swingArm=-sign*Math.cos(ph-.16)*stride;
+  pose('Foot.'+side,knee-thigh+stride*(.13*toe-.22*heel-lift*lerp(.35,1.05,run)*(1-f))-.29*air-.25*swim,0,0);
+  const swingArm=-sign*Math.cos(ph+.04+.45*run)*stride;
   pose('Arm.'+side,swingArm*lerp(.43,.78,run)-.07-.18*run+.025*breath+air*(.32-.35*sign+.65*rise-.35*fall)+swim*(1.1+flutter*.8),sign*.04,sign*(.03+.035*stride+.42*slide+.23*swim+.22*air+.27*air*fall));
-  pose('Forearm.'+side,.17+.18*stride+.72*run+.16*swingArm+.22*air+.50*swim,0,-sign*(.07+.09*stride));
+  pose('Forearm.'+side,.17+.19*stride+.91*run+.20*swingArm-.07*sign*Math.sin(ph)*stride+.22*air+.50*swim,0,-sign*(.07+.09*stride));
   pose('Hand.'+side,-.05-.09*run,sign*.035,sign*(breath*.018+.07*swingArm));
  }
  return {height:-.026*stride+.026*Math.cos(ph*2)*stride-.07*impact-.05*slide,tilt:swim*.27};
@@ -3370,7 +3376,7 @@ const worldGame={combat,
    const state=evaluateHeroPose(remoteMotion,time,dt,true,false,false,0,false,(name,x,y,z)=>{
     const p=poses[name];if(!p)return;euler.set(x,y,z);rotation.setFromEuler(euler);p.bone.quaternion.copy(p.rest).multiply(rotation)
    });
-   if(age<510)window.heroStrike((name,x,y,z)=>{const p=poses[name];if(p){euler.set(x,y,z);rotation.setFromEuler(euler);p.bone.quaternion.copy(p.rest).multiply(rotation)}},age,seq);
+   if(age<510)window.heroStrike((name,x,y,z,weight)=>{const p=poses[name];if(p){euler.set(x,y,z);rotation.setFromEuler(euler).premultiply(p.rest);p.bone.quaternion.slerp(rotation,weight)}},age,seq);
    const blink=(time+blinkOffset)%4.7;
    window.FrontierCrew.expression(copy,blink<.17?Math.sin(blink*Math.PI/.17)**2:0,0);
    holder.position.y=state.height;

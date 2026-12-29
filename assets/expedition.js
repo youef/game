@@ -193,24 +193,35 @@ window.createExpedition=function(ctx){
  function landed(v){if(v>9.4&&!m.wet){roll=.68;stance=0}}
  function speed(){return stance===2?.82:stance===1?1.42:0}
  function poseStep(dt,t){
-  lean+=(stance-lean)*(1-Math.exp(-13*dt));
+  lean+=(stance-lean)*(1-Math.exp(-(stance>lean?10:8)*dt));
   if(lean<.01)lean=0;
   if(!lean&&!trip&&!glide&&!roll&&!m.wet)return;
   adjusted=true;
   const prone=clamp(lean-1,0,1),crouch=Math.min(lean,2-lean),swim=m.wet;
   const spin=roll?1-roll/.68:0,tuck=Math.sin(Math.PI*spin);
   const angle=roll?2*Math.PI*spin:glide?1.38:swim?1.05+Math.min(depth,.46):trip?trip.line?.27:.55:1.5*prone;
-  const center=roll?.8-.34*tuck:swim?.82:glide?.95:.8-.25*crouch-.52*prone;
-  rig.rotation.x=angle;rig.position.set(0,center-.8*Math.cos(angle),-.8*Math.sin(angle));
+  const lowWalk=crouch&&!trip&&!roll&&!glide&&!swim;
+  const phase=m.phase||0,pace=clamp(m.speed/1.42,0,1);
+  const shift=lowWalk?Math.sin(phase)*pace*crouch:0;
+  const center=roll?.8-.34*tuck:swim?.82:glide?.95:.8-.25*crouch-.52*prone-.022*shift*shift;
+  rig.rotation.x=angle;rig.position.set(0,center-.8*Math.cos(angle),-.8*Math.sin(angle)-(lowWalk?.075*crouch:0));
   wings.visible=!!glide;
   const w=Math.sin(t*(trip?9:5))*(trip||swim?1:Math.min(1,m.speed));
   const weight=trip||roll||glide||swim?1:Math.min(1,lean);
-  pose('Body',.27*crouch+.58*tuck,0,.07*w,weight);
-  pose('Head',-.51*(prone+(swim||glide?1:0))+.38*tuck,0,0,weight);
+  pose('Body',.36*crouch+.58*tuck,.10*shift,lowWalk?.045*shift:.07*w,weight);
+  pose('Head',-.29*crouch-.51*(prone+(swim||glide?1:0))+.38*tuck,0,0,weight);
   for(const [name,s] of [['L',1],['R',-1]]){
    const wave=w*s;
    let hip=crouch*(.99+.28*wave)+prone*(.13+.09*wave),knee=crouch*1.71+prone*(.25+.16*wave);
    let reach=crouch*(.37-.21*wave)+prone*(2.03-.32*wave),elbow=.62,spread=.18;
+   if(lowWalk){
+    const step=s*Math.cos(phase)*pace;
+    const lift=Math.max(0,-s*Math.sin(phase))**2*pace;
+    hip+=crouch*(.30*step-.28*wave+.20*lift);
+    knee+=crouch*(.31*lift-.07*step);
+    reach+=crouch*(.21*wave-.26*step);
+    elbow=.78-.15*step;
+   }
    if(trip){hip=.87+.53*wave;knee=1.21+.4*wave;reach=2.1-.47*wave;elbow=.64}
    if(roll){hip=1.89*tuck;knee=2.22*tuck;reach=2.15*tuck;elbow=1.18*tuck}
    if(swim){hip=.27*wave;knee=.25+.19*wave;reach=1.57+1.28*wave;elbow=.39;spread=.56}
