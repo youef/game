@@ -72,7 +72,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=detail12"></script>
-<script src="./assets/summit-gear.js?v=detail12"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=swim2"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=detail12"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=round6"><script src="./assets/survival-catalog.js?v=home5"></script><script src="./assets/survival.js?v=detail12"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=crystal10"></head><body>
+<script src="./assets/summit-gear.js?v=detail12"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=swim2"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=detail12"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=round6"><script src="./assets/survival-catalog.js?v=home5"></script><script src="./assets/survival.js?v=footing13"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=crystal10"></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -1653,11 +1653,14 @@ function animateCharacter(t,moving,running,grounded,dt){
  rig.rotation.x=damp(rig.rotation.x,state.tilt,9,dt);
  if(grounded&&!expedition?.special&&soleContacts.length&&!S.over&&locomotion.slide<.35){
   // Plant the lower heel/toe against the actual terrain; no whole-model box scans per frame.
+  const onDeck=window.frontierSurvival?.onDeck(S.x,S.z,S.y);
   let clearance=Infinity;
   for(const c of soleContacts){
    c.bone.updateWorldMatrix(true,false);soleWorld.copy(c.point).applyMatrix4(c.bone.matrixWorld);
    const ground=surfaceAt(soleWorld.x,soleWorld.z);
-   clearance=Math.min(clearance,soleWorld.y-(window.frontierSurvival?.surface(soleWorld.x,soleWorld.z,S.y,ground)??ground));
+   if(onDeck){clearance=Math.min(clearance,soleWorld.y-S.y);continue}
+   const support=window.frontierSurvival?.surface(soleWorld.x,soleWorld.z,S.y,ground)??ground;
+   clearance=Math.min(clearance,soleWorld.y-Math.min(support,S.y+.08));
   }
   modelRoot.position.y-=clamp(clearance,-.18,.18)*.94;
  }
@@ -2844,7 +2847,8 @@ function walk(dt,f,r,tm){
  const running=(S.run||keys.ShiftLeft||keys.ShiftRight)&&!inW;
  if(mv){const sy=Math.sin(S.yaw),cy=Math.cos(S.yaw);dx=-sy*f+cy*r;dz=-cy*f-sy*r;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;S.face=Math.atan2(dx,dz)}
  // Read the grade ahead before committing weight to the next step.
- const ahead=mv&&wasGrounded&&!inW&&!S.over?surfaceAt(S.x+dx*.85,S.z+dz*.85)-S.y:0;
+ const onDeck=wasGrounded&&window.frontierSurvival?.onDeck(S.x,S.z,S.y);
+ const ahead=mv&&wasGrounded&&!onDeck&&!inW&&!S.over?surfaceAt(S.x+dx*.85,S.z+dz*.85)-S.y:0;
  locomotion.grade=damp(locomotion.grade,clamp(ahead,-.45,.45),8,dt);
  const sp=(inW?2.65:expedition.speed||(running?(gear?.boosted?11.5:9.6):1.95))*mag*(S.over?6:1)*(1-Math.max(0,locomotion.grade)*.42);
  const response=inW?6:wasGrounded?(mv?(running?8:14):18):(mv?3.4:.66);
@@ -2855,7 +2859,7 @@ function walk(dt,f,r,tm){
  else if(!S.over){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.45);resolveV(tmp,.45,null);window.frontierSurvival?.collide(tmp,.45);S.x=tmp.x;S.z=tmp.z}
  // Gravity-driven slide on steep slopes: the character accelerates downhill and throws up loose soil.
  const sample=1.35,gx=(surfaceAt(S.x+sample,S.z)-surfaceAt(S.x-sample,S.z))/(2*sample),gz=(surfaceAt(S.x,S.z+sample)-surfaceAt(S.x,S.z-sample))/(2*sample);
- const slope=Math.hypot(gx,gz),steep=!window.landmarkLift?.roof&&!inW&&slope>.48&&!trailAt(S.x,S.z);
+ const slope=Math.hypot(gx,gz),steep=!onDeck&&!window.landmarkLift?.roof&&!inW&&slope>.48&&!trailAt(S.x,S.z);
  if(wasGrounded&&steep&&(mv||mountainSlide.active||slope>.72)&&!S.car){
   const inv=1/Math.max(.001,slope),dx=-gx*inv,dz=-gz*inv,force=Math.min(26,(slope-.35)*30);
   mountainSlide.active=true;mountainSlide.vx+=dx*force*dt;mountainSlide.vz+=dz*force*dt;
@@ -2886,7 +2890,7 @@ function walk(dt,f,r,tm){
  S.fa+=da*(1-Math.exp(-dt*(running?11:15)));locomotion.turn=damp(locomotion.turn,clamp(da,-1,1),12,dt);
  locomotion.speed=damp(locomotion.speed,Math.min(12,Math.hypot(S.x-oldX,S.z-oldZ)/Math.max(.001,dt)),14,dt);
  player.position.set(S.x,S.y,S.z);
- let pitch=0,roll=0;if(!wet&&S.grounded&&!lift?.roof){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
+ let pitch=0,roll=0;if(!wet&&S.grounded&&!lift?.roof&&!window.frontierSurvival?.onDeck(S.x,S.z,S.y)){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
   const front=surfaceAt(S.x+fx*step,S.z+fz*step),back=surfaceAt(S.x-fx*step,S.z-fz*step),left=surfaceAt(S.x-rx*step,S.z-rz*step),right=surfaceAt(S.x+rx*step,S.z+rz*step);
   pitch=clamp(-Math.atan((front-back)/(step*2)),-.5,.5);roll=clamp(Math.atan((left-right)/(step*2)),-.32,.32)}
  const slideSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
@@ -3470,7 +3474,15 @@ function editSettlementTerrain(edit){
   }
  }
 }
-window.startSurvival({clearInput,editTerrain:editSettlementTerrain,scene,S,ground:surfaceAt,water:isW,hand:rigBones['Hand.R'],bones:rigBones,damage:combat.damage,notify:msg,
+// Match the triangle split used by terrainTile on both mobile and desktop.
+function foundationGround(x,z){
+ const left=Math.floor((x+HALF)/ST)*ST-HALF,back=Math.floor((z+HALF)/ST)*ST-HALF;
+ const u=(x-left)/ST,v=(z-back)/ST;
+ const diagonal=hAt(left,back)*(1-Math.max(u,v))+hAt(left+ST,back+ST)*Math.min(u,v);
+ const side=u>v?hAt(left+ST,back):hAt(left,back+ST);
+ return Math.max(surfaceAt(x,z),diagonal+Math.abs(u-v)*side);
+}
+window.startSurvival({clearInput,foundationGround,editTerrain:editSettlementTerrain,scene,S,ground:surfaceAt,water:isW,hand:rigBones['Hand.R'],bones:rigBones,damage:combat.damage,notify:msg,
  active:()=>window.frontierPlaying&&!menuOpen&&!S.dead&&!S.over&&!S.car&&!S.paused&&!aboard&&!expedition.room,
  blocked:(x,z,r)=>{if(!decorClear(x,z,r)||cityLane(x,z)||nearSite(x,z,r)||trailAt(x,z,r)||portDeckHeight(x,z)!==null||window.landmarkSurface?.(x,z)!=null)return true;const test={x,z};resolve(test,r);return Math.hypot(test.x-x,test.z-z)>.01||Math.abs(x)>HALF-6||Math.abs(z)>HALF-6}
 }).then(mode=>{window.frontierSurvival=mode}).catch(error=>{console.error(error);msg('تعذّر تحميل عِدّة البقاء. أعد تحميل اللعبة')});
