@@ -73,7 +73,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=detail12"></script>
-<script src="./assets/trail-bike.js"></script><script src="./assets/summit-gear.js?v=guard15"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=cycle20"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/survival-catalog.js?v=saudi19"></script><script src="./assets/survival.js?v=saudi19"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=light17"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14"></head><body>
+<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=guard15"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=cycle20"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/survival-catalog.js?v=saudi19"></script><script src="./assets/survival.js?v=saudi19"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=light17"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14"></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -1714,7 +1714,8 @@ function aiStep(dt){
 const spawnX=landmarkSite?landmarkSite.x+40:PS[0],spawnZ=landmarkSite?landmarkSite.z:PS[1];
 const S={x:spawnX,z:spawnZ,y:surfaceAt(spawnX,spawnZ),vy:0,grounded:true,face:landmarkSite?-Math.PI/2:-.58,fa:landmarkSite?-Math.PI/2:-.58,yaw:landmarkSite?Math.PI/2:2.56,pitch:.32,dist:window.frontierMobile?4.45:5.2,over:false,run:false,car:null,brake:false};
 const trailBike=mkVeh(window.createTrailBike(THREE),spawnX+3,spawnZ+2,.38,null,"trail-bike-start");
-trailBike.wheels=["front-rim","rear-rim"].map(n=>trailBike.g.getObjectByName(n));trailBike.crank=trailBike.g.getObjectByName("crank");trailBike.fork=trailBike.g.getObjectByName("fork");
+trailBike.wheels=["front-rim","rear-rim"].map(n=>trailBike.g.getObjectByName(n));trailBike.crank=trailBike.g.getObjectByName("crank");trailBike.fork=trailBike.g.getObjectByName("steering");
+trailBike.pedals=["left-pedal","right-pedal"].map(n=>trailBike.g.getObjectByName(n));
 mkVeh(gmcP,PARK.x,PARK.z,PARK.th);
 [[0,1],[0,-1],[2,1],[1,1],[3,-1],[4,1],[4,-1],[5,1],[6,-1],[6,1],[7,1],[8,-1],[9,1],[10,-1],[12,1]].forEach(([ri,d],n)=>{const Rd=roads[ri];if(!Rd)return;const a={Rd,s:Rd.len*(.2+.25*n)%Rd.len,d,v:9+n%3*2};const p=pointAt(Rd,a.s);mkVeh(n%2?gmcP:nisP,p.x,p.z,0,a)});
 // ======== particles (fire / smoke) ========
@@ -1756,7 +1757,18 @@ function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z;const road=roadInfo(V.x,V.z),on
  // Keep collision corrections from pushing the vehicle through a barrier.
  {const x=V.x,z=V.z;V.x=oldX;V.z=oldZ;[V.x,V.z]=collideRoadRail(V,x,z)}
  if(!V.wheels&&(Math.abs(vr)>3.2||(hb&&sp>6))&&Math.random()<.9)[1.1,-1.1].forEach(k=>emitSmoke(V.x-s2*1.8+c2*k,surfaceAt(V.x,V.z)+.3,V.z-c2*1.8-s2*k,V.vx*-.1,V.vz*-.1));
- place(V.g,V.x,V.z,V.th);if(V.wheels){for(const wheel of V.wheels)wheel.rotation.x+=vf*dt/.36;V.fork.rotation.y=-r*.24;if(f>.05)V.crank.rotation.x+=vf*dt*1.7;V.g.rotation.z+=r*Math.min(.18,sp*.02)}S.x=V.x;S.z=V.z;S.y=V.g.position.y}
+ place(V.g,V.x,V.z,V.th);if(V.wheels){
+  const follow=1-Math.exp(-9*dt);
+  for(const wheel of V.wheels)wheel.rotation.x+=vf*dt/.36;
+  V.fork.rotation.y+=(-r*.33-V.fork.rotation.y)*follow;
+  const requestedCadence=f>.05&&!hb?Math.min(11,Math.max(0,vf)*1.7):0;
+  V.cadence=(V.cadence||0)+(requestedCadence-(V.cadence||0))*follow;
+  V.crank.rotation.x+=V.cadence*dt;
+  for(const pedal of V.pedals)pedal.rotation.x=-V.crank.rotation.x;
+  V.lean=(V.lean||0)+(r*Math.min(.26,sp*.032)-(V.lean||0))*follow;
+  V.g.rotation.z+=V.lean;
+ }
+ S.x=V.x;S.z=V.z;S.y=V.g.position.y}
 // ======== procedural people & dogs ========
 const MATC={},mat=(r,g,b)=>{const k=r+','+g+','+b;return MATC[k]||(MATC[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(r,g,b),roughness:.9}))};
 const CYL=(rt,rb,h,sg=8)=>new THREE.CylinderGeometry(rt,rb,h,sg),SPH=(r,a=10,b=8)=>new THREE.SphereGeometry(r,a,b);
@@ -3165,7 +3177,8 @@ function seatDriver(){
  const v=S.car;if(!v)return;
  poseSeated();
  if(v.wheels){
-  poseBone('Body',.34,0,0);poseBone('Head',-.25,0,0);
+  const sway=Math.sin(v.crank.rotation.x)*Math.min(.043,(v.cadence||0)*.005);
+  poseBone('Body',.34,v.fork.rotation.y*.22,sway);poseBone('Head',-.25,v.fork.rotation.y*.32,-sway*.6);
   for(const side of ['L','R']){
    const cycle=Math.cos(v.crank.rotation.x)*(side==='L'?1:-1);
    poseBone('Thigh.'+side,.88+.48*cycle,0,0);poseBone('Shin.'+side,-1.04-.66*cycle,0,0);
