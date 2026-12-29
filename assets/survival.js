@@ -5,24 +5,39 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  const models={},root=new T.Group();root.name='Survival settlement';scene.add(root);
  const loader=new T.GLTFLoader();
  await Promise.all([...Object.keys(recipes),...Object.keys(tools),'leaf','landing','tree','ore','spring','bush'].map(async id=>{
-  const {scene:model}=await loader.loadAsync('./assets/survival/'+id+'.glb');models[id]=model;
+  const {scene:model}=await loader.loadAsync('./assets/survival/'+id+'.glb?v=12');models[id]=model;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  }));
- // Shared surface relief keeps the resource meshes light on mobile.
- const relief=document.createElement('canvas');relief.width=relief.height=128;
- const context=relief.getContext('2d'),pixels=context.createImageData(128,128);
- for(let i=0;i<128*128;i++){
-  const x=i%128,y=Math.floor(i/128);
-  const shade=125+35*Math.sin(x*.7+Math.sin(y*.18))+20*Math.sin(x*2.3+y*1.7);
-  pixels.data.set([shade,shade,shade,255],i*4);
- }
- context.putImageData(pixels,0,0);
- const bark=new T.CanvasTexture(relief);bark.wrapS=bark.wrapT=T.RepeatWrapping;bark.repeat.set(3,2);
- for(const id of ['tree','ore'])models[id].traverse(o=>{
-  if(!o.isMesh)return;
-  for(const mat of Array.isArray(o.material)?o.material:[o.material]){
-   if(id==='ore'||/bark/i.test(mat.name)){mat.bumpMap=bark;mat.bumpScale=id==='tree'?.065:.045;mat.needsUpdate=true}
+ // Tileable surface grain shared by all copies of each resource.
+ function surfaceMap(type){
+  const size=256,pixels=new Uint8Array(size*size*4);
+  let seed=51;
+  for(let i=0;i<size*size;i++){
+   const u=i%size*Math.PI/128,v=Math.floor(i/size)*Math.PI/128;
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const noise=seed/4294967296-.5;
+   const vein=Math.cos(6*u+3*Math.sin(3*v)+Math.sin(9*u+5*v));
+   const bark=Math.sin(24*u+2*Math.sin(3*v+u)+Math.cos(8*v));
+   const shade=type==='bark'?181+29*bark+35*noise-47*Math.pow(Math.abs(bark),12):
+    type==='ore'?180+23*vein+50*noise+27*Math.sin(9*u+6*v)-36*Math.pow(Math.abs(vein),16):
+    192+38*noise+19*Math.sin(14*u)*Math.sin(19*v);
+   const value=Math.min(255,Math.round(shade));
+   pixels.set([value,value,value,255],4*i);
   }
+  const tex=new T.DataTexture(pixels,size,size,T.RGBAFormat);
+  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.generateMipmaps=true;
+  tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.needsUpdate=true;
+  return tex;
+ }
+ const surfaces={ore:surfaceMap('ore'),bark:surfaceMap('bark'),leaf:surfaceMap('leaf')};
+ for(const id of ['tree','ore','spring','bush'])models[id].traverse(o=>{
+  if(!o.isMesh)return;
+  const mat=o.material;
+  if(/canvas|foam/i.test(mat.name)){mat.roughness=.17;mat.metalness=.17;return}
+  if(/brass|berry/i.test(mat.name)){mat.roughness=.32;return}
+  const stone=id==='ore'||id==='spring';
+  const grain=stone?surfaces.ore:/bark/i.test(mat.name)?surfaces.bark:surfaces.leaf;
+  mat.map=mat.bumpMap=grain;mat.bumpScale=stone?.08:.035;
  });
  const key='frontier-settlement-v1';
  let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
@@ -40,14 +55,27 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  const outdoor=['fence','gate','farm','pool','paving','pergola'];
  const toolTier=id=>Math.min(5,Math.max(1,Number(state.tiers[id])||1));
  const parts=[],nodes=[],chips=[];
- const chipGeometry=new T.IcosahedronGeometry(.075,0);
- const chipMaterials={tree:new T.MeshStandardMaterial({color:0x936338,roughness:1}),ore:new T.MeshStandardMaterial({color:0x797669,roughness:.9})};
- function debris(n){
-  if(!chipMaterials[n.type])return;
-  for(let i=0;i<9;i++){
-   const m=new T.Mesh(chipGeometry,chipMaterials[n.type]);
-   m.position.copy(n.m.position);m.position.y+=n.type==='tree'?1.1:.45;
-   root.add(m);chips.push({m,life:.65,v:new T.Vector3(Math.sin(i*2.4)*2,1.3+i*.12,Math.cos(i*2.4)*2)});
+ const splinter=new T.BoxGeometry(.045,.16,.035),fragment=new T.IcosahedronGeometry(.086,0);
+ const drop=new T.SphereGeometry(.046,8,6);
+ const chipMaterials={
+  tree:new T.MeshStandardMaterial({color:0xc08a4d,map:surfaces.bark}),
+  ore:new T.MeshStandardMaterial({color:0x968a7a,map:surfaces.ore}),
+  bush:new T.MeshStandardMaterial({color:0xc82440,roughness:.34}),
+  spring:new T.MeshStandardMaterial({color:0x58ddee,roughness:.17})
+ };
+ const pickupTarget=new T.Vector3();
+ function debris(n,broken){
+  const geometry=n.type==='tree'?splinter:n.type==='ore'?fragment:drop;
+  const origin=n.m.position;
+  const direction=Math.atan2(S.x-origin.x,S.z-origin.z);
+  for(let i=0;i<(broken?20:9);i++){
+   const m=new T.Mesh(geometry,chipMaterials[n.type]);
+   const angle=direction+Math.sin(i*2.4)*1.46;
+   const radius=n.type==='tree'?.19:n.type==='ore'?.65:.33;
+   m.position.set(origin.x+radius*Math.sin(direction),origin.y+(n.type==='tree'?1.03:.47),origin.z+radius*Math.cos(direction));
+   m.rotation.z=i*2.4;root.add(m);
+   const speed=.52+.16*(i%6);
+   chips.push({m,life:.8,collect:i%3===0,v:new T.Vector3(Math.sin(angle)*speed,1.4+i%5*.32,Math.cos(angle)*speed)});
   }
  }
  let hitNode=null,workTime=0,workDuration=.65;
@@ -280,11 +308,13 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   const farm=nearest(parts.filter(v=>v.p.kind==='farm'),3);if(farm){farmUse(farm);return}
   if(!n&&['hammer','mallet'].includes(state.tool)){const part=nearest(parts,3);if(part){cool=.65;work(part.p.x,part.p.z);strike(part);return}}
   if(!n){notify('اقترب من شجرة أو صخرة أو شجيرة أو نبع');return}
-  cool=.65/(1+(toolTier(state.tool)-1)*.2);work(n.m.position.x,n.m.position.z);debris(n);hitNode=n.m;const tool=state.tool;
+  cool=.65/(1+(toolTier(state.tool)-1)*.2);work(n.m.position.x,n.m.position.z);hitNode=n.m;const tool=state.tool;
   const [res,boost]=({tree:['wood',['axe','saw']],ore:['stone',['pick','shovel']],spring:['water',[]],bush:['food',['sickle']]})[n.type];
   const power=boost.includes(tool)?toolTier(tool)+1:1;n.hits+=power;
   const count=boost.includes(tool)?(tool==='saw'?4:3)+toolTier(tool)-1:1;state[res]+=count;
-  if(n.type!=='spring'&&n.hits>=6){n.m.visible=false;state.depleted[n.id]=Date.now()+90000;n.hits=0}
+  const broken=n.type!=='spring'&&n.hits>=6;
+  debris(n,broken);
+  if(broken){n.m.visible=false;state.depleted[n.id]=Date.now()+90000;n.hits=0}
   notify('+'+count+' '+names[res]);save();render();
  }
  async function action(a){
@@ -405,7 +435,11 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   cool=Math.max(0,cool-dt);
   for(let i=chips.length-1;i>=0;i--){
    const c=chips[i];c.life-=dt;c.v.y-=9.8*dt;c.m.position.addScaledVector(c.v,dt);c.m.rotation.x+=dt*8;
-   c.m.scale.setScalar(Math.max(0,c.life/.65));
+   if(c.collect&&c.life<.52){
+    pickupTarget.set(S.x,S.y+1.12,S.z);
+    c.m.position.lerp(pickupTarget,1-Math.exp(-dt*13));
+   }
+   c.m.scale.setScalar(Math.min(1,Math.max(0,c.life*4)));
    if(c.life<=0){root.remove(c.m);chips.splice(i,1)}
   }
   if(hitNode){hitNode.rotation.x=.045*Math.sin(cool*38)*cool/.65;if(!cool)hitNode=null}

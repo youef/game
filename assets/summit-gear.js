@@ -3,6 +3,9 @@ window.createSupplyFlight=function({T,scene,S,shape,box,metal,accent,edge,surfac
  const plane=new T.Group(),cargo=new T.Group(),canopy=new T.Group(),plume=new T.Group();
  scene.add(plane,cargo,plume);cargo.add(canopy);
  const ivory=new T.MeshStandardMaterial({color:0xf3e7d3}),orange=new T.MeshStandardMaterial({color:0xe6552e});
+ for(const cloth of [orange,ivory]){
+  cloth.bumpMap=window.FrontierAtelier.textile('cotton');cloth.bumpScale=.018;
+ }
  const oval=new T.SphereGeometry(1,18,12),rotors=[];
  shape(plane,oval,ivory,0,0,0,2.15,2.1,10);
  shape(plane,oval,metal,0,.85,7.3,1.7,1.03,1.92);
@@ -25,6 +28,12 @@ window.createSupplyFlight=function({T,scene,S,shape,box,metal,accent,edge,surfac
  for(let i=0;i<12;i++){
   const a=i*Math.PI/6;
   const seg=new T.SphereGeometry(1,4,10,a,Math.PI/6,0,Math.PI/2);
+  const pos=seg.attributes.position;
+  for(let j=0;j<pos.count;j++){
+   const swell=1+.045*Math.sin((j%5)*Math.PI/4);
+   pos.setXYZ(j,pos.getX(j)*swell,pos.getY(j),pos.getZ(j)*swell);
+  }
+  seg.computeVertexNormals();
   shape(canopy,seg,i%2?orange:ivory,0,9,0,5,3.8,5);
   cords.push(Math.cos(a),1.7,Math.sin(a),5*Math.cos(a),9,5*Math.sin(a));
  }
@@ -252,6 +261,11 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
   const obj=new T.Mesh(g,m);obj.scale.set(w,h,d);obj.position.set(x,y,z);parent.add(obj);return obj;
  }
  const box=(p,m,...v)=>shape(p,cube,m,...v);
+ metal.bumpMap=edge.bumpMap=window.FrontierAtelier.textile('denim');
+ metal.bumpScale=edge.bumpScale=.009;
+ const rubber=new T.MeshStandardMaterial({color:0x121a20,roughness:.93});
+ const halo=new T.TorusGeometry(.36,.016,6,32);
+ const bolt=new T.SphereGeometry(1,8,5);
  for(const item of sites){
   const crate=item.crate=new T.Group(),light=new T.MeshBasicMaterial({color:item.color});
   if(item.zone)crate.position.set(item.x,item.y,item.z);
@@ -262,7 +276,17 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
    box(crate,light,k*.39,.42,0,.064,.8,.81);
    box(crate,accent,0,.58,k*.398,.18,.23,.04);
   }
+  for(const side of [-1,1]){
+   box(crate,rubber,0,.105,side*.387,1.19,.084,.038);
+   for(const x of [-.53,.53]){
+    box(crate,edge,x,.36,side*.39,.084,.48,.04);
+    shape(crate,bolt,accent,x,.52,side*.415,.022,.022,.011);
+   }
+   box(crate,rubber,side*.606,.42,0,.044,.12,.32);
+  }
+  box(crate,metal,0,.82,0,.34,.055,.1);
   const beacon=shape(crate,new T.OctahedronGeometry(1),light,0,1.4,0,.19,.31,.19);
+  item.halo=shape(crate,halo,light,0,1.45,0,1,1,1);
   item.beacon=beacon;item.light=light;
   if(item===locked){
    box(crate,accent,0,.49,.44,.29,.26,.1);
@@ -418,9 +442,19 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
    if(it===buried){
     it.crate.visible=false;if(near(it))nearby=it;continue;
    }
-   it.crate.visible=available(it)&&Math.hypot(S.x-it.x,S.z-it.z)<95;
+   const rare=it.rank>0||it===locked;
+   const distance=Math.hypot(S.x-it.x,S.z-it.z);
+   it.crate.visible=available(it)&&distance<(rare?160:95);
    if(it.crate.visible){
     it.beacon.rotation.y=t*1.7;it.beacon.position.y=1.4+.1*Math.sin(t*2.5);
+    it.halo.visible=rare;
+    if(rare){
+     const size=1+Math.min(2,distance/38);
+     it.halo.position.y=it.beacon.position.y+=.35*size;
+     it.halo.rotation.set(.45,t*1.4,.2);
+     it.halo.scale.setScalar(size);
+     it.beacon.scale.set(.19*size,.31*size,.19*size);
+    }else it.beacon.scale.set(.19,.31,.19);
     if(near(it))nearby=it;
    }
   }

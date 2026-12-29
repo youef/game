@@ -160,6 +160,13 @@
   v.legs.visible=!pants&&!external;v.trousers.visible=pants&&!external;
   v.shorts.visible=v.waist.visible=!external;
   v.trim.visible=!external&&!pants;
+  for(const key of ['bag','armor','vest','chute','trousers','shorts','shirt','helmet']){
+   const piece=v[key];if(!piece)continue;
+   const mat=piece.material;
+   mat.bumpMap=textile('cotton');mat.bumpScale=key==='helmet'?.001:.0025;
+   mat.roughness=key==='helmet'?.42:.81;
+   if(key==='helmet')mat.metalness=.28;
+  }
   v.shirt.material.map=textile(look.fabric);
   v.vest.material.map=textile('cotton');
   v.trousers.material.map=v.shorts.material.map=textile(look.bottom==='denim'?'denim':'cotton');
@@ -188,5 +195,5 @@
   stubble(skin,look.stubble);
   sculpt(a,look);
  }
- window.FrontierAtelier={prepareCloth,dress};
+ window.FrontierAtelier={prepareCloth,dress,textile};
 })();

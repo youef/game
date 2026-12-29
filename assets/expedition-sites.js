@@ -41,7 +41,13 @@ window.createExpeditionSites=function({T,scene,S,peaks,trailX,hAt,sites,OB}){
  }
  function crate(g,x,y,z){
   const a=new T.Group();g.add(a);a.position.set(x,y,z);
-  box(a,wood,0,.32,0,1.32,.62,.78);
+  for(let i=0;i<4;i++)box(a,wood,0,.09+.155*i,0,1.32,.15,.78);
+  for(const side of [-1,1]){
+   box(a,iron,0,.07,side*.395,1.36,.085,.04);
+   for(const x of [-.59,.59])box(a,iron,x,.36,side*.39,.09,.55,.05);
+   part(a,drumGeo,gold,side*.42,.69,0,.085,.22,.085);
+  }
+  part(a,drumGeo,light,0,1.11,0,.095,.19,.095,Math.PI/4);
   box(a,iron,0,.68,0,1.38,.16,.82);
   for(const k of [-1,1])box(a,gold,k*.42,.39,0,.09,.79,.84);
   box(a,light,0,.45,.43,.31,.14,.045);

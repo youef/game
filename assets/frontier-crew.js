@@ -328,6 +328,14 @@
    pad(dark,s*74,1231,-310,11,12,4);
    pad(strap,s*142,1140,-181,22,68,43);
   }
+  // Reinforced webbing, zipper teeth, grab loop and stitched side pockets.
+  tube(strap,[[-49,1354,-192],[-42,1397,-192],[42,1397,-192],[49,1354,-192]],9);
+  for(const side of sides){
+   for(const y of [1095,1123,1151,1179])pad(strap,side*78,y,-298,39,5,3);
+   line(edge,[side*108,1079,-280],[side*108,1199,-280],2);
+   for(let i=0;i<9;i++)pad(edge,side*(6+i*10),1250,-280,3,4,2);
+   pad(brass,side*22,1241,-283,5,11,3);
+  }
   use('rank');
   for(const s of sides)line(0xffffff,[s*35,1130,-300],[0,1154,-300],6);
   use('chute');
@@ -499,6 +507,10 @@
   for(const s of sides){
    pad(0x202b35,s*133,1591,-33,19,36,66);
    pad(0x708087,s*150,1588,-39,5,17,49);
+   for(const z of [-64,-30,4])oval(brass,s*156,1592,z,4,5,5,8,5);
+   tube(ink,[[s*143,1600,42],[s*135,1558,34],[s*102,1492,56],[s*41,1451,83]],6);
+   tube(0x67747a,[[s*68,1622,140],[s*67,1706,113],[s*42,1754,29],[s*59,1739,-75]],5);
+   for(const z of [-56,-24,8])oval(ink,s*140,1669,z,6,7,10,10,6);
    line(brass,[0,1672,163],[s*23,1643,163],5);
   }
 

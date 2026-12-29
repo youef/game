@@ -36,7 +36,17 @@ def box(x,y,z,w,d,h,m,tilt=0):
 def cone(x,y,z,r,t,h,m,n=12):
  bpy.ops.mesh.primitive_cone_add(vertices=n,radius1=r,radius2=t,depth=h,location=(x,y,z));return finish(bpy.context.object,m)
 def rock(x,y,z,scale,m):
- bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=1,location=(x,y,z));o=bpy.context.object;o.scale=scale;o.rotation_euler.z=random.random()*6;return finish(o,m)
+ stone_surface=m==stone or m.name.startswith('Ironstone')
+ bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2 if stone_surface else 1,radius=1,location=(x,y,z))
+ o=bpy.context.object;o.scale=scale;o.rotation_euler.z=random.random()*6
+ if stone_surface:
+  for v in o.data.vertices:
+   u,w,h=v.co
+   v.co*=1+.11*math.sin(7*u+3*x)*math.cos(5*w+2*y)+.06*math.sin(h*11+w)
+   v.co.z=min(v.co.z,.78+.12*u)
+ if stone_surface or m.name.startswith('Acacia olive'):
+  for face in o.data.polygons:face.use_smooth=True
+ return finish(o,m)
 def plank(x,y,z,w,d,h):return box(x,y,z,w,d,h,random.choice(wood))
 def wall(kind):
  for x in [-1.91,1.91]:box(x,0,1.5,.18,.21,3,beam)
@@ -108,6 +118,28 @@ def make(k):
    for y in [-.36,.36]:box(x,y,.48,.16,.16,.96,beam)
   for i in range(4):plank(0,(i-1.5)*.23,.99,1.9,.223,.15)
   box(-.48,.15,1.14,.34,.23,.2,iron)
+ elif k=='balloon':
+  # Sewn gores, steel suspension lines and a basket with reinforced corners.
+  canvas=[material('Canvas '+str(i),c) for i,c in enumerate([(.08,.22,.28),(.88,.52,.15),(.9,.79,.56),(.65,.14,.04)])]
+  profile=[(.62,2.8),(.92,3.4),(1.55,4.4),(2.58,5.8),(3.25,7.35),(3.46,8.6),(3.35,9.65),(2.94,10.55),(2.21,11.27),(1.21,11.75),(.025,11.92)]
+  for i in range(20):
+   verts=[];faces=[]
+   for radius,h in profile:
+    for j in range(5):
+     a=math.tau*(i+j/4)/20;r=radius*(1+.038*math.sin(j*math.pi/4))
+     verts.append((r*math.cos(a),r*math.sin(a),h))
+   for row in range(len(profile)-1):
+    for j in range(4):
+     n=row*5+j;faces.append((n,n+1,n+6,n+5))
+   mesh=bpy.data.meshes.new('Gore');mesh.from_pydata(verts,[],faces);mesh.update()
+   for face in mesh.polygons:face.use_smooth=True
+   panel=bpy.data.objects.new('Panel',mesh);bpy.context.collection.objects.link(panel);finish(panel,canvas[i%4])
+  for side in [-1,1]:
+   for i in range(6):
+    box(.68*side,0,.08+i*.14,.09,1.4,.128,wood[i%4])
+    box(0,.68*side,.08+i*.14,1.4,.09,.128,wood[i%4])
+   for end in [-1,1]:cone(.65*side,.65*end,1.56,.035,.022,3.12,iron)
+  cone(0,0,2.38,.23,.29,.38,brass)
  elif k=='tree':
   # Desert acacia with a forked trunk and an uneven umbrella crown.
   bark=material('Acacia bark',(.16,.092,.052))
@@ -119,6 +151,9 @@ def make(k):
    o.rotation_euler=axis.to_track_quat('Z','Y').to_euler()
   bend=(.13,-.06,1.45)
   branch((0,0,0),bend,.245,.165)
+  for j in range(7):
+   branch((0,0,.48),(.61*math.cos(j*.9),.61*math.sin(j*.9),.015),.124,.028)
+
   for i in range(7):
    a=i*2.399;r=1.05+.22*(i%3)
    fork=(math.cos(a)*.65,math.sin(a)*.65,2.18+rng.uniform(-.2,.2))
@@ -129,12 +164,18 @@ def make(k):
     for j in range(4):
      az=j*1.57+a;rad=.28+j*.065
      rock(x+rad*math.cos(az),y+rad*math.sin(az),h+.065*j,(.67+rng.random()*.23,.54+rng.random()*.18,.26+rng.random()*.16),foliage[(i+j)%4])
+     for tip in range(4):
+      offset=tip*1.57+az
+      rock(x+rad*math.cos(az)+.63*math.cos(offset),y+rad*math.sin(az)+.54*math.sin(offset),h+.06*j+.08*tip,(.32,.25,.14),foliage[(j+tip)%4])
   rock(.06,.02,3.38,(1.02,.92,.43),foliage[2])
  elif k=='ore':
   slate=[material('Ironstone '+str(i),tone) for i,tone in enumerate([(.17,.18,.16),(.23,.23,.20),(.32,.29,.235),(.37,.32,.24)])]
   for i in range(11):
    a=i*2.4;r=.25*math.sqrt(i);x=math.cos(a)*r;y=math.sin(a)*r
    o=rock(x,y,.24,(.52,.44,.28+.56/(1+r)),slate[i%4])
+   for v in o.data.vertices:
+    v.co.x+=.18*v.co.z
+    v.co.y+=.09*math.sin(6*v.co.x)
    if i%2==0:
     vein=rock(x+.12,y-.11,.49,(.17,.075,.20),brass);vein.rotation_euler.y=.64
  elif k=='bush':
@@ -142,7 +183,10 @@ def make(k):
    a=i*2.4;r=.18*math.sqrt(i);x=math.cos(a)*r;y=math.sin(a)*r
    rock(x,y,.37,(.37,.34,.31),leaf);rock(x,y,.64,(.072,.069,.08),berry)
  elif k=='spring':
-  cone(0,0,.18,.92,.87,.16,cloth,28)
+  cone(0,0,.18,.92,.87,.16,cloth,48)
+  for i in range(3):
+   bpy.ops.mesh.primitive_torus_add(major_radius=.16+i*.17,minor_radius=.009,major_segments=32,minor_segments=5,location=(.05,.03,.268))
+   finish(bpy.context.object,material('Foam '+str(i),(.38,.77,.72)))
   for i in range(12):rock(math.sin(i*.524)*.95,math.cos(i*.524)*.95,.18,(.25,.21,.18),stone)
  else:
   cone(0,0,.29,.041,.034,.58,wood[2]);cone(0,0,.13,.046,.045,.17,beam);cone(0,0,.50,.048,.046,.10,brass)
@@ -157,7 +201,7 @@ def make(k):
   if k=='saw':
    box(.12,0,.59,.34,.033,.11,iron)
    for i in range(8):box(i*.04-.02,0,.525,.036,.028,.036,iron,.7)
-keys='fence gate farm pool paving pergola floor wall window door leaf stairs roof landing bench tree ore bush spring axe pick hammer mallet sickle shovel saw'.split()
+keys='fence gate farm pool paving pergola floor wall window door leaf stairs roof landing bench tree ore bush spring axe pick hammer mallet sickle shovel saw balloon'.split()
 for j,k in enumerate(keys):
  bpy.ops.object.select_all(action='DESELECT');before=set(bpy.context.scene.objects);make(k);parts=list(set(bpy.context.scene.objects)-before)
  for o in parts:o.select_set(True)
