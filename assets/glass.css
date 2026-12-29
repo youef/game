@@ -84,3 +84,47 @@ body #hud:empty,body:has(#survivalUI.sv-open) #islandStatus{display:none!importa
 @media(max-width:600px){
  body #islandStatus{top:calc(92px + env(safe-area-inset-top))!important;max-width:72vw;font-size:11px!important;gap:4px}
 }
+
+/* Keep construction in thumb reach without covering the placement preview. */
+body #survivalUI .sv-placing{
+ position:fixed;left:50%;transform:translateX(-50%);
+ bottom:calc(96px + env(safe-area-inset-bottom));margin:0;
+ align-items:center;gap:clamp(10px,1.2vw,22px);padding:9px 15px;
+ border:1px solid #e6fbff70;border-radius:48px;
+ background:linear-gradient(120deg,#1e405bae,#0c243ad1);
+ box-shadow:inset 0 1px 0 #fff3,0 9px 26px #06152536;
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+body #survivalUI .sv-placing button[data-a]{
+ --diameter:clamp(48px,6.4vh,62px);
+ border-radius:50%!important;gap:3px;font-size:11px!important;
+ background:#e3f5ff1c!important;color:white;
+}
+body #survivalUI .sv-placing button[data-a=place]:enabled{
+ background:linear-gradient(135deg,#91fff0,#2ed5ae)!important;color:#072d32!important;
+ box-shadow:0 0 14px #53fcdc55!important
+}
+body #survivalUI .sv-placing button[data-a=place]:disabled{background:#a94c4c99!important}
+body #survivalUI .sv-placing button[data-a=cancel] svg{color:#ffcec0}
+body #survivalUI .sv-placing button:active{scale:.93}
+body #survivalUI .sv-build-hint{
+ position:fixed;bottom:calc(186px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ text-align:center;max-width:65vw;border-radius:14px;padding:6px 14px;background:#311e25cf;color:#fff2e6;font-size:12px;pointer-events:none
+}
+body #survivalHotbar{gap:9px;padding:7px;bottom:calc(18px + env(safe-area-inset-bottom))}
+body #survivalUI:not(.sv-open){left:calc(clamp(20px,2.5vw,48px) + env(safe-area-inset-left));top:calc(67px + env(safe-area-inset-top))}
+body #vitals{left:calc(clamp(20px,2.5vw,48px) + env(safe-area-inset-left));top:calc(19px + env(safe-area-inset-top))}
+@media (min-width:601px){
+ :root{--pad-x:calc(clamp(24px,3vw,60px) + env(safe-area-inset-right));--pad-y:calc(clamp(24px,4vh,52px) + env(safe-area-inset-bottom))}
+ body #joy{left:calc(3vw + env(safe-area-inset-left));bottom:var(--pad-y)}
+ body #act,body #act:not(.ride-ready),body #act.ride-ready{right:var(--pad-x);bottom:var(--pad-y);gap:12px}
+ body #top{right:var(--pad-x);top:calc(20px + env(safe-area-inset-top))}
+ body #miniMap{right:var(--pad-x)}
+ body #strike,body #act.ride-ready~#strike{right:calc(var(--pad-x) + var(--step,80px));bottom:var(--pad-y)}
+}
+@media(max-height:520px){
+ body #survivalUI .sv-placing{bottom:calc(13px + env(safe-area-inset-bottom));gap:8px;padding:6px 10px}
+ body:has(.sv-placing:not([hidden])) #survivalHotbar{display:none}
+ body #survivalUI .sv-build-hint{bottom:calc(82px + env(safe-area-inset-bottom));max-width:42vw}
+}
+@media(min-width:601px) and (pointer:fine){body #act.ride-ready{grid-template-areas:"jump ride" "run ."}}

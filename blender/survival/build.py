@@ -82,7 +82,18 @@ def make(k):
   box(0,0,.04,4,4,.08,tile)
   for x in [-1.9,1.9]:box(x,0,.65,.20,4,1.3,tile)
   for y in [-1.9,1.9]:box(0,y,.65,4,.20,1.3,tile)
-  for i in range(4):box(0,-1.45+i*.33,.15+i*.15,1.3,.35,.3+i*.3,tile)
+  coping=material('Limestone coping',(.72,.65,.49))
+  steps=material('Lagoon steps',(.27,.62,.68))
+  for i in range(4):
+   box(0,-.55-i*.355,.15+i*.15,1.3,.36,.3+i*.3,steps)
+   box(0,-.39-i*.355,.3+i*.3,1.3,.044,.018,coping)
+  for sign in [-1,1]:
+   for i in range(8):
+    box(sign*1.905,-1.75+.5*i,1.31,.26,.494,.07,coping)
+    box(-1.55+i*3.1/7,sign*1.905,1.31,.436,.26,.07,coping)
+  for i in range(1,12):
+   box(-1.8+.3*i,0,.081,.009,3.6,.004,steps)
+   box(0,-1.8+.3*i,.081,3.6,.009,.004,steps)
  elif k=='paving':
   for x in range(4):
    for y in range(4):box(x-1.5,y-1.5,.06,.97,.97,.12,stone)
