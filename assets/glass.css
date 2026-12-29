@@ -1,0 +1,54 @@
+:root{
+ --frost:linear-gradient(145deg,rgba(64,100,121,.66),rgba(9,26,43,.83));
+ --rim-light:1px solid #cef5ff52;
+ --glow:inset 0 1px 0 #fff3,0 6px 20px #04121e42;
+}
+#frontierLobby :is(.df-roster,.df-launch,.df-panel),body #gameMenu,body .sv-menu,
+body #vitals,body #islandStatus,body #survivalHotbar,body .world-room-panel,
+body #survivalUI .sv-bar button,body #survivalUI .sv-placing button:not([data-a=place]){
+ background:var(--frost)!important;
+ border:var(--rim-light)!important;
+ border-radius:18px!important;
+ box-shadow:var(--glow)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(145%);
+ backdrop-filter:blur(18px) saturate(145%);
+}
+#frontierLobby :is(.df-roster,.df-launch){padding:clamp(7px,1.25vw,20px)}
+#frontierLobby .df-tools button,body #gameMenu .df-head-action,body #top .menu-toggle,
+body #act button,body #strike,body #joy,body #survivalHotbar button,
+body #contextActions>button,body #survivalUI .sv-placing button{
+ border-radius:50%!important;
+ border:var(--rim-light)!important;
+ background:var(--frost)!important;
+ box-shadow:var(--glow)!important;
+ -webkit-backdrop-filter:blur(8px);
+ backdrop-filter:blur(8px);
+ touch-action:none;
+}
+body #contextActions>button,body #survivalUI .sv-placing button{
+ --diameter:clamp(58px,var(--key,68px),72px);
+ width:var(--diameter)!important;height:var(--diameter)!important;flex:none;
+ padding:5px!important;font:700 10px/1.12 system-ui!important;
+ overflow-wrap:anywhere;white-space:normal!important;text-align:center;flex-direction:column;
+}
+body #contextActions{align-items:flex-start;flex-flow:row wrap;max-width:min(46vw,310px);overflow:visible}
+body #contextActions svg{display:block;margin:0 auto 2px}
+body #act button.on,body #contextActions button:active,body #survivalHotbar button[aria-pressed=true],body #survivalUI .sv-placing button[data-a=place]:enabled{
+ background:linear-gradient(145deg,#63ead6,#128a83)!important;color:#082332!important;border-color:#affff1!important
+}
+body #survivalUI .sv-placing button:disabled{opacity:.65;color:white}
+body #survivalHotbar button{overflow:hidden}
+body #survivalHotbar small{left:0;right:0;bottom:3px}
+body #survivalHotbar img{height:28px}
+body #survivalHotbar{max-width:max(106px,calc(100vw - 400px));touch-action:pan-x}
+body #survivalHotbar button{touch-action:pan-x}
+body .sv-stock,body .sv-menu article,body #survivalUI .sv-grid button,body #gameMenu .menu-card{
+ background:#102b405e;border-color:#c4efff42;border-radius:12px
+}
+body #survivalUI .sv-grid button[aria-pressed=true]{background:#5abeb540;border-color:#87ffee;box-shadow:inset 0 -3px #63ead6}
+body #survivalUI.sv-open{background:#03132177}
+body #cv,body #act,body #joy,body #strike{touch-action:none}
+@media(max-width:600px) and (orientation:portrait){
+ body #survivalHotbar{max-width:86vw;bottom:calc(12px + env(safe-area-inset-bottom))}
+ :root{--pad-y:calc(76px + env(safe-area-inset-bottom,0px))}
+}

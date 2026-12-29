@@ -72,7 +72,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=1"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=context4"></script>
-<script src="./assets/summit-gear.js?v=context4"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=context4"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><link rel="stylesheet" href="./assets/survival.css?v=round6"><script src="./assets/survival-catalog.js?v=home5"></script><script src="./assets/survival.js?v=gift8"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style></head><body>
+<script src="./assets/summit-gear.js?v=context4"></script><script src="./assets/combat.js?v=3"></script><script src="./assets/world-multiplayer.js?v=glass9"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><link rel="stylesheet" href="./assets/survival.css?v=round6"><script src="./assets/survival-catalog.js?v=home5"></script><script src="./assets/survival.js?v=glass9"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=9"></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -2485,6 +2485,8 @@ function clearInput(){
  S.brake=false;locomotion.jumpHeld=false;locomotion.jumpBuffer=0;J={x:0,y:0};jid=null;resetCameraInput();knob.style.transform='';
 }
 addEventListener('blur',clearInput);
+addEventListener('pagehide',clearInput);
+addEventListener('pageshow',clearInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput()});
 addEventListener('keydown',e=>{
  if(S.dead||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -2522,18 +2524,24 @@ $('bj').onpointerup=$('bj').onpointercancel=$('bj').onlostpointercapture=()=>{S.
 const br=$('br');br.onpointerdown=e=>{e.stopPropagation();S.run=!S.run;br.classList.toggle('on',S.run)};
 const joy=$('joy'),knob=$('knob');let J={x:0,y:0},jid=null,lid=null,lx=0,ly=0;
 function jmove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const l=Math.hypot(dx,dy),m=Math.max(1,(Math.min(r.width,r.height)-knob.offsetWidth)/2-2);if(l>m){dx*=m/l;dy*=m/l}knob.style.transform=`translate(${dx}px,${dy}px)`;J={x:dx/m,y:-dy/m}}
-joy.addEventListener('pointerdown',e=>{if(jid!==null)return;jid=e.pointerId;joy.setPointerCapture(jid);jmove(e);e.stopPropagation()});joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jmove(e)});
+joy.addEventListener('pointerdown',e=>{if(jid!==null)return;jid=e.pointerId;try{joy.setPointerCapture(jid)}catch{jid=null;return}jmove(e);e.stopPropagation()});joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jmove(e)});
 const jend=e=>{if(e.pointerId===jid){jid=null;J={x:0,y:0};knob.style.transform=''}};joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);joy.addEventListener('lostpointercapture',jend);
+for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,jend,true);
+window.addEventListener('pointermove',e=>{if(e.pointerId===jid&&!e.buttons)jend(e)},true);
+for(const event of ['touchend','touchcancel'])window.addEventListener(event,e=>{if(!e.touches.length){if(jid!==null)jend({pointerId:jid});resetCameraInput()}},{passive:true});
+document.addEventListener('touchmove',e=>{
+ if(e.touches.length>1&&window.frontierPlaying&&!menuOpen&&!S.paused&&!e.target.closest('input,textarea,.sv-menu'))e.preventDefault();
+},{passive:false});
 const fingers=new Map();
 let pinch=null;
 function resetCameraInput(){fingers.clear();pinch=null;lid=null}
 cv.addEventListener('pointerdown',e=>{
- if(menuOpen||S.paused||S.dead||fingers.size>=2)return;
+ if(menuOpen||S.paused||S.dead||jid!==null&&fingers.size||fingers.size>=2)return;
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture?.(e.pointerId);
  if(fingers.size===1){lid=e.pointerId;lx=e.clientX;ly=e.clientY}
  else{
   const [p,q]=fingers.values(),span=Math.hypot(p.x-q.x,p.y-q.y);
-  pinch=span>=35?{span,dist:S.dist}:null;
+  pinch=span>=65?{span,dist:S.dist}:null;
  }
 });
 function releaseFinger(e){
@@ -2550,8 +2558,10 @@ addEventListener('pointermove',e=>{
   if(!pinch)return;
   const [p,q]=fingers.values(),span=Math.hypot(p.x-q.x,p.y-q.y);
   const change=span-pinch.span;
-  const delta=Math.sign(change)*Math.max(0,Math.abs(change)-16);
-  S.dist=clamp(pinch.dist*Math.exp(-delta*.003),S.over?300:S.car?7:2.85,S.over?2400:24);
+  const delta=Math.sign(change)*Math.max(0,Math.abs(change)-28);
+  if(!delta)return;
+  S.dist=clamp(pinch.dist*Math.exp(-clamp(delta,-24,24)*.002),S.over?300:S.car?7:2.85,S.over?2400:24);
+  pinch={span:span-Math.sign(delta)*28,dist:S.dist};
   return;
  }
  if(e.pointerId!==lid)return;
@@ -2561,11 +2571,12 @@ addEventListener('pointermove',e=>{
 });
 for(const event of ['gesturestart','gesturechange','gestureend']){
  document.addEventListener(event,e=>{
-  if(window.frontierPlaying&&!menuOpen&&!S.paused&&e.target?.closest?.('#cv,#act,#joy,#strike,#bf'))e.preventDefault();
+  if(window.frontierPlaying&&!menuOpen&&!S.paused)e.preventDefault();
  },{passive:false});
 }
 cv.addEventListener('wheel',e=>{
- if(menuOpen||S.paused||S.dead||e.ctrlKey)return;
+ if(menuOpen||S.paused||S.dead)return;
+ if(e.ctrlKey){e.preventDefault();return}
  e.preventDefault();S.dist=clamp(S.dist*Math.exp(clamp(e.deltaY,-120,120)*.001),S.over?300:S.car?7:2.85,S.over?2400:35)
 },{passive:false});
 function resize(){
@@ -3421,7 +3432,7 @@ function editSettlementTerrain(edit){
   }
  }
 }
-window.startSurvival({editTerrain:editSettlementTerrain,scene,S,ground:surfaceAt,water:isW,hand:rigBones['Hand.R'],bones:rigBones,damage:combat.damage,notify:msg,
+window.startSurvival({clearInput,editTerrain:editSettlementTerrain,scene,S,ground:surfaceAt,water:isW,hand:rigBones['Hand.R'],bones:rigBones,damage:combat.damage,notify:msg,
  active:()=>window.frontierPlaying&&!menuOpen&&!S.dead&&!S.over&&!S.car&&!S.paused&&!aboard&&!expedition.room,
  blocked:(x,z,r)=>{if(!decorClear(x,z,r)||cityLane(x,z)||nearSite(x,z,r)||trailAt(x,z,r)||portDeckHeight(x,z)!==null||window.landmarkSurface?.(x,z)!=null)return true;const test={x,z};resolve(test,r);return Math.hypot(test.x-x,test.z-z)>.01||Math.abs(x)>HALF-6||Math.abs(z)>HALF-6}
 }).then(mode=>{window.frontierSurvival=mode}).catch(error=>{console.error(error);msg('تعذّر تحميل عِدّة البقاء. أعد تحميل اللعبة')});

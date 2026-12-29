@@ -1,5 +1,5 @@
 // Four-metre bays and three-metre storeys. Local Z points towards the front.
-window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bones={},editTerrain=()=>{},active,notify:worldNotice}){
+window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bones={},clearInput=()=>{},editTerrain=()=>{},active,notify:worldNotice}){
  const T=THREE,{recipes,tools,edges:edge}=window.survivalCatalog;
  const names={wood:'خشب',stone:'حجر',food:'ثمار',water:'ماء'};
  const models={},root=new T.Group();root.name='Survival settlement';scene.add(root);
@@ -57,8 +57,8 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  function mesh(id,x,y,z,r=0){
   const m=models[id].clone(true);m.position.set(x,y,z);m.rotation.y=r*Math.PI/2;root.add(m);return m;
  }
- function attach(p){
-  const m=mesh(p.kind,p.x,p.y,p.z,p.r),record={p,m};
+ function attach(p,collection=parts,variant=p.kind){
+  const m=mesh(variant,p.x,p.y,p.z,p.r),record={p,m};
   if(['door','gate'].includes(p.kind)){
    const hinge=models.leaf.clone(true);hinge.position.set(-.67,0,-.09);m.add(hinge);record.hinge=hinge;hinge.rotation.y=p.open?-Math.PI/2:0;
   }
@@ -72,7 +72,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
    record.crop.visible=!!p.planted;
   }
   if(p.grade)reinforce(record);
-  parts.push(record);
+  collection.push(record);
  }
  function stairBelow(p){
   return state.parts.find(q=>q.kind==='stairs'&&q.cellX===p.cellX&&q.cellZ===p.cellZ&&q.level===p.level-1);
@@ -322,7 +322,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   }
   if(a.startsWith('tab-')){tab=a.slice(4);selected='';render();return}
   if(a.startsWith('select-')){selected=a.slice(7);render();return}
-  if(a==='menu'){panel=!panel;if(panel)closeBuild();render();(panel?list.querySelector('[data-a=menu]'):ui.querySelector('.sv-bar [data-a=menu]')).focus({preventScroll:true});return}
+  if(a==='menu'){clearInput();panel=!panel;if(panel)closeBuild();render();(panel?list.querySelector('[data-a=menu]'):ui.querySelector('.sv-bar [data-a=menu]')).focus({preventScroll:true});return}
   if(a==='use'){gather();return}
   if(a.startsWith('build-')){pick(a.slice(6));return}
   if(a==='cancel'){closeBuild();return}
@@ -353,7 +353,54 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   if(/^Digit[1-7]$/.test(e.code)){const id=state.owned[Number(e.code.slice(-1))-1];if(id){e.preventDefault();action('tool-'+id)}return}
   const a={KeyB:'menu',KeyF:'use',KeyR:kind&&'rotate',Enter:kind&&'place',Escape:kind?'cancel':panel?'menu':''}[e.code];if(a){e.preventDefault();e.stopImmediatePropagation();action(a)}},true);
  function local(p,x,z){const a=p.r*Math.PI/2,c=Math.cos(a),s=Math.sin(a),dx=x-p.x,dz=z-p.z;return [dx*c-dz*s,dx*s+dz*c]}
- return {tick(dt){
+ const visitors=new Map();
+ function removeBuild(owner){
+  const build=visitors.get(owner);
+  if(!build)return;
+  for(const {m,p} of build.records){
+   root.remove(m);
+   if(p.grade)m.traverse(o=>{if(o.isMesh&&o.material.userData.baseColor)o.material.dispose()});
+   if(p.kind==='pool'){const plane=m.children.at(-1);plane.geometry.dispose();plane.material.dispose()}
+  }
+  for(const tag of build.tags){root.remove(tag);tag.material.dispose()}
+  build.texture.dispose();visitors.delete(owner);
+ }
+ function shareBuild(){
+  // Only send placement and appearance. Locked entrances stay closed to guests.
+  return state.parts.map(p=>[p.kind,p.x,p.y,p.z,p.r,p.grade||0,!!p.open&&!p.lock,!!p.planted,p.kind==='roof'?(stairBelow(p)?.r??null):null]);
+ }
+ function receiveBuild(owner,name,rows){
+  if(!Array.isArray(rows)||rows.length>1024)return;
+  const signature=JSON.stringify([name,rows]);
+  if(visitors.get(owner)?.signature===signature)return;
+  removeBuild(owner);
+  if(!rows.length)return;
+  const records=[],tags=[],groups=[];
+  for(const row of rows){
+   if(!Array.isArray(row)||row.length!==9)continue;
+   const [kind,x,y,z,r,grade,open,planted,stair]=row;
+   if(typeof kind!=='string'||!Object.hasOwn(recipes,kind)||![x,y,z].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>1280||Math.abs(y)>180||![0,1,2,3].includes(r)||![0,1,2,3].includes(grade))continue;
+   const landing=kind==='roof'&&[0,1,2,3].includes(stair);
+   attach({kind,x,y,z,r:landing?stair:r,grade,open:open===true,planted:planted===true,landing},records,landing?'landing':kind);
+   let group=groups.find(g=>Math.hypot(x-g.x,z-g.z)<14);
+   if(!group){group={x,y,z};groups.push(group)}
+   group.y=Math.max(group.y,y+(edge.includes(kind)||kind==='pergola'?3:1));
+  }
+  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=72;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#081d2cda';ctx.fillRect(0,0,384,72);
+  ctx.font='bold 32px system-ui';ctx.fillStyle='#fff3cc';ctx.textAlign='center';ctx.fillText(name,192,47,356);
+  const texture=new T.CanvasTexture(canvas);
+  for(const group of groups){
+   const tag=new T.Sprite(new T.SpriteMaterial({map:texture,depthWrite:false}));
+   tag.position.set(group.x,group.y+.65,group.z);tag.scale.set(3.6,.675,1);root.add(tag);tags.push(tag);
+  }
+  visitors.set(owner,{records,tags,texture,signature});
+ }
+ function* structures(){
+  yield* parts;
+  for(const build of visitors.values())yield* build.records;
+ }
+ return {shareBuild,receiveBuild,removeBuild,tick(dt){
   ui.hidden=!active();hotbar.hidden=ui.hidden||panel;updateInteraction();if(ui.hidden)return;
   cool=Math.max(0,cool-dt);
   for(let i=chips.length-1;i>=0;i--){
@@ -384,20 +431,20 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
     if(state.hunger<18||state.thirst<18)notify(state.thirst<18?'العطش مرتفع · اجمع الماء واشرب':'الجوع مرتفع · اجمع الثمار وكُل');save()}
   }
  },surface(x,z,y,base){let h=base;
-  for(const {p} of parts){if(!['stairs','floor','roof','paving','farm','pool'].includes(p.kind)||Math.abs(x-p.x)>2.03||Math.abs(z-p.z)>2.03)continue;
+  for(const {p} of structures()){if(!['stairs','floor','roof','paving','farm','pool'].includes(p.kind)||Math.abs(x-p.x)>2.03||Math.abs(z-p.z)>2.03)continue;
    const [u,v]=local(p,x,z);let top=p.y;
    if(p.kind==='paving')top+=.12;
    if(p.kind==='farm')top+=.24;
    if(p.kind==='pool')top+=(Math.abs(u)>1.8||Math.abs(v)>1.8)?1.3:.08;
    if(p.kind==='roof'){
-    const stair=stairBelow(p);
+    const stair=p.landing?p:stairBelow(p);
     if(stair){const [sx,sz]=local(stair,x,z);if(Math.abs(sx)<.86&&sz> -1.53)continue}
    }
    if(p.kind==='stairs'){if(Math.abs(u)>.79)continue;top+=Math.min(3,Math.max(0,Math.ceil((2-v)*3.5)*3/14))}
    if(top<=y+.48)h=Math.max(h,top);
   }return h;
  },collide(pos,rad){
-  for(const {p} of parts){if(!edge.includes(p.kind)||Math.abs(S.y-p.y)>3||S.y>=p.y+2.95)continue;
+  for(const {p} of structures()){if(!edge.includes(p.kind)||Math.abs(S.y-p.y)>3||S.y>=p.y+2.95)continue;
    const [x,z]=local(p,pos.x,pos.z);if(Math.abs(x)>2+rad||Math.abs(z)>.11+rad||['door','gate'].includes(p.kind)&&p.open&&Math.abs(x)<.68-rad*.45)continue;
    const shift=(z<0?-1:1)*(.11+rad)-z;pos.x+=shift*Math.sin(p.r*Math.PI/2);pos.z+=shift*Math.cos(p.r*Math.PI/2);
   }
