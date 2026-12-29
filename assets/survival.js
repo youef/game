@@ -41,6 +41,20 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  });
  const key='frontier-settlement-v1';
  let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+ // Keep a second committed copy for reloads when the primary save is unavailable.
+ let archive=null;
+ try{
+  archive=await new Promise((resolve,reject)=>{
+   const request=indexedDB.open('frontier-settlements',1);
+   request.onupgradeneeded=()=>request.result.createObjectStore('saves');
+   request.onsuccess=()=>resolve(request.result);request.onerror=request.onblocked=reject;
+  });
+  const backup=await new Promise((resolve,reject)=>{
+   const request=archive.transaction('saves').objectStore('saves').get(key);
+   request.onsuccess=()=>resolve(request.result);request.onerror=reject;
+  });
+  if(backup&&Array.isArray(backup.parts)&&(!Array.isArray(saved.parts)||(backup.savedAt||0)>(saved.savedAt||0)))saved=backup;
+ }catch{/* The existing local save also works in browsers without IndexedDB. */}
  const state=Object.assign({wood:0,stone:0,food:0,water:0,hunger:90,thirst:90,owned:[],tool:'',coins:0,tiers:{},terrain:[],parts:[],depleted:{},origin:[S.x,S.z]},saved);
  if(state.communityGiftVersion!==1){
   for(const resource of ['coins','wood','stone','food','water']){
@@ -81,7 +95,18 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  let hitNode=null,workTime=0,workDuration=.65;
  function work(x,z){S.fa=Math.atan2(x-S.x,z-S.z);workDuration=.65/(1+(toolTier(state.tool)-1)*.2);workTime=workDuration}
  let joinPools=true,kind='',rotation=0,level=0,ghost=null,held=null,cool=0,elapsed=0,saveTime=0,panel=false,warning=false;
- function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{if(!warning){notify('تعذّر حفظ المستوطنة في المتصفح');warning=true}}}
+ function save(){
+  state.savedAt=Date.now();
+  let primary=false;
+  try{localStorage.setItem(key,JSON.stringify(state));primary=true}catch{}
+  const failed=()=>{if(!primary&&!warning){worldNotice('تعذّر حفظ المستوطنة في المتصفح');warning=true}};
+  try{
+   if(!archive){failed();return}
+   const tx=archive.transaction('saves','readwrite');
+   tx.onabort=failed;tx.objectStore('saves').put(state,key);
+  }catch{failed()}
+ }
+ save();
  function mesh(id,x,y,z,r=0){
   const m=models[id].clone(true);m.position.set(x,y,z);m.rotation.y=r*Math.PI/2;root.add(m);return m;
  }
@@ -274,6 +299,19 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  }
  hotbar.onclick=e=>{const b=e.target.closest('button');if(b)action(b.dataset.a)};
  renderHotbar();
+ function toolGuide(id){
+  const tier=toolTier(id),count=tier+2,power=tier+1;
+  const guide={
+   axe:t(`جهّز الفأس واقترب من شجرة واضغط قطع خشب. كل ضربة تجمع ${count} خشب بقوة ${power}.`,`Equip near a tree and press Chop. Each hit gathers ${count} wood with ${power} breaking power.`),
+   saw:t(`اصنع المنشار قرب منضدة الصناعة. عند الشجرة اضغط قطع خشب لجمع ${count+1} خشب بقوة ${power}.`,`Craft near a workbench. Press Chop beside a tree for ${count+1} wood with ${power} breaking power.`),
+   pick:t(`عند الصخرة اضغط كسر صخر. كل ضربة تجمع ${count} حجر بقوة ${power}.`,`Press Mine beside a rock for ${count} stone with ${power} breaking power.`),
+   shovel:t(`على أرض خالية اضغط حفر لخفضها ${tier*.25} متر أو تسوية لبسطها. عند الصخور تجمع ${count} حجر للضربة.`,`On clear ground, dig down ${tier*.25} m or level the ground. Mine rocks for ${count} stone per hit.`),
+   sickle:t(`عند الشجيرة اضغط جمع ثمار. كل ضربة تجمع ${count} ثمار بقوة ${power}.`,`Press Gather beside a bush for ${count} berries with ${power} breaking power.`),
+   hammer:t(`اقترب من قطعتك واضغط تفكيك لإلحاق ${2*tier} ضرر للضربة. لتقويتها اختر تقوية قطعة من قائمة المخيم.`,`Strike your structure for ${2*tier} damage or select Reinforce in the camp menu.`),
+   mallet:t(`اصنعها قرب المنضدة. عند قطعتك تفكّك بقوة ${3*tier} للضربة، أو اختر تقوية قطعة من المخيم.`,`Craft near a workbench. Strike your structure for ${3*tier} damage or select Reinforce in camp.`)
+  };
+  return guide[id];
+ }
  function render(){renderHotbar();
   list.hidden=!panel;placing.hidden=!kind;ui.classList.toggle('sv-open',panel);
   if(!panel)return;
@@ -296,7 +334,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    if(tier<5)primary+=button('improve-'+selected,t('ترقية','Upgrade')+' · '+(tier*20)+' '+t('عملة','coins'));
    primary+=button('sell-'+selected,t('بيع','Sell')+' · '+price);
   }
-  list.innerHTML='<header><div class="sv-brand">'+icon('camp')+'<h2>'+camp+'</h2></div>'+button('menu',icon('close'),'aria-label="'+t('إغلاق','Close')+'"')+'</header><div class="sv-stock">'+stats()+'</div><nav>'+[['build','البناء','Build'],['tools','الأدوات','Tools'],['pack','المخزون','Supplies']].map(([k,a,e])=>button('tab-'+k,icon(k)+t(a,e),'aria-pressed="'+(k===tab)+'"')).join('')+'</nav><div class="sv-body"><div class="sv-grid">'+cards+'</div><article><div class="sv-stage">'+art(selected)+'</div><h3>'+label(selected)+'</h3><div class="sv-price">'+cost+'</div><div class="sv-primary">'+primary+'</div></article></div><footer><span class="sv-feedback" role="status"></span>'+button('lock',t('قفل الباب','Door lock'))+button('dig',t('حفر','Dig'))+button('level-ground',t('تسوية','Level ground'))+button('upgrade',icon('repair')+t('تقوية قطعة','Reinforce'))+button('remove',icon('remove')+t('تفكيك قطعة','Dismantle'))+'</footer>';
+  list.innerHTML='<header><div class="sv-brand">'+icon('camp')+'<h2>'+camp+'</h2></div>'+button('menu',icon('close'),'aria-label="'+t('إغلاق','Close')+'"')+'</header><div class="sv-stock">'+stats()+'</div><nav>'+[['build','البناء','Build'],['tools','الأدوات','Tools'],['pack','المخزون','Supplies']].map(([k,a,e])=>button('tab-'+k,icon(k)+t(a,e),'aria-pressed="'+(k===tab)+'"')).join('')+'</nav><div class="sv-body"><div class="sv-grid">'+cards+'</div><article><div class="sv-stage">'+art(selected)+'</div><h3>'+label(selected)+'</h3>'+(tab==='tools'?'<p class="sv-guide">'+toolGuide(selected)+'</p>':'')+'<div class="sv-price">'+cost+'</div><div class="sv-primary">'+primary+'</div></article></div><footer><span class="sv-feedback" role="status"></span>'+button('lock',t('قفل الباب','Door lock'))+button('dig',t('حفر','Dig'))+button('level-ground',t('تسوية','Level ground'))+button('upgrade',icon('repair')+t('تقوية قطعة','Reinforce'))+button('remove',icon('remove')+t('تفكيك قطعة','Dismantle'))+'</footer>';
   list.querySelector('.sv-feedback').textContent=feedback;
   list.querySelector('.sv-grid').scrollTop=offset;
   if(focus)list.querySelector('[data-a="'+focus+'"]')?.focus({preventScroll:true});
@@ -447,6 +485,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   if(a==='place'&&kind){
    const {p,reason}=target();if(reason){notify(reason);return}
    const [,w,s]=recipes[kind];if(!pay(w,s))return;
+   if(!state.parts.length)navigator.storage?.persist?.().catch(()=>{});
    work(p.x,p.z);attach(p);state.parts.push(p);refreshSites();refreshLandings();notify('اكتمل بناء '+recipes[kind][0]);
   }else if(a.startsWith('tool-')){
    const id=a.slice(5),[,w,s]=tools[id];

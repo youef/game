@@ -58,3 +58,4 @@ body:has(#frontierLobby:not([hidden])) #contextActions,body:has(#gameMenu.open) 
 
 #contextActions>button.sv-chop{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:var(--key,68px)!important;height:var(--key,68px)!important;min-height:var(--key,68px)!important;padding:6px!important;border-radius:50%!important;font-size:10px!important;line-height:1.15!important}
 #contextActions>button.sv-chop svg{width:23px;height:23px;margin:0}
+.sv-guide{margin:.4em 0;line-height:1.55;font-size:clamp(12px,1.1vw,15px);text-align:start} #survivalUI .sv-body article{overflow-y:auto}
