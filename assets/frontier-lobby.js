@@ -113,10 +113,10 @@
    const scene=new T.Scene(),actor=F.rig(),cam=new T.PerspectiveCamera(22,1,.1,14);
    const sun=new T.DirectionalLight(0xffefd7,2.1),rim=new T.DirectionalLight(0xcfeaff,2.4);
    sun.position.set(-2,3,3);rim.position.set(2,2,-3);
-   scene.add(actor,sun,rim,new T.HemisphereLight(0xe8f5ff,0xe4b28c,1.1));
+   scene.add(actor,sun,rim,new T.HemisphereLight(0xe8f5ff,0xb49681,1.05));
    renderer.outputEncoding=T.sRGBEncoding;
    renderer.toneMapping=T.ACESFilmicToneMapping;
-   renderer.toneMappingExposure=1.07;
+   renderer.toneMappingExposure=1.02;
    actor.rotation.y=.18;
    cam.position.set(0,1.14,4.86);cam.lookAt(0,.891,0);
    canvas.tabIndex=0;canvas.setAttribute('role','img');
@@ -125,7 +125,8 @@
    function resize(){
     const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
     const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(1150000/(w*h)));
-    renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
+    const width=Math.round(w*ratio),height=Math.round(h*ratio);
+    if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
     cam.aspect=w/h;
     const [target,z]=zoom==='face'?[1.55,1.21]:zoom==='torso'?[1.175,2.85]:[.882,4.86];
     cam.position.set(0,target+.05*z,Math.max(z,z*.51/cam.aspect));
