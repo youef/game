@@ -1,3 +1,23 @@
+// Both local and remote swimmers pivot about the chest.
+window.poseSwimmer=function(rig,pose,time,moving,depth){
+ const stroke=time*3.6,roll=Math.sin(stroke);
+ const tilt=(moving?1.26:.83)+Math.min(.36,depth*.55);
+ rig.rotation.x=tilt;
+ rig.position.set(0,.82-.8*Math.cos(tilt)+.025*Math.sin(stroke*2),-.8*Math.sin(tilt));
+ pose('Body',.04,0,roll*(moving?.17:.06));
+ pose('Head',-.55+Math.min(.25,depth*.25),-.12*roll,0);
+ for(const side of ['L','R']){
+  const sign=side==='L'?1:-1;
+  const reach=sign*Math.cos(stroke),pull=sign*roll;
+  const kick=sign*Math.sin(stroke*2);
+  pose('Arm.'+side,moving?1.54+1.33*reach:.92+.32*reach,0,sign*(moving?.34+.35*Math.max(0,pull):.72));
+  pose('Forearm.'+side,.22+.72*Math.max(0,pull),0,-sign*.12);
+  pose('Hand.'+side,-.18*pull,0,0);
+  pose('Thigh.'+side,.12+.26*kick,0,sign*.08);
+  pose('Shin.'+side,-.22-.32*Math.max(0,-kick),0,0);
+  pose('Foot.'+side,-.36+.09*kick,0,0);
+ }
+};
 window.createExpedition=function(ctx){
  const {T,scene,S,player,rig,pose,peaks,surface,hAt,moveReset,locomotion:m,clearInput,blocked,cam,
   card,close,map,gear,msg,head,water,sky,first,fix,limit}=ctx;
@@ -50,7 +70,8 @@ window.createExpedition=function(ctx){
  shadeMap.magFilter=T.LinearFilter;shadeMap.needsUpdate=true;
  const shade=new T.Mesh(new T.PlaneGeometry(1.32,1.55).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shadeMap,color:0x18100c,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
  player.add(shade);shade.position.y=.025;shade.visible=false;
- const seaFog=new T.FogExp2(0x126174,.059);
+ // Keep the surface shader variant on the first dive.
+ const seaFog=new T.Fog(0x126174,1.5,32);
  function cycle(){
   if(active()&&S.grounded&&!trip&&!glide&&!roll&&!m.wet)stance=(stance+1)%3;
  }
@@ -197,6 +218,11 @@ window.createExpedition=function(ctx){
   if(lean<.01)lean=0;
   if(!lean&&!trip&&!glide&&!roll&&!m.wet)return;
   adjusted=true;
+  if(m.wet&&!trip&&!glide&&!roll){
+   wings.visible=false;
+   window.poseSwimmer(rig,pose,t,m.speed>.25,depth);
+   return;
+  }
   const prone=clamp(lean-1,0,1),crouch=Math.min(lean,2-lean),swim=m.wet;
   const spin=roll?1-roll/.68:0,tuck=Math.sin(Math.PI*spin);
   const angle=roll?2*Math.PI*spin:glide?1.38:swim?1.05+Math.min(depth,.46):trip?trip.line?.27:.55:1.5*prone;
@@ -305,9 +331,14 @@ window.createExpedition=function(ctx){
   if(!underwater){R.render(scene,cam);return}
   const {fog,background}=scene,sv=sky.visible,wv=water.visible;
   scene.fog=seaFog;scene.background=seaFog.color;sky.visible=water.visible=false;
-  try{R.render(scene,cam)}finally{scene.fog=fog;scene.background=background;sky.visible=sv;water.visible=wv}
+  const far=cam.far;
+  cam.far=Math.min(far,42);cam.updateProjectionMatrix();
+  try{R.render(scene,cam)}finally{
+   cam.far=far;cam.updateProjectionMatrix();
+   scene.fog=fog;scene.background=background;sky.visible=sv;water.visible=wv}
  }
  return {tick,poseStep,move,render,guide,draw,cycle,act,light,waterY,landed,reset,walls,
+  get swimDepth(){return depth},
   get busy(){return !!(trip||room||glide)},get room(){return !!room},get speed(){return speed()},
   get lowerCamera(){return Math.min(lean,1)*.27+Math.max(0,lean-1)*.39},
   get special(){return !!(trip||glide||room||lean||roll||m.wet)}};

@@ -72,7 +72,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=1"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=context4"></script>
-<script src="./assets/summit-gear.js?v=context4"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=glass9"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><link rel="stylesheet" href="./assets/survival.css?v=round6"><script src="./assets/survival-catalog.js?v=home5"></script><script src="./assets/survival.js?v=glass9"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=crystal10"></head><body>
+<script src="./assets/summit-gear.js?v=context4"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=swim2"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=studio1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=studio1"></script><link rel="stylesheet" href="./assets/survival.css?v=round6"><script src="./assets/survival-catalog.js?v=home5"></script><script src="./assets/survival.js?v=glass9"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=studio1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=field3"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=crystal10"></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -3335,7 +3335,7 @@ const worldGame={combat,
  },
  scene,quality:worldQuality,characters:CHARACTER_OPTIONS.map(c=>c.id),
  characterName:id=>CHARACTER_OPTIONS.find(c=>c.id===id)?.name||'لاعب',
- snapshot:()=>{const v=S.car,g=v?v.g:player;return {hp:combat.hp,damageable:combat.vulnerable(),x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,character:currentCharacter,outfit,look:lookPatch,kit:gear.kit,vehicle:v?v.modelId:'',vehicleRef:v?v.worldId:'',paint:v?.paintId||'sand',moving:!v&&characterMoving}},
+ snapshot:()=>{const v=S.car,g=v?v.g:player;return {hp:combat.hp,damageable:combat.vulnerable(),x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,character:currentCharacter,outfit,look:lookPatch,kit:gear.kit,vehicle:v?v.modelId:'',vehicleRef:v?v.worldId:'',paint:v?.paintId||'sand',moving:!v&&characterMoving,swim:!v&&!aboard&&locomotion.wet?Math.round(expedition.swimDepth*100)/100:null}},
  vehicleIds:['gmc','nissan','blazer','corvette','porsche','kodiak'],
  vehicle:(kind,paint)=>{const g=worldVehicleModels.get(kind)?.clone(true);if(g&&photoDisplays)photoDisplays.decorate(g);if(g&&paint!=='sand')cityServices.paintVehicle({g},paint);return g||null},
  syncVehicles:remotes=>{
@@ -3370,12 +3370,19 @@ const worldGame={combat,
   const remoteMotion={speed:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,phase:0};
   let previousTime=0;
   const blinkOffset=Math.random()*4;
-  holder.worldAnimate=(time,moving,age,seq)=>{
+  holder.worldAnimate=(time,moving,age,seq,swim=null)=>{
    const dt=previousTime?clamp(time-previousTime,0,.1):1/30;previousTime=time;
    remoteMotion.speed=damp(remoteMotion.speed,moving?1.95:0,10,dt);
-   const state=evaluateHeroPose(remoteMotion,time,dt,true,false,false,0,false,(name,x,y,z)=>{
+   const poseRemote=(name,x,y,z)=>{
     const p=poses[name];if(!p)return;euler.set(x,y,z);rotation.setFromEuler(euler);p.bone.quaternion.copy(p.rest).multiply(rotation)
-   });
+   };
+   if(swim!==null){
+    window.poseSwimmer(holder,poseRemote,time,moving,swim);
+    window.FrontierCrew.expression(copy,0,0);
+    return;
+   }
+   holder.rotation.x=0;holder.position.z=0;
+   const state=evaluateHeroPose(remoteMotion,time,dt,true,false,false,0,false,poseRemote);
    if(age<510)window.heroStrike((name,x,y,z,weight)=>{const p=poses[name];if(p){euler.set(x,y,z);rotation.setFromEuler(euler).premultiply(p.rest);p.bone.quaternion.slerp(rotation,weight)}},age,seq);
    const blink=(time+blinkOffset)%4.7;
    window.FrontierCrew.expression(copy,blink<.17?Math.sin(blink*Math.PI/.17)**2:0,0);

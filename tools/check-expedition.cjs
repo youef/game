@@ -197,6 +197,15 @@ async function checkCrew(){
   const p=peers.get('remote'),actor=p.body;
   assert(actor&&actor.getObjectByName('frontier-helmet').visible);
   for(let i=0;i<30;i++)actor.worldAnimate(1+i/30,true,1000,0);
+  // Zero depth is surface swimming. Missing depth means the peer is on land.
+  for(const depth of [0,3,null]){
+   deliver({...msg,character:id,kit:7,swim:depth});
+   assert.equal(p.body,actor);
+   assert.strictEqual(p.target.swim,depth);
+   actor.worldAnimate(2,true,1000,0,p.target.swim);
+   if(depth===null){assert.equal(actor.rotation.x,0);assert.equal(actor.position.z,0)}
+   else assert(actor.rotation.x>(depth===0?1:1.5));
+  }
   actor.worldSeat(true);actor.updateMatrixWorld(true);
   assert(actor.getObjectByName('Shin.L').getWorldPosition(new THREE.Vector3()).z>.34);
   deliver({...msg,character:id,kit:0});
