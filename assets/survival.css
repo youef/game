@@ -55,3 +55,6 @@ body:has(#frontierLobby:not([hidden])) #contextActions,body:has(#gameMenu.open) 
 .sv-primary{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}.sv-primary>span{width:100%;font-size:12px}.sv-menu footer{flex-wrap:wrap}
 @media(max-width:600px) and (orientation:portrait){#survivalHotbar{bottom:calc(168px + env(safe-area-inset-bottom));max-width:90vw}}
 .sv-primary button[data-a^="sell-"],.sv-primary button[data-a^="improve-"]{background:#243b45!important;color:#e4f1ed!important;border:1px solid #7b969b77!important}
+
+#contextActions>button.sv-chop{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:var(--key,68px)!important;height:var(--key,68px)!important;min-height:var(--key,68px)!important;padding:6px!important;border-radius:50%!important;font-size:10px!important;line-height:1.15!important}
+#contextActions>button.sv-chop svg{width:23px;height:23px;margin:0}

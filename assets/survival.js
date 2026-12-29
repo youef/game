@@ -142,6 +142,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
    (door.p.open?t('إغلاق الباب','Close door'):t('فتح الباب','Open door')):
    farm?(!farm.p.planted?t('زراعة','Plant'):!farm.p.watered?t('ري المحصول','Water crops'):t('حصاد','Harvest')):n?({tree:t('قطع خشب','Chop'),ore:t('كسر صخر','Mine'),bush:t('جمع ثمار','Gather'),spring:t('تعبئة ماء','Refill')})[n.type]:
    t('تفكيك القطعة','Break structure');
+  useButton.classList.toggle('sv-chop',use.textContent===t('قطع خشب','Chop'));
  }
  let tab='build',selected='floor',feedback='';
  function notify(text){
