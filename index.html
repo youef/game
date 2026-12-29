@@ -73,7 +73,8 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=detail12"></script>
-<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=guard15"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=cycle20"></script><script src="./assets/english-ui.js?v=bike22"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/survival-catalog.js?v=saudi19"></script><script src="./assets/survival.js?v=saudi19"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=light17"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14"></head><body>
+<script src="./assets/arsenal.js?v=1"></script>
+<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=guard15"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=arsenal1"></script><script src="./assets/english-ui.js?v=bike22"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/survival-catalog.js?v=saudi19"></script><script src="./assets/survival.js?v=saudi19"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=light17"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14"></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -2486,6 +2487,8 @@ function tp(x,z){if(S.dead||S.towerFall)return;expedition?.reset();S.towerFall=f
  }
  if(window.grocerySpawn&&Math.hypot(x-window.grocerySpawn.x,z-window.grocerySpawn.z)<.01){S.yaw=0;S.face=Math.PI;S.fa=Math.PI}}
 const POI=[["نقطة البداية",PS[0],PS[1]],["الشاطئ",PH[0],PH[1]],["ملتقى الوادي",PJ[0],PJ[1]],["قمة كثيب",PD[0],PD[1]],["المدينة الحديثة",CITY.x,CITY.z],...cityPlaces.slice(0,1),["ساحة المدينة",CITY.x+24,CITY.z+24],["كورنيش المدينة",500,573],...cityPlaces.slice(1),["تقاطع البر والمدينة",CITY_JUNCTION[0],CITY_JUNCTION[1]],["ممر الجبال",CITY_PASS[0],CITY_PASS[1]],...SITES.camps.map((c,i)=>{const [x,z]=c.L(8,15);return["بيت شعر "+(i+1),x,z]})];
+const weaponSites=[[PJ[0],PJ[1]],[militaryBase.bounds.x,militaryBase.bounds.z-34],[PD[0],PD[1]]];
+weaponSites.forEach(([x,z],i)=>POI.push(['عتاد · '+window.fieldWeapons[i].name,x,z]));
 for(const [name,x,z] of outerCamps)POI.push([name,x,z+24]);
 for(const p of peaks)POI.push(['مسار '+p.name,p.x,p.z+180],['مطل '+p.name,p.x,p.z]);
 const iconPaths={bag:'M5 8h14l2 13H3zM9 9V6a3 3 0 0 1 6 0v3M7 14h10',person:'M16 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0ZM4 21a8 7 0 1 1 16 0Z',audio:'M3 9v6h4l5 4V5L7 9zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',menu:'M4 6h16M4 12h16M4 18h16',close:'M6 6l12 12M18 6 6 18',play:'M8 5v14l11-7z',pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z M12 10a2.5 2.5 0 1 0 0-.01Z',car:'M5 17h14l1-6-2-5H6l-2 5 1 6ZM5 11h14M7 17v2m10-2v2M7 14h.01M17 14h.01',weather:'M20 16.2A4.2 4.2 0 0 0 18 8.3 6 6 0 0 0 6.4 9.7 3.5 3.5 0 0 0 7 16.5h12M8 20l-1 2m6-2-1 2m6-2-1 2',camera:'M3 7h4l2-3h6l2 3h4v13H3z M12 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15m6-12v15',compass:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM15.5 8.5l-2 5-5 2 2-5z',pause:'M8 5v14M16 5v14',flame:'M12 22a7 7 0 0 0 7-7c0-4-3-6-3-10-2 2-3 3-3 6-2-2-3-4-3-7-1 3-5 7-5 11a7 7 0 0 0 7 7Z M12 22a3 3 0 0 0 3-3c0-1.6-1-2.5-2-3.5-.3 1.4-1.4 2-2 2.8-.5 1.4-.2 3.7 1 3.7Z',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.9.4l-.1.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.7-1.1l-.2.1-3.1-1.8.1-.2a1.7 1.7 0 0 0-.4-1.9l-.1-.1v-3.6l.2-.1a1.7 1.7 0 0 0 1.1-1.7l-.1-.2L9.7 6.8l.2.1a1.7 1.7 0 0 0 1.9-.4l.1-.1h3.6l.1.2a1.7 1.7 0 0 0 1.7 1.1l.2-.1 3.1 1.8-.1.2a1.7 1.7 0 0 0 .4 1.9l.1.1v3.6z',target:'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z M9 12l2 2 4-4',jump:'M12 3v10m-5-5 5 5 5-5M5 19h14',run:'M13 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM6 12l4-3 4 2 3 4m-7-6-2 6-4 3m7-5 4 2-1 5m-2-10 3-3 3 1',exit:'M10 17l5-5-5-5m5 5H3m9-9h8v18h-8',brake:'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0ZM8 12h8',nitro:'M13 2 4 14h7l-1 8 10-13h-7z'};
@@ -3291,7 +3294,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  const contextDock=document.getElementById('contextActions');if(contextDock)contextDock.hidden=!window.frontierPlaying||S.paused||S.dead||S.over||menuOpen;
  if(S.car&&lid===null&&!S.over){const d=Math.atan2(Math.sin(S.car.th+Math.PI-S.yaw),Math.cos(S.car.th+Math.PI-S.yaw));S.yaw+=d*Math.min(1,dt*2)}
  if(!S.paused&&Math.hypot(S.x-gCx,S.z-gCz)>6)rebuildGrass(S.x,S.z);
- if(!effects?.eyes()&&!S.over)S.pitch=Math.max(.05,S.pitch);
+ if(!effects?.eyes()&&!S.over&&!window.arsenal?.armed)S.pitch=Math.max(.05,S.pitch);
  const cp=Math.cos(S.pitch),tx=S.x,tz=S.z,mode=S.over?'map':S.car||aboard||worldMP?.isRiding()?'vehicle':'hero';
  const targetY=S.y-expedition.lowerCamera+(gear.open?2.25:S.car?1.6:1.03),slideCameraSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
  const targetDist=gear.open?10:mode==='hero'?(mountainSlide.active&&slideCameraSpeed>3.5?Math.max(5.5,S.dist*.72):S.dist+.75*locomotion.sprint):S.dist;
@@ -3301,6 +3304,14 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  let ex=tx+Math.sin(S.yaw)*cp*cameraDist,ez=tz+Math.cos(S.yaw)*cp*cameraDist,ey=ty+.2+Math.sin(S.pitch)*cameraDist;ey=Math.max(ey,hAt(ex,ez)+1,isW(ex,ez)?.8:-1e9);
  if(!S.car&&!S.over){const k=clipCityCamera(tx,tz,ex,ez);ex=lerp(tx,ex,k);ez=lerp(tz,ez,k);ey=lerp(ty,ey,k)}
  cam.position.set(ex,ey,ez);cam.lookAt(tx,ty,tz);if(mountainImpactShake>.001||mountainTumble>.08){const q=Math.max(mountainImpactShake,mountainTumble*.22),st=tm*42;cam.position.x+=Math.sin(st)*q*.12;cam.position.y+=Math.cos(st*1.31)*q*.09;cam.position.z+=Math.sin(st*.77)*q*.08;if(mountainTumble>.08)cam.rotateZ(Math.sin(tm*10)*mountainTumble*.035);}sky.position.copy(cam.position);if(!S.car&&!aboard)player.visible=Math.hypot(cam.position.x-S.x,cam.position.z-S.z)>2.2;
+ if(window.arsenal?.armed){
+  const shoulder=.52;
+  cam.position.x+=Math.cos(S.yaw)*shoulder;
+  cam.position.z-=Math.sin(S.yaw)*shoulder;
+  cam.position.y+=.35;
+  cam.rotation.set(-S.pitch+.05,S.yaw,0,'YXZ');
+ }
+ window.arsenal?.tick();
  sun.position.set(tx+SUN.x*130,ty+SUN.y*130,tz+SUN.z*130);sun.target.position.set(tx,ty,tz);
  SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=tm;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
  lantern.position.set(S.x,S.y+1.8,S.z);lantern.intensity=S.car?0:A.lamp*1.5;nightLighting.step(S.x,S.z,A.lamp,S.over);
@@ -3640,6 +3651,7 @@ window.startSurvival({clearInput,gradePlots,editTerrain:editSettlementTerrain,sc
  active:()=>window.frontierPlaying&&!menuOpen&&!S.dead&&!S.over&&!S.car&&!S.paused&&!aboard&&!expedition.room,
  blocked:(x,z,r)=>{if(!decorClear(x,z,r)||cityLane(x,z)||nearSite(x,z,r)||trailAt(x,z,r)||portDeckHeight(x,z)!==null||window.landmarkSurface?.(x,z)!=null)return true;const test={x,z};resolve(test,r);return Math.hypot(test.x-x,test.z-z)>.01||Math.abs(x)>HALF-6||Math.abs(z)>HALF-6}
 }).then(mode=>{window.frontierSurvival=mode}).catch(error=>{console.error(error);msg('تعذّر تحميل عِدّة البقاء. أعد تحميل اللعبة')});
+window.startArsenal({T:THREE,scene,S,cam,bones:rigBones,pose:poseBone,guards:militaryBase.guards,sites:weaponSites,ground:surfaceAt,msg,network:worldMP,combat,active:()=>!document.getElementById('strike').hidden&&window.frontierPlaying&&!menuOpen&&!S.dead&&!S.car&&!S.paused}).then(a=>window.arsenal=a).catch(console.error);
 worldMP.bindGame(worldGame);
 requestAnimationFrame(frame);scheduleDistantDetails();}
 

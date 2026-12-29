@@ -187,6 +187,18 @@ window.createWorldMultiplayer=function(){
       client??=window.supabase.createClient('https://qyzmlwtvzzgooccqxglq.supabase.co','sb_publishable_Mcev7qFw9oLWgKO7GBT8Kg_nHvaQ3ES');
       const ch=client.channel('youef-world-v2-'+room,{config:{presence:{key:id}}});channel=ch;
       ch.on('broadcast',{event:'move'},m=>{if(g===generation)receive(m.payload)});
+      ch.on('broadcast',{event:'shot'},({payload:v})=>{
+        if(g!==generation||!v||!Number.isInteger(v.weapon))return;
+        const gun=window.fieldWeapons[v.weapon],peer=peers.get(v.id),p=peer?.target;
+        const now=performance.now();
+        if(!gun||!p||p.vehicle||p.ride||now-peer.last>1500||now-(peer.lastShot||-Infinity)<gun.delay*.8)return;
+        if(![v.x,v.y,v.z].every(Number.isFinite)||Math.hypot(v.x-p.x,v.z-p.z)>gun.range+10)return;
+        peer.lastShot=now;
+        window.arsenal?.trace(p,new THREE.Vector3(v.x,v.y,v.z));
+        const me=game.snapshot();
+        if(v.victim===id&&!ride&&me.damageable&&Math.hypot(me.x-v.x,me.y+1.1-v.y,me.z-v.z)<2.2&&
+           game.combat.reach({...p,yaw:Math.atan2(v.x-p.x,v.z-p.z)},me,gun.range+1))game.combat.damage(gun.damage,gun.name);
+      });
       ch.on('broadcast',{event:'settlement'},({payload})=>{
         if(g!==generation||!payload)return;
         const peer=peers.get(payload.id);
@@ -280,6 +292,9 @@ window.createWorldMultiplayer=function(){
   window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
   window.addEventListener('pageshow',e=>{if(e.persisted){closed=false;start()}});
   draw();start();
-  return {bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step,punch,tryEnter,exitRide,isRiding:()=>!!ride};
+  function shot(weapon,victim,{x,y,z}){
+    channel?.send({type:'broadcast',event:'shot',payload:{id,weapon,victim,x,y,z}}).catch(()=>{});
+  }
+  return {shot,targets:()=>peers.entries(),bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step,punch,tryEnter,exitRide,isRiding:()=>!!ride};
 
 };
