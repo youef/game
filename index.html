@@ -2272,10 +2272,16 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
   const guards=[];
   function guard(x,z,phase){
    const g=new THREE.Group();g.position.set(x,Y,z);const uniform=new THREE.MeshStandardMaterial({color:0x304a43,roughness:.73});
-   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.75,4,8),uniform);body.position.y=1.05;g.add(body);
+   const body=new THREE.Mesh(new THREE.CylinderGeometry(.28,.31,.75,8),uniform);body.position.y=1.05;g.add(body);
+   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.29,8,6),uniform);shoulder.scale.y=.42;shoulder.position.y=1.42;g.add(shoulder);
+   const hip=new THREE.Mesh(new THREE.SphereGeometry(.30,8,6),uniform);hip.scale.y=.35;hip.position.y=.68;g.add(hip);
    const head=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),new THREE.MeshStandardMaterial({color:0x9b6746,roughness:.82}));head.position.y=1.7;g.add(head);
    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.09,10),darkMat);cap.position.y=1.9;g.add(cap);
-   for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.48,4,6),uniform);arm.position.set(side*.34,1.05,0);arm.rotation.z=side*.18;g.add(arm)}
+   for(const side of [-1,1]){
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.48,6),uniform);
+    arm.position.set(side*.34,1.05,0);arm.rotation.z=side*.18;g.add(arm);
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(.085,6,5),uniform);hand.position.set(side*.42,.82,0);g.add(hand);
+   }
    group.add(g);guards.push({g,phase,originX:x,originZ:z});
   }
   guard(X-4,Z-24,0);guard(X+4,Z-24,1.7);guard(X-20,Z,3.2);guard(X+20,Z,4.9);
