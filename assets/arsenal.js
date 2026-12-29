@@ -3,7 +3,7 @@ window.fieldWeapons=[
  {id:'falcon',name:'صقر',damage:95,range:160,delay:1100,zoom:5,length:.93},
  {id:'storm',name:'عاصفة',damage:68,range:32,delay:460,zoom:1.5,length:.73}
 ];
-window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground,active,msg,network,combat}){
+window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground,active,canLoot=active,msg,network,combat}){
  const guns=window.fieldWeapons,models={},loader=new T.GLTFLoader();
  await Promise.all([...guns.map(g=>g.id),'optic0','optic1','optic2','ammo','bolt','spark'].map(async id=>{
   models[id]=(await loader.loadAsync('./assets/arsenal/'+id+'.glb')).scene;
@@ -20,15 +20,21 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   b.style.cssText='background:#102532dd;color:white;border:1px solid #a4d4dc88;border-radius:22px;padding:9px;margin:2px;font:bold 13px system-ui;touch-action:none';
   b.onclick=fn;ui.append(b);return b;
  }
- let current=-1,weapon=null,aim=false,held=false,next=0,near=null;
- const pickup=button('',()=>{
-  if(!near||!active())return;
-  const {i,type}=near,g=guns[i];
+ let current=-1,weapon=null,aim=false,held=false,next=0;
+ function distanceToLoot(item){
+  const p=item.obj.position;
+  return Math.hypot(S.x-p.x,S.z-p.z,S.y+.73-p.y);
+ }
+ function collect(item){
+  if(!canLoot()||Date.now()<item.until||distanceToLoot(item)>3.6)return;
+  const {i,type}=item,g=guns[i];
   if(type==='optic')save[g.id+'Scope']=true;
   else{save[g.id+'Ammo']=(save[g.id+'Ammo']||0)+30;if(type==='weapon')save[g.id]=true}
-  near.until=Date.now()+60000;near.obj.visible=false;near=null;
-  store();if(save[g.id])equip(i);else msg('تم حفظ الملحق لسلاح '+g.name);
- });
+  item.until=Date.now()+60000;item.obj.visible=false;item.button.hidden=true;
+  store();
+  if(type==='weapon'||(type==='optic'&&current===i))equip(i);
+  else msg((type==='ammo'?'+30 ذخيرة ':'تم حفظ منظار ')+g.name);
+ }
  const swap=button('',()=>{
   for(let i=current+1;i<guns.length;i++)if(save[guns[i].id])return equip(i);
   equip(-1);
@@ -65,7 +71,13 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
    const ring=new T.Mesh(marker,new T.MeshBasicMaterial({color:type==='weapon'?0xffbf45:type==='optic'?0x66edff:0x9bff93}));
    ring.rotation.x=Math.PI/2;ring.position.y=-.64;obj.add(ring);
    obj.position.set(x+offset,ground(x+offset,z)+.73,z);scene.add(obj);
-   items.push({obj,display,type,i:type==='optic'?(i+1)%3:i,until:0});
+   const item={obj,display,type,i:type==='optic'?(i+1)%3:i,until:0};
+   const label=({weapon:'التقاط ',optic:'منظار ',ammo:'ذخيرة '})[type]+guns[item.i].name;
+   item.button=button(label,()=>collect(item));
+   item.button.hidden=true;
+   item.button.dataset.loot=type;
+   window.addContextAction(item.button);
+   items.push(item);
   }
  });
  function effect(id,from,to,color){
@@ -122,16 +134,15 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   if(weapon&&window.frontierSurvival?.state.tool)equip(-1);
   if(!show)held=aim=false;
   ui.hidden=!show;cross.hidden=!show||!weapon;
-  near=null;let distance=2.25;
+  const available=canLoot();
   for(const item of items){
    const p=item.obj.position,d=Math.hypot(S.x-p.x,S.z-p.z,S.y+.73-p.y);
    item.obj.visible=d<100&&Date.now()>item.until;
+   item.button.hidden=!available||!item.obj.visible||d>3.4;
    if(!item.obj.visible)continue;
    item.display.rotation.y=now*.001;item.display.position.y=.07*Math.sin(now*.003);
-   if(d<distance){near=item;distance=d}
+   if(available&&d<1.25&&item.type==='weapon'&&!save[guns[item.i].id])collect(item);
   }
-  pickup.hidden=!near;
-  if(near)pickup.textContent=({weapon:'التقاط ',optic:'منظار ',ammo:'ذخيرة '})[near.type]+guns[near.i].name;
   swap.hidden=!guns.some(g=>save[g.id]);skin.hidden=scope.hidden=!weapon;
   const g=guns[current];swap.textContent=g?g.name+' · '+save[g.id+'Ammo']:'أسلحة';
   const zoom=aim&&g?g.zoom:1;
