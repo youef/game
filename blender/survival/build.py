@@ -56,6 +56,31 @@ def wall(kind):
   for x in [-.92,.92]:box(x,-.095,1.5,.14,.08,3.24,beam,(-1 if x<0 else 1)*.54)
 def make(k):
  if k in ('wall','window','door'):wall(k)
+ elif k=='fence':
+  for x in [-1.9,1.9]:box(x,0,1.3,.20,.24,2.6,beam)
+  for i in range(13):plank((i-6)*.30,0,1.25,.27,.13,2.5)
+  for z in [.55,1.95]:box(0,.10,z,4,.13,.15,beam)
+ elif k=='gate':
+  wall('door')
+ elif k=='farm':
+  soil=material('Rich soil',(.11,.052,.022))
+  box(0,0,.12,3.8,3.8,.24,soil)
+  for x in [-1.95,1.95]:plank(x,0,.16,.10,4,.32)
+  for y in [-1.95,1.95]:plank(0,y,.16,4,.10,.32)
+ elif k=='pool':
+  tile=material('Pool tile',(.16,.43,.50))
+  box(0,0,.04,4,4,.08,tile)
+  for x in [-1.9,1.9]:box(x,0,.65,.20,4,1.3,tile)
+  for y in [-1.9,1.9]:box(0,y,.65,4,.20,1.3,tile)
+  for i in range(4):box(0,-1.45+i*.33,.15+i*.15,1.3,.35,.3+i*.3,tile)
+ elif k=='paving':
+  for x in range(4):
+   for y in range(4):box(x-1.5,y-1.5,.06,.97,.97,.12,stone)
+ elif k=='pergola':
+  for x in [-1.85,1.85]:
+   for y in [-1.85,1.85]:box(x,y,1.5,.2,.2,3,beam)
+  for i in range(9):plank((i-4)*.48,0,3.06,.15,4.2,.18)
+  for y in [-1.85,1.85]:box(0,y,2.94,4.2,.2,.2,beam)
  elif k=='leaf':
   for i in range(5):plank(.134+i*.268,0,1.13,.262,.09,2.26)
   for z in [.38,1.84]:box(.66,-.06,z,1.31,.06,.082,iron)
@@ -132,7 +157,7 @@ def make(k):
   if k=='saw':
    box(.12,0,.59,.34,.033,.11,iron)
    for i in range(8):box(i*.04-.02,0,.525,.036,.028,.036,iron,.7)
-keys='floor wall window door leaf stairs roof landing bench tree ore bush spring axe pick hammer mallet sickle shovel saw'.split()
+keys='fence gate farm pool paving pergola floor wall window door leaf stairs roof landing bench tree ore bush spring axe pick hammer mallet sickle shovel saw'.split()
 for j,k in enumerate(keys):
  bpy.ops.object.select_all(action='DESELECT');before=set(bpy.context.scene.objects);make(k);parts=list(set(bpy.context.scene.objects)-before)
  for o in parts:o.select_set(True)

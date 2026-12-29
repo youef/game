@@ -1,5 +1,5 @@
 // Four-metre bays and three-metre storeys. Local Z points towards the front.
-window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bones={},active,notify:worldNotice}){
+window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bones={},editTerrain=()=>{},active,notify:worldNotice}){
  const T=THREE,{recipes,tools,edges:edge}=window.survivalCatalog;
  const names={wood:'خشب',stone:'حجر',food:'ثمار',water:'ماء'};
  const models={},root=new T.Group();root.name='Survival settlement';scene.add(root);
@@ -26,7 +26,11 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  });
  const key='frontier-settlement-v1';
  let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
- const state=Object.assign({wood:0,stone:0,food:0,water:0,hunger:90,thirst:90,owned:[],tool:'',parts:[],depleted:{},origin:[S.x,S.z]},saved);
+ const state=Object.assign({wood:0,stone:0,food:0,water:0,hunger:90,thirst:90,owned:[],tool:'',coins:0,tiers:{},terrain:[],parts:[],depleted:{},origin:[S.x,S.z]},saved);
+ state.tiers??={};state.terrain??=[];state.coins=Number.isFinite(state.coins)?state.coins:0;
+ state.terrain.forEach(editTerrain);
+ const outdoor=['fence','gate','farm','pool','paving','pergola'];
+ const toolTier=id=>Math.min(5,Math.max(1,Number(state.tiers[id])||1));
  const parts=[],nodes=[],chips=[];
  const chipGeometry=new T.IcosahedronGeometry(.075,0);
  const chipMaterials={tree:new T.MeshStandardMaterial({color:0x936338,roughness:1}),ore:new T.MeshStandardMaterial({color:0x797669,roughness:.9})};
@@ -38,8 +42,8 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
    root.add(m);chips.push({m,life:.65,v:new T.Vector3(Math.sin(i*2.4)*2,1.3+i*.12,Math.cos(i*2.4)*2)});
   }
  }
- let hitNode=null,workTime=0;
- function work(x,z){S.fa=Math.atan2(x-S.x,z-S.z);workTime=.65}
+ let hitNode=null,workTime=0,workDuration=.65;
+ function work(x,z){S.fa=Math.atan2(x-S.x,z-S.z);workDuration=.65/(1+(toolTier(state.tool)-1)*.2);workTime=workDuration}
  let kind='',rotation=0,level=0,ghost=null,held=null,cool=0,elapsed=0,saveTime=0,panel=false,warning=false;
  function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{if(!warning){notify('تعذّر حفظ المستوطنة في المتصفح');warning=true}}}
  function mesh(id,x,y,z,r=0){
@@ -47,8 +51,17 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  }
  function attach(p){
   const m=mesh(p.kind,p.x,p.y,p.z,p.r),record={p,m};
-  if(p.kind==='door'){
+  if(['door','gate'].includes(p.kind)){
    const hinge=models.leaf.clone(true);hinge.position.set(-.67,0,-.09);m.add(hinge);record.hinge=hinge;hinge.rotation.y=p.open?-Math.PI/2:0;
+  }
+  if(p.kind==='pool'){
+   const water=new T.Mesh(new T.PlaneGeometry(3.55,3.55),new T.MeshStandardMaterial({color:0x28bace,transparent:true,opacity:.65,roughness:.18,metalness:.25,side:T.DoubleSide}));
+   water.rotation.x=-Math.PI/2;water.position.y=1;m.add(water);
+  }
+  if(p.kind==='farm'){
+   record.crop=new T.Group();m.add(record.crop);
+   for(let i=0;i<9;i++){const plant=models.bush.clone(true);plant.scale.setScalar(.35);plant.position.set(i%3-1,.25,Math.floor(i/3)-1);record.crop.add(plant)}
+   record.crop.visible=!!p.planted;
   }
   if(p.grade)reinforce(record);
   parts.push(record);
@@ -64,10 +77,10 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
    record.variant=variant;record.rotation=rotation;if(p.grade)reinforce(record);
   }
  }
- function reinforce({m}){
-  m.traverse(o=>{if(o.isMesh){const tint=mat=>{const v=mat.clone();v.color.multiplyScalar(.70);v.metalness=Math.max(.22,v.metalness);return v};o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material)}})
+ function reinforce({m,p}){
+  m.traverse(o=>{if(o.isMesh){const tint=mat=>{const v=mat.clone();v.color.copy(v.userData.baseColor||v.color);v.userData.baseColor=v.color.clone();v.color.multiplyScalar(Math.pow(.85,p.grade||1));v.metalness=Math.max(.22,v.metalness);return v};o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material)}})
  }
- state.parts.filter(p=>recipes[p.kind]).forEach(attach);refreshLandings();
+ state.parts.filter(p=>recipes[p.kind]).forEach(p=>{if(p.lock)p.open=false;attach(p)});refreshLandings();
  const distance=(x,z)=>Math.hypot(S.x-x,S.z-z);
  const nearest=(arr,limit)=>arr.filter(v=>v.m.visible&&Math.abs(S.y-v.m.position.y)<3.2&&distance(v.m.position.x,v.m.position.z)<limit).sort((a,b)=>distance(a.m.position.x,a.m.position.z)-distance(b.m.position.x,b.m.position.z))[0];
  for(let i=0;i<84;i++){
@@ -84,7 +97,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  }
  equip(state.tool);
  const t=(ar,en)=>window.GameI18n.t(ar,en);
- const labels={floor:'Foundation',wall:'Wall',door:'Doorway',window:'Window',stairs:'Stairs',roof:'Roof deck',bench:'Workbench',axe:'Axe',pick:'Pickaxe',hammer:'Hammer',sickle:'Sickle',shovel:'Shovel',mallet:'Mallet',saw:'Saw',wood:'Wood',stone:'Stone',food:'Berries',water:'Water'};
+ const labels={fence:'Fence',gate:'Garden gate',farm:'Farm bed',pool:'Pool',paving:'Garden paving',pergola:'Pergola',floor:'Foundation',wall:'Wall',door:'Doorway',window:'Window',stairs:'Stairs',roof:'Roof deck',bench:'Workbench',axe:'Axe',pick:'Pickaxe',hammer:'Hammer',sickle:'Sickle',shovel:'Shovel',mallet:'Mallet',saw:'Saw',wood:'Wood',stone:'Stone',food:'Berries',water:'Water'};
  const paths={
   camp:'M2 18 10 4l4 7 2-3 6 10H2Zm5-8 3 2 2-3',
   build:'m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5',
@@ -110,13 +123,24 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  useButton.hidden=true;
  useButton.onclick=e=>{e.stopPropagation();action('use')};
  window.addContextAction?.(useButton);
+ const groundControls=['dig','level-ground'].map((actionName,i)=>{
+  const b=document.createElement('button');b.textContent=i?t('تسوية الأرض','Level ground'):t('حفر الأرض','Dig ground');b.hidden=true;
+  b.onclick=()=>action(actionName);window.addContextAction?.(b);return b;
+ });
+ function groundTarget(){
+  const x=Math.round((S.x+Math.sin(S.fa)*3)/4)*4,z=Math.round((S.z+Math.cos(S.fa)*3)/4)*4;
+  const clear=!water(x,z)&&!blocked(x,z,7)&&!parts.some(v=>Math.hypot(v.p.x-x,v.p.z-z)<8)&&!nodes.some(v=>v.m.visible&&Math.hypot(v.m.position.x-x,v.m.position.z-z)<6);
+  return {x,z,clear};
+ }
  function updateInteraction(){
+  const canDig=active()&&!panel&&!kind&&state.tool==='shovel'&&groundTarget().clear;groundControls.forEach(b=>b.hidden=!canDig);
   const n=nearest(nodes,4),door=nearest(parts.filter(v=>v.hinge),2.7);
+  const farm=nearest(parts.filter(v=>v.p.kind==='farm'),3);
   const part=!n&&['hammer','mallet'].includes(state.tool)?nearest(parts,3):null;
-  useButton.hidden=!active()||panel||!!kind||!(n||door||part);
+  useButton.hidden=!active()||panel||!!kind||!(n||door||part||farm);
   use.textContent=door&&(!n||distance(door.p.x,door.p.z)<distance(n.m.position.x,n.m.position.z))?
    (door.p.open?t('إغلاق الباب','Close door'):t('فتح الباب','Open door')):
-   n?({tree:t('قطع خشب','Chop'),ore:t('كسر صخر','Mine'),bush:t('جمع ثمار','Gather'),spring:t('تعبئة ماء','Refill')})[n.type]:
+   farm?(!farm.p.planted?t('زراعة','Plant'):!farm.p.watered?t('ري المحصول','Water crops'):t('حصاد','Harvest')):n?({tree:t('قطع خشب','Chop'),ore:t('كسر صخر','Mine'),bush:t('جمع ثمار','Gather'),spring:t('تعبئة ماء','Refill')})[n.type]:
    t('تفكيك القطعة','Break structure');
  }
  let tab='build',selected='floor',feedback='';
@@ -133,12 +157,18 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  const resources=['wood','stone','food','water'],resourceArt={wood:'tree',stone:'ore',food:'bush',water:'spring'};
  function amount(k,n){return '<span class="sv-amt '+k+'" title="'+label(k)+'" aria-label="'+n+' '+label(k)+'">'+icon(k)+'<b>'+n+'</b></span>'}
  function stats(){
-  return resources.map(k=>amount(k,state[k])).join('')+'<span class="sv-divider"></span>'+['hunger','thirst'].map((k,i)=>{
+  return '<span>'+t('عملات','Coins')+' '+state.coins+'</span>'+resources.map(k=>amount(k,state[k])).join('')+'<span class="sv-divider"></span>'+['hunger','thirst'].map((k,i)=>{
    const v=Math.ceil(state[k]),name=i?t('الارتواء','Hydration'):t('الشبع','Nutrition');
    return '<span class="sv-vital" title="'+name+'" aria-label="'+name+' '+v+'%">'+icon(i?'water':'food')+'<i><b style="width:'+v+'%"></b></i>'+v+'%</span>';
   }).join('');
  }
- function render(){
+ const hotbar=document.createElement('div');hotbar.id='survivalHotbar';hotbar.dataset.noI18n='';document.body.append(hotbar);
+ function renderHotbar(){
+  hotbar.innerHTML=button('hands',t('يد','Hand'),'aria-pressed="'+(!state.tool)+'"')+state.owned.filter(id=>tools[id]).map((id,i)=>button('tool-'+id,image(id)+'<small>'+(i+1)+' · '+toolTier(id)+'</small>','title="'+label(id)+'" aria-label="'+label(id)+'" aria-pressed="'+(state.tool===id)+'"')).join('')+button('menu',icon('camp'),'aria-label="'+camp+'"');
+ }
+ hotbar.onclick=e=>{const b=e.target.closest('button');if(b)action(b.dataset.a)};
+ renderHotbar();
+ function render(){renderHotbar();
   list.hidden=!panel;placing.hidden=!kind;ui.classList.toggle('sv-open',panel);
   if(!panel)return;
   const focus=list.contains(document.activeElement)?document.activeElement.dataset.a:null;
@@ -154,7 +184,13 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   if(inventory){
    if(selected==='food'||selected==='water')primary=button(selected==='food'?'eat':'drink',icon(selected)+t(selected==='food'?'أكل':'شرب',selected==='food'?'Eat':'Drink'));
   }else primary=button((tab==='build'?'build-':'tool-')+selected,icon(tab==='build'?'build':'tools')+(tab==='build'?t('معاينة البناء','Place on map'):owned?(state.tool===selected?t('مجهّز','Equipped'):t('تجهيز','Equip')):t('صناعة وتجهيز','Craft & equip')));
-  list.innerHTML='<header><div class="sv-brand">'+icon('camp')+'<h2>'+camp+'</h2></div>'+button('menu',icon('close'),'aria-label="'+t('إغلاق','Close')+'"')+'</header><div class="sv-stock">'+stats()+'</div><nav>'+[['build','البناء','Build'],['tools','الأدوات','Tools'],['pack','المخزون','Supplies']].map(([k,a,e])=>button('tab-'+k,icon(k)+t(a,e),'aria-pressed="'+(k===tab)+'"')).join('')+'</nav><div class="sv-body"><div class="sv-grid">'+cards+'</div><article><div class="sv-stage">'+art(selected)+'</div><h3>'+label(selected)+'</h3><div class="sv-price">'+cost+'</div><div class="sv-primary">'+primary+'</div></article></div><footer><span class="sv-feedback" role="status"></span>'+button('upgrade',icon('repair')+t('تقوية قطعة','Reinforce'))+button('remove',icon('remove')+t('تفكيك قطعة','Dismantle'))+'</footer>';
+  if(owned){
+   const tier=toolTier(selected),price=5*(tools[selected][1]+tools[selected][2])*tier;
+   primary+='<span>'+t('قوة','Power')+' '+tier+'/5</span>';
+   if(tier<5)primary+=button('improve-'+selected,t('ترقية','Upgrade')+' · '+(tier*20)+' '+t('عملة','coins'));
+   primary+=button('sell-'+selected,t('بيع','Sell')+' · '+price);
+  }
+  list.innerHTML='<header><div class="sv-brand">'+icon('camp')+'<h2>'+camp+'</h2></div>'+button('menu',icon('close'),'aria-label="'+t('إغلاق','Close')+'"')+'</header><div class="sv-stock">'+stats()+'</div><nav>'+[['build','البناء','Build'],['tools','الأدوات','Tools'],['pack','المخزون','Supplies']].map(([k,a,e])=>button('tab-'+k,icon(k)+t(a,e),'aria-pressed="'+(k===tab)+'"')).join('')+'</nav><div class="sv-body"><div class="sv-grid">'+cards+'</div><article><div class="sv-stage">'+art(selected)+'</div><h3>'+label(selected)+'</h3><div class="sv-price">'+cost+'</div><div class="sv-primary">'+primary+'</div></article></div><footer><span class="sv-feedback" role="status"></span>'+button('lock',t('قفل الباب','Door lock'))+button('dig',t('حفر','Dig'))+button('level-ground',t('تسوية','Level ground'))+button('upgrade',icon('repair')+t('تقوية قطعة','Reinforce'))+button('remove',icon('remove')+t('تفكيك قطعة','Dismantle'))+'</footer>';
   list.querySelector('.sv-feedback').textContent=feedback;
   list.querySelector('.sv-grid').scrollTop=offset;
   if(focus)list.querySelector('[data-a="'+focus+'"]')?.focus({preventScroll:true});
@@ -167,16 +203,17 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   const x=Math.round(ax/4)*4,z=Math.round(az/4)*4;
   const base=state.parts.find(p=>p.kind==='floor'&&p.x===x&&p.z===z);
   const neighbor=state.parts.find(p=>p.kind==='floor'&&Math.abs(p.x-x)+Math.abs(p.z-z)===4);
-  const y=base?.y??neighbor?.y??ground(x,z)+.31;
+  const y=outdoor.includes(kind)?ground(x,z)+.03:base?.y??neighbor?.y??ground(x,z)+.31;
   const deck=kind==='roof'?level+1:level;
   const p={kind,x,y:y+3*deck,z,r:rotation,cellX:x,cellZ:z,level:deck,grade:0};
   if(edge.includes(kind)){p.x+=2*Math.sin(rotation*Math.PI/2);p.z+=2*Math.cos(rotation*Math.PI/2)}
   let reason='';
   if(water(x,z)||blocked(x,z,2.9)||nodes.some(n=>n.m.visible&&Math.hypot(n.m.position.x-x,n.m.position.z-z)<4)||Math.abs(ground(x,z)-y)>1.12)reason='اختر أرضًا خالية ومستوية';
-  if(kind!=='floor'&&!base)reason='ابنِ أساسًا هنا أولًا';
-  if(kind==='floor'&&level)reason='الأساس في الطابق الأرضي';
+  if(kind!=='floor'&&!outdoor.includes(kind)&&!base)reason='ابنِ أساسًا هنا أولًا';
+  if((kind==='floor'||outdoor.includes(kind))&&level)reason='الأساس في الطابق الأرضي';
   if(level&&!state.parts.some(q=>q.kind==='roof'&&q.cellX===x&&q.cellZ===z&&q.level===level))reason='ابنِ أرضية الطابق أولًا';
   if(kind==='roof'&&!state.parts.some(q=>edge.includes(q.kind)&&q.cellX===x&&q.cellZ===z&&q.level===level))reason='السطح يحتاج جدارًا تحته';
+  if(outdoor.includes(kind)&&!edge.includes(kind)&&state.parts.some(q=>q.cellX===x&&q.cellZ===z))reason='المكان مشغول';
   if(state.parts.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<.12&&Math.abs(q.y-p.y)<.15&&(edge.includes(kind)?edge.includes(q.kind):q.kind===kind||(['stairs','bench'].includes(kind)&&['stairs','bench'].includes(q.kind)))))reason='المكان مشغول';
   if(distance(p.x,p.z)>7||Math.abs(S.y-p.y)>6.5)reason='اقترب من مكان البناء';
   return {p,reason};
@@ -184,8 +221,8 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  function preview(){if(!ghost)return;const {p,reason}=target();ghost.position.set(p.x,p.y,p.z);ghost.rotation.y=p.r*Math.PI/2;ghostMat.color.setHex(reason?0xfb766d:0x72edac);placing.querySelector('[data-a=place]').disabled=!!reason;placing.title=reason;placing.querySelector('[data-a=level]').textContent=t('الطابق ','Level ')+level}
  function pay(w,s){if(state.wood<w||state.stone<s){notify('تحتاج '+w+' خشب و'+s+' حجر');return false}state.wood-=w;state.stone-=s;return true}
  function strike(part){
-  const hp=part.p.hp??(part.p.grade?10:5);
-  part.p.hp=hp-(state.tool==='mallet'?3:2);
+  const hp=part.p.hp??(5+5*(part.p.grade||0));
+  part.p.hp=hp-(state.tool==='mallet'?3:2)*toolTier(state.tool);
   if(part.p.hp>0){notify('متانة القطعة '+part.p.hp);save();return}
   dismantle(part);save();render();
  }
@@ -201,21 +238,79 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   root.remove(v.m);parts.splice(parts.indexOf(v),1);state.parts.splice(state.parts.indexOf(v.p),1);
   refreshLandings();notify('فُككت القطعة واستعدت بعض المواد');
  }
+ async function passwordHash(value,salt){
+  const bytes=new TextEncoder(),key=await crypto.subtle.importKey('raw',bytes.encode(value),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:bytes.encode(salt),iterations:100000,hash:'SHA-256'},key,256);
+  return Array.from(new Uint8Array(bits),n=>n.toString(16).padStart(2,'0')).join('');
+ }
+ let passwordBusy=false;
+ async function unlock(d){
+  if(passwordBusy)return;passwordBusy=true;
+  try{
+   const value=prompt(t('كلمة مرور الباب','Door password'));if(value===null)return;
+   if(await passwordHash(value,d.p.salt)!==d.p.lock){notify(t('كلمة المرور غير صحيحة','Incorrect password'));return}
+   d.p.open=true;d.p.closeAt=Date.now()+5000;d.hinge.rotation.y=-Math.PI/2;save();
+  }catch{notify(t('تعذر فتح القفل','Unable to unlock'))}finally{passwordBusy=false}
+ }
+ function farmUse(v){
+  if(!v.p.planted){
+   if(state.food<1){notify(t('تحتاج ثمرة للزراعة','One berry needed to plant'));return}
+   state.food--;v.p.planted=Date.now();v.p.watered=false;notify(t('زُرعت البذور · اسقِ الحوض','Seeds planted · water the bed'));
+  }else if(!v.p.watered){
+   if(state.water<1){notify(t('تحتاج ماء للري','Water needed'));return}
+   state.water--;v.p.watered=true;v.p.ready=Date.now()+60000;notify(t('تم الري · الحصاد بعد دقيقة','Watered · harvest in one minute'));
+  }else if(Date.now()>=v.p.ready){
+   state.food+=6;v.p.planted=0;v.p.watered=false;notify(t('حصدت 6 ثمار','Harvested 6 berries'));
+  }else notify(t('المحصول ينمو','Crops are growing'));
+  v.crop.visible=!!v.p.planted;save();render();
+ }
  function gather(){
   if(cool>0)return;
   const n=nearest(nodes,4),d=nearest(parts.filter(v=>v.hinge),2.7);
-  if(d&&(!n||distance(d.p.x,d.p.z)<distance(n.m.position.x,n.m.position.z))){d.p.open=!d.p.open;d.hinge.rotation.y=d.p.open?-Math.PI/2:0;save();return}
+  if(d&&(!n||distance(d.p.x,d.p.z)<distance(n.m.position.x,n.m.position.z))){if(!d.p.open&&d.p.lock){unlock(d);return}d.p.open=!d.p.open;d.hinge.rotation.y=d.p.open?-Math.PI/2:0;save();return}
+  const farm=nearest(parts.filter(v=>v.p.kind==='farm'),3);if(farm){farmUse(farm);return}
   if(!n&&['hammer','mallet'].includes(state.tool)){const part=nearest(parts,3);if(part){cool=.65;work(part.p.x,part.p.z);strike(part);return}}
   if(!n){notify('اقترب من شجرة أو صخرة أو شجيرة أو نبع');return}
-  cool=.65;work(n.m.position.x,n.m.position.z);n.hits++;debris(n);hitNode=n.m;const tool=state.tool;
+  cool=.65/(1+(toolTier(state.tool)-1)*.2);work(n.m.position.x,n.m.position.z);debris(n);hitNode=n.m;const tool=state.tool;
   const [res,boost]=({tree:['wood',['axe','saw']],ore:['stone',['pick','shovel']],spring:['water',[]],bush:['food',['sickle']]})[n.type];
-  const count=boost.includes(tool)?(tool==='saw'?4:3):1;state[res]+=count;
-  if(n.type!=='spring'&&n.hits*(boost.includes(tool)?2:1)>=4){n.m.visible=false;state.depleted[n.id]=Date.now()+90000;n.hits=0}
+  const power=boost.includes(tool)?toolTier(tool)+1:1;n.hits+=power;
+  const count=boost.includes(tool)?(tool==='saw'?4:3)+toolTier(tool)-1:1;state[res]+=count;
+  if(n.type!=='spring'&&n.hits>=6){n.m.visible=false;state.depleted[n.id]=Date.now()+90000;n.hits=0}
   notify('+'+count+' '+names[res]);save();render();
  }
- function action(a){
+ async function action(a){
   if(!active())return;
   feedback='';
+  if(a==='hands'){equip('');save();render();return}
+  if(a.startsWith('sell-')||a.startsWith('improve-')){
+   const sell=a.startsWith('sell-'),id=a.slice(sell?5:8);
+   if(!tools[id]||!state.owned.includes(id))return;
+   const tier=toolTier(id);
+   if(sell){state.coins+=5*(tools[id][1]+tools[id][2])*tier;state.owned=state.owned.filter(k=>k!==id);delete state.tiers[id];if(state.tool===id)equip('')}
+   else{if(tier>=5)return;if(state.coins<tier*20){notify(t('عملات غير كافية','Not enough coins'));return}state.coins-=tier*20;state.tiers[id]=tier+1}
+   save();render();return;
+  }
+  if(a==='lock'){
+   const d=nearest(parts.filter(v=>v.hinge),4);if(!d){notify(t('اقترب من باب أو بوابة','Approach a door or gate'));return}
+   if(passwordBusy)return;passwordBusy=true;
+   try{
+    if(d.p.lock){const old=prompt(t('كلمة المرور الحالية','Current password'));if(old===null||await passwordHash(old,d.p.salt)!==d.p.lock){notify(t('كلمة المرور غير صحيحة','Incorrect password'));return}}
+    const value=prompt(t('كلمة مرور جديدة من 4 أحرف على الأقل. اتركها فارغة لإزالة القفل','New password, at least 4 characters. Leave empty to remove lock'));if(value===null)return;
+    if(value&&value.length<4){notify(t('اكتب 4 أحرف على الأقل','Enter at least 4 characters'));return}
+    const salt=crypto.randomUUID(),hash=value?await passwordHash(value,salt):'';
+    d.p.salt=salt;d.p.lock=hash;d.p.open=false;d.hinge.rotation.y=0;save();notify(t('تم تحديث قفل الباب','Door lock updated'));
+   }catch{notify(t('تعذر حفظ القفل','Unable to save lock'))}finally{passwordBusy=false}
+   return;
+  }
+  if(a==='dig'||a==='level-ground'){
+   if(state.tool!=='shovel'){notify(t('جهز المجرفة','Equip the shovel'));return}
+   const {x,z,clear}=groundTarget();
+   if(!clear){notify(t('اختر أرضًا خالية بعيدًا عن البناء والموارد','Choose clear ground away from buildings and resources'));return}
+   if(state.terrain.length>=100){notify(t('وصلت لحد تعديل الأرض','Terrain edit limit reached'));return}
+   if(cool>0)return;cool=.65;
+   const edit={x,z,y:ground(x,z)-(a==='dig'?.25*toolTier('shovel'):0)};
+   editTerrain(edit);state.terrain.push(edit);work(x,z);save();notify(t('تم تجهيز الأرض','Ground prepared'));return;
+  }
   if(a.startsWith('tab-')){tab=a.slice(4);selected='';render();return}
   if(a.startsWith('select-')){selected=a.slice(7);render();return}
   if(a==='menu'){panel=!panel;if(panel)closeBuild();render();(panel?list.querySelector('[data-a=menu]'):ui.querySelector('.sv-bar [data-a=menu]')).focus({preventScroll:true});return}
@@ -236,7 +331,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
    }equip(id);
   }else if(a==='upgrade'||a==='remove'){
    const v=nearest(parts,4);if(!v){notify('اقترب من القطعة');return}
-   if(a==='upgrade'){if(!['hammer','mallet'].includes(state.tool)||v.p.grade){notify('جهز مطرقة واختر قطعة غير مقوّاة');return}if(!pay(1,state.tool==='mallet'?1:2))return;v.p.grade=1;v.p.hp=10;reinforce(v)}
+   if(a==='upgrade'){if(!['hammer','mallet'].includes(state.tool)){notify(t('جهز مطرقة','Equip a hammer'));return}if(v.p.grade>=3){notify(t('وصلت لأعلى تقوية','Maximum reinforcement reached'));return}const next=(v.p.grade||0)+1;if(!pay(next,next*2))return;v.p.grade=next;v.p.hp=5+next*5;reinforce(v);work(v.p.x,v.p.z)}
    else dismantle(v)
   }else if(a==='eat'||a==='drink'){
    const food=a==='eat',resource=food?'food':'water';if(!state[resource]){notify('اجمع '+names[resource]+' أولًا');return}
@@ -246,10 +341,11 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
  }
  ui.onclick=e=>{const b=e.target.closest('button');if(b)action(b.dataset.a)};
  window.addEventListener('keydown',e=>{if(e.repeat||!active()||e.target.matches('input,textarea,select'))return;
+  if(/^Digit[1-7]$/.test(e.code)){const id=state.owned[Number(e.code.slice(-1))-1];if(id){e.preventDefault();action('tool-'+id)}return}
   const a={KeyB:'menu',KeyF:'use',KeyR:kind&&'rotate',Enter:kind&&'place',Escape:kind?'cancel':panel?'menu':''}[e.code];if(a){e.preventDefault();e.stopImmediatePropagation();action(a)}},true);
  function local(p,x,z){const a=p.r*Math.PI/2,c=Math.cos(a),s=Math.sin(a),dx=x-p.x,dz=z-p.z;return [dx*c-dz*s,dx*s+dz*c]}
  return {tick(dt){
-  ui.hidden=!active();updateInteraction();if(ui.hidden)return;
+  ui.hidden=!active();hotbar.hidden=ui.hidden||panel;updateInteraction();if(ui.hidden)return;
   cool=Math.max(0,cool-dt);
   for(let i=chips.length-1;i>=0;i--){
    const c=chips[i];c.life-=dt;c.v.y-=9.8*dt;c.m.position.addScaledVector(c.v,dt);c.m.rotation.x+=dt*8;
@@ -259,12 +355,16 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   if(hitNode){hitNode.rotation.x=.045*Math.sin(cool*38)*cool/.65;if(!cool)hitNode=null}
   if(workTime>0){
    workTime=Math.max(0,workTime-dt);
-   const phase=1-workTime/.65,swing=Math.sin(Math.PI*phase);
+   const phase=1-workTime/workDuration,swing=Math.sin(Math.PI*phase);
    if(bones['Arm.R'])bones['Arm.R'].rotation.x=-1.6*swing;
    if(bones['Forearm.R'])bones['Forearm.R'].rotation.x=.25+1.1*swing;
    if(bones['Hand.R'])bones['Hand.R'].rotation.x=-.35*swing;
    if(held)held.rotation.x=1.45-.6*swing;
   }else if(held)held.rotation.x=1.45;
+  for(const v of parts){
+   if(v.hinge&&v.p.lock&&v.p.open&&Date.now()>v.p.closeAt&&distance(v.p.x,v.p.z)>1.5){v.p.open=false;v.hinge.rotation.y=0;save()}
+   if(v.crop&&v.p.planted){const growth=v.p.watered?Math.min(1,Math.max(0,1-(v.p.ready-Date.now())/60000)):0;v.crop.scale.y=.25+.75*growth}
+  }
   elapsed+=dt;saveTime+=dt;preview();
   if(elapsed>=1){state.hunger=Math.max(0,state.hunger-elapsed*.035);state.thirst=Math.max(0,state.thirst-elapsed*.055);elapsed=0;
    if((!state.hunger||!state.thirst)&&saveTime>=5)damage(3,'الإرهاق');
@@ -275,8 +375,11 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
     if(state.hunger<18||state.thirst<18)notify(state.thirst<18?'العطش مرتفع · اجمع الماء واشرب':'الجوع مرتفع · اجمع الثمار وكُل');save()}
   }
  },surface(x,z,y,base){let h=base;
-  for(const {p} of parts){if(!['stairs','floor','roof'].includes(p.kind)||Math.abs(x-p.x)>2.03||Math.abs(z-p.z)>2.03)continue;
+  for(const {p} of parts){if(!['stairs','floor','roof','paving','farm','pool'].includes(p.kind)||Math.abs(x-p.x)>2.03||Math.abs(z-p.z)>2.03)continue;
    const [u,v]=local(p,x,z);let top=p.y;
+   if(p.kind==='paving')top+=.12;
+   if(p.kind==='farm')top+=.24;
+   if(p.kind==='pool')top+=(Math.abs(u)>1.8||Math.abs(v)>1.8)?1.3:.08;
    if(p.kind==='roof'){
     const stair=stairBelow(p);
     if(stair){const [sx,sz]=local(stair,x,z);if(Math.abs(sx)<.86&&sz> -1.53)continue}
@@ -286,7 +389,7 @@ window.startSurvival=async function({scene,S,ground,water,blocked,damage,hand,bo
   }return h;
  },collide(pos,rad){
   for(const {p} of parts){if(!edge.includes(p.kind)||Math.abs(S.y-p.y)>3||S.y>=p.y+2.95)continue;
-   const [x,z]=local(p,pos.x,pos.z);if(Math.abs(x)>2+rad||Math.abs(z)>.11+rad||p.kind==='door'&&p.open&&Math.abs(x)<.68-rad*.45)continue;
+   const [x,z]=local(p,pos.x,pos.z);if(Math.abs(x)>2+rad||Math.abs(z)>.11+rad||['door','gate'].includes(p.kind)&&p.open&&Math.abs(x)<.68-rad*.45)continue;
    const shift=(z<0?-1:1)*(.11+rad)-z;pos.x+=shift*Math.sin(p.r*Math.PI/2);pos.z+=shift*Math.cos(p.r*Math.PI/2);
   }
  },action,state};
