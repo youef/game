@@ -64,8 +64,47 @@ def wall(kind):
   box(0,0,1.74,2.2,.13,.07,beam)
  if kind=='wall':
   for x in [-.92,.92]:box(x,-.095,1.5,.14,.08,3.24,beam,(-1 if x<0 else 1)*.54)
+def saudi_facade(kind):
+ earth=material('Sun dried clay',(.57,.325,.16))
+ lime=material('Lime plaster',(.84,.735,.54))
+ timber=wood[0]
+ if kind=='rawshan':
+  # A projecting timber bay with screened side returns and a shaded cornice.
+  for side in [-1,1]:
+   box(side*1.65,0,1.5,.7,.22,3,lime)
+   box(side*1.29,-.21,1.76,.085,.48,1.75,timber)
+   for n in range(9):box(side*1.29,-.23,1.24+n*.14,.065,.4,.045,wood[2])
+   bracket=box(side*.96,-.19,.78,.12,.52,.13,timber)
+   bracket.rotation_euler.x=-.55
+  box(0,0,.46,2.6,.22,.92,lime);box(0,0,2.85,2.6,.22,.3,lime)
+  for z,w,d,h in [(.94,2.8,.62,.13),(1.09,2.62,.5,.25),(2.59,2.7,.55,.14),(2.72,2.86,.68,.12)]:
+   box(0,-.19,z,w,d,h,timber)
+  for x in [-1.28,-.43,.43,1.28]:box(x,-.45,1.86,.09,.13,1.44,timber)
+  for i in range(12):box(0,-.45,1.24+i*.114,2.53,.095,.045,wood[2])
+  for i in range(18):box((i-8.5)*.14,-.49,1.88,.024,.035,1.31,wood[1])
+  return
+ doorway=kind=='najdDoor'
+ if doorway:
+  for side in [-1,1]:
+   box(side*1.35,0,1.5,1.3,.22,3,earth)
+   box(side*.72,-.135,1.14,.11,.08,2.28,timber)
+  box(0,0,2.63,1.4,.22,.74,earth)
+  box(0,-.13,2.32,1.62,.12,.15,timber)
+ else:
+  box(0,0,1.5,4,.22,3,earth)
+ for side in [-1,1]:
+  for z in [2.54,2.84]:box(0,side*.12,z,4,.055,.045,lime)
+  for i in range(11):
+   # Paired plaster strokes form a rhythmic chevron frieze.
+   for sign in [-1,1]:box((i-5)*.35+sign*.053,side*.133,2.69,.035,.045,.18,lime,sign*.63)
+ for i in range(8):
+  x=(i-3.5)*.5
+  box(x,0,3.075,.32,.23,.15,earth)
+  box(x,0,3.19,.19,.23,.09,lime)
+
 def make(k):
- if k in ('wall','window','door'):wall(k)
+ if k in ('najdWall','najdDoor','rawshan'):saudi_facade(k)
+ elif k in ('wall','window','door'):wall(k)
  elif k=='fence':
   for x in [-1.9,1.9]:box(x,0,1.3,.20,.24,2.6,beam)
   for i in range(13):plank((i-6)*.30,0,1.25,.27,.13,2.5)
@@ -212,7 +251,7 @@ def make(k):
   if k=='saw':
    box(.12,0,.59,.34,.033,.11,iron)
    for i in range(8):box(i*.04-.02,0,.525,.036,.028,.036,iron,.7)
-keys='fence gate farm pool paving pergola floor wall window door leaf stairs roof landing bench tree ore bush spring axe pick hammer mallet sickle shovel saw balloon'.split()
+keys='fence gate farm pool paving pergola floor wall window door leaf stairs roof landing bench tree ore bush spring axe pick hammer mallet sickle shovel saw balloon najdWall najdDoor rawshan'.split()
 for j,k in enumerate(keys):
  bpy.ops.object.select_all(action='DESELECT');before=set(bpy.context.scene.objects);make(k);parts=list(set(bpy.context.scene.objects)-before)
  for o in parts:o.select_set(True)

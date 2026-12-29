@@ -165,7 +165,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  function attach(p,collection=parts,variant=p.kind){
   const m=mesh(variant,p.x,p.y,p.z,p.r),record={p,m};
 
-  if(['door','gate'].includes(p.kind)){
+  if(['door','gate','najdDoor'].includes(p.kind)){
    const hinge=models.leaf.clone(true);hinge.position.set(-.67,0,-.09);m.add(hinge);record.hinge=hinge;hinge.rotation.y=p.open?-Math.PI/2:0;
   }
   if(p.kind==='pool'){
@@ -227,7 +227,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  }
  equip(state.tool);
  const t=(ar,en)=>window.GameI18n.t(ar,en);
- const labels={cabana:'Garden cabana',fence:'Fence',gate:'Garden gate',farm:'Farm bed',pool:'Pool',paving:'Garden paving',pergola:'Pergola',floor:'Foundation',wall:'Wall',door:'Doorway',window:'Window',stairs:'Stairs',roof:'Roof deck',bench:'Workbench',axe:'Axe',pick:'Pickaxe',hammer:'Hammer',sickle:'Sickle',shovel:'Shovel',mallet:'Mallet',saw:'Saw',wood:'Wood',stone:'Stone',food:'Berries',water:'Water'};
+ const labels={najdWall:'Najdi parapet wall',najdDoor:'Najdi entrance',rawshan:'Hejazi rawshan',cabana:'Garden cabana',fence:'Fence',gate:'Garden gate',farm:'Farm bed',pool:'Pool',paving:'Garden paving',pergola:'Pergola',floor:'Foundation',wall:'Wall',door:'Doorway',window:'Window',stairs:'Stairs',roof:'Roof deck',bench:'Workbench',axe:'Axe',pick:'Pickaxe',hammer:'Hammer',sickle:'Sickle',shovel:'Shovel',mallet:'Mallet',saw:'Saw',wood:'Wood',stone:'Stone',food:'Berries',water:'Water'};
  const paths={
   camp:'M2 18 10 4l4 7 2-3 6 10H2Zm5-8 3 2 2-3',
   build:'m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5M3 16l9 5 9-5',
@@ -636,7 +636,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
     }
    }
    if(!edge.includes(p.kind)||Math.abs(S.y-p.y)>3||S.y>=p.y+2.95)continue;
-   const [x,z]=local(p,pos.x,pos.z);if(Math.abs(x)>2+rad||Math.abs(z)>.11+rad||['door','gate'].includes(p.kind)&&p.open&&Math.abs(x)<.68-rad*.45)continue;
+   const [x,z]=local(p,pos.x,pos.z);if(Math.abs(x)>2+rad||Math.abs(z)>.11+rad||['door','gate','najdDoor'].includes(p.kind)&&p.open&&Math.abs(x)<.68-rad*.45)continue;
    const shift=(z<0?-1:1)*(.11+rad)-z;pos.x+=shift*Math.sin(p.r*Math.PI/2);pos.z+=shift*Math.cos(p.r*Math.PI/2);
   }
  },action,state};
