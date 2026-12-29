@@ -73,8 +73,29 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=detail12"></script>
-<script src="./assets/arsenal.js?v=pickup2"></script>
-<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=guard15"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=arsenal1"></script><script src="./assets/english-ui.js?v=bike22"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/survival-catalog.js?v=saudi19"></script><script src="./assets/survival.js?v=saudi19"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=light17"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14"></head><body>
+<script src="./assets/arsenal.js?v=bag3"></script>
+<style>
+#survivalUI .sv-bar [data-a=menu]{display:none!important}
+body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-index:2;background:#152e40}
+#weaponTray{position:fixed;left:calc(20px + env(safe-area-inset-left));top:calc(61px + env(safe-area-inset-top));z-index:35;direction:ltr}
+#weaponTray:not([hidden]){display:flex;align-items:center}
+#weaponTray button{min-width:42px;min-height:42px;box-shadow:inset 0 1px #fff3,0 4px 12px #09162335}
+#weaponTray button:first-child{font-size:20px!important}
+#weaponTray img{display:block;width:88px;height:32px;object-fit:contain;margin:-6px auto 0}
+#weaponTray span{display:block;direction:rtl;font-size:11px;color:#ffe199}
+#gameMenu .bagGear{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#gameMenu .weaponTile{display:grid;justify-items:center;gap:2px;background:linear-gradient(145deg,#345269bf,#091827e6);border:1px solid #bddae044;border-radius:14px;color:#fff;padding:7px;min-width:0;font:600 13px system-ui}
+#gameMenu .weaponTile[aria-pressed=true]{border-color:#ffc45e;box-shadow:inset 0 -3px #ffc45e}
+#gameMenu .weaponTile:disabled>img{filter:grayscale(1);opacity:.55}
+#gameMenu .weaponTile>img{width:100%;height:clamp(52px,11vh,95px);object-fit:contain}
+#gameMenu .weaponTile span{display:flex;align-items:center;gap:4px;color:#ffdc9b;direction:ltr}
+#gameMenu .weaponTile span img{width:28px;height:24px;object-fit:contain}
+#gameMenu .bagContents{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+#gameMenu .bagContents span{display:inline-flex;align-items:center;gap:5px;background:#09192999;border:1px solid #99c7dd40;padding:6px 9px;border-radius:12px;color:white;font-size:12px}
+#gameMenu .bagContents img{width:30px;height:30px;object-fit:contain}
+@media(max-width:520px){#weaponTray{left:8px;top:calc(49px + env(safe-area-inset-top))}#gameMenu .weaponTile{font-size:10px;padding:4px}#gameMenu .weaponTile span img{width:18px}}
+</style>
+<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=bag3"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=arsenal1"></script><script src="./assets/english-ui.js?v=bike22"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/survival-catalog.js?v=saudi19"></script><script src="./assets/survival.js?v=saudi19"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=light17"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14"></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -2511,6 +2532,7 @@ function saveView(){
  Object.assign(window.frontierPrefs,{first:effects.first,muted:effects.muted,map:miniVisible,compass:compassVisible});
  try{localStorage.setItem('frontier-prefs',JSON.stringify(window.frontierPrefs))}catch{}
 }
+window.openFieldBag=()=>{activeTab='gear';setMenuOpen(true)};
 function renderMenu(){
  const label=gameMenu.querySelector('.menu-caption');
  label.setAttribute('data-no-i18n','');
@@ -2534,6 +2556,20 @@ function renderMenu(){
  }
  if(activeTab==='gear'){
   gear.inventory(grid);
+  const contents=document.createElement('div'),weapons=document.createElement('div');
+  contents.className='bagContents';weapons.className='bagGear';
+  window.arsenal?.inventory(weapons,()=>setMenuOpen(false));
+  const state=window.frontierSurvival?.state;
+  if(state){
+   for(const [id,k,title] of [['tree','wood','خشب'],['ore','stone','حجر'],['bush','food','ثمار'],['spring','water','ماء'],...state.owned.filter(k=>Object.hasOwn(window.survivalCatalog.tools,k)).map(k=>[k,null,window.survivalCatalog.tools[k][0]])]){
+    const tile=document.createElement('span'),image=new Image();
+    image.src='./assets/survival/previews/'+id+'.webp';image.alt=title;
+    tile.append(image,title+' '+(k?Number(state[k]).toLocaleString('en-US'):'★'+(state.tiers[id]||1)));contents.append(tile);
+   }
+  }
+  const symbols=['🎒','📡','🪂','🩹','🧰','🥤','🔑','🔒','💎','📦','🦺','🪖','🪂'];
+  grid.querySelectorAll('.menu-card-icon').forEach((icon,i)=>{if(symbols[i])icon.textContent=symbols[i]});
+  grid.prepend(weapons,contents);
   grid.append(menuCard('رجوع','خيارات اللعب','target',()=>{activeTab='play';renderMenu()}));
   body.appendChild(grid);return;
  }

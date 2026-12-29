@@ -368,7 +368,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
  }
  function supplies(grid){
   const add=(a,b,fn,on=false)=>grid.append(card(a,b,'target',fn,on));
-  add('حقيبة ظهر · مستوى '+(bag.level+1)+' · '+used()+'/'+capacity(),'تتطور بالكنوز والصناديق المقفلة والإيردروب',()=>{close();msg('المفاتيح والعتاد لا تشغل سعة المؤن')});
+  add('حقيبة ظهر · مستوى '+(bag.level+1)+' · '+used()+'/'+capacity(),'سعة المؤن · اضغط لعرض العتاد',()=>grid.querySelector('.bagGear')?.scrollIntoView({block:'nearest'}));
   add('كاشف المعادن · '+(scanning?'إيقاف':'تشغيل'),scanning?'اتبع الإشارة حتى يظهر زر الحفر':'يقوى المؤشر كلما اقتربت من الكنز',()=>{
    if(!scanning&&!available(buried)){close();msg('الكنز لم يظهر بعد · راجع وقت عودته');return}
    scanning=!scanning;if(scanning)close();else refresh();

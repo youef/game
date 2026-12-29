@@ -13,7 +13,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
  try{save=JSON.parse(localStorage.getItem(key))||{}}catch{}
  const store=()=>{try{localStorage.setItem(key,JSON.stringify(save))}catch{msg('تعذر حفظ العتاد')}};
  const items=[],effects=[],ui=document.createElement('div');
- ui.style.cssText='position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:1301;white-space:nowrap;direction:rtl';
+ ui.id='weaponTray';ui.hidden=true;
  document.body.append(ui);
  function button(label,fn){
   const b=document.createElement('button');b.textContent=label;
@@ -42,6 +42,29 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
  const skin=button('◈',()=>{const k=guns[current].id+'Skin';save[k]=((save[k]||0)+1)%palette.length;store();paint()});
  skin.title='تغيير السكن';
  const scope=button('◎',()=>{aim=!aim});
+ const preview=new Image(),caption=document.createElement('span');
+ preview.alt='';swap.append(preview,caption);swap.title='تبديل السلاح';
+ const bagButton=button('🎒',()=>window.openFieldBag());
+ bagButton.setAttribute('aria-label','الحقيبة');
+ ui.prepend(bagButton);
+ const art=id=>'./assets/arsenal/'+id+'.webp';
+ function inventory(grid,close){
+  guns.forEach((g,i)=>{
+   const owned=!!save[g.id],ammo=save[g.id+'Ammo']||0,optic=save[g.id+'Scope'];
+   const tile=document.createElement('button');tile.className='weaponTile';
+   tile.disabled=!owned;tile.setAttribute('aria-pressed',String(i===current));
+   const title=document.createElement('strong');
+   title.textContent=g.name+' · '+(owned?(i===current?'إخفاء':'تجهيز'):'غير مملوك');
+   const image=new Image();image.src=art(g.id);image.alt=g.name;
+   const details=document.createElement('span');
+   const rounds=new Image();rounds.src=art('ammo');rounds.alt='ذخيرة';
+   details.append(rounds,String(ammo));
+   if(optic){const lens=new Image();lens.src=art('optic'+i);lens.alt='منظار';details.append(lens,g.zoom+'×')}
+   tile.append(title,image,details);
+   tile.onclick=()=>{close();equip(i===current?-1:i)};
+   grid.append(tile);
+  });
+ }
  const cross=document.createElement('div');
  cross.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;text-shadow:0 1px 3px black;pointer-events:none;z-index:1100;text-align:center;font:24px/1 system-ui';
  cross.textContent='+';document.body.append(cross);
@@ -129,11 +152,11 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
  },true);
  window.addEventListener('keydown',e=>{if(weapon&&e.code==='KeyQ'&&active()){e.stopImmediatePropagation();held=true;fire()}},true);
  for(const event of ['pointerup','pointercancel','blur','keyup'])window.addEventListener(event,()=>held=false);
- return {get armed(){return !!weapon&&active()},trace(p,end){effect('bolt',new T.Vector3(p.x,p.y+1.3,p.z),end,2)},tick(){
+ return {inventory,get armed(){return !!weapon&&active()},trace(p,end){effect('bolt',new T.Vector3(p.x,p.y+1.3,p.z),end,2)},tick(){
   const now=performance.now(),show=active();
   if(weapon&&window.frontierSurvival?.state.tool)equip(-1);
   if(!show)held=aim=false;
-  ui.hidden=!show;cross.hidden=!show||!weapon;
+  ui.hidden=!canLoot();cross.hidden=!show||!weapon;
   const available=canLoot();
   for(const item of items){
    const p=item.obj.position,d=Math.hypot(S.x-p.x,S.z-p.z,S.y+.73-p.y);
@@ -144,7 +167,10 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
    if(available&&d<1.25&&item.type==='weapon'&&!save[guns[item.i].id])collect(item);
   }
   swap.hidden=!guns.some(g=>save[g.id]);skin.hidden=scope.hidden=!weapon;
-  const g=guns[current];swap.textContent=g?g.name+' · '+save[g.id+'Ammo']:'أسلحة';
+  const g=guns[current],shown=g||guns.find(item=>save[item.id]);
+  if(shown&&preview.dataset.id!==shown.id){preview.dataset.id=shown.id;preview.src=art(shown.id)}
+  const text=g?g.name+' · '+save[g.id+'Ammo']:'أسلحة';
+  if(caption.textContent!==text)caption.textContent=text;
   const zoom=aim&&g?g.zoom:1;
   if(cam.zoom!==zoom){cam.zoom=zoom;cam.updateProjectionMatrix()}
   if(weapon){
