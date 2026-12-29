@@ -41,11 +41,12 @@ window.createExpedition=function(ctx){
   b.onpointerdown=e=>e.stopPropagation();b.onclick=fn;document.body.append(b);return b;
  }
  const poseKey=control('انحناء','right:calc(var(--pad-x,22px) + var(--step,77px) * 2);bottom:var(--pad-y,28px);width:var(--key,60px);padding:0;font-size:11px;border-radius:50%;height:var(--key,60px)',cycle);
+ poseKey.id='stanceKey';
  const action=control('استكشاف','bottom:calc(max(10px, 199px - 32vw) + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);border-color:#edc879;color:#ffe09c',act);
  window.addContextAction?.(action);
  const meter=document.createElement('div'),airFill=document.createElement('div');
  meter.style.cssText='position:fixed;display:none;z-index:11;top:calc(57px + env(safe-area-inset-top,0px));left:calc(15px + env(safe-area-inset-left,0px));width:94px;height:7px;background:#102c3add;overflow:hidden;border:1px solid #defa;border-radius:6px;pointer-events:none';
- meter.setAttribute('aria-label','الأكسجين');meter.setAttribute('role','meter');
+ meter.id='airMeter';meter.setAttribute('aria-label','الأكسجين');meter.setAttribute('role','meter');
  airFill.style.cssText='width:100%;height:100%;background:#64dbff;transform-origin:left';
  meter.append(airFill);document.body.append(meter);
  // Thin webbing between outstretched wrists and hips, attached in local rig space.
@@ -271,7 +272,10 @@ window.createExpedition=function(ctx){
   const enabled=active(),option=enabled&&offer();
   hidden(poseKey,!enabled||!!trip||!!glide||m.wet||!S.grounded);
   const next=['انحناء','زحف','وقوف'][stance];
-  if(poseKey.dataset.label!==next){poseKey.textContent=next;poseKey.dataset.label=next}
+  if(poseKey.dataset.label!==next){
+   poseKey.innerHTML=(window.fieldIcon?.(['crouch','crawl','stand'][stance])||'')+next;
+   poseKey.dataset.label=next;
+  }
   hidden(action,!option);
   if(option){
    const name=option[0]+(window.frontierMobile?'':' [X]');

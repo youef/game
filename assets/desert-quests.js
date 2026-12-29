@@ -108,7 +108,7 @@ window.createDesertQuests=function(api){
   const marker=new THREE.Mesh(new THREE.TorusGeometry(1.2,.07,8,32),
     new THREE.MeshBasicMaterial({color:0xf3d27b,transparent:true,opacity:.9,depthWrite:false}));
   marker.rotation.x=Math.PI/2;scene.add(marker);
-  const panel=document.createElement('div');
+  const panel=document.createElement('div');panel.id='questTrack';
   panel.style.cssText='position:fixed;top:72px;left:12px;z-index:4;direction:rtl;background:#22362eea;color:#fff4d8;border:1px solid #b79b61;border-radius:12px;padding:9px 12px;font:600 13px system-ui;max-width:230px;pointer-events:none';
   document.body.append(panel);
   const button=document.createElement('button');
@@ -187,9 +187,10 @@ window.createDesertQuests=function(api){
     const show=tracked&&!!target&&!api.menuOpen();
     marker.visible=show;
     if(show){marker.position.set(target.x,hAt(target.x,target.z)+.12,target.z);marker.scale.setScalar(target===market?2.4:1)}
+    panel.hidden=!show;
     const bal=api.balance();
     panel.innerHTML='';
-    const heading=document.createElement('div');heading.textContent='💰 '+bal+' ريال  |  🎒 '+total()+'/'+capacity;panel.append(heading);
+    const heading=document.createElement('div');heading.textContent=bal+' ريال · '+total()+'/'+capacity;panel.append(heading);
     const line=document.createElement('div');
     line.textContent=state.mission>=missions.length?'أكملت جميع المهام':m.name+' · '+Math.min(m.goal,Math.floor(progress(m)))+'/'+m.goal;
     panel.append(line);

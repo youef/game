@@ -319,7 +319,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
   return Math.max(0,amount-absorbed);
  }
  const flight=window.createSupplyFlight({T,scene,S,shape,box,metal,accent,edge,surface,terrain,safe:dropSafe,obstacles,msg});
- const scanner=document.createElement('div');
+ const scanner=document.createElement('div');scanner.id='lootScanner';
  scanner.style.cssText='position:fixed;bottom:calc(15px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:none;pointer-events:none;z-index:1300;background:#072f35ed;color:#9affde;padding:6px 10px;border:1px solid #60d5ae;border-radius:10px;font:600 12px system-ui;white-space:nowrap';
  document.body.append(scanner);
  const distTo=it=>Math.hypot(S.x-it.x,S.z-it.z);

@@ -295,9 +295,9 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  }
  const hotbar=document.createElement('div');hotbar.id='survivalHotbar';hotbar.dataset.noI18n='';document.body.append(hotbar);
  function renderHotbar(){
-  hotbar.innerHTML=button('hands',t('يد','Hand'),'aria-pressed="'+(!state.tool)+'"')+state.owned.filter(id=>tools[id]).map((id,i)=>button('tool-'+id,image(id)+'<small>'+(i+1)+' · '+toolTier(id)+'</small>','title="'+label(id)+'" aria-label="'+label(id)+'" aria-pressed="'+(state.tool===id)+'"')).join('')+button('menu',icon('camp'),'aria-label="'+camp+'"');
+  hotbar.innerHTML=button('hands',window.fieldIcon('hand'),'aria-label="'+t('يد','Hand')+'" aria-pressed="'+(!state.tool&&!window.arsenal?.equipped)+'"')+state.owned.filter(id=>tools[id]).map((id,i)=>button('tool-'+id,image(id)+'<small dir="ltr">'+(i+1)+' <em>★'+toolTier(id)+'</em></small>','title="'+label(id)+'" aria-label="'+label(id)+'" aria-pressed="'+(state.tool===id)+'"')).join('')+button('menu',icon('camp'),'aria-label="'+camp+'"');
  }
- hotbar.onclick=e=>{const b=e.target.closest('button');if(b)action(b.dataset.a)};
+ hotbar.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='hands')window.arsenal?.holster();action(b.dataset.a)};
  renderHotbar();
  function toolGuide(id){
   const tier=toolTier(id),count=tier+2,power=tier+1;

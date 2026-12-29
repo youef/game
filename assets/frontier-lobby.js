@@ -3,7 +3,7 @@
  const read=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
  const write=(k,v)=>{try{localStorage.setItem(k,String(v))}catch{}};
  const valid=(v,options,fallback)=>options.includes(v)?v:fallback;
- const defaults={theme:'dunes',volume:80,muted:false,first:false,look:100,invert:false,map:false,compass:false,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+ const defaults={theme:'dunes',volume:80,muted:false,first:false,look:100,invert:false,map:true,compass:true,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches};
  function preferences(){
   let p={};try{p=JSON.parse(read('frontier-prefs','{}'))||{}}catch{}
   const result={...defaults};
@@ -177,17 +177,21 @@
    shell.innerHTML=`<div class="df-backdrop"></div>
     <header class="df-top"><div class="df-logo">${mark}<div><strong>${t('مغامرة البر','Desert Frontier')}</strong><small dir="ltr">${t('DESERT FRONTIER','OPEN WORLD')}</small></div></div>
      <div class="df-tools"><button id="flTheme"></button><button id="flLang" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button></div></header>
-    <div class="df-model"><div id="flPortrait" aria-hidden="true"></div></div>
+    <div class="df-model"><div class="df-platform" aria-hidden="true"></div><div id="flPortrait" aria-hidden="true"></div></div>
     <div class="df-inspect">
      <button id="flStyle">${icon('edit')}${t('تخصيص','Customize')}</button>
      <button id="flInspect" aria-pressed="false">${t('عرض 3D','View 3D')}</button>
      <select id="flOutfit" hidden aria-label="${t('تغيير الزي','Change outfit')}">${outfits.map(key=>`<option value="${key}">${t(key==='original'?'زي الشخصية':'زي '+F.outfits[key].ar,F.outfits[key].en)}</option>`).join('')}</select>
     </div>
     <div class="df-roster"><div class="df-tag"><i></i>${t('اختيار الشخصية','EXPLORER SELECT')}</div>
-     <h1 id="flHeroName"></h1><div id="flRole"></div>
+     <div class="df-identity"><h1 id="flHeroName"></h1><div id="flRole"></div></div>
      <div id="flRoster" role="group" aria-label="${t('الشخصيات','Explorers')}">${profiles.map((p,i)=>`<button data-character="${p.id}" style="--tone:${p.color};--pos:${i*50}%" aria-label="${t(p.name,p.en)}"><i></i><span>${t(p.name,p.en)}</span><b>${icon('check')}</b></button>`).join('')}</div>
     </div>
     <div class="df-launch">
+     <div class="df-mode">
+      <svg viewBox="0 0 100 32" aria-hidden="true"><circle cx="59" cy="13" r="9"/><path d="M0 29 19 10l9 7 9-11 15 16 5-4 8 6 7-8 28 13M17 24l5-6 5 4 10-16 4 11 7 7M47 29l10-11 2 6 6 2m-2 3 9-13 3 7 8 3"/></svg>
+      <strong>${t('العالم المفتوح','Open world')}</strong>
+     </div>
      <label class="df-name" for="flName">${icon('person')}<div><span>${t('اسم اللاعب','PLAYER NAME')}</span><input type="text" id="flName" dir="auto" maxlength="20" spellcheck="false" autocomplete="nickname" enterkeyhint="done" placeholder="${t('اكتب اسمك','Enter your name')}"></div>${icon('edit')}</label>
      <button id="flServer">${icon('server')}<span>${serverName(room)}</span>${icon('back')}</button>
      <button class="df-gold" id="flPlay"><span>${game?t('متابعة اللعب','RESUME'):t('ابدأ اللعب','PLAY')}</span>${icon('play')}</button>

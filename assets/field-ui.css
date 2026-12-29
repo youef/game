@@ -1,0 +1,387 @@
+/* Desert Frontier | shared palette, safe areas and touch sizing */
+html:root {
+ --sand:#ffca56;
+ --aqua:#61f7d5;
+ --steel:#aec6d7;
+ --line:#afd4f839;
+ --panel:linear-gradient(120deg,#16324af7,#0c1c2ef7 55%,#07121ff7);
+ --frost:linear-gradient(135deg,#253e55c9,#081725c9 78%);
+ --gold:linear-gradient(108deg,#ffe390,#ffbf3d 76%,#f4a322);
+ --rim-light:1px solid #d2e9ff63;
+ --glow:inset 0 1px #fff2,0 3px 12px #010b1c47;
+ --inset-l:calc(clamp(16px,3vw,58px) + env(safe-area-inset-left,0px));
+ --inset-t:calc(clamp(12px,2.6vh,32px) + env(safe-area-inset-top,0px));
+ --pad-x:calc(clamp(16px,3vw,58px) + env(safe-area-inset-right,0px));
+ --pad-y:calc(clamp(18px,4.2vh,48px) + env(safe-area-inset-bottom,0px));
+ --key:clamp(50px,8.7vh,68px);
+ --gutter:clamp(8px,1.6vh,14px);
+ --step:calc(var(--key) + var(--gutter));
+ --slot:clamp(42px,5.8vw,56px);
+}
+.field-icon{display:block;width:23px;height:23px;flex:none;pointer-events:none}
+
+/* Lobby. Keep the skyline visible between the free-standing roster and launch card. */
+#frontierLobby .df-backdrop:before{
+ background:linear-gradient(180deg,#020b1b94,transparent 26%,transparent 56%,#040e1ad9 104%),
+ linear-gradient(90deg,#061328af,transparent 42%,transparent 69%,#0611254a);
+}
+#frontierLobby .df-backdrop:after{
+ background:repeating-radial-gradient(ellipse 65% 105% at -8% 100%,transparent 0 17px,#b6d9ed24 18px,transparent 19px 23px);
+ mask-image:linear-gradient(53deg,#000,transparent 30%);
+}
+#frontierLobby .df-tools button{
+ background:#071628b8!important;border:1px solid var(--line)!important;border-radius:9px!important;
+ box-shadow:inset 0 1px #faffff20,0 3px 14px #010a2230!important;
+}
+#frontierLobby #flGear{border-inline-start:2px solid var(--sand)!important}
+#frontierLobby .df-logo small{color:var(--sand);letter-spacing:.24em}
+#frontierLobby .df-roster{
+ padding:0;background:none!important;border:0!important;box-shadow:none!important;
+ backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:0 3px 12px #030713c7;
+}
+#frontierLobby .df-tag{color:#ffe4a5;font-size:clamp(12px,1vw,17px)}
+.df-tag:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#fff9)}
+.df-tag i{background:repeating-linear-gradient(90deg,var(--accent) 0 4px,transparent 4px 7px)}
+.df-identity{display:flex;align-items:baseline;gap:14px;margin:0 0 clamp(14px,2.8vh,30px)}
+#frontierLobby #flRole{margin:0;color:#fff;font-weight:750}
+#frontierLobby #flHeroName{line-height:1.4;font-size:clamp(36px,min(5vw,9vh),80px);margin:0}
+#frontierLobby #flRoster button{
+ border:1px solid #bfd7e470;border-radius:6px;background:linear-gradient(155deg,#192637,#0b1622);
+ box-shadow:0 6px 16px #03081552;aspect-ratio:.83;
+}
+#frontierLobby #flRoster button:before{
+ background:linear-gradient(135deg,var(--tone),transparent 90%),repeating-linear-gradient(-60deg,#fff2 0 1px,transparent 1px 7px);
+ opacity:.45;
+}
+#frontierLobby #flRoster button[aria-pressed=true]{
+ border-color:var(--sand);transform:translateY(-5%);box-shadow:0 0 0 2px var(--sand),0 5px 24px #ffc25a49;
+}
+#flRoster button[aria-pressed=true]:before{opacity:.79}
+#flRoster button[aria-pressed=true] b{clip-path:polygon(0 0,100% 0,100% 100%,32% 100%,0 68%);padding:2px 3px 4px 6px}
+#flRoster span{padding:24% 0 6%;background:linear-gradient(transparent,#06101eee 66%);color:white}
+#flRoster [aria-pressed=true] span{color:#ffde91}
+#frontierLobby .df-launch{
+ border-radius:11px!important;background:linear-gradient(118deg,#183248c9,#071322ed 78%)!important;
+ border:1px solid #d3e5ff42!important;box-shadow:inset 0 2px #f7cb666e,0 12px 32px #01091c66!important;
+ gap:clamp(6px,1.25vh,12px);padding:clamp(10px,1.18vw,19px);
+}
+.df-mode{display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse;font-size:clamp(14px,1.25vw,20px);color:#ffe2a0}
+#frontierLobby .df-mode svg{width:34%;height:auto;stroke-width:1.25;stroke:#ffc65b}
+.df-mode circle{fill:#ffc65b;stroke:none}
+#frontierLobby .df-name,#frontierLobby #flServer{border:1px solid var(--line);background:#07132487;border-radius:5px;backdrop-filter:none}
+#frontierLobby .df-name:focus-within{border-color:var(--sand)}
+#frontierLobby #flPlay,#frontierLobby #dfSave,#survivalUI .sv-primary button{
+ background:var(--gold);color:#101d2c;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
+ border-radius:4px;box-shadow:inset 0 1px #fff8,inset 0 -3px #8c500c3d;
+}
+#frontierLobby #flPlay{gap:clamp(12px,2vw,32px)}
+#frontierLobby #flPlay:before{display:block;background:repeating-linear-gradient(-58deg,#fff5 0 5px,transparent 5px 10px);mask-image:linear-gradient(90deg,black,transparent 30%)}
+#frontierLobby #flPlay:after{position:absolute;content:"";inset:0 0 auto auto;height:3px;width:35%;background:#fff7}
+.df-platform,.df-platform:before,.df-platform:after{position:absolute;border-radius:50%;pointer-events:none}
+.df-platform{
+ bottom:-.2%;height:9%;width:min(84%,38vh);z-index:-1;
+ border:1px solid #ffe2a581;box-shadow:0 0 18px #ffba3640,inset 0 0 22px #ffd36830;
+ background:radial-gradient(ellipse,#ffc66838 5%,#ffc6680f 65%,transparent);
+}
+.df-platform:before{content:"";inset:-10% -4%;border:2px solid var(--sand);clip-path:polygon(0 0,19% 0,19% 100%,80% 100%,80% 0,100% 0,100% 100%,0 100%)}
+.df-platform:after{content:"";inset:10%;border:1px solid #ffdc874a}
+#frontierLobby.editing .df-platform{display:none}
+#frontierLobby :is(#flStyle,#flInspect,#flOutfit){background:#071629cf;color:#f8fbff;border:1px solid #d7edff61;border-radius:6px;min-height:40px}
+#frontierLobby #flStyle{color:#ffdd8b;border-color:#e4ba6da8}
+#frontierLobby #flInspect[aria-pressed=true]{background:var(--gold);color:#142235}
+#frontierLobby:not(.editing) .df-model{bottom:calc(max(64px,10%) + env(safe-area-inset-bottom,0px))}
+@media(max-height:540px) and (orientation:landscape){
+ #frontierLobby .df-inspect #flOutfit{position:absolute;top:calc(100dvh - 60px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:32vw}
+ #frontierLobby:not(.editing):has(#flInspect[aria-pressed=true]) .df-model{bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+ #frontierLobby{--df-space:clamp(18px,3.4vw,48px);--v:clamp(14px,5vh,29px);--side:clamp(169px,27vw,292px)}
+ #frontierLobby:not(.editing) .df-model{bottom:calc(5% + env(safe-area-inset-bottom,0px));top:calc(48px + env(safe-area-inset-top,0px))}
+ #frontierLobby :is(#flStyle,#flInspect,#flOutfit){min-height:37px;padding:6px 10px;font-size:12px}
+ #frontierLobby #flRoster button{aspect-ratio:.91}
+ #frontierLobby #flHeroName{font-size:clamp(28px,9vh,46px)}
+ #frontierLobby .df-mode{font-size:13px}
+ #frontierLobby .df-launch{padding:9px;gap:5px}
+ .df-identity{gap:10px;margin-bottom:12px}
+ #frontierLobby #flPlay{min-height:45px}
+}
+@media(max-height:334px) and (orientation:landscape), (max-width:715px) and (orientation:landscape){
+ #frontierLobby #flGear span,.df-mode{display:none}
+ .df-logo{gap:5px}
+ #frontierLobby .df-mark{height:30px}
+ .df-logo strong{font-size:15px}.df-logo small{font-size:7px}
+ #frontierLobby .df-tools button{padding:0 6px!important;min-width:35px}
+ .df-tools{gap:4px}
+}
+@media(max-width:660px) and (orientation:portrait), (max-aspect-ratio:4/5){
+ #frontierLobby:not(.editing) .df-model{top:calc(8% + env(safe-area-inset-top,0px));bottom:calc(clamp(247px,32vh,324px) + env(safe-area-inset-bottom,0px))}
+ .df-mode{display:none}
+ #frontierLobby .df-launch{padding:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));gap:6px}
+ #frontierLobby .df-roster{bottom:calc(166px + env(safe-area-inset-bottom,0px))}
+ #flRoster{width:min(63%,30vh)}
+ #frontierLobby #flRoster button{aspect-ratio:.95}
+ .df-identity{margin:0;display:block;flex:1}
+ #frontierLobby #flRole{display:block;font-size:12px}
+ #frontierLobby #flHeroName{font-size:clamp(26px,8vw,42px)}
+ #frontierLobby #flGear{padding:0!important}
+ #frontierLobby .df-tools button{padding:0 7px!important}
+ #frontierLobby #flServer{padding-inline:6px}
+ #frontierLobby #flPlay{min-height:48px}
+}
+
+/* Field instruments. Portrait and HP use the same player selection as the lobby. */
+body #vitals{
+ left:var(--inset-l);top:var(--inset-t);display:grid;direction:ltr;
+ grid-template-columns:36px minmax(42px,1fr) auto auto;grid-template-rows:21px 7px;
+ gap:4px 6px;align-content:center;align-items:center;width:clamp(182px,20vw,238px);
+ height:48px;box-sizing:border-box;pointer-events:none;
+ background:linear-gradient(105deg,#091827eb,#1a3249d6)!important;
+ padding:5px 11px 5px 5px!important;border-radius:6px!important;border-color:#d8eeff57!important;
+}
+#hudPortrait{
+ position:relative;grid-row:1/3;aspect-ratio:1;overflow:hidden;
+ border-radius:4px;border:1px solid #f5c062;background:linear-gradient(140deg,#b58840,#142238);
+}
+#hudPortrait:before{content:"";position:absolute;top:3%;height:380%;aspect-ratio:1;left:50%;transform:translateX(-50%);background:var(--df-crew) var(--pos) top/300% 100% no-repeat}
+#hudName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:800 13px/20px system-ui;text-align:left;color:white}
+#vitals b{color:#ff6572;font-size:14px}
+#lifeValue{font-size:11px;font-weight:800}
+body #vitals i{grid-row:2;grid-column:2/-1;width:100%;height:6px;border-radius:1px;transform:skewX(-15deg);mask-image:repeating-linear-gradient(90deg,black 0 calc(10% - 1px),transparent calc(10% - 1px) 10%)}
+#lifeFill{background:linear-gradient(90deg,#24d1a4,#80ffe0)}
+#hitNote{left:calc(100% + 10px);top:0;white-space:nowrap}
+body #airMeter{left:var(--inset-l)!important;top:calc(var(--inset-t) + 49px)!important}
+body #weaponTray{top:calc(var(--inset-t) + 57px);left:var(--inset-l);gap:6px;flex-wrap:wrap;max-width:270px;pointer-events:none}
+body #weaponTray button{
+ margin:0;padding:4px;box-sizing:border-box;min-width:42px;height:42px;border-radius:50%;
+ background:var(--frost);box-shadow:var(--glow);border:var(--rim-light);cursor:pointer;
+ color:white;font:800 13px system-ui;touch-action:manipulation;pointer-events:auto;
+}
+#weaponTray button .field-icon{margin:auto}
+body #weaponTray button.weapon-swap{
+ padding:2px 8px;display:flex;align-items:center;justify-content:center;gap:4px;color:white;
+ background:linear-gradient(110deg,#13283af0,#0a192bd6);border-radius:6px;max-width:119px;
+}
+body #weaponTray button[hidden]{display:none}
+body #weaponTray button[aria-pressed=true]{border-color:var(--sand);box-shadow:inset 0 -2px var(--sand),var(--glow)}
+#weaponTray .weapon-swap img{margin:0;width:55px;transform:scale(1.2);min-width:0;height:33px;filter:drop-shadow(0 1px 1px #000) brightness(1.28)}
+#weaponTray .weapon-swap span{font-weight:800;white-space:pre-line;font-size:11px;line-height:1.25;text-wrap:balance}
+body #aimReticle{width:24px;height:24px;background:radial-gradient(circle,#fff 0 1.5px,transparent 2px),linear-gradient(white,white) center/100% 2px no-repeat,linear-gradient(white,white) center/2px 100% no-repeat;mask-image:radial-gradient(circle,black 2px,transparent 2px 6px,black 6px);filter:drop-shadow(0 1px 1px #000)}
+body #top{top:var(--inset-t);right:var(--pad-x)}
+body #top .menu-toggle{width:42px;height:42px}
+body #miniMap{
+ top:calc(var(--inset-t) + 52px)!important;right:var(--pad-x)!important;box-sizing:border-box;
+ width:clamp(92px,20vh,160px)!important;height:clamp(92px,20vh,160px)!important;
+ border:2px solid #ffe0a1;box-shadow:0 0 0 4px #0c1c2e90,0 4px 22px #020a1b55;
+}
+body #compass{
+ pointer-events:none;box-sizing:border-box;left:50%;right:auto;transform:translateX(-50%);top:var(--inset-t);
+ width:clamp(190px,28vw,388px);min-width:0;border:none;border-radius:0;
+ background:linear-gradient(90deg,transparent,#0a1a2cc9 26% 74%,transparent);
+ padding:2px 0 12px;font:800 13px/19px system-ui;color:#fff;white-space:nowrap;
+ text-shadow:0 1px 4px #000;font-variant-numeric:tabular-nums;
+}
+body #compass:before{
+ position:absolute;inset:auto 0 2px;content:"";height:10px;
+ background:repeating-linear-gradient(90deg,white 0 2px,transparent 2px 60px) var(--bearing) bottom/60px 10px repeat-x,
+ repeating-linear-gradient(90deg,#fff9 0 1px,transparent 1px 10px) var(--bearing) bottom/60px 5px repeat-x;
+ mask-image:linear-gradient(90deg,transparent,black 20% 80%,transparent);
+}
+body #compass:after{content:"";position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);border-inline:5px solid transparent;border-bottom:8px solid var(--sand)}
+body #islandStatus{top:calc(var(--inset-t) + 45px)!important;border-radius:6px!important;background:var(--frost)!important;max-width:40vw}
+body #hud[data-notice=true]{top:calc(var(--inset-t) + 84px);background:#08192ce3;max-width:42vw;border-inline-start:3px solid var(--sand);border-radius:4px}
+body #questTrack{left:var(--inset-l)!important;top:calc(var(--inset-t) + 109px)!important;padding:6px 10px!important;font-size:11px!important;background:var(--frost)!important;color:white!important;border-radius:6px!important}
+body #questTrack:empty,body #questTrack[hidden]{display:none}
+body #questTrack>div:first-child{color:var(--aqua)}
+body #questTrack>div:last-child{color:#ffe69a}
+body #bf{right:calc(var(--pad-x) + 2*var(--step))!important;bottom:calc(var(--pad-y) + var(--step))!important}
+body #weaponTray .weapon-swap[aria-pressed=true] span{line-height:1.28;text-align:center;color:white}
+body #weaponTray .weapon-swap[aria-pressed=true] span:first-line{color:#ffcf68}
+body #weaponTray .weapon-swap[aria-pressed=true] img{transform:scale(1.28)}
+body #weaponTray .weapon-swap[aria-pressed=false] img{transform:scale(1.13)}
+
+/* Controls share one step size. Keep extra actions on the jump side. */
+body #act,body #act.ride-ready,body #act:not(.ride-ready){
+ right:var(--pad-x);bottom:var(--pad-y);direction:rtl;gap:var(--gutter);
+ grid-template-columns:repeat(2,var(--key));grid-template-rows:repeat(2,var(--key));
+ grid-template-areas:"jump ride" "run .";pointer-events:none;
+}
+body #act button,body #strike,body #stanceKey,body #bf{
+ box-sizing:border-box;width:var(--key)!important;height:var(--key)!important;
+ flex-direction:column;gap:2px;pointer-events:auto;font:750 10px/1.1 system-ui!important;
+ text-shadow:0 1px 3px #001329;color:white;align-items:center;justify-items:center;
+}
+body #stanceKey{background:var(--frost)!important;border:var(--rim-light)!important;box-shadow:var(--glow)!important}
+body #strike,body #act.ride-ready~#strike{
+ right:calc(var(--pad-x) + var(--step));bottom:var(--pad-y);
+ background:radial-gradient(ellipse at 30% 20%,#ffe99e,#ffb631 87%)!important;
+ color:#121e2b;text-shadow:none;border-color:#fff3c4!important;box-shadow:0 0 0 3px #261e1940,0 4px 13px #321a1552!important;
+}
+body #act button .control-label{font:inherit}
+body #act button svg,body #strike svg,body #stanceKey svg{width:clamp(21px,3.3vh,28px);height:clamp(21px,3.3vh,28px)}
+body #act button.on{background:linear-gradient(130deg,#168a84e6,#072f3cde)!important;color:#effffc}
+body #contextActions{bottom:calc(var(--pad-y) + var(--step)*2);right:var(--pad-x);gap:var(--gutter);pointer-events:none}
+body #contextActions>button{
+ --diameter:clamp(54px,9vh,72px);pointer-events:auto;background:linear-gradient(145deg,#186a70f2,#062837ec)!important;
+ border-color:#8bffed!important;color:white!important;
+}
+body #joy{width:clamp(88px,16vh,128px);height:clamp(88px,16vh,128px);left:var(--inset-l);bottom:var(--pad-y);
+ background:radial-gradient(circle,#08162328 0 45%,#13263b6e 47% 64%,#11263999 65%)!important;border:1px solid #fff9!important}
+body #joy:before{inset:17%;border:1px solid #ffffff59}
+body #joy:after{content:"";position:absolute;left:45%;top:5%;width:10%;height:7%;background:white;clip-path:polygon(50% 0,100% 100%,0 100%);pointer-events:none}
+body #knob{background:radial-gradient(circle at 40% 30%,#fff,#d1dae4a1);box-shadow:inset 0 -4px 6px #112c3c3b,0 2px 8px #04152361}
+body #survivalHotbar{
+ box-sizing:border-box;bottom:var(--pad-y);gap:5px;padding:5px;scrollbar-width:none;overscroll-behavior-x:contain;
+ max-width:calc(100vw - (var(--pad-x) + var(--step)*3 + 6px)*2);
+ background:linear-gradient(160deg,#11263dc9,#081323cf)!important;border-radius:10px!important;
+}
+body #survivalHotbar button{
+ flex:0 0 var(--slot);width:var(--slot);height:var(--slot);position:relative;
+ border-radius:5px!important;background:#bddbff12!important;border:1px solid #c6e4ff42!important;
+ box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+body #survivalHotbar button[aria-pressed=true]{background:linear-gradient(150deg,#f8bc4e61,#57360bc9)!important;color:#fff;border:1px solid var(--sand)!important;box-shadow:inset 0 -3px var(--sand)!important}
+body #survivalHotbar button[data-a=menu]{background:#183350!important;color:#ffda80;border-color:#ffda8073!important}
+body #survivalHotbar button svg{margin:auto}
+body #survivalHotbar img{height:75%;transform:translateY(-13%);filter:drop-shadow(0 2px 2px #001026)}
+body #survivalHotbar small{padding:0 5px;bottom:3px;display:flex;justify-content:space-between;align-items:center;font:800 10px/1 system-ui;text-shadow:0 1px 3px #000}
+body #survivalHotbar em{font-style:normal;font-size:9px;color:#ffdc83}
+:is(#stanceKey,#strike,#weaponTray button,#survivalHotbar button,#contextActions button):active{scale:.93}
+:is(#weaponTray button,#survivalHotbar button,#contextActions button):focus-visible{outline:2px solid white;outline-offset:-3px}
+@media(max-height:510px) and (orientation:landscape){
+ body #miniMap{top:calc(var(--inset-t) + 4px)!important;right:calc(var(--pad-x) + 56px)!important;width:clamp(72px,22vh,106px)!important;height:clamp(72px,22vh,106px)!important}
+ body #contextActions{max-width:36vw}
+ body #vitals{width:175px}
+ body #compass{width:25vw;font-size:11px}
+ body #hud[data-notice=true]{max-width:36vw;font-size:11px;min-width:0}
+ body #islandStatus{max-width:38vw;font-size:11px!important}
+}
+@media(max-width:760px) and (orientation:landscape){
+ html:root{--key:46px;--gutter:6px;--slot:42px}
+ body #survivalHotbar{left:calc(var(--inset-l) + 104px);transform:none;max-width:calc(100vw - var(--inset-l) - 110px - var(--pad-x) - 3*var(--step))}
+ #weaponTray .weapon-swap img{width:38px}
+ body #weaponTray{max-width:202px}
+ body #weaponTray button.weapon-swap{max-width:92px}
+}
+@media(max-width:660px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ html:root{--pad-y:calc(88px + env(safe-area-inset-bottom,0px));--key:clamp(45px,13vw,59px);--slot:clamp(41px,11vw,52px);--gutter:8px}
+ body #survivalHotbar{bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:94vw}
+ body #weaponTray{max-width:186px}
+ body #weaponTray button.weapon-swap{max-width:110px}
+ body #compass{left:auto;transform:none;right:calc(var(--pad-x) + 50px);width:clamp(94px,27vw,156px);font-size:11px}
+ body #hud[data-notice=true]{top:calc(var(--inset-t) + 208px);max-width:80vw}
+ body #islandStatus{top:calc(var(--inset-t) + 163px)!important;max-width:84vw}
+ body #questTrack{top:calc(var(--inset-t) + 266px)!important}
+ body #lootScanner{bottom:calc(var(--pad-y) + 2*var(--step) + 12px)!important}
+ body #miniMap{width:clamp(78px,29vw,124px)!important;height:clamp(78px,29vw,124px)!important}
+ body #joy{width:clamp(80px,25vw,114px);height:clamp(80px,25vw,114px)}
+ body #survivalUI .sv-placing{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+ body:has(.sv-placing:not([hidden])) #survivalHotbar{display:none}
+}
+@media(max-width:380px){
+ body #vitals{width:143px;grid-template-columns:27px minmax(30px,1fr) auto auto;column-gap:4px}
+ body #compass{width:86px;font-size:10px}
+ #lifeValue{font-size:10px}
+}
+
+/* Inventory, world menu, dressing room, settings and building workbench. */
+body #gameMenu,body #frontierLobby .df-panel,body .sv-menu,.look-panel{
+ background:var(--panel)!important;border:1px solid var(--line)!important;
+ border-radius:10px!important;box-shadow:0 15px 50px #0006,inset 0 1px #fff3!important;
+}
+body #gameMenu .menu-head,.df-panel header,.sv-menu header,.look-panel header{
+ background:linear-gradient(115deg,#112b43,#091829 58%,#193149);
+ border-bottom:1px solid var(--line);box-shadow:inset 0 2px #ffca5652;
+}
+#frontierLobby .df-panel nav,body #gameMenu .menu-tabs{background:#06101cb0}
+body #gameMenu .menu-tab,#frontierLobby .df-panel nav button{border-radius:4px}
+body #gameMenu .menu-tab.active,#frontierLobby .df-panel nav button[aria-current=page]{
+ color:#ffdc8c;background:linear-gradient(108deg,#e7a43924,#f9ae2624);border-color:#ffbf434d;
+ border-inline-start:3px solid var(--sand);
+}
+body #gameMenu .menu-close,body #gameMenu .df-head-action,#frontierLobby #dfClose,.sv-menu header [data-a=menu]{
+ border-radius:50%!important;background:#b5d5ff12!important;box-shadow:none!important;
+ border:1px solid #c1ddff4d!important;color:white;
+}
+#frontierLobby .df-row{gap:10px}
+#frontierLobby .df-choices button[aria-pressed=true],#frontierLobby .look button[aria-pressed=true]:not(.look-paint button),#frontierLobby .look button[data-act=apply]{
+ color:#0b1d2d;background:var(--gold);border-color:#ffd581;
+}
+#frontierLobby .look-panel footer,.df-panel footer{background:#09182bba}
+.look-panel nav,.look-view{background:#0b1d31}
+#frontierLobby .look button:not(.look-paint button){border-radius:5px}
+body #gameMenu .menu-card,body #gameMenu .menu-location,body #survivalUI .sv-grid button{
+ background:linear-gradient(125deg,#365a765c,#18334c56);border:1px solid #aecfed31;
+ border-radius:6px;box-shadow:inset 0 1px #fff1;
+}
+body #gameMenu .menu-card[aria-pressed=true],body #survivalUI .sv-grid button[aria-pressed=true]{
+ border-color:var(--sand);background:linear-gradient(130deg,#d4a7514a,#ad791527);
+ box-shadow:inset 0 -2px var(--sand);
+}
+body #gameMenu .menu-card-icon,body #gameMenu .menu-location-icon{
+ color:#90e9ef;background:#14324a;border-radius:5px;border:1px solid #91e4ff24;
+}
+body #gameMenu .active .menu-card-icon{color:var(--sand)}
+#gameMenu .kit-heading{grid-column:1/-1;display:flex;gap:10px;align-items:center;margin:2px 0;font-weight:850;font-size:14px;color:#ffe5a9}
+.kit-heading:after{content:"";height:1px;flex:1;background:var(--line)}
+body #gameMenu .weaponTile{
+ overflow:hidden;border-radius:6px;position:relative;isolation:isolate;
+ background:radial-gradient(ellipse at 50% 56%,#47798e,#143149 82%);border:1px solid #95c9f06e;
+}
+body #gameMenu .weaponTile:before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:repeating-linear-gradient(125deg,#e5f4ff12 0 1px,transparent 1px 10px);
+}
+body #gameMenu .weaponTile:disabled{background:linear-gradient(145deg,#243b52,#0a182b);border-color:#afcbe528;color:#bed2e4}
+body #gameMenu .weaponTile[aria-pressed=true]{border-color:var(--sand);box-shadow:inset 0 -3px var(--sand)}
+#gameMenu .weaponTile>img{transform:rotate(-8deg) scale(1.56);pointer-events:none;filter:drop-shadow(0 3px 3px #0013277a) brightness(1.15)}
+#gameMenu .weaponTile strong,#gameMenu .weaponTile span{z-index:1}
+#gameMenu .weaponTile span{padding:0 8px;border-radius:4px;background:#08152399}
+#gameMenu .bagContents{gap:5px}
+#gameMenu .bagContents span{border-radius:5px;padding:4px 8px;flex:auto;justify-content:center;background:#092035d9}
+#gameMenu .bagContents img{filter:drop-shadow(0 3px 3px #041324)}
+body #survivalUI.sv-open{background:#030b179e;backdrop-filter:blur(5px)}
+#survivalUI .sv-menu{--amber:var(--sand);--ice:var(--aqua);width:min(950px,100%)}
+#survivalUI .sv-menu .sv-stock{border-radius:0;background:#071626;overflow:auto;scrollbar-width:thin}
+#survivalUI .sv-menu nav{background:#132a40;overflow-x:auto;scrollbar-width:thin}
+#survivalUI .sv-menu nav button,.sv-stock>*{flex:none;white-space:nowrap}
+#survivalUI .sv-stock{gap:clamp(8px,1.4vw,20px)}
+#survivalUI .sv-body article{
+ border:1px solid #abdaff36;border-radius:6px;
+ background:radial-gradient(ellipse at 50% 30%,#31617c,#112942 68%);
+}
+#survivalUI .sv-stage{min-height:72px;background-image:linear-gradient(#bddade14 1px,transparent 1px),linear-gradient(90deg,#bddade14 1px,transparent 1px)}
+#survivalUI .sv-menu footer{background:#06162787;gap:5px}
+#survivalUI .sv-menu footer button{background:#1b344b;border-color:var(--line)}
+#survivalUI .sv-menu footer button[data-a=remove]{color:#ffb598}
+body #survivalUI .sv-placing{background:var(--frost)}
+body #lootScanner{bottom:calc(var(--pad-y) + var(--slot) + 23px)!important}
+body #hud[data-notice=false]:not(:empty){bottom:calc(var(--pad-y) + var(--slot) + 22px);background:var(--frost);border:var(--rim-light)}
+body #survivalHotbar button[aria-pressed=true] svg{stroke:#ffdd8a}
+body #survivalHotbar button[data-a=hands]:not([aria-pressed=true]){color:white}
+#load .df-loading{width:min(520px,81vw)}
+#load .df-loading progress{height:7px;border-radius:1px;transform:skew(-18deg);margin-top:8px}
+#load .df-loading h1{margin:10px 0 clamp(24px,6vh,54px)}
+@media(max-height:500px) and (orientation:landscape){
+ #survivalUI .sv-menu header{padding:4px 12px}
+ #survivalUI .sv-menu footer{padding:4px 9px}
+ #survivalUI .sv-menu footer button{padding:6px 9px;font-size:11px!important}
+ #survivalUI .sv-stage{min-height:60px}
+ #survivalUI .sv-stock{font-size:11px}
+ body #gameMenu .menu-tab{min-height:36px}
+ #gameMenu .bagContents span{font-size:11px;padding:3px 6px}
+ #gameMenu .bagContents img{width:26px;height:26px}
+}
+@media(max-width:600px){
+ #survivalUI .sv-menu footer{padding:6px;gap:4px}
+ #survivalUI .sv-menu footer button{padding:6px;font-size:10px!important}
+ #survivalUI .sv-stock{font-size:11px}
+ #survivalUI .sv-menu nav button{padding-inline:10px}
+ #gameMenu .weaponTile>img{transform:rotate(-8deg) scale(1.24)}
+ #gameMenu .weaponTile span{padding:0 2px;gap:1px}
+ #gameMenu .bagContents span{font-size:11px;padding:3px 5px}
+ #gameMenu .bagContents img{width:23px;height:23px}
+}
+@media(hover:hover){
+ :is(#weaponTray button,#survivalHotbar button,#act button,#stanceKey,#strike,#contextActions button,#survivalUI .sv-grid button,#gameMenu .menu-card):hover{filter:brightness(1.18);cursor:pointer}
+}
+@media(prefers-reduced-motion:reduce){
+ #islandStatus,#gameMenu,#menuScrim,#lifeFill{animation:none!important;transition:none!important}
+}
