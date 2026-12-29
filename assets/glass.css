@@ -1,6 +1,6 @@
 :root{
- --frost:linear-gradient(145deg,rgba(64,100,121,.66),rgba(9,26,43,.83));
- --rim-light:1px solid #cef5ff52;
+ --frost:linear-gradient(145deg,rgba(148,200,227,.18),rgba(6,25,46,.39));
+ --rim-light:1px solid #e5faff66;
  --glow:inset 0 1px 0 #fff3,0 6px 20px #04121e42;
 }
 #frontierLobby :is(.df-roster,.df-launch,.df-panel),body #gameMenu,body .sv-menu,
@@ -10,8 +10,8 @@ body #survivalUI .sv-bar button,body #survivalUI .sv-placing button:not([data-a=
  border:var(--rim-light)!important;
  border-radius:18px!important;
  box-shadow:var(--glow)!important;
- -webkit-backdrop-filter:blur(18px) saturate(145%);
- backdrop-filter:blur(18px) saturate(145%);
+ -webkit-backdrop-filter:blur(11px) saturate(130%);
+ backdrop-filter:blur(11px) saturate(130%);
 }
 #frontierLobby :is(.df-roster,.df-launch){padding:clamp(7px,1.25vw,20px)}
 #frontierLobby .df-tools button,body #gameMenu .df-head-action,body #top .menu-toggle,
@@ -21,8 +21,8 @@ body #contextActions>button,body #survivalUI .sv-placing button{
  border:var(--rim-light)!important;
  background:var(--frost)!important;
  box-shadow:var(--glow)!important;
- -webkit-backdrop-filter:blur(8px);
- backdrop-filter:blur(8px);
+ -webkit-backdrop-filter:blur(5px);
+ backdrop-filter:blur(5px);
  touch-action:none;
 }
 body #contextActions>button,body #survivalUI .sv-placing button{
@@ -51,4 +51,36 @@ body #cv,body #act,body #joy,body #strike{touch-action:none}
 @media(max-width:600px) and (orientation:portrait){
  body #survivalHotbar{max-width:86vw;bottom:calc(12px + env(safe-area-inset-bottom))}
  :root{--pad-y:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+
+#frontierLobby :is(.df-roster,.df-launch){
+ border-radius:24px!important;
+ background:linear-gradient(125deg,#edfaff20,#16315126 45%,#06192b59)!important;
+ box-shadow:inset 0 1px 1px #fff5,0 14px 42px #00122a38!important;
+}
+#frontierLobby .df-name,#frontierLobby #flServer,#frontierLobby #flRoster button{
+ background:#04193142;border:1px solid #c6edff55;border-radius:14px;
+}
+#frontierLobby #flRoster button[aria-pressed=true]{border-color:#ffda88;box-shadow:0 0 0 2px #ffd580,0 6px 20px #ffc46038}
+#frontierLobby #flPlay{clip-path:none;border-radius:14px;background:linear-gradient(110deg,#fff1ac,#ffc355);box-shadow:inset 0 1px 1px #fff9,0 4px 18px #ffa60027}
+#frontierLobby #flPlay:before{display:none}
+body :is(#vitals,#islandStatus,#act button,#contextActions button,#survivalHotbar button,#survivalUI .sv-bar button,#strike){
+ text-shadow:0 1px 3px #001124,0 0 7px #001124aa;
+}
+body #vitals,body #islandStatus,body #survivalUI .sv-bar button{
+ background:linear-gradient(135deg,#31567369,#03183273)!important;
+ border-radius:30px!important;padding:6px 12px!important
+}
+body #islandStatus{align-items:center;justify-content:center;gap:10px;max-width:48vw;font-size:13px!important;animation:location-in .22s ease-out}
+#islandStatus:not(.at-island) :is(.island-loot,.island-race){display:none}
+#islandStatus .island-site span{display:block}
+#islandStatus .island-site svg{flex:none;width:17px;height:17px}
+body #miniMap{border:2px solid #f5ffff80;box-shadow:0 0 0 4px #112d4326,0 6px 22px #0002}
+body #knob{background:linear-gradient(140deg,#fff9,#c9efff35);border:1px solid #fff9;box-shadow:inset 0 1px 5px #fff5}
+body #survivalHotbar{border-radius:32px!important}
+body #survivalHotbar button[aria-pressed=true]{text-shadow:none}
+body #hud:empty,body:has(#survivalUI.sv-open) #islandStatus{display:none!important}
+@keyframes location-in{from{opacity:0;translate:0 -6px}to{opacity:1;translate:0 0}}
+@media(max-width:600px){
+ body #islandStatus{top:calc(92px + env(safe-area-inset-top))!important;max-width:72vw;font-size:11px!important;gap:4px}
 }
