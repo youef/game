@@ -157,7 +157,7 @@ window.createWorldMultiplayer=function(){
     if(!game||ride||!game.canRide())return null;
     const me=game.snapshot();let best=null,dist=5.5;
     for(const [key,p] of peers){
-      if(!p.target?.vehicle||p.target.ride||!p.body)continue;
+      if(!p.target?.vehicle||p.target.vehicle==='trail-bike'||p.target.ride||!p.body)continue;
       const d=Math.hypot(me.x-p.root.position.x,me.z-p.root.position.z);
       if(d<dist){dist=d;best={key,p}}
     }

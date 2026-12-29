@@ -73,7 +73,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=detail12"></script>
-<script src="./assets/summit-gear.js?v=guard15"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=swim2"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/survival-catalog.js?v=saudi19"></script><script src="./assets/survival.js?v=saudi19"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=light17"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14"></head><body>
+<script src="./assets/trail-bike.js"></script><script src="./assets/summit-gear.js?v=guard15"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=cycle20"></script><script src="./assets/english-ui.js?v=crew2"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/survival-catalog.js?v=saudi19"></script><script src="./assets/survival.js?v=saudi19"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=light17"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14"></head><body>
 <canvas id="cv"></canvas>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
@@ -1690,7 +1690,7 @@ function place(g,x,z,th){const s=Math.sin(th),c=Math.cos(th),hf=surfaceAt(x+s*2.
 let photoDisplays=null;
 const worldVehicleModels=new Map([['gmc',gmcP],['nissan',nisP]]),worldVehiclesById=new Map();
 function mkVeh(p,x,z,th,ai,instanceId){const modelId=p===gmcP?'gmc':p===nisP?'nissan':p.userData.worldModelId;if(modelId)worldVehicleModels.set(modelId,p);const g=p.clone(true);if(photoDisplays)photoDisplays.decorate(g);g.rotation.order='YXZ';scene.add(g);const worldId=instanceId||(modelId||'gmc')+'@'+x.toFixed(1)+','+z.toFixed(1);const V={g,x,z,th,vx:0,vz:0,ai:ai||null,big:p===gmcP,modelId:modelId||'gmc',worldId};worldVehiclesById.set(worldId,V);place(g,x,z,th);VEH.push(V);return V}
-const vOff=V=>V.big?[1.9,-1.9]:[1.5,-1.5],vRad=V=>V.big?1.4:1.2;
+const vOff=V=>V.modelId==="trail-bike"?[.61,-.62]:V.big?[1.9,-1.9]:[1.5,-1.5],vRad=V=>V.modelId==="trail-bike"?.24:V.big?1.4:1.2;
 function resolveV(p,rad,self){let hit=false;for(const V of VEH){if(V===self||V.remoteBusy)continue;const s=Math.sin(V.th),c=Math.cos(V.th),R=vRad(V)+rad;for(const o of vOff(V)){const dx=p.x-(V.x+s*o),dz=p.z-(V.z+c*o);if(dx>R||dx<-R||dz>R||dz<-R)continue;const d=Math.hypot(dx,dz);if(d<R){const k=(R-d)/(d||1e-3);p.x+=dx*k;p.z+=dz*k;hit=true}}}return hit}
 function aiStep(dt){
  for(const V of VEH){
@@ -1713,6 +1713,8 @@ function aiStep(dt){
 }
 const spawnX=landmarkSite?landmarkSite.x+40:PS[0],spawnZ=landmarkSite?landmarkSite.z:PS[1];
 const S={x:spawnX,z:spawnZ,y:surfaceAt(spawnX,spawnZ),vy:0,grounded:true,face:landmarkSite?-Math.PI/2:-.58,fa:landmarkSite?-Math.PI/2:-.58,yaw:landmarkSite?Math.PI/2:2.56,pitch:.32,dist:window.frontierMobile?4.45:5.2,over:false,run:false,car:null,brake:false};
+const trailBike=mkVeh(window.createTrailBike(THREE),spawnX+3,spawnZ+2,.38,null,"trail-bike-start");
+trailBike.wheels=["front-rim","rear-rim"].map(n=>trailBike.g.getObjectByName(n));trailBike.crank=trailBike.g.getObjectByName("crank");trailBike.fork=trailBike.g.getObjectByName("fork");
 mkVeh(gmcP,PARK.x,PARK.z,PARK.th);
 [[0,1],[0,-1],[2,1],[1,1],[3,-1],[4,1],[4,-1],[5,1],[6,-1],[6,1],[7,1],[8,-1],[9,1],[10,-1],[12,1]].forEach(([ri,d],n)=>{const Rd=roads[ri];if(!Rd)return;const a={Rd,s:Rd.len*(.2+.25*n)%Rd.len,d,v:9+n%3*2};const p=pointAt(Rd,a.s);mkVeh(n%2?gmcP:nisP,p.x,p.z,0,a)});
 // ======== particles (fire / smoke) ========
@@ -1739,9 +1741,9 @@ function collideRoadRail(V,nx,nz){
  if(outward>0){V.vx-=outward*ox*1.15;V.vz-=outward*oz*1.15}
  return [nx-ox*excess,nz-oz*excess];
 }
-function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z;const road=roadInfo(V.x,V.z),onRoad=(!!road&&road.distance<road.width-1)||padClearance(V.x,V.z)<0||window.landmarkPavement?.(V.x,V.z)||cityLane(V.x,V.z),vmax=(onRoad?32:17)*(S.run?1.35:1),hb=S.brake||keys.Space;
+function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z;const road=roadInfo(V.x,V.z),onRoad=(!!road&&road.distance<road.width-1)||padClearance(V.x,V.z)<0||window.landmarkPavement?.(V.x,V.z)||cityLane(V.x,V.z),vmax=(V.wheels?(onRoad?8:6):(onRoad?32:17))*(S.run?1.35:1),hb=S.brake||keys.Space;
  const s=Math.sin(V.th),c=Math.cos(V.th);let vf=V.vx*s+V.vz*c,vr=V.vx*c-V.vz*s;
- if(f>.05)vf+=(vmax*f-vf)*Math.min(1,dt*(vf<vmax*f?(S.run?1.6:1):.3));else if(f<-.05){if(vf>1)vf-=dt*24*(-f);else vf+=(-8*(-f)-vf)*Math.min(1,dt*1.3)}else vf*=Math.exp(-dt*.35);
+ if(f>.05)vf+=(vmax*f-vf)*Math.min(1,dt*(vf<vmax*f?(S.run?1.6:1):.3));else if(f<-.05){if(vf>1)vf-=dt*24*(-f);else vf+=(-(V.wheels?1.4:8)*(-f)-vf)*Math.min(1,dt*1.3)}else vf*=Math.exp(-dt*.35);
  if(hb)vf*=Math.exp(-dt*(Math.abs(vr)>2?.3:2));
  const sp=Math.abs(vf);vr*=Math.exp(-dt*(hb?.9:(sp>18&&Math.abs(r)>.6?5.5:9)));
  vf-=((surfaceAt(V.x+s*2,V.z+c*2)-surfaceAt(V.x,V.z))/2)*6*dt;
@@ -1753,8 +1755,8 @@ function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z;const road=roadInfo(V.x,V.z),on
  const s2=Math.sin(V.th),c2=Math.cos(V.th);vOff(V).forEach(o=>{tmp.x=V.x+s2*o;tmp.z=V.z+c2*o;const ox=tmp.x,oz=tmp.z;let h=resolve(tmp,vRad(V));h=resolveV(tmp,vRad(V),V)||h;if(h){V.x+=tmp.x-ox;V.z+=tmp.z-oz;V.vx*=.6;V.vz*=.6}});
  // Keep collision corrections from pushing the vehicle through a barrier.
  {const x=V.x,z=V.z;V.x=oldX;V.z=oldZ;[V.x,V.z]=collideRoadRail(V,x,z)}
- if((Math.abs(vr)>3.2||(hb&&sp>6))&&Math.random()<.9)[1.1,-1.1].forEach(k=>emitSmoke(V.x-s2*1.8+c2*k,surfaceAt(V.x,V.z)+.3,V.z-c2*1.8-s2*k,V.vx*-.1,V.vz*-.1));
- place(V.g,V.x,V.z,V.th);S.x=V.x;S.z=V.z;S.y=V.g.position.y}
+ if(!V.wheels&&(Math.abs(vr)>3.2||(hb&&sp>6))&&Math.random()<.9)[1.1,-1.1].forEach(k=>emitSmoke(V.x-s2*1.8+c2*k,surfaceAt(V.x,V.z)+.3,V.z-c2*1.8-s2*k,V.vx*-.1,V.vz*-.1));
+ place(V.g,V.x,V.z,V.th);if(V.wheels){for(const wheel of V.wheels)wheel.rotation.x+=vf*dt/.36;V.fork.rotation.y=-r*.24;if(f>.05)V.crank.rotation.x+=vf*dt*1.7;V.g.rotation.z+=r*Math.min(.18,sp*.02)}S.x=V.x;S.z=V.z;S.y=V.g.position.y}
 // ======== procedural people & dogs ========
 const MATC={},mat=(r,g,b)=>{const k=r+','+g+','+b;return MATC[k]||(MATC[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(r,g,b),roughness:.9}))};
 const CYL=(rt,rb,h,sg=8)=>new THREE.CylinderGeometry(rt,rb,h,sg),SPH=(r,a=10,b=8)=>new THREE.SphereGeometry(r,a,b);
@@ -2502,7 +2504,7 @@ function switchView(){
 }
 function setOver(v){if(v&&(expedition?.busy||window.landmarkLift?.riding))return;S.over=v;ob.classList.toggle('on',v);S.dist=v?1500:(S.car?12:window.frontierMobile?4.45:5.2);S.pitch=v?1:.32}
 function nearestVeh(){let b=null,m=12;VEH.forEach(V=>{if(V.remoteBusy)return;const d=Math.hypot(V.x-S.x,V.z-S.z);if(d<m){m=d;b=V}});return b}
-function enterCar(V=nearestVeh()){if(expedition?.busy||S.dead||S.towerFall)return;if(!V||V.remoteBusy){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),'تفحيط','brake');setControl($('br'),'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=12;if(menuOpen)renderMenu()}
+function enterCar(V=nearestVeh()){if(expedition?.busy||S.dead||S.towerFall)return;if(!V||V.remoteBusy){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),V.wheels?'فرامل':'تفحيط','brake');setControl($('br'),V.wheels?'تسريع':'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=V.wheels?5:12;if(menuOpen)renderMenu()}
 function exitCar(){const V=S.car;if(!V)return;S.car=null;player.visible=true;player.scale.setScalar(1);S.x=V.x+Math.cos(V.th)*3.4;S.z=V.z-Math.sin(V.th)*3.4;V.vx=V.vz=0;unstick();bd.classList.remove('on');setControl(bd,'ركوب','car');setControl($('bj'),'قفز','jump');setControl($('br'),'ركض','run');$('br').classList.remove('on');S.dist=window.frontierMobile?4.45:5.2;S.run=false;if(menuOpen)renderMenu()}
 bd.onclick=()=>{if(expedition?.busy||S.dead||S.towerFall||window.landmarkLift?.riding)return;if(worldMP?.isRiding()){worldMP.exitRide();return}if(worldMP.tryEnter())return;if(toggleBoat())return;S.car?exitCar():enterCar()};
 function clearInput(){
@@ -3162,6 +3164,16 @@ function poseSeated(passenger=false){
 function seatDriver(){
  const v=S.car;if(!v)return;
  poseSeated();
+ if(v.wheels){
+  poseBone('Body',.34,0,0);poseBone('Head',-.25,0,0);
+  for(const side of ['L','R']){
+   const cycle=Math.cos(v.crank.rotation.x)*(side==='L'?1:-1);
+   poseBone('Thigh.'+side,.88+.48*cycle,0,0);poseBone('Shin.'+side,-1.04-.66*cycle,0,0);
+   poseBone('Arm.'+side,.85,0,side==='L'?-.15:.15);poseBone('Forearm.'+side,.34,0,0);
+  }
+  v.g.updateMatrix();player.position.set(0,.10,-.26).applyMatrix4(v.g.matrix);
+  player.quaternion.copy(v.g.quaternion);player.scale.setScalar(1);return;
+ }
  if(!driverFit||driverVehicle!==v||driverRig!==rig){
   driverFit=window.measureDriverFit(THREE,player,v);driverVehicle=v;driverRig=rig;
  }
@@ -3274,9 +3286,9 @@ cityServices=window.createCityServices({removeVehicle:v=>{scene.remove(v.g);worl
 harborStep=window.createHarbor({THREE,scene});
 window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S,nightLighting,clearInput,canLift:()=>!expedition?.busy&&!menuOpen&&!aboard&&!worldMP?.isRiding()});
 window.createLandPlans({THREE,scene,roads,roadWidth,hAt,roadClearance,decorClear,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
-photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,decorClear,OB});VEH.forEach(v=>photoDisplays.decorate(v.g));
+photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,decorClear,OB});VEH.forEach(v=>{if(!v.wheels)photoDisplays.decorate(v.g)});
 POI.push(['مرسى الشرق',620,397],['مرسى العبّارات',525,620],['الكورنيش الشرقي',590,505]);
-window.installFreeModels({registerVehicle:cityServices.registerVehicle,THREE,scene,loadGLBFile,hAt,surfaceAt,roadInfo,roadDist,roads,roadWidth,decorClear,isW,nearSite,OB,mkVeh,VEH,POI,CITY,PS,HALF}).then(result=>{VEH.forEach(v=>photoDisplays.decorate(v.g));window.freeModelStatus=result}).catch(error=>{window.freeModelStatus={error:String(error)}});
+window.installFreeModels({registerVehicle:cityServices.registerVehicle,THREE,scene,loadGLBFile,hAt,surfaceAt,roadInfo,roadDist,roads,roadWidth,decorClear,isW,nearSite,OB,mkVeh,VEH,POI,CITY,PS,HALF}).then(result=>{VEH.forEach(v=>{if(!v.wheels)photoDisplays.decorate(v.g)});window.freeModelStatus=result}).catch(error=>{window.freeModelStatus={error:String(error)}});
 desertQuests=window.createDesertQuests({THREE,scene,S,PS,CITY,HALF,hAt,isW,roadDist:roadClearance,nearSite,OB,rnd,msg,POI,menuCard,menuOpen:()=>menuOpen,aboard:()=>!!aboard,refreshMenu:()=>renderMenu(),earn:n=>cityServices.earn(n),balance:()=>cityServices.balance()});
 nightLighting.finish();
 function surfaceKind(x,z){
@@ -3381,7 +3393,7 @@ const worldGame={combat,
  characterName:id=>CHARACTER_OPTIONS.find(c=>c.id===id)?.name||'لاعب',
  snapshot:()=>{const v=S.car,g=v?v.g:player;return {hp:combat.hp,damageable:combat.vulnerable(),x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,character:currentCharacter,outfit,look:lookPatch,kit:gear.kit,vehicle:v?v.modelId:'',vehicleRef:v?v.worldId:'',paint:v?.paintId||'sand',moving:!v&&characterMoving,swim:!v&&!aboard&&locomotion.wet?Math.round(expedition.swimDepth*100)/100:null}},
  vehicleIds:['gmc','nissan','blazer','corvette','porsche','kodiak'],
- vehicle:(kind,paint)=>{const g=worldVehicleModels.get(kind)?.clone(true);if(g&&photoDisplays)photoDisplays.decorate(g);if(g&&paint!=='sand')cityServices.paintVehicle({g},paint);return g||null},
+ vehicle:(kind,paint)=>{const g=worldVehicleModels.get(kind)?.clone(true);if(g&&photoDisplays&&kind!=='trail-bike')photoDisplays.decorate(g);if(g&&paint!=='sand')cityServices.paintVehicle({g},paint);return g||null},
  syncVehicles:remotes=>{
   for(const [id,root] of worldRemoteVehicles){
    if(remotes.has(id))continue;
@@ -3447,6 +3459,7 @@ const worldGame={combat,
 const worldRemoteVehicles=new Map();
 const worldSeatFits=new Map();
 function worldSeatFit(model,character){
+ if(model==='trail-bike')return Promise.resolve({x:0,y:.10,z:-.26,scale:1});
  const key=model+':'+character;
  if(!worldSeatFits.has(key)){
   const request=(async()=>{
