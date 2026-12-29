@@ -514,6 +514,12 @@
    line(brass,[0,1672,163],[s*23,1643,163],5);
   }
 
+  for(let level=1;level<=4;level++){
+   use('helmPlate'+level,'Head');
+   for(const side of sides)pad(level===4?brass:0x82929d,side*(29+level*14),1658-level*4,146-level*3,13,34,8,side*.18);
+   use('vestPlate'+level);
+   for(const side of sides)pad(level===4?brass:0x81939e,side*68,1140+level*24,201,107,17,12,side*.12);
+  }
   const data={};
   for(const [name,b] of Object.entries(bins)){
    const geo=new T.BufferGeometry(),rigid=name==='eyes'||name==='iris';
@@ -524,7 +530,7 @@
     geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(b.skin,4));
     geo.setAttribute('skinWeight',new T.Float32BufferAttribute(b.weight,4));
    }else geo.translate(0,-1.562,0);
-   if(gearOnly&&name==='helmet'){
+   if(gearOnly&&(name==='helmet'||name.startsWith('helmPlate'))){
     geo.translate(0,-1.59,0);geo.scale(.76,.8,.83);geo.translate(0,1.608,0);
    }
    geo.setIndex(b.index);geo.computeVertexNormals();geo.computeBoundingSphere();
@@ -585,7 +591,7 @@
   }
   a.pieces={};a.design=design;a.face=null;
   for(const [key,{geo,material,rigid,slot,dye}] of Object.entries({...design,...extras})){
-   const own=!!dye||['skin','vest','rank','shirt','shorts','trim','trousers','trainers','crown','brows','iris','sash'].includes(key);
+   const own=!!dye||['helmet','armor','skin','vest','rank','shirt','shorts','trim','trousers','trainers','crown','brows','iris','sash'].includes(key);
    const mat=own?material.clone():material;
    const part=rigid?new T.Mesh(geo,mat):new T.SkinnedMesh(geo,mat);
    part.name='frontier-'+key;part.userData={ownMaterial:own,slot,dye,textured:!!material.map};
@@ -651,6 +657,16 @@
   if(!v.helmet)return;
   v.helmet.visible=!!g.helmet;v.crown.visible=!g.helmet&&!a.bare;
   v.armor.visible=!!g.vest;v.chute.visible=!!g.chute;
+  for(let level=1;level<=4;level++){
+   if(v['helmPlate'+level])v['helmPlate'+level].visible=!!g.helmet&&g.helmetLevel>=level;
+   if(v['vestPlate'+level])v['vestPlate'+level].visible=!!g.vest&&g.armorLevel>=level;
+  }
+  const finishes=[0xffffff,0x82d3be,0x79bafd,0xf4bc73,0xff856b];
+  for(const [piece,level] of [[v.helmet,g.helmetLevel||0],[v.armor,g.armorLevel||0]]){
+   piece.material.color.setHex(finishes[level]);
+   piece.material.metalness=.12+level*.13;
+   piece.material.roughness=.72-level*.08;
+  }
   v.bag.visible=v.rank.visible=!g.chute;
   v.rank.material.color.setHex(g.rank??0xf4c882).convertSRGBToLinear();
  }

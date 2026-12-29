@@ -120,7 +120,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
  ];
  let saved;
  try{saved=JSON.parse(localStorage.getItem(key))}catch{}
- const tiers=['عادي','نادر','ملحمي','أسطوري'],tierColors=[0xb9d6d6,0x47afff,0xc17aff,0xffbd36];
+ const tiers=['عادي','نادر','ملحمي','أسطوري','نخبة · مستوى 5'],tierColors=[0xb9d6d6,0x47afff,0xc17aff,0xffbd36,0xff5746];
  const extra=[
   {name:'مفتاح الصندوق',color:0xfce165},
   {name:'صندوق مقفل',color:0xb589ff},
@@ -143,9 +143,9 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
   const r=Math.random();return r<.5?0:r<.8?1:r<.95?2:3;
  }
  function upgrade(minRank){
-  const options=items.filter(o=>o.left&&o.rank<3);
+  const options=items.filter(o=>o.left&&o.rank<(o.base===1?3:4));
   const it=options[Math.floor(Math.random()*options.length)]||items.find(o=>!o.left)||items[0];
-  tier(it,Math.max(minRank,Math.min(3,it.left?it.rank+1:roll())));
+  tier(it,Math.max(minRank,Math.min(it.base===1?3:4,it.left?it.rank+1:roll())));
   it.left=it.max;it.on=true;it.until=0;it.crate.visible=false;
   return it.name+' · '+tiers[it.rank];
  }
@@ -227,7 +227,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
  }
  sites.forEach((item,i)=>{
   const data=saved?.[i],zone=zones.find(z=>z.name===data?.region);
-  if(i<3){item.base=item.max;tier(item,bounded(data?.rank,3))}
+  if(i<3){item.base=item.max;tier(item,bounded(data?.rank,i===2?3:4))}
   item.left=i<3&&Number.isInteger(data?.left)?Math.max(0,Math.min(item.max,data.left)):0;
   item.on=!!(data?.on&&item.left);
   item.until=Number.isFinite(data?.until)?data.until:0;
@@ -301,7 +301,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
  button.style.cssText='display:none;position:fixed;bottom:calc(62px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:1400;border-radius:13px;border:1px solid #ffd58e;background:#102a35ed;color:white;padding:13px 16px;font:600 14px system-ui;white-space:nowrap;touch-action:manipulation';
  document.body.append(button);window.addContextAction?.(button);
  function sync(){
-  window.FrontierCrew.equipment(avatar,{helmet:helmet.on,vest:vest.on,chute:pack.on,rank:tierColors[bag.level]});
+  window.FrontierCrew.equipment(avatar,{helmet:helmet.on,vest:vest.on,helmetLevel:helmet.rank,armorLevel:vest.rank,chute:pack.on,rank:tierColors[bag.level]});
   save();
  }
  sync();
@@ -312,7 +312,7 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
  function mitigate(amount){
   let absorbed=0;
   for(const it of [vest,helmet])if(it.on){
-   const take=Math.min(it.left,Math.round(amount*it.rate));
+   const take=Math.min(it.left,Math.round(amount*(it.rate+it.rank*(it===vest?.045:.035))));
    spend(it,take);absorbed+=take;
   }
   if(absorbed)sync();

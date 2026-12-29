@@ -122,12 +122,12 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  for(const p of state.parts){
   if(p.kind==='pool'&&!p.sunken){p.y-=1.27;p.sunken=true}
  }
- state.parts.filter(p=>recipes[p.kind]).forEach(p=>{if(p.lock)p.open=false;attach(p)});refreshLandings();gradePlots(structures());
+ state.parts.filter(p=>recipes[p.kind]).forEach(p=>{if(p.lock)p.open=false;attach(p)});refreshLandings();refreshSites();
  const distance=(x,z)=>Math.hypot(S.x-x,S.z-z);
  const nearest=(arr,limit)=>arr.filter(v=>v.m.visible&&Math.abs(S.y-v.m.position.y)<3.2&&distance(v.m.position.x,v.m.position.z)<limit).sort((a,b)=>distance(a.m.position.x,a.m.position.z)-distance(b.m.position.x,b.m.position.z))[0];
  for(let i=0;i<84;i++){
   const a=i*2.39996,r=4+Math.pow(i,.85)*2.5,x=state.origin[0]+Math.sin(a)*r,z=state.origin[1]+Math.cos(a)*r;
-  if(water(x,z)||blocked(x,z,3)||state.parts.some(p=>Math.hypot(p.x-x,p.z-z)<5))continue;
+  if(water(x,z)||blocked(x,z,3)||state.parts.some(p=>Math.abs(p.x-x)<5&&Math.abs(p.z-z)<5))continue;
   if([[3,0],[-3,0],[0,3],[0,-3]].some(([dx,dz])=>water(x+dx,z+dz)||blocked(x+dx,z+dz,1)||Math.abs(ground(x+dx,z+dz)-ground(x,z))>1.2))continue;
   const type=['tree','ore','bush','spring','tree','ore','bush'][i%7];
   const m=mesh(type,x,ground(x,z),z,i%4);m.userData.resource=type;m.rotation.y=i*2.39996;nodes.push({m,id:i,type,hits:0});m.visible=!(state.depleted[i]>Date.now());
@@ -292,7 +292,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    v.p.hp=1;notify('فكك القطع فوقها أولًا');return
   }
   state.wood+=Math.floor(recipes[v.p.kind][1]*(v.p.grade?.75:.5));state.stone+=v.p.grade?1:0;
-  root.remove(v.m);parts.splice(parts.indexOf(v),1);state.parts.splice(state.parts.indexOf(v.p),1);gradePlots(structures());
+  root.remove(v.m);parts.splice(parts.indexOf(v),1);state.parts.splice(state.parts.indexOf(v.p),1);refreshSites();
   refreshLandings();notify('فُككت القطعة واستعدت بعض المواد');
  }
  async function passwordHash(value,salt){
@@ -381,7 +381,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   if(a==='place'&&kind){
    const {p,reason}=target();if(reason){notify(reason);return}
    const [,w,s]=recipes[kind];if(!pay(w,s))return;
-   work(p.x,p.z);attach(p);state.parts.push(p);gradePlots(structures());refreshLandings();notify('اكتمل بناء '+recipes[kind][0]);
+   work(p.x,p.z);attach(p);state.parts.push(p);refreshSites();refreshLandings();notify('اكتمل بناء '+recipes[kind][0]);
   }else if(a.startsWith('tool-')){
    const id=a.slice(5),[,w,s]=tools[id];
    if(!state.owned.includes(id)){
@@ -412,7 +412,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    if(p.kind==='pool'){const plane=m.children.at(-1);plane.geometry.dispose();plane.material.dispose()}
   }
   for(const tag of build.tags){root.remove(tag);tag.material.dispose()}
-  build.texture.dispose();visitors.delete(owner);gradePlots(structures());
+  build.texture.dispose();visitors.delete(owner);refreshSites();
  }
  function shareBuild(){
   // Only send placement and appearance. Locked entrances stay closed to guests.
@@ -443,7 +443,16 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    const tag=new T.Sprite(new T.SpriteMaterial({map:texture,depthWrite:false}));
    tag.position.set(group.x,group.y+.65,group.z);tag.scale.set(3.6,.675,1);root.add(tag);tags.push(tag);
   }
-  visitors.set(owner,{records,tags,texture,signature});gradePlots(structures());
+  visitors.set(owner,{records,tags,texture,signature});refreshSites();
+ }
+ function refreshSites(){
+  gradePlots(structures());
+  for(const node of nodes){
+   const {x,z}=node.m.position;
+   node.covered=false;
+   for(const {p} of structures())if(Math.abs(p.x-x)<5&&Math.abs(p.z-z)<5){node.covered=true;break}
+   node.m.visible=!node.covered&&!(state.depleted[node.id]>Date.now());
+  }
  }
  function* structures(){
   yield* parts;
@@ -477,7 +486,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   elapsed+=dt;saveTime+=dt;preview();
   if(elapsed>=1){state.hunger=Math.max(0,state.hunger-elapsed*.035);state.thirst=Math.max(0,state.thirst-elapsed*.055);elapsed=0;
    if((!state.hunger||!state.thirst)&&saveTime>=5)damage(3,'الإرهاق');
-   nodes.forEach(n=>{if(!n.m.visible&&Date.now()>=state.depleted[n.id]&&!parts.some(v=>Math.hypot(v.p.x-n.m.position.x,v.p.z-n.m.position.z)<5))n.m.visible=true});
+   nodes.forEach(n=>{if(!n.m.visible&&Date.now()>=state.depleted[n.id]&&!n.covered)n.m.visible=true});
 
    if(panel)list.querySelector('.sv-stock').innerHTML=stats();
    if(saveTime>=5){saveTime=0;
@@ -507,6 +516,14 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    if(top<=y+.48)h=Math.max(h,top);
   }return h;
  },collide(pos,rad){
+  for(const node of nodes){
+   if(!node.m.visible || !['tree','ore'].includes(node.type))continue;
+   const center=node.m.position,height=node.type==='tree'?3.8:1.25;
+   if(S.y>=center.y+height||S.y+1.7<center.y)continue;
+   const dx=pos.x-center.x,dz=pos.z-center.z,d=Math.hypot(dx,dz);
+   const radius=rad+(node.type==='tree'?.48:1.05);
+   if(d<radius){pos.x=center.x+(d?dx/d:1)*radius;pos.z=center.z+(d?dz/d:0)*radius}
+  }
   for(const {p} of structures()){
    if(p.kind==='floor'&&p.y>S.y+.48&&p.y-S.y<2.1){
     const dx=pos.x-p.x,dz=pos.z-p.z,limit=2+rad;
