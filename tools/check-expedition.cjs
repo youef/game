@@ -18,11 +18,16 @@ THREE.GLTFLoader.prototype.loadAsync=function(url){
 require('../assets/frontier-crew.js');require('../assets/wardrobe.js');require('../assets/atelier.js');require('../assets/gathering-landmark.js');require('../assets/summit-gear.js');require('../assets/expedition-sites.js');
 const src=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8'),chunk=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i+1);assert(i>=0&&j>i,a+' to '+b);return src.slice(i,j)};
 const terrain=chunk('const N=641','const gunz=')+chunk('const sst=(a,b,x)','const CHARACTER_OPTIONS=');
-const HM_B64=src.match(/const HM_B64="([^"]+)"/)[1];
 require('../assets/expedition.js');
 // Use the actual road tangents, paving and verge code on both sides of every bend.
 const sidewalks=chunk(' const walkVertices=[]',' // Street lights on every route');
-new Function('assert','HM_B64',terrain+chunk('// Cut the final terrain grid','// Set junction aprons')+`
+new Function('assert',terrain+chunk('// Cut the final terrain grid','// renderer')+`
+ for(const [x,z] of [[470,450],[282,296],[0,0],[-870,810],[800,-650],[77.8,40],[-570,-205],...SITES.camps.map(c=>[c.x,c.z])]){
+  for(let dx=-8;dx<=8;dx+=2)assert(Math.abs(hAt(x+dx,z)-LAND_Y)<1e-5,'Uneven land at '+x+','+z);
+ }
+ assert(isW(SEA.x+110,SEA.z)&&isW(1260,0));
+ assert(peaks.every(p=>hAt(p.x,p.z)>70));
+ assert(rivers.length&&rivers.every(r=>hAt(r.x,r.z)<r.level));
  const scene=new THREE.Scene(),gravel=new THREE.MeshBasicMaterial(),sidewalkMat=gravel,curbMat=gravel;
  `+chunk('roads.forEach(Rd=>{\n const n=Rd.length,W=roadWidth(Rd)','  const y=p.h+ROAD_LIFT;')+'}});\n'+sidewalks+`
  let samples=0;
@@ -39,7 +44,7 @@ new Function('assert','HM_B64',terrain+chunk('// Cut the final terrain grid','//
   }
  }
  console.log(samples,'walk and verge triangles checked');
-`)(assert,HM_B64);
+`)(assert);
 // Exercise the real profile changes and map caches without a GPU.
 global.matchMedia=()=>({matches:true});
 global.addEventListener=()=>{};global.dispatchEvent=()=>{};global.CustomEvent=class{};
@@ -210,7 +215,7 @@ window.landmarkLift={roof:false,x:0,z:0,top:100,resolveDeck(){},reset(){this.roo
 window.frontierMobile=hz===30;
 `;
  const AsyncFunction=(async()=>{}).constructor;
- await new AsyncFunction('assert','HM_B64',terrain+'\nfor(const hz of [30,60]){\n'+before+'\n'+run+'\n'+test+'\n}')(assert,HM_B64);
+ await new AsyncFunction('assert',terrain+'\nfor(const hz of [30,60]){\n'+before+'\n'+run+'\n'+test+'\n}')(assert);
 }
 
 // Run the actual peer appearance path with a local packet source instead of a room.

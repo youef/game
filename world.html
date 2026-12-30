@@ -233,36 +233,18 @@ const loadGLBFile=url=>new Promise((res,rej)=>new THREE.GLTFLoader().load(window
 const loadImg=s=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej('image failed');i.src=s});
 const sst=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 function rnd(i,j,s){let h=(Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(s,1274126177))>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return((h^(h>>>16))>>>0)/4294967296}
-const coreHeights=new Float32Array(b64(HM_B64).buffer),HM=new Float32Array(N*N);
+const LAND_Y=Math.fround(4.2),HM=new Float32Array(N*N).fill(LAND_Y);
 function hAt(x,z){const m=(N-1)*CELL,lx=clamp(x+HALF,0,m),lz=clamp(z+HALF,0,m),fx=lx/CELL,fz=lz/CELL,ix=Math.min(fx|0,N-2),iz=Math.min(fz|0,N-2),tx=fx-ix,tz=fz-iz;
  const a=HM[iz*N+ix],b=HM[iz*N+ix+1],c=HM[(iz+1)*N+ix],d=HM[(iz+1)*N+ix+1];return(a*(1-tx)+b*tx)*(1-tz)+(c*(1-tx)+d*tx)*tz}
 function avgH(x,z,r){let s=0,n=0;for(let u=-r;u<=r;u+=r/2)for(let v=-r;v<=r;v+=r/2){s+=hAt(x+u,z+v);n++}return s/n}
 function flat(x,z,r,bw,h){const R2=r+bw,i0=Math.floor((x+HALF-R2)/CELL),i1=Math.ceil((x+HALF+R2)/CELL),j0=Math.floor((z+HALF-R2)/CELL),j1=Math.ceil((z+HALF+R2)/CELL);
  for(let j=Math.max(0,j0);j<=Math.min(N-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(N-1,i1);i++){const d=Math.hypot(-HALF+i*CELL-x,-HALF+j*CELL-z);if(d<R2)HM[j*N+i]=lerp(HM[j*N+i],h,1-sst(r,R2,d))}}
-// Multiscale landforms and two dry wadis.
+// Relief is confined to the island and the northern range.
 function landNoise(x,z,seed){
  const ix=Math.floor(x),iz=Math.floor(z),u=x-ix,v=z-iz;
  const a=u*u*(3-2*u),b=v*v*(3-2*v);
  return lerp(lerp(rnd(ix,iz,seed),rnd(ix+1,iz,seed),a),
              lerp(rnd(ix,iz+1,seed),rnd(ix+1,iz+1,seed),a),b);
-}
-for(let j=0;j<N;j++)for(let i=0;i<N;i++){
- const x=-HALF+i*CELL,z=-HALF+j*CELL,k=j*N+i;
- const protect=1-sst(110,165,Math.hypot(x-470,z-450));
- const n1=landNoise(x/85,z/85,1601),n2=landNoise(x/27,z/27,1602);
- const ridge=1-Math.abs(2*landNoise((x+z*.3)/14,z/19,1603)-1);
- const relief=(n1-.5)*6+(n2-.5)*2.8+(ridge-.55)*1.1;
- const border=Math.max(Math.abs(x),Math.abs(z))-CORE;
- const original=coreHeights[clamp(j-160,0,320)*321+clamp(i-160,0,320)];
- const hills=border>0?6+landNoise(x/175,z/175,561)*32+n1*9+
-  (1-sst(-1070,-760,z))*36*Math.pow(Math.sin(x/110+z/180),2):0;
- HM[k]=lerp(6+5*Math.tanh(original/95),4+hills*.26,sst(0,185,border));
- HM[k]+=relief*.45*(1-protect);
- const w1=(1-sst(10,32,Math.abs(x-(235+12*Math.sin(z/47)))))*
-  sst(-170,-135,z)*(1-sst(95,130,z));
- const w2=(1-sst(8,24,Math.abs(z-(16+10*Math.sin((x+148)/42)))))*
-  sst(-250,-215,x)*(1-sst(-78,-45,x));
- HM[k]-=Math.max(13*w1,9*w2);
 }
 // ---- sea carve
 const COAST_GLSL="float ca0=coastP.x-(616.+4.*sin(coastP.y*.045)+3.*sin(coastP.y*.021));\nfloat cb0=coastP.y-(606.+4.*sin(coastP.x*.037)+3.*sin(coastP.x*.018));\nfloat ka=clamp(.5+.5*(coastP.y-150.-ca0)/45.,0.,1.);\nfloat kb=clamp(.5+.5*(coastP.x-150.-cb0)/45.,0.,1.);\nfloat ca=mix(coastP.y-150.,ca0,ka)-45.*ka*(1.-ka);\nfloat cb=mix(coastP.x-150.,cb0,kb)-45.*kb*(1.-kb);\nfloat ck=clamp(.5+.5*(ca-cb)/18.,0.,1.);\nfloat cityCD=mix(cb,ca,ck)+18.*ck*(1.-ck);";
@@ -313,19 +295,14 @@ const CITY={x:470,z:450},cityBoxes=[],cityDoors=[],cityPlaces=[],CITY_PASS=[525,
 // First junction north of the central city spawn. Match the Arar GLB's 8 m island.
 const clockRing={x:CITY.x,z:CITY.z-48};
 const clockDistance=(x,z)=>Math.hypot(x-clockRing.x,z-clockRing.z);
-CITY.h=4.2;flat(CITY.x,CITY.z,155,85,CITY.h);
+CITY.h=LAND_Y;
 // Low coastal terrace with a gradual sandy shore and submerged seabed.
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){
  const x=-HALF+i*CELL,z=-HALF+j*CELL,d=cityCoastD(x,z),k=j*N+i;
- const distance=Math.hypot(x-CITY.x,z-CITY.z);
- if(distance<360&&HM[k]>9){
-  const low=9+(HM[k]-9)*.12;
-  HM[k]=lerp(HM[k],low,1-sst(230,360,distance));
- }
  const urban=Math.max(Math.abs(x-CITY.x),Math.abs(z-CITY.z));
  const blend=sst(-72,-48,d)*sst(108,124,urban);
  if(blend<=0)continue;
- const profile=d<0?Math.min(4.2,-d*.085):-Math.min(24,d*.24);
+ const profile=d<0?Math.min(LAND_Y,-d*.085):-Math.min(24,d*.24);
  const ripple=d<0&&d>-45?Math.sin(x*.31+z*.17)*.055*sst(1,9,-d):0;
  HM[k]=lerp(HM[k],profile+ripple,blend);
 }
@@ -763,7 +740,7 @@ for(const rd of roads){
    const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/l2,0,1);
    const d=Math.hypot(x-lerp(a.x,b.x,t),z-lerp(a.z,b.z,t));
    if(d>=reach)continue;
-   const k=j*N+i,limit=lerp(a.h,b.h,t)-.16;
+   const k=j*N+i,limit=lerp(a.h,b.h,t);
    if(HM[k]>limit)HM[k]=lerp(HM[k],limit,1-sst(w+CELL*1.5,reach,d));
   }
  }
@@ -774,7 +751,7 @@ for(const p of junctionPads){
  for(let j=Math.max(0,Math.floor((p.z+HALF-R)/CELL));j<=Math.min(N-1,Math.ceil((p.z+HALF+R)/CELL));j++)
  for(let i=Math.max(0,Math.floor((p.x+HALF-R)/CELL));i<=Math.min(N-1,Math.ceil((p.x+HALF+R)/CELL));i++){
   const x=i*CELL-HALF,z=j*CELL-HALF,d=Math.hypot(x-p.x,z-p.z),k=j*N+i;
-  if(d<R)HM[k]=lerp(HM[k],Math.min(HM[k],padHeight(x,z)-.16),1-sst(p.r+4,R,d));
+  if(d<R)HM[k]=lerp(HM[k],Math.min(HM[k],padHeight(x,z)-.04),1-sst(p.r+4,R,d));
  }
 }
 if(landmarkSite){
@@ -788,7 +765,7 @@ if(landmarkSite){
   const a=1-sst(19,27,d);
   const b=along>=0&&along<=L?1-sst(8,16,w):0;
   if(a||b){const t=sst(16.5,L,along),h=lerp(ringY,entranceH,t);
-   HM[k]=lerp(HM[k],(a>b?ringY:h)-.25,Math.max(a,b));}
+   HM[k]=lerp(HM[k],Math.min(HM[k],(a>b?ringY:h)-.04),Math.max(a,b));}
  }
 }
 // renderer
