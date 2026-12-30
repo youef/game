@@ -202,7 +202,7 @@ window.createWorldMultiplayer=function(){
         window.arsenal?.trace(p,new THREE.Vector3(v.x,v.y,v.z));
         const me=game.snapshot();
         if(v.victim===id&&!ride&&me.damageable&&Math.hypot(me.x-v.x,me.y+1.1-v.y,me.z-v.z)<2.2&&
-           game.combat.reach({...p,yaw:Math.atan2(v.x-p.x,v.z-p.z)},me,gun.range+1))game.combat.damage(gun.damage,gun.name);
+           game.combat.reach({...p,yaw:Math.atan2(v.x-p.x,v.z-p.z)},me,gun.range+1)&&game.combat.damage(gun.damage,gun.name))window.patrol?.received(p);
       });
       ch.on('presence',{event:'leave'},m=>{
         if(g!==generation)return;

@@ -184,6 +184,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   }
   window.frontierSurvival?.action('hands');
   const g=guns[i];weapon=models[g.id].clone();
+  weapon.userData.ignoreShot=true;
   fitWeaponGloves(weapon,mitten,g.id);
   // Material clones isolate equipped skin colours from pickups on the ground.
   weapon.traverse(o=>{if(o.isMesh&&o.material.name==='Skin')o.material=window.FieldGrips.paintLayer(o.material)});
@@ -211,7 +212,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
  function effect(id,from,to,color){
   const obj=models[id].clone();
   obj.traverse(o=>{if(o.isMesh)o.material=glow[color]});
-  obj.position.copy(from);if(to)obj.lookAt(to);
+  obj.userData.ignoreShot=true;obj.position.copy(from);if(to)obj.lookAt(to);
   scene.add(obj);effects.push({obj,from,to,start:performance.now()});
  }
  const glow=[0xffb737,0xff5533,0x65f5ff].map(color=>new T.MeshBasicMaterial({color}));
@@ -226,20 +227,21 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   const start=weapon.localToWorld(new T.Vector3(0,.11,g.length));
   const ray=new T.Ray(cam.position.clone(),cam.getWorldDirection(new T.Vector3()));
   let best=g.range+cam.position.distanceTo(start),hit=null;
-  function target(p,guard,id){
+  function target(p,guard,id,actor){
    const center=new T.Vector3(p.x,p.y+1.1,p.z),d=ray.direction.dot(center.clone().sub(ray.origin));
    if(d>0&&d<best&&ray.distanceToPoint(center)<.82&&combat.reach({x:S.x,y:S.y,z:S.z,yaw:Math.atan2(ray.direction.x,ray.direction.z)},p,g.range)){
-    best=d;hit={guard,id};
+    best=d;hit={guard,id,actor};
    }
   }
   for(const guard of guards)if(guard.g.visible)target(guard.g.position,guard);
-  for(const [id,p] of network.targets())if(p.target?.damageable)target(p.target,null,id);
+  for(const [id,p] of network.targets())if(p.target?.damageable)target(p.target,null,id,p.body);
   const end=ray.at(best,new T.Vector3()),sample=new T.Vector3();
   const length=start.distanceTo(end);
   for(let step=.45;step<length;step+=.45){
    sample.lerpVectors(start,end,step/length);
    if(sample.y<=ground(sample.x,sample.z)){end.copy(sample);hit=null;break}
   }
+  if(window.patrol&&!window.patrol.impact(start,end,hit))hit=null;
   effect('bolt',start,end,0);effect('spark',start,null,0);
   network.shot(current,hit?.id||'',end);
   if(hit){
