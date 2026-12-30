@@ -112,6 +112,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=grips1"></script><script src="./assets/world-multiplayer.js?v=saudi1"></script><script src="./assets/english-ui.js?v=arar1"></script><script src="./assets/frontier-crew.js?v=drape1"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=finishes1"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
+<script src="./assets/residents.js?v=families1"></script>
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
 <link rel="stylesheet" href="./assets/diyar.css?v=diyar1">
 <link rel="stylesheet" href="./assets/frontier-land.css?v=land1">
@@ -2567,18 +2568,12 @@ function clipCityCamera(tx,tz,ex,ez){
 const doorButton=document.createElement('button');doorButton.type='button';
 doorButton.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(205px + env(safe-area-inset-bottom,0px));z-index:9;padding:12px 22px;border:1px solid #e4c47e;border-radius:16px;background:#233440;color:#fff;font-size:16px;direction:rtl;touch-action:manipulation';
 doorButton.onclick=toggleCityDoor;window.addContextAction(doorButton);
-const SKIN=[[.62,.45,.34],[.55,.38,.28],[.7,.52,.4]],KC=[[.85,.25,.2],[.2,.45,.8],[.9,.75,.2],[.3,.65,.35],[.95,.95,.95],[.9,.5,.7]];
-function mkPerson(kind,sd){const g=new THREE.Group(),up=new THREE.Group();g.add(up);const man=kind==='man',wom=kind==='woman',sk=SKIN[sd%3];
- const rc=man?[.94,.93,.9]:wom?[.05,.05,.06]:KC[sd%KC.length],mr=mat(...rc),ms=mat(...sk);
- const robe=msh(CYL(.19,.26,1.3,10).translate(0,.65,0),mr,0,.1,0);robe.castShadow=true;g.add(robe);up.add(msh(SPH(.115),ms,0,1.6,0));
- if(man){const gh=msh(SPH(.135),mat(.96,.95,.93),0,1.64,-.01);gh.scale.set(1,.85,1.08);up.add(gh);const ag=msh(new THREE.TorusGeometry(.125,.012,6,14),mat(.05,.05,.05),0,1.7,0);ag.rotation.x=Math.PI/2;up.add(ag)}
- else if(wom){const hd=msh(SPH(.135),mr,0,1.61,-.01);hd.scale.set(1,1.08,1.05);up.add(hd)}
- else{const cp=msh(SPH(.125),mat(...KC[(sd+2)%KC.length]),0,1.64,0);cp.scale.set(1,.7,1);up.add(cp)}
- const arm=sx=>{const a=new THREE.Group();a.position.set(sx*.26,1.42,0);a.add(msh(CYL(.045,.04,.6).translate(0,-.3,0),mr));a.add(msh(SPH(.035,6,5),ms,0,-.62,0));up.add(a);return a};
- const lA=arm(1),rA=arm(-1),leg=sx=>{const l=new THREE.Group();l.position.set(sx*.09,.85,0);l.add(msh(CYL(.06,.05,.85).translate(0,-.425,0),mat(.15,.12,.1)));g.add(l);return l},lL=leg(1),rL=leg(-1);
- g.scale.setScalar({man:1,woman:.93,boy:.71,girl:.66}[kind]);g.userData={up,robe,lA,rA,lL,rL};return g}
-function sitP(g,on){const u=g.userData;u.robe.scale.y=on?.52:1;u.robe.position.y=on?.04:.1;u.up.position.y=on?-.68:0;u.lL.visible=u.rL.visible=!on;u.sit=on}
-function animP(g,sp,t,ph){const u=g.userData;if(u.sit){u.up.position.y=-.68+Math.sin(t*1.5+ph)*.006;u.lA.rotation.x=-.6;u.rA.rotation.x=-.6;return}const w=Math.sin(t*(3+sp*2.2)+ph)*clamp(sp/1.2,0,1)*.7;u.lA.rotation.x=w;u.rA.rotation.x=-w;u.lL.rotation.x=-w*.8;u.rL.rotation.x=w*.8;u.up.position.y=Math.abs(w)*.03+Math.sin(t*1.4+ph)*.004}
+const residents=window.createResidents(evaluateHeroPose);
+const mkPerson=residents.create;
+function sitP(g,on){g.userData.sit=on}
+function animP(g,sp,t,ph){
+ residents.animate(g,sp,t,ph,Math.hypot(g.position.x-S.x,g.position.z-S.z),effects?.breeze||0);
+}
 const ICO=(a,b,c,d=1)=>new THREE.IcosahedronGeometry(1,d).scale(a,b,c);
 function mkDog(sd){const g=new THREE.Group(),pal=[[.72,.55,.32],[.14,.12,.1],[.62,.6,.55]],c=pal[sd%3],m=mat(...c),md=mat(c[0]*.55,c[1]*.55,c[2]*.55);
  const dbody=msh(ICO(.16,.18,.4),m,0,.5,0);dbody.castShadow=true;g.add(dbody,msh(ICO(.1,.1,.13),m,0,.66,.42),msh(ICO(.055,.05,.09),md,0,.62,.55));[-1,1].forEach(s=>g.add(msh(ICO(.035,.085,.03,0),md,s*.07,.76,.38)));
