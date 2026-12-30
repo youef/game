@@ -256,10 +256,13 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
  const strike=document.getElementById('strike');
  strike.addEventListener('pointerdown',e=>{
   if(!weapon)return;
-  e.stopImmediatePropagation();e.preventDefault();held=true;fire();
+  e.stopImmediatePropagation();e.preventDefault();held=e.pointerId;fire();
  },true);
- window.addEventListener('keydown',e=>{if(weapon&&e.code==='KeyQ'&&active()){e.stopImmediatePropagation();held=true;fire()}},true);
- for(const event of ['pointerup','pointercancel','blur','keyup'])window.addEventListener(event,()=>held=false);
+ window.addEventListener('keydown',e=>{if(weapon&&e.code==='KeyQ'&&active()){e.stopImmediatePropagation();held=e.code;fire()}},true);
+ for(const event of ['pointerup','pointercancel','keyup'])window.addEventListener(event,e=>{
+  if(held===(e.pointerId??e.code))held=false;
+ },true);
+ window.addEventListener('blur',()=>held=false);
  return {inventory,holster(){if(weapon)equip(-1)},get equipped(){return !!weapon},get armed(){return !!weapon&&active()},trace(p,end){effect('bolt',new T.Vector3(p.x,p.y+1.3,p.z),end,2)},tick(){
   const now=performance.now(),show=active();
   if(weapon&&window.frontierSurvival?.state.tool)equip(-1);
@@ -289,7 +292,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
     lastPose=now;
     const age=(now-lastShot)/65;
     holdWeapon(weapon,g.id,cam,focus,age<8?age*Math.exp(1-age):0);
-    if(held)fire();
+    if(held!==false)fire();
    }
   }
   for(let i=effects.length-1;i>=0;i--){
