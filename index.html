@@ -5,11 +5,13 @@
 <link rel="preload" as="image" href="./assets/frontier/crew-compact.webp" media="(max-width:980px)">
 
 <meta name="claude:search" content="لعبة عالم مفتوح ثلاثية الأبعاد بتضاريس صحراوية شمال السعودية: قيادة سيارات جي إم سي ودتسن مع تفحيط، مخيمات ببيوت شعر يمكن دخولها، نار مخيم تشعلها، غنم وكلاب وأطفال وناس، بحر، أشجار طبيعية، وتغيير الجو بين صحو وغيوم ومطر وغروب وليل.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 :root{color-scheme:dark}
 html,body{height:100%;margin:0;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;background:linear-gradient(#7fa6d6 0%,#b9cde0 38%,#e3dac3 50%,#c9b48a 100%)}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+.orientation-lock{display:none}
+@media (pointer:coarse) and (orientation:portrait){body.game-active .orientation-lock{display:flex;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#0b1822f5;color:#fff;text-align:center;font-weight:700;padding:24px}.orientation-lock svg{width:58px;height:58px;fill:none;stroke:#ffd477;stroke-width:1.7;transform:rotate(90deg)}.orientation-lock small{color:#b8c5c9;font-weight:500;max-width:280px;line-height:1.7}}
 .ui{position:fixed;color:#fff;font-size:13px}
 #top{top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 button{background:rgba(20,16,10,.62);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:7px 12px;font:inherit}
@@ -107,6 +109,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <script src="./assets/field-ui.js?v=field21"></script>
 </head><body>
 <canvas id="cv"></canvas>
+<div class="orientation-lock" id="orientationLock" aria-live="polite"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 17h8M12 6v5m-2-2 2 2 2-2"/></svg><div>لف الجهاز بالعرض للعب</div><small>اللعبة مصممة للأيفون والآيباد بالوضع الأفقي</small></div>
 <style>
 #vitals{position:fixed;z-index:9;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 11px;background:#0a1824e6;color:#fff;border:1px solid #fff3;border-radius:18px;font:700 12px system-ui;direction:ltr;pointer-events:none;white-space:nowrap}
 #vitals b{font-size:17px;color:#ff5867;line-height:1}
@@ -2811,6 +2814,20 @@ function clearInput(){
  for(const code of Object.keys(keys))keys[code]=0;
  S.brake=false;locomotion.jumpHeld=false;locomotion.jumpBuffer=0;J={x:0,y:0};jid=null;resetCameraInput();knob.style.transform='';
 }
+const orientationLock=$('orientationLock');
+function enforceLandscape(){
+ const portrait=window.matchMedia?.('(pointer: coarse) and (orientation: portrait)').matches;
+ orientationLock?.setAttribute('aria-hidden',String(!portrait));
+ if(portrait)clearInput();
+ return portrait;
+}
+async function lockLandscape(){
+ try{await screen.orientation?.lock?.('landscape')}catch{}
+ enforceLandscape();
+}
+addEventListener('orientationchange',enforceLandscape,{passive:true});
+addEventListener('resize',enforceLandscape,{passive:true});
+addEventListener('pageshow',()=>{if(window.frontierPlaying)lockLandscape()},{passive:true});
 addEventListener('blur',clearInput);
 addEventListener('pagehide',clearInput);
 addEventListener('pageshow',clearInput);
@@ -2846,23 +2863,28 @@ function jump(){
  if(S.grounded||locomotion.coyote>0){locomotion.launch=true;S.vy=locomotion.speed>4?8.7:7.65;S.grounded=false;locomotion.coyote=0;locomotion.jumpBuffer=0}
  else if(!locomotion.wet)locomotion.jumpBuffer=.13;
 }
-$('bj').onpointerdown=e=>{e.stopPropagation();e.currentTarget.setPointerCapture?.(e.pointerId);if(S.car)S.brake=true;else{locomotion.jumpHeld=true;jump()}};
+$('bj').onpointerdown=e=>{e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture?.(e.pointerId);if(S.car)S.brake=true;else{locomotion.jumpHeld=true;jump()}};
 $('bj').onpointerup=$('bj').onpointercancel=$('bj').onlostpointercapture=()=>{S.brake=false;locomotion.jumpHeld=false};
-const br=$('br');br.onpointerdown=e=>{e.stopPropagation();S.run=!S.run;br.classList.toggle('on',S.run)};
+const br=$('br');br.onpointerdown=e=>{e.preventDefault();e.stopPropagation();S.run=!S.run;br.classList.toggle('on',S.run)};
 const joy=$('joy'),knob=$('knob');let J={x:0,y:0},jid=null,lid=null,lx=0,ly=0;
 function jmove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const l=Math.hypot(dx,dy),m=Math.max(1,(Math.min(r.width,r.height)-knob.offsetWidth)/2-2);if(l>m){dx*=m/l;dy*=m/l}knob.style.transform=`translate(${dx}px,${dy}px)`;J={x:dx/m,y:-dy/m}}
-joy.addEventListener('pointerdown',e=>{if(jid!==null)return;jid=e.pointerId;try{joy.setPointerCapture(jid)}catch{jid=null;return}jmove(e);e.stopPropagation()});joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jmove(e)});
-const jend=e=>{if(e.pointerId===jid){jid=null;J={x:0,y:0};knob.style.transform=''}};joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);joy.addEventListener('lostpointercapture',jend);
+joy.addEventListener('pointerdown',e=>{e.preventDefault();if(jid!==null)return;jid=e.pointerId;try{joy.setPointerCapture(jid)}catch{jid=null;return}jmove(e);e.stopPropagation()});joy.addEventListener('pointermove',e=>{if(e.pointerId===jid){e.preventDefault();jmove(e)}});
+const jend=e=>{if(e.pointerId===jid){jid=null;J={x:0,y:0};knob.style.transform=''}};joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);joy.addEventListener('lostpointercapture',jend);joy.addEventListener('pointerleave',jend);
 for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,jend,true);
 window.addEventListener('pointermove',e=>{if(e.pointerId===jid&&!e.buttons)jend(e)},true);
+window.addEventListener('pointerup',e=>{if(jid===e.pointerId)jend(e);if(fingers.has(e.pointerId))releaseFinger(e)},true);
 for(const event of ['touchend','touchcancel'])window.addEventListener(event,e=>{if(!e.touches.length){if(jid!==null)jend({pointerId:jid});resetCameraInput()}},{passive:true});
 document.addEventListener('touchmove',e=>{
  if(e.touches.length>1&&window.frontierPlaying&&!menuOpen&&!S.paused&&!e.target.closest('input,textarea,.sv-menu'))e.preventDefault();
 },{passive:false});
+document.addEventListener('pointerdown',e=>{
+ if(e.target.closest('button,[role="button"],input,select,textarea'))e.stopPropagation();
+},{capture:true});
 const fingers=new Map();
 let pinch=null;
 function resetCameraInput(){fingers.clear();pinch=null;lid=null}
 cv.addEventListener('pointerdown',e=>{
+ if(enforceLandscape())return;
  if(menuOpen||S.paused||S.dead||jid!==null&&fingers.size||fingers.size>=2)return;
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture?.(e.pointerId);
  if(fingers.size===1){lid=e.pointerId;lx=e.clientX;ly=e.clientY}
@@ -2907,9 +2929,9 @@ cv.addEventListener('wheel',e=>{
  e.preventDefault();S.dist=clamp(S.dist*Math.exp(clamp(e.deltaY,-120,120)*.001),S.over?300:S.car?7:2.85,S.over?2400:35)
 },{passive:false});
 function resize(){
- const rect=cv.getBoundingClientRect?.(),w=Math.round(rect?.width||innerWidth),h=Math.round(rect?.height||innerHeight);
+ const viewport=window.visualViewport,rect=cv.getBoundingClientRect?.(),w=Math.round(rect?.width||viewport?.width||innerWidth),h=Math.round(rect?.height||viewport?.height||innerHeight);
  if(!w||!h)return;
- R.setSize(w,h,false);cam.aspect=w/h;cam.fov=window.frontierMobile?(w>h?55:64):60;cam.updateProjectionMatrix();PSC.value=h*R.getPixelRatio()*.866;
+ R.setSize(w,h,false);cam.aspect=w/h;cam.fov=window.frontierMobile?(w>h?55:64):60;cam.updateProjectionMatrix();PSC.value=h*R.getPixelRatio()*.866;enforceLandscape();
 }
 let resizeTimer;
 function queueResize(){clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,80)}
@@ -3704,6 +3726,8 @@ const combat=window.createCombat({
 const worldGame={combat,
  setLobby:inLobby=>{
   window.frontierPlaying=!inLobby;
+  document.body.classList.toggle('game-active',!inLobby);
+  if(!inLobby)lockLandscape();else enforceLandscape();
   const {volume,muted}=window.frontierPrefs;
   effects.setAudio(volume,muted);
   clearInput();
