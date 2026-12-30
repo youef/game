@@ -136,17 +136,20 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
       vec3 worldEye=inverseTransformDirection(normalize(vViewPosition),viewMatrix);
       vec3 roadNormal=inverseTransformDirection(normal,viewMatrix);
       vec3 reflected=reflect(-worldEye,roadNormal);
-      float pool=smoothstep(-.94,.5,sin(vStreetXZ.x*.83+sin(vStreetXZ.y*.62))+sin(vStreetXZ.y*1.28+vStreetXZ.x*.37));
-      if(fxRain>.02&&pool>.18&&length(vViewPosition)<32.){
-       vec2 cell=vStreetXZ*1.65;
-       float age=fract(fxClock*1.85+fract(sin(dot(floor(cell),vec2(41.,73.)))*4713.));
-       vec2 local=fract(cell)-.5;
-       float wave=length(local)-age*.47;
-       float ring=(1.-smoothstep(.01,.068,abs(wave)))*(1.-age)*pool*fxRain;
+      float pool=smoothstep(.68-.44*fxWet,.88-.29*fxWet,streetTex.r*.8+streetTex.b*.2);
+      if(fxRain>.02&&pool>.18&&length(vViewPosition)<23.){
+       vec2 cell=vStreetXZ*2.64;
+       vec3 seed=fract(vec3(floor(cell).xy,floor(cell).x)*vec3(.1031,.103,.0973));
+       seed+=dot(seed,seed.yzx+33.33);
+       seed=fract((seed.xxy+seed.yzz)*seed.zyx);
+       float age=fract(fxClock*(1.45+seed.x)+seed.z);
+       vec2 local=fract(cell)-.28-.44*seed.xy;
+       float wave=length(local)-age*.28;
+       float ring=(1.-smoothstep(.008,.045,abs(wave)))*(1.-age)*pool*fxRain;
        reflected=normalize(reflected+vec3(local.x,.15,local.y)*ring*.45);
-       outgoingLight+=vec3(.21,.26,.3)*ring;
+       outgoingLight+=vec3(.095,.12,.14)*ring;
       }
-      float sheen=.08+.64*pow(1.-clamp(dot(roadNormal,worldEye),0.,1.),3.);
+      float sheen=.10+.62*pow(1.-clamp(dot(roadNormal,worldEye),0.,1.),3.);
       vec2 lightUV=(vStreetXZ+reflected.xz*4.)/(2.*uStreetHalf)+.5;
       vec3 lamps=vec3(1.,.71,.34)*texture2D(uStreetMap,lightUV).r*uStreetLevel;
       outgoingLight=mix(outgoingLight*(1.-.21*fxWet),fxSky(reflected)+lamps,fxWet*sheen*(.35+.65*pool));

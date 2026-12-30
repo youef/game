@@ -79,7 +79,8 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/world-effects.js?v=saudi1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=city2"></script>
+</style><script src="./assets/world-effects.js?v=street1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=city2"></script>
+<script src="./assets/streets.js?v=street1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=recover1"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
@@ -1087,7 +1088,8 @@ const asphalt=new THREE.MeshStandardMaterial({
  normalMap:window.frontierMobile?null:roadTexture(ASPHALT_NORMAL),normalScale:new THREE.Vector2(.65,.65),
  roughness:1,metalness:.04,side:THREE.DoubleSide
 });
-nightLighting.ground(asphalt);
+const streetFinish=window.createStreets(THREE,nightLighting);
+streetFinish.surface(asphalt,'road');
 function roadPaint(kind,W){
  const c=document.createElement('canvas');c.width=512;c.height=1024;
  const ctx=c.getContext('2d'),w=c.width,h=c.height,px=w/(2*W);
@@ -1104,8 +1106,8 @@ function roadPaint(kind,W){
   line(side*.18,.14,'#ffc340');
   if(fast)line(side*edge*.5,.16,'#fffdf1',2);
   for(const lane of fast?[.25,.75]:[.5])for(const wheel of [-.88,.88]){
-   line(side*edge*lane+wheel,.56,'rgba(14,20,26,.08)');
-   line(side*edge*lane+wheel,.26,'rgba(14,20,26,.07)');
+   line(side*edge*lane+wheel,.56,'rgba(14,20,26,.16)');
+   line(side*edge*lane+wheel,.26,'rgba(14,20,26,.08)');
   }
   if(fast)for(let y=0;y<h;y+=32){
    ctx.fillStyle='rgba(245,240,212,.46)';
@@ -1172,7 +1174,7 @@ roads.forEach(Rd=>{
  pg.setIndex(paintIndices);
  const pp=pg.attributes.position;for(let i=0;i<pp.count;i++)pp.setY(i,pp.getY(i)+.014);
  const key=Rd.kind||'local';if(!paintCache.has(key))paintCache.set(key,roadPaint(key,W));
- const markings=new THREE.Mesh(pg,paintCache.get(key));markings.receiveShadow=true;scene.add(markings);
+ const markings=new THREE.Mesh(pg,streetFinish.surface(paintCache.get(key),'paint'));markings.receiveShadow=true;scene.add(markings);
 });
 // Rounded asphalt joining areas use the same grade and world-space material.
 {
@@ -1301,16 +1303,15 @@ roads.forEach(Rd=>{
  const gravel=new THREE.MeshStandardMaterial({map:gravelTex,color:0xc8b39a,roughness:1,side:THREE.DoubleSide});
  nightLighting.ground(gravel);
  // Sidewalks on the settlement, coastal and mountain access roads.
- const sidewalkTexture=document.createElement('canvas');sidewalkTexture.width=sidewalkTexture.height=128;
- const scx=sidewalkTexture.getContext('2d');
- scx.fillStyle='#8f8b81';scx.fillRect(0,0,128,128);
- for(let j=0;j<4;j++)for(let i=0;i<4;i++){
-  const tone=177+((i*11+j*19)%23);scx.fillStyle=`rgb(${tone},${tone-3},${tone-9})`;
-  scx.fillRect(i*32+1,j*32+1,30,30);
- }
- const walkTex=new THREE.CanvasTexture(sidewalkTexture);walkTex.wrapS=walkTex.wrapT=THREE.RepeatWrapping;walkTex.encoding=THREE.sRGBEncoding;
- const sidewalkMat=nightLighting.ground(new THREE.MeshStandardMaterial({map:walkTex,roughness:.87,side:THREE.DoubleSide}));
- const curbMat=nightLighting.ground(new THREE.MeshStandardMaterial({color:0xbeb8aa,roughness:.9,side:THREE.DoubleSide}));
+ const sidewalkMat=streetFinish.surface(new THREE.MeshStandardMaterial({roughness:.79,side:THREE.DoubleSide}),'stone');
+ const stripe=document.createElement('canvas');stripe.width=128;stripe.height=8;
+ const brush=stripe.getContext('2d');
+ brush.fillStyle='#393939';brush.fillRect(0,0,128,8);
+ brush.fillStyle='#e4b238';brush.fillRect(1,0,62,8);
+ brush.fillStyle='#161718';brush.fillRect(63,0,2,8);
+ const edging=new THREE.CanvasTexture(stripe);
+ edging.encoding=THREE.sRGBEncoding;edging.wrapS=THREE.RepeatWrapping;edging.anisotropy=4;
+ const curbMat=streetFinish.surface(new THREE.MeshStandardMaterial({map:edging,roughness:.82,side:THREE.DoubleSide}),'edge');
  const walkVertices=[],walkUV=[],walkIndices=[],curbVertices=[],curbUV=[],curbIndices=[];
  function quad(v,uv,idx,points){
   const a=v.length/3;
@@ -1344,12 +1345,20 @@ roads.forEach(Rd=>{
      if(canWalk){
       p.walkMask=(p.walkMask||0)|(side>0?1:2);
       const a=walkEdge(p,w,side,.12),b=walkEdge(p,w,side,2.45),c=walkEdge(q,w,side,2.45),d=walkEdge(q,w,side,.12);
-      quad(walkVertices,walkUV,walkIndices,[a,b,c,d]);
+      const innerP=walkEdge(p,w,side,.36),innerQ=walkEdge(q,w,side,.36);
+      quad(walkVertices,walkUV,walkIndices,[innerP,b,c,innerQ]);
+      const startUV=curbUV.length;
+      quad(curbVertices,curbUV,curbIndices,[a,innerP,innerQ,d]);
       const lowerA=[a[0],a[1]-.1,a[2]],lowerD=[d[0],d[1]-.1,d[2]];
       quad(curbVertices,curbUV,curbIndices,[a,d,lowerD,lowerA]);
       const lowerB=[b[0],Math.min(b[1]-.12,hAt(b[0],b[2])-.03),b[2]],
             lowerC=[c[0],Math.min(c[1]-.12,hAt(c[0],c[2])-.03),c[2]];
       quad(curbVertices,curbUV,curbIndices,[b,lowerB,lowerC,c]);
+      // Keep the paint continuous over the lip and round each bend.
+      for(let j=0;j<12;j++){
+       const atP=j>=4&&j<8?j===4||j===7:j%4<2;
+       curbUV[startUV+j*2]=(atP?p.s:q.s)*.5;
+      }
       continue;
      }
      if(!clear)continue;
@@ -1851,7 +1860,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
   const city=new THREE.Group();city.name='المدينة الحديثة';
   const X=CITY.x,Z=CITY.z,Y=CITY.h;
   const standard=(color,roughness=.65,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
-  const curb=standard(0xb9b9b0),pave=standard(0x8d9698,.75),trim=standard(0x60747c,.3,.65);
+  const curb=standard(0x575753),pave=standard(0x8d9698,.75),trim=standard(0x60747c,.3,.65);
   const gold=standard(0xb99b59,.32,.7),dark=standard(0x26363f,.4,.55);
   const glass=standard(0xffffff,.24,.52,{emissive:0x10212a});
   const facades=[0xadb9bc,0xd1c6b3,0x8299a4,0xb8b3a8,0x687c88].map(c=>standard(c,.6,.16));
@@ -1863,8 +1872,11 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
   }
   const ward=new THREE.Group(),wardBatches=new Map();
   ward.visible=false;city.add(ward);
-  const roadMat=nightLighting.ground(asphalt.clone());citySurface=roadMat;
-  nightLighting.ground(curb);nightLighting.ground(pave);
+  const roadMat=streetFinish.surface(asphalt.clone(),'road');citySurface=roadMat;
+  streetFinish.surface(curb,'edge');
+  const sidewalkSlab=streetFinish.surface(pave.clone(),'stone');
+  nightLighting.ground(pave);
+  streetFinish.cityKit(city,X,Y,Z,clockRing,loadGLBFile).catch(e=>console.warn('Street details unavailable',e));
   for(const key of ['map','normalMap','roughnessMap']){
    if(!asphalt[key])continue;
    const t=roadMat[key]=roadTexture(key==='map'?ASPHALT_COLOR:key==='normalMap'?ASPHALT_NORMAL:ASPHALT_ROUGH,key==='map');
@@ -1873,6 +1885,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(212,212).rotateX(-Math.PI/2),roadMat);
   ground.position.set(X,Y+.045,Z);ground.receiveShadow=true;city.add(ground);
   const paint=standard(0xe9e5cf,.5),yellow=standard(0xe9b653,.5);
+  streetFinish.surface(paint,'paint');streetFinish.surface(yellow,'paint');
   const centers=[-72,-24,24,72],lines=[-96,-48,0,48,96];
   // 12 m streets, clear intersection boxes and a stop bar on the incoming side.
   for(const a of lines)for(const mid of centers){
@@ -1889,7 +1902,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
    }
    for(let t=-10;t<=10;t+=5){
     box(yellow,X+a,Y+.067,Z+mid+t,.16,.016,2.8);
-    box(yellow,X+mid+t,Y+.068,Z+a+t,2.8,.016,.16);
+    box(yellow,X+mid+t,Y+.068,Z+a,2.8,.016,.16);
    }
   }
   for(let i=0;i<36;i++){
@@ -2237,7 +2250,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
    // Cut only the four corners bordering the roundabout out of the sidewalk slabs.
    if(Math.abs(x-clockRing.x)===24&&Math.abs(z-clockRing.z)===24){
     const sx=Math.sign(x-clockRing.x),sz=Math.sign(z-clockRing.z);
-    for(const [mat,inset,height,thickness] of [[curb,0,.14,.28],[pave,.55,.29,.12]]){
+    for(const [mat,inset,height,thickness] of [[curb,0,.14,.28],[sidewalkSlab,.55,.29,.12]]){
      const edge=6+inset,far=42-inset;
      let start=edge;
      while(start<far){
@@ -2249,7 +2262,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
     }
    }else{
     box(curb,x,Y+.14,z,36,.28,36);
-    box(pave,x,Y+.29,z,34.9,.12,34.9);
+    box(sidewalkSlab,x,Y+.29,z,34.9,.12,34.9);
    }
    // The neighborhood grocery faces the street north of the public square.
    if(dx===-72&&dz===24){
@@ -2659,7 +2672,7 @@ function atmStep(dt){roadGlow.emissiveIntensity=.12+2.4*A.lamp;const k=1-Math.ex
  const hz=Math.sqrt(1-A.y*A.y);SUN.set(-.88*hz,A.y,.48*hz);sun.color.copy(A.sc);sun.intensity=A.si;hemi.intensity=A.hi;hemi.color.copy(A.hs);hemi.groundColor.copy(A.hg);
  const fs=S.over?6:1;scene.fog.color.copy(A.fc);scene.fog.near=A.fn*fs;scene.fog.far=A.ff*fs;R.toneMappingExposure=A.ex;wu.uFogC.value.copy(A.fc);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
  SKYU.uSC.value.copy(A.sc).multiplyScalar(clamp(A.si/2,.25,1));SKYU.uTop.value.copy(A.top);SKYU.uHor.value.copy(A.hor);SKYU.uCloud.value=A.cl;SKYU.uCDark.value=A.cd;SKYU.uStars.value=A.st;SKYU.uL.value=A.L;WET.value=A.wet;
- asphalt.roughness=.94-.58*A.wet;
+ asphalt.roughness=.88-.42*A.wet;
  if(citySurface)citySurface.roughness=asphalt.roughness;
  RU.uRain.value=A.rain;rainM.visible=A.rain>.03&&!S.over;if(T.rain>.5)FIRES.forEach(F=>F.on=false)}
 const head=new THREE.SpotLight(0xfff2d6,0,85,.6,.55,1.2);scene.add(head,head.target);const lantern=new THREE.PointLight(0xffd9a0,0,16,2);scene.add(lantern);
@@ -3619,6 +3632,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  }
  hud.textContent=msgT>0?msgS:aboard?`🚤 ${(Math.abs(aboard.speed)*3.6).toFixed(0)} كم/س`:S.car?`🚙 ${(Math.hypot(S.car.vx,S.car.vz)*3.6).toFixed(0)} كم/س` : '';
  effects?.step(dt);
+ streetFinish.update(A,tm,cam.position);
  window.FrontierCrew.clothMotion(cs,tm,S.car||aboard?0:locomotion.speed,S.car||locomotion.wet?0:effects?.localBreeze,player.rotation.y);
  wu.uEye.value.copy(cam.position);RU.uCam.value.copy(cam.position);
  if(window.landmarkLift?.riding){
