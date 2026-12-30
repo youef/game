@@ -192,7 +192,7 @@
       <svg viewBox="0 0 100 32" aria-hidden="true"><circle cx="59" cy="13" r="9"/><path d="M0 29 19 10l9 7 9-11 15 16 5-4 8 6 7-8 28 13M17 24l5-6 5 4 10-16 4 11 7 7M47 29l10-11 2 6 6 2m-2 3 9-13 3 7 8 3"/></svg>
       <strong>${t('العالم المفتوح','Open world')}</strong>
      </div>
-     <label class="df-name" for="flName">${icon('person')}<div><span>${t('اسم اللاعب','PLAYER NAME')}</span><input type="text" id="flName" dir="auto" maxlength="20" spellcheck="false" autocomplete="nickname" enterkeyhint="done" placeholder="${t('اكتب اسمك','Enter your name')}"></div>${icon('edit')}</label>
+     <button class="df-name" id="flAccount">${icon('person')}<div><span></span><strong id="flName" dir="auto"></strong></div>${icon('back')}</button>
      <button id="flServer">${icon('server')}<span>${serverName(room)}</span>${icon('back')}</button>
      <button class="df-gold" id="flPlay"><span>${game?t('متابعة اللعب','RESUME'):t('ابدأ اللعب','PLAY')}</span>${icon('play')}</button>
      <span id="flNote" role="status"></span>
@@ -200,9 +200,7 @@
     <div class="df-overlay" hidden><section class="df-panel" role="dialog" aria-modal="true" aria-labelledby="dfTitle"></section></div>`;
    shell.hidden=false;theme();choose(id);
    window.frontierLoad(0);
-   q('flName').value=nick;
-   q('flName').oninput=e=>{nick=e.target.value;q('flNote').textContent=''};
-   q('flName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
+   window.FrontierLand.account(q('flAccount'),name=>{nick=name});
    q('flInspect').onclick=inspect;
    q('flStyle').onclick=()=>customize();
    q('flOutfit').onchange=e=>{
@@ -230,10 +228,16 @@
     x=null;
    };
   }
-  function enter(){
+  async function enter(){
    if(busy)return;
-   nick=tidy(q('flName').value);q('flName').value=nick;
-   if(!nick){q('flNote').textContent=t('اكتب اسمًا للشخصية أولًا','Enter a player name first');q('flName').focus();return}
+   busy=true;
+   const btn=q('flPlay');btn.disabled=true;
+   try{
+    if(!await window.FrontierLand.enter(room))return;
+    nick=window.FrontierLand.name||t('ضيف','Guest');
+   }catch(e){q('flNote').textContent=window.FrontierLand.message(e.message);return}
+   finally{busy=false;btn.disabled=false}
+   if(!nick)return;
    stopPreview();remember();
    if(game){
     game.player().choose(id);
@@ -274,7 +278,7 @@
     panel='server';settings();
     q('dfError').textContent=t('رمز الغرفة ٦ أحرف إنجليزية أو أرقام','Enter six letters or digits');q('dfCode').focus();return;
    }
-   nick=tidy(draft.name);
+   nick=window.FrontierLand.name||tidy(draft.name);
    if(game&&!nick){panel='account';settings();q('dfError').textContent=t('أدخل اسم اللاعب','Enter your name');q('dfNick').focus();return}
    room=draft.server==='private'?'private-'+draft.code:draft.server;
    for(const k in defaults)prefs[k]=draft[k];
@@ -322,7 +326,7 @@
     <div class="df-panel-body"><h3>${tabs.find(a=>a[0]===panel)[2]}</h3>${content}</div>
     <footer><span id="dfError" role="alert"></span><button id="dfSave" class="df-gold">${icon('check')}${t('حفظ الإعدادات','Save settings')}</button></footer>`;
    q('dfClose').onclick=close;q('dfSave').onclick=save;
-   if(q('dfNick')){q('dfNick').setAttribute('aria-label',t('اسم اللاعب','Player name'));q('dfNick').value=draft.name;q('dfNick').oninput=e=>draft.name=e.target.value}
+   if(q('dfNick')){q('dfNick').readOnly=true;q('dfNick').setAttribute('aria-label',t('اسم اللاعب','Player name'));q('dfNick').value=draft.name;q('dfNick').oninput=e=>draft.name=e.target.value}
    if(q('dfCode')){
     q('dfCode').setAttribute('aria-label',t('رمز الغرفة','Room code'));
     q('dfCode').value=draft.code;q('dfCode').oninput=e=>{draft.code=e.target.value.toUpperCase();e.target.value=draft.code};

@@ -45,7 +45,10 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   const grain=stone?surfaces.ore:/bark/i.test(mat.name)?surfaces.bark:surfaces.leaf;
   mat.map=mat.bumpMap=grain;mat.bumpScale=stone?.08:.035;
  });
- const key='frontier-settlement-v1';
+ const cloud=window.FrontierLand?.online?window.FrontierLand:null;
+ const legacyKey='frontier-settlement-v1',key=cloud?legacyKey+':'+cloud.uid:legacyKey;
+ let legacy=[],writing=false,pendingNotice='',activeTarget=cloud?.target;
+ if(cloud)try{legacy=JSON.parse(localStorage.getItem(legacyKey))?.parts||[]}catch{}
  let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
  // Keep a second committed copy for reloads when the primary save is unavailable.
  let archive=null;
@@ -55,6 +58,10 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    request.onupgradeneeded=()=>request.result.createObjectStore('saves');
    request.onsuccess=()=>resolve(request.result);request.onerror=request.onblocked=reject;
   });
+  if(cloud&&!legacy.length)legacy=await new Promise(resolve=>{
+   const req=archive.transaction('saves').objectStore('saves').get(legacyKey);
+   req.onsuccess=()=>resolve(req.result?.parts||[]);req.onerror=()=>resolve([]);
+  });
   const backup=await new Promise((resolve,reject)=>{
    const request=archive.transaction('saves').objectStore('saves').get(key);
    request.onsuccess=()=>resolve(request.result);request.onerror=reject;
@@ -62,13 +69,18 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   if(backup&&Array.isArray(backup.parts)&&(!Array.isArray(saved.parts)||(backup.savedAt||0)>(saved.savedAt||0)))saved=backup;
  }catch{/* The existing local save also works in browsers without IndexedDB. */}
  const state=Object.assign({wood:0,stone:0,food:0,water:0,hunger:90,thirst:90,owned:[],tool:'',coins:0,tiers:{},terrain:[],parts:[],depleted:{},origin:[S.x,S.z]},saved);
+ // Account inventory is local. Only the authenticated server snapshot supplies buildings.
+ if(cloud){
+  state.parts=cloud.initial;
+  state.roomEdits??={};state.terrain=state.roomEdits[cloud.room]??=[];
+ }
  if(state.communityGiftVersion!==1){
   for(const resource of ['coins','wood','stone','food','water']){
    const balance=Number.isFinite(state[resource])?state[resource]:0;
    state[resource]=balance+2000000;
   }
   state.communityGiftVersion=1;
-  try{localStorage.setItem(key,JSON.stringify(state))}catch{worldNotice('تعذّر حفظ الهدية في المتصفح')}
+  try{localStorage.setItem(key,JSON.stringify(cloud?{...state,parts:[]}:state))}catch{worldNotice('تعذّر حفظ الهدية في المتصفح')}
  }
  state.tiers??={};state.terrain??=[];state.coins=Number.isFinite(state.coins)?state.coins:0;
  state.terrain.forEach(editTerrain);
@@ -105,14 +117,16 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  function work(x,z){S.fa=Math.atan2(x-S.x,z-S.z);workDuration=.65/(1+(toolTier(state.tool)-1)*.2);workTime=workDuration}
  let joinPools=true,kind='',rotation=0,level=0,ghost=null,held=null,cool=0,elapsed=0,saveTime=0,panel=false,warning=false;
  function save(){
+  if(writing)return;
   state.savedAt=Date.now();
+  const cache=cloud?{...state,parts:[],terrain:[]}:state;
   let primary=false;
-  try{localStorage.setItem(key,JSON.stringify(state));primary=true}catch{}
+  try{localStorage.setItem(key,JSON.stringify(cache));primary=true}catch{}
   const failed=()=>{if(!primary&&!warning){worldNotice('تعذّر حفظ المستوطنة في المتصفح');warning=true}};
   try{
    if(!archive){failed();return}
    const tx=archive.transaction('saves','readwrite');
-   tx.onabort=failed;tx.objectStore('saves').put(state,key);
+   tx.onabort=failed;tx.objectStore('saves').put(cache,key);
   }catch{failed()}
  }
  save();
@@ -297,6 +311,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  }
  let tab='build',selected='floor',feedback='';
  function notify(text){
+  if(writing){pendingNotice=text;return}
   if(!panel){worldNotice(text);return}
   feedback=text;
   const status=list.querySelector('.sv-feedback');if(status)status.textContent=text;
@@ -360,7 +375,8 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    if(tier<5)primary+=button('improve-'+selected,t('ترقية','Upgrade')+' · '+(tier*20)+' '+t('عملة','coins'));
    primary+=button('sell-'+selected,t('بيع','Sell')+' · '+price);
   }
-  list.innerHTML='<header><div class="sv-brand">'+icon('camp')+'<h2>'+camp+'</h2></div>'+button('menu',icon('close'),'aria-label="'+t('إغلاق','Close')+'"')+'</header><div class="sv-stock">'+stats()+'</div><nav>'+tabs.map(([k,a,e])=>button('tab-'+k,icon(k)+t(a,e),'aria-pressed="'+(k===tab)+'"')).join('')+'</nav><div class="sv-body"><div class="sv-grid">'+cards+'</div><article><div class="sv-stage">'+art(selected)+size+'</div><h3>'+label(selected)+'</h3>'+(tab==='tools'?'<p class="sv-guide">'+toolGuide(selected)+'</p>':'')+'<div class="sv-price">'+cost+'</div><div class="sv-primary">'+primary+'</div></article></div><footer><span class="sv-feedback" role="status"></span>'+footer+button('upgrade',icon('repair')+t('تقوية قطعة','Reinforce'))+button('remove',icon('remove')+t('تفكيك قطعة','Dismantle'))+'</footer>';
+  const team=cloud?button('team',cloud.assisting?t('تساعد ','Helping ')+cloud.target:t('فريق البناء','Build team'),cloud.assisting?'class="helping"':''):'';
+  list.innerHTML='<header><div class="sv-brand">'+icon('camp')+'<h2>'+camp+'</h2></div>'+team+button('menu',icon('close'),'aria-label="'+t('إغلاق','Close')+'"')+'</header><div class="sv-stock">'+stats()+'</div><nav>'+tabs.map(([k,a,e])=>button('tab-'+k,icon(k)+t(a,e),'aria-pressed="'+(k===tab)+'"')).join('')+'</nav><div class="sv-body"><div class="sv-grid">'+cards+'</div><article><div class="sv-stage">'+art(selected)+size+'</div><h3>'+label(selected)+'</h3>'+(tab==='tools'?'<p class="sv-guide">'+toolGuide(selected)+'</p>':'')+'<div class="sv-price">'+cost+'</div><div class="sv-primary">'+primary+'</div></article></div><footer><span class="sv-feedback" role="status"></span>'+footer+button('upgrade',icon('repair')+t('تقوية قطعة','Reinforce'))+button('remove',icon('remove')+t('تفكيك قطعة','Dismantle'))+'</footer>';
   list.querySelector('.sv-feedback').textContent=feedback;
   list.querySelector('.sv-grid').scrollTop=offset;
   const nav=list.querySelector('nav'),current=nav.querySelector('[aria-pressed=true]');
@@ -408,6 +424,11 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   render();preview();
  }
  function target(){
+  const result=candidate();
+  if(cloud&&design.reserved(result.p))result.reason=cloud.message("occupied");
+  return result;
+ }
+ function candidate(){
   if(ready(kind)||decor(kind))return design.place(kind,rotation,range,moving);
   const ax=S.x+Math.sin(S.fa)*3.3,az=S.z+Math.cos(S.fa)*3.3;
   const x=Math.round(ax/4)*4,z=Math.round(az/4)*4;
@@ -527,10 +548,10 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   }else notify(t('المحصول ينمو','Crops are growing'));
   v.crop.visible=!!v.p.planted;save();render();
  }
- function gather(){
+ async function gather(){
   if(cool>0)return;
   const n=nearest(nodes,4),d=nearest(parts.filter(v=>v.hinge),2.7);
-  if(d&&(!n||distance(d.p.x,d.p.z)<distance(n.m.position.x,n.m.position.z))){if(!d.p.open&&d.p.lock){unlock(d);return}d.p.open=!d.p.open;d.hinge.rotation.y=d.p.open?-Math.PI/2:0;save();return}
+  if(d&&(!n||distance(d.p.x,d.p.z)<distance(n.m.position.x,n.m.position.z))){if(!d.p.open&&d.p.lock){await unlock(d);return}d.p.open=!d.p.open;d.hinge.rotation.y=d.p.open?-Math.PI/2:0;save();return}
   const farm=nearest(parts.filter(v=>v.p.kind==='farm'),3);if(farm){farmUse(farm);return}
   if(!n&&['hammer','mallet'].includes(state.tool)){const part=nearbyPart(3);if(part){cool=.65;work(part.p.x,part.p.z);strike(part);return}}
   if(!n){notify('اقترب من شجرة أو صخرة أو شجيرة أو نبع');return}
@@ -543,7 +564,34 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   if(broken){n.m.visible=false;state.depleted[n.id]=Date.now()+90000;n.hits=0}
   notify('+'+count+' '+names[res]);save();render();
  }
+ // Local interactions are speculative until PostgreSQL accepts the exact revision.
+ // Hold inventory writes and success messages so a rejected claim costs nothing.
  async function action(a){
+  if(!active()||!a||writing||cloud?.busy||window.FrontierLand?.modal)return;
+  if(a==='team'){clearInput();return cloud?.team()}
+  if(!cloud)return perform(a);
+  if(cloud.assisting&&(['move','upgrade','remove','lock','dig','level-ground'].includes(a)||a==='use'&&!nearest(nodes,4))){
+   notify(t('المساعد يضيف قطعًا فقط','Helpers can only add pieces'));return;
+  }
+  if(!['place','remove','upgrade','use','lock'].includes(a))return perform(a);
+  const savedParts=JSON.stringify(state.parts);
+  const resources={wood:state.wood,stone:state.stone,food:state.food,water:state.water};
+  writing=true;pendingNotice='';cloud.begin();
+  try{
+   await perform(a);
+   if(savedParts!==JSON.stringify(state.parts)){
+    await cloud.save(state.parts);
+   }
+  }catch(e){
+   Object.assign(state,resources);restoreSite();
+   pendingNotice=cloud.message(e.message);
+  }finally{
+   writing=false;cloud.end();save();
+   if(pendingNotice)notify(pendingNotice);
+   render();preview();
+  }
+ }
+ async function perform(a){
   if(!active())return;
   feedback='';
   if(a==='hands'){equip('');save();render();return}
@@ -579,7 +627,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   if(a.startsWith('tab-')){requestId++;tab=a.slice(4);selected='';render();return}
   if(a.startsWith('select-')){requestId++;selected=a.slice(7);render();return}
   if(a==='menu'){requestId++;clearInput();panel=!panel;if(panel)closeBuild();render();(panel?list.querySelector('[data-a=menu]'):ui.querySelector('.sv-bar [data-a=menu]')).focus({preventScroll:true});return}
-  if(a==='use'){gather();return}
+  if(a==='use')return gather();
   if(a==='move'){
    const item=nearbyFurniture(3.5);
    if(!item){notify(t('اقترب من الأثاث أولًا','Stand beside your furniture'));return}
@@ -626,7 +674,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   if(/^Digit[1-7]$/.test(e.code)){const id=state.owned[Number(e.code.slice(-1))-1];if(id){e.preventDefault();action('tool-'+id)}return}
   const a={KeyB:'menu',KeyF:'use',KeyR:kind&&'rotate',Enter:kind&&'place',Escape:kind?'cancel':panel?'menu':''}[e.code];if(a){e.preventDefault();e.stopImmediatePropagation();action(a)}},true);
  function local(p,x,z){const a=p.r*Math.PI/2,c=Math.cos(a),s=Math.sin(a),dx=x-p.x,dz=z-p.z;return [dx*c-dz*s,dx*s+dz*c]}
- function removeBuild(owner){
+ function removeBuild(owner,batch=false){
   const build=visitors.get(owner);
   if(!build)return;
   for(const {m,p} of build.records){
@@ -635,17 +683,17 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    if(p.kind==='pool'){const plane=m.children.at(-1);plane.geometry.dispose();plane.material.dispose()}
   }
   for(const tag of build.tags){root.remove(tag);tag.material.dispose()}
-  build.texture.dispose();visitors.delete(owner);refreshSites();
+  build.texture.dispose();visitors.delete(owner);if(!batch)refreshSites();
  }
  function shareBuild(){
   // Only send placement and appearance. Locked entrances stay closed to guests.
   return state.parts.map(p=>[p.kind,p.x,p.y,p.z,p.r,p.grade||0,!!p.open&&!p.lock,!!p.planted,p.kind==='roof'?(stairBelow(p)?.r??null):p.kind==='pool'?!!p.join:null]);
  }
- function receiveBuild(owner,name,rows){
+ function receiveBuild(owner,name,rows,batch=false){
   if(!Array.isArray(rows)||rows.length>1024)return;
   const signature=JSON.stringify([name,rows]);
   if(visitors.get(owner)?.signature===signature)return;
-  removeBuild(owner);
+  removeBuild(owner,batch);
   if(!rows.length)return;
   const records=[],tags=[],groups=[];
   for(const row of rows){
@@ -666,7 +714,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    const tag=new T.Sprite(new T.SpriteMaterial({map:texture,depthWrite:false}));
    tag.position.set(group.x,group.y+.65,group.z);tag.scale.set(3.6,.675,1);root.add(tag);tags.push(tag);
   }
-  visitors.set(owner,{records,tags,texture,signature});refreshSites();
+  visitors.set(owner,{records,tags,texture,signature});if(!batch)refreshSites();
  }
  function refreshSites(){
   rebuildPools();gradePlots(design.plots(),structures());
@@ -681,6 +729,33 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   yield* parts;
   for(const build of visitors.values())yield* build.records;
  }
+ function restoreSite(){
+  if(moving||activeTarget!==cloud.target)closeBuild();
+  for(const {m,p} of parts){
+   root.remove(m);
+   if(p.grade)m.traverse(o=>{if(o.isMesh&&o.material.userData.baseColor)o.material.dispose()});
+   if(p.kind==='pool'){const surface=m.children.at(-1);surface.geometry.dispose();surface.material.dispose()}
+  }
+  parts.length=0;state.parts=cloud.initial;activeTarget=cloud.target;
+  for(const p of state.parts){if(p.lock)p.open=false;attach(p)}
+  refreshLandings();refreshSites();render();preview();
+ }
+ function syncWorld(data,changed){
+  const others=new Set();
+  for(const site of data.sites){
+   if(site.name===cloud.target||!site.parts.length)continue;
+   others.add(site.name);
+   const rows=site.parts.map(p=>{
+    const stair=p.kind==='roof'&&site.parts.find(q=>q.kind==='stairs'&&p.cellX===q.cellX&&p.cellZ===q.cellZ&&q.level===p.level-1);
+    return [p.kind,p.x,p.y,p.z,p.r,p.grade||0,!!p.open,!!p.planted,stair?stair.r:p.kind==='pool'?!!p.join:null];
+   });
+   receiveBuild(site.name,site.name,rows,true);
+  }
+  for(const name of visitors.keys())if(!others.has(name))removeBuild(name,true);
+  if(changed&&(!writing||activeTarget!==cloud.target))restoreSite();
+  else refreshSites();
+ }
+ if(cloud)cloud.bind(syncWorld,legacy);
  return {poolAt,shareBuild,receiveBuild,removeBuild,camera:design.camera,tick(dt){
   ui.hidden=!active();hotbar.hidden=ui.hidden||panel;updateInteraction();if(ui.hidden)return;
   ripples.offset.x=(ripples.offset.x+dt*.045)%1;ripples.offset.y=(ripples.offset.y+dt*.018)%1;
@@ -704,7 +779,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    if(held)held.rotation.x=1.45-.6*swing;
   }else if(held)held.rotation.x=1.45;
   for(const v of parts){
-   if(v.hinge&&v.p.lock&&v.p.open&&Date.now()>v.p.closeAt&&distance(v.p.x,v.p.z)>1.5){v.p.open=false;v.hinge.rotation.y=0;save()}
+   if(!writing&&v.hinge&&v.p.lock&&v.p.open&&Date.now()>v.p.closeAt&&distance(v.p.x,v.p.z)>1.5){v.p.open=false;v.hinge.rotation.y=0;save()}
    if(v.crop&&v.p.planted){const growth=v.p.watered?Math.min(1,Math.max(0,1-(v.p.ready-Date.now())/60000)):0;v.crop.scale.setScalar(.32+.68*growth)}
   }
   elapsed+=dt;saveTime+=dt;preview(true);

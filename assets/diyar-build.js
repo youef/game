@@ -18,13 +18,26 @@ window.createDiyarBuild=function({S,edge,structures,ground,water,blocked,nodes,t
   if(p.kind==='bench')return rect(p,1.94,1,1.35);
   return rect(p,4,4,3);
  }
+ // Mirror the database's horizontal reservation including graded terrain.
+ function claim(p){
+  const b=footprint(p);
+  if(ready(p.kind)||p.kind==='floor'||p.kind==='pool'){
+   b.w=Math.ceil(b.w/4)*4;b.d=Math.ceil(b.d/4)*4;
+  }else if(['stairs','bench'].includes(p.kind))b.w=b.d=2;
+  return b;
+ }
+ function reserved(p){
+  const b=claim(p);
+  for(const v of structures())if(!v.own&&overlap(b,v.claim,-.001))return true;
+  return false;
+ }
  function shapes(p){
   const spec=kit[p.kind],area=footprint(p);
   let solids=[];
   if(spec?.solids)solids=spec.solids.map(([x,z,w,d,h])=>rect(p,w,d,h,x,z));
   else if(p.kind==='arcade')solids=[rect(p,1,.32,3,-1.5),rect(p,1,.32,3,1.5)];
   else if(spec?.h>0)solids=[area];
-  return {area,solids};
+  return {area,solids,claim:claim(p)};
  }
  // One 4 m heightmap sample levels the eight metres surrounding it.
  function* plots(){
@@ -138,5 +151,5 @@ window.createDiyarBuild=function({S,edge,structures,ground,water,blocked,nodes,t
   }
   return end;
  }
- return {ready,decor,shapes,inside,overlap,height,plots,place,conflicts,collide,camera};
+ return {ready,decor,shapes,inside,overlap,height,plots,place,reserved,conflicts,collide,camera};
 };

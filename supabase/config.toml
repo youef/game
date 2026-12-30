@@ -1,0 +1,4 @@
+[functions.frontier-register]
+# Registration runs before a user has a JWT. The function limits attempts
+# and only accepts a username and password, with fixed account metadata.
+verify_jwt = false

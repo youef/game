@@ -1,0 +1,46 @@
+#frontierLobby #flAccount{cursor:pointer;min-width:0;text-align:start;color:#fff}
+#frontierLobby #flName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:clamp(12px,1.4vw,17px)}
+#frontierLobby #flAccount:hover{border-color:#fbc45d}
+#dfLand{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:22px;width:min(418px,94vw);
+ max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+ border:1px solid #7790a8;border-top:3px solid #f8ca74;border-radius:15px;
+ background:radial-gradient(100% 100% at 0 0,#22425c,transparent),#0a1a2bf7;color:#f3f8ff;
+ box-shadow:0 18px 68px #0009;font:600 15px/1.6 system-ui,sans-serif}
+#dfLand::backdrop{background:#04101bb0;backdrop-filter:blur(6px)}
+#dfLand [hidden]{display:none}
+#dfLand header,#dfLand .land-people>div,#dfLand .land-sites>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#dfLand h2{font:900 22px/1.35 system-ui;color:#ffe5aa;margin:0}
+#dfLand h3{font-size:17px;margin:15px 0 4px}
+#dfLand button,#dfLand input{box-sizing:border-box;color:inherit;font:inherit;
+ min-height:40px;border-radius:8px;border:1px solid #aac8dc52;padding:6px 12px;background:#24435d;touch-action:manipulation}
+#dfLand button{cursor:pointer}#dfLand button:disabled{opacity:.62;cursor:auto}
+#dfLand .land-x{font-size:23px;line-height:1;padding:0;width:40px;border-radius:50%}
+#dfLand input{display:block;width:100%;min-width:0;font-size:16px;background:#051422c7;user-select:text;-webkit-user-select:text;touch-action:auto}
+#dfLand :is(input,button):focus-visible{outline:2px solid #fcd272;outline-offset:1px}
+#dfLand form{display:grid;gap:10px;margin:12px 0}
+#dfLand label{font-size:13px;color:#dbe8fb;display:grid;gap:4px}
+#dfLand small,#dfLand output{display:block;line-height:1.5;color:#b8cede;margin:7px 0}
+#dfLand output{color:#ffd28e}#dfLand output:empty{display:none}
+#dfLand .land-action{background:linear-gradient(115deg,#ffeaa7,#ffb64b);color:#101c29;font-weight:900;min-height:44px;width:100%}
+#dfLand .land-switch,#dfLand .land-local,#dfLand .land-import{width:100%;margin-top:6px}
+#dfLand .land-local{background:none;color:#b8cede;border:0;font-size:13px}
+#dfLand .land-invite{grid-template-columns:minmax(0,1fr) auto}
+#dfLand .land-people>div,#dfLand .land-sites>div{padding-block:6px;border-top:1px solid #ffffff25}
+#dfLand .land-sites button:disabled{border-color:#57d2bd;color:#85f9d1;opacity:1}
+#dfLand .land-people button{color:#ffbdb5}
+#survivalUI .sv-menu header [data-a=team]{margin-inline-start:auto;color:#ffda8c;border-color:#ffc25759;
+ max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+#survivalUI .sv-menu header [data-a=team].helping{color:#92ffdf;border-color:#55deb1}
+#survivalUI .sv-menu header .sv-brand{min-width:0}
+#survivalUI .sv-menu header h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:510px){
+ #dfLand{width:min(540px,94vw);padding:12px 18px}
+ #dfLand form:not(.land-invite){grid-template-columns:1fr 1fr;align-items:end;gap:8px}
+ #dfLand form:not(.land-invite) button{grid-column:1/-1}
+ #dfLand small{font-size:11px;margin:0}
+ #dfLand .land-switch,#dfLand .land-local{width:49%;margin:0;font-size:12px}
+}
+@media(max-width:530px){
+ #survivalUI .sv-menu header [data-a=team]{font-size:11px;padding:6px}
+ #survivalUI .sv-menu header h2{font-size:15px}
+}

@@ -19,7 +19,7 @@ window.createWorldMultiplayer=function(){
   }
   if(!/^(public-[123]|private-[A-Z0-9]{6})$/.test(room))room='public-1';
   let game=null,client=null,channel=null,generation=0,connection='جارٍ الاتصال',count=1;
-  let lastBuild=-Infinity,lastSend=0,lastTick=0,lastStatus=0,closed=false,ride=null;
+  let lastSend=0,lastTick=0,lastStatus=0,closed=false,ride=null;
   const peers=new Map();
   const toggle=document.createElement('button'),panel=document.createElement('section');
   toggle.type='button';toggle.className='world-room-toggle';toggle.textContent='🌐 غرف اللعب';toggle.setAttribute('aria-hidden','true');
@@ -44,7 +44,7 @@ window.createWorldMultiplayer=function(){
     const status=element('p',connection+' · '+roomLabel(room)+' · '+count+' لاعب');status.className='world-room-status';panel.append(status);
     const label=element('label','اسمك في اللعبة'),input=element('input');
     input.value=name;input.maxLength=20;input.setAttribute('aria-label','اسم اللاعب');label.append(input);panel.append(label);
-    const save=element('button','حفظ الاسم');save.onclick=()=>{name=input.value.trim().slice(0,20)||defaultName;write('world-player-name',name);draw()};panel.append(save);
+    input.readOnly=true;
     const list=element('div');list.className='world-room-list';
     publicRooms.forEach(n=>{const r='public-'+n,b=element('button',roomLabel(r)+(room===r?' · الحالية':''));b.onclick=()=>switchRoom(r);list.append(b)});panel.append(list);
     const code=element('input');code.placeholder='رمز غرفة خاصة من 6 أحرف';code.maxLength=6;code.dir='ltr';code.setAttribute('aria-label','رمز الغرفة الخاصة');panel.append(code);
@@ -68,9 +68,13 @@ window.createWorldMultiplayer=function(){
   }
   toggle.onclick=()=>{panel.hidden=!panel.hidden;draw()};
   function disposePeer(p){p.body?.releaseActor?.();p.occupant?.releaseActor?.();if(p.root)game?.scene.remove(p.root);if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose()}}
-  function remove(k){window.frontierSurvival?.removeBuild(k);const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
+  function remove(k){const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
   function clear(){strike=null;if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());count=1}
-  function switchRoom(r){if(room===r&&connection==='متصل')return;room=r;write('world-room',r);connect()}
+  function switchRoom(r){
+    if(room!==r&&window.FrontierLand?.online){write('world-room',r);location.reload();return}
+    if(room===r&&connection==='متصل')return;
+    room=r;write('world-room',r);connect();
+  }
   function tagFor(label){
     const T=window.THREE,c=document.createElement('canvas');c.width=384;c.height=80;
     const ctx=c.getContext('2d');ctx.fillStyle='rgba(15,28,34,.84)';ctx.fillRect(2,2,380,76);
@@ -178,6 +182,7 @@ window.createWorldMultiplayer=function(){
     const driver=peers.get(ride.driver);ride=null;game?.endRide(driver?.root);rideButton.hidden=true;
   }
   async function connect(){
+    if(window.FrontierLand?.solo)return;
     const g=++generation,old=channel;channel=null;clear();connection='جارٍ الاتصال';lastSend=0;draw();
     if(old&&client){try{await client.removeChannel(old)}catch{}}
     if(g!==generation)return;
@@ -198,11 +203,6 @@ window.createWorldMultiplayer=function(){
         const me=game.snapshot();
         if(v.victim===id&&!ride&&me.damageable&&Math.hypot(me.x-v.x,me.y+1.1-v.y,me.z-v.z)<2.2&&
            game.combat.reach({...p,yaw:Math.atan2(v.x-p.x,v.z-p.z)},me,gun.range+1))game.combat.damage(gun.damage,gun.name);
-      });
-      ch.on('broadcast',{event:'settlement'},({payload})=>{
-        if(g!==generation||!payload)return;
-        const peer=peers.get(payload.id);
-        if(peer)window.frontierSurvival?.receiveBuild(payload.id,peer.ownerName,payload.rows);
       });
       ch.on('presence',{event:'leave'},m=>{
         if(g!==generation)return;
@@ -263,10 +263,6 @@ window.createWorldMultiplayer=function(){
     const near=nearestDriver();rideButton.hidden=!near;
     if(near)rideButton.textContent=occupied(near.key)?'مقعد الراكب مشغول':'ركوب مع السائق [E]';
     if(connection==='متصل'&&channel&&now-lastSend>=100){
-      if(window.frontierSurvival&&now-lastBuild>3000&&peers.size){
-        lastBuild=now;
-        channel.send({type:'broadcast',event:'settlement',payload:{id,rows:window.frontierSurvival.shareBuild()}}).catch(()=>{});
-      }
       lastSend=now;const v=game.snapshot();
       const driver=ride&&peers.get(ride.driver);
       if(driver){v.x=driver.root.position.x;v.y=driver.root.position.y;v.z=driver.root.position.z;v.yaw=driver.root.rotation.y}
@@ -275,11 +271,8 @@ window.createWorldMultiplayer=function(){
     if(now-lastStatus>2500){lastStatus=now;draw()}
   }
   function start(){
-    const load=()=>{if(!closed)connect()};
-    if(window.supabase?.createClient){load();return}
-    const script=document.createElement('script');
-    script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-    script.onload=load;script.onerror=()=>{connection='تعذر تحميل خدمة الاتصال';draw()};document.head.append(script);
+    if(window.FrontierLand?.solo){connection='لعب فردي';draw();return}
+    if(!closed)connect();
   }
 
   /* Main lobby: a clean pre-game layer over the existing 3D world. */
