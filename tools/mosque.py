@@ -121,20 +121,64 @@ for s in [-1,1]:
   for j in range(8):
    a=j*pi/4;drum(red,x+r*cos(a),y,z+r*sin(a),r*.13,h,r*.065,6)
  arch(x,23.25,z,.19,.052,.09,colors=(brass,brass))
-# Approximate enclosure on the existing city parcel. All positions are local.
-box(iv,0,-.055,0,34.6,.12,34.6)
-for x,z,w,d in [(0,-17,34,.3),(-17,0,.3,34),(17,0,.3,34),(-10,17,14,.3),(10,17,14,.3)]:
- for m,y,h,e in [(rose,.18,.36,.08),(iv,.78,.84,0),(rose,1.23,.09,.07),(iv,1.33,.11,.15)]:
-  box(m,x,y,z,w+e,h,d+e)
+# Plan estimated from the supplied aerial views, in facade-local axes.
+# Keep the approach to the main doors open between the two end piers.
+grass,leaf,shade=10,11,12
+boundary=[(-4,15),(-13,15),(-20,10),(-22,-7),(-15,-20),(5,-22),(17,-16),(22,4),(12,22),(4,15)]
+blocks=[]
+def strip(a,b,width,y,h,m):
+ x,z=a;u,v=b;length=math.hypot(u-x,v-z)
+ dx=(v-z)*width/(2*length);dz=(x-u)*width/(2*length)
+ def layer(t):return [(x-dx,t,z-dz),(u-dx,t,v-dz),(u+dx,t,v+dz),(x+dx,t,z+dz)]
+ solid(m,layer(y),layer(y+h))
+def slab(points,m,y):
+ for a,b in zip(points,points[1:]):face(m,(0,y,0),(a[0],y,a[1]),(b[0],y,b[1]))
+slab(boundary+[boundary[0]],iv,.008)
+garden=[(4.8,14.6),(15.8,14.1),(11.9,21.1)]
+face(grass,*[(x,.035,z) for x,z in garden])
+for a,b in zip(garden,garden[1:]+garden[:1]):
+ strip(a,b,.23,.04,.13,rose)
+ for j in range(22):
+  f=j/22
+  drum(leaf if j%3 else shade,a[0]*(1-f)+b[0]*f,.14,a[1]*(1-f)+b[1]*f,.28,.34,.22,7)
+# Low ancillary wings with parapets and inset roof lights.
+for x,z,w,d in [(-8,-15,9,5),(2,-15.6,8,7),(10.7,-14.4,6,4.4),(17.85,2.8,3.8,9),(-17.55,-1,3.3,10)]:
+ blocks.append([x,z,w,d])
+ box(iv,x,2,z,w,4,d)
+ box(rose,x,3.95,z,w+.25,.23,d+.25)
+ box(iv,x,4.13,z,w+.14,.13,d+.14)
+ box(blue,x,4.23,z,w*.69,.12,d*.72)
+ box(iv,x,4.32,z,w*.53,.15,d*.57)
+ for s in [-1,1]:
+  box(wood,x,1.52,z+s*d/2,1.37,3,.1)
+  box(rose,x,3.14,z+s*d/2,1.85,.23,.65)
+  for j in [-1,1]:
+   box(blue,x+s*w/2,2,z+j*d*.28,.1,1.6,1.15)
+   box(rose,x+s*w/2,1.17,z+j*d*.28,.32,.15,1.35)
+for x,z in [(-18,-10),(-16,-13),(-14.6,-16),(-12,11.9),(-15,11.7),(15,-12),(17,-9),(18,-6)]:
+ blocks.append([x,z,.52,.52])
+ drum(wood,x,0,z,.29,3.6,.17)
+ for k in range(7):
+  a=k*2.4;r=1.15 if k else 0
+  u=x+r*cos(a);v=z+r*sin(a);h=3.1+.6*cos(3*a)
+  drum(shade,u,h-1,v,.45,1,1.23,9)
+  drum(leaf,u,h,v,1.23,1.5,.31,9)
+for a,b in zip(boundary,boundary[1:]):
+ for m,y,h,w in [(rose,0,.25,.44),(iv,.25,.83,.32),(rose,1.08,.1,.4),(iv,1.18,.1,.48)]:
+  strip(a,b,w,y,h,m)
 def pier(x,z,h):
  box(iv,x,h/2,z,.54,h,.54)
  for y,m,w in [(.16,rose,.64),(h-.27,rose,.62),(h,iv,.72)]:
   box(m,x,y,z,w,.15,w)
  drum(brass,x,h+.07,z,.23,.39,.035,8)
+for a,b in zip(boundary,boundary[1:]):
+ count=math.ceil(math.dist(a,b)/4)
+ for j in range(count):
+  t=j/count
+  pier(a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t,2.85 if a==boundary[0] and not j else 1.55)
+pier(4,15,2.85)
 for s in [-1,1]:
- for i in range(9):pier(s*17,-17+i*4.25,1.65)
- for i in range(1,5):pier(s*(17-i*3.5),17,2.85 if i==4 else 1.65)
- lamp(s*3,2.05,16.64,.18)
+ lamp(s*4,2.05,14.64,.18)
  # recessed cornices, reveals and ribs
  for h,w in [(.28,.32),(6.78,.12),(7.26,.24),(8,.19)]:
   box(rose,s*15.5,h,0,.59,w,22.5)
@@ -165,7 +209,9 @@ mesh=bpy.data.meshes.new("Arar")
 mesh.from_pydata(V,[],F)
 obj=bpy.data.objects.new("Prince Abdullah Mosque",mesh)
 bpy.context.collection.objects.link(obj)
-for c in "ffe6b6 e49670 87382b c69237 203361 fff7d6 962733 512819 f4b344 24182a".split():
+import json
+obj["sitePlan"]=json.dumps([boundary,blocks])
+for c in "ffe6b6 e49670 87382b c69237 203361 fff7d6 962733 512819 f4b344 24182a 829448 4c793c 29472c".split():
  mat=bpy.data.materials.new(c)
  mat.diffuse_color=[(v/255)**2.2 for v in bytes.fromhex(c)]+[1]
  mesh.materials.append(mat)
@@ -214,4 +260,4 @@ for idx in (iv,rose):
  norm=nodes.new('ShaderNodeNormalMap')
  link(bump.outputs[0],norm.inputs[1]);link(norm.outputs[0],shader.inputs['Normal'])
 bpy.ops.wm.save_as_mainfile(filepath="/workspace/ArarMosque.blend")
-bpy.ops.export_scene.gltf(filepath=os.path.abspath("assets/arar-mosque.glb"),export_format="GLB")
+bpy.ops.export_scene.gltf(filepath=os.path.abspath("assets/arar-mosque.glb"),export_format="GLB",export_extras=True)
