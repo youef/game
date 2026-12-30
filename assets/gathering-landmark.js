@@ -154,7 +154,11 @@
   // Connected circular road and pedestrian plaza.
   const world=new T.Group();scene.add(world);
   band(world,ring.x,ring.z,ROAD_INNER,ROAD_OUTER,0,TAU,ringY,asphalt).userData.roadSurface="roundabout";
-  window.ararClock=window.installArar({T,world,ring,ringY,loadGLBFile,OB,POI,nightLighting,angle});
+  // Keep the Pearl Tower turnaround connected after relocating the clock.
+  const island=mesh(world,new T.CylinderGeometry(ROAD_INNER,ROAD_INNER,.36,96),pave);
+  island.position.set(ring.x,ringY,ring.z);island.receiveShadow=true;
+  band(world,ring.x,ring.z,7.48,7.86,0,TAU,ringY+.19,light);
+  band(world,ring.x,ring.z,3.4,3.6,0,TAU,ringY+.19,bronze);
   const ringAngle=Math.atan2(road.z-ring.z,road.x-ring.x);
   const delta=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   function ringPieces(pieces,material){
@@ -287,7 +291,7 @@
     if(d<8*2.1)return y+.58*2.1;
     return y+.53;
    }
-   if(dr<ROAD_INNER)return ringY+.18+.145*clamp(1+Math.floor((4.35-dr)/.36),0,4);
+   if(dr<ROAD_INNER)return ringY+.18;
    if(dr<=OUTER){
     const w=Math.abs((xx-ring.x)*nx+(zz-ring.z)*nz),along=(xx-ring.x)*ex+(zz-ring.z)*ez;
     return ringY+(dr>ROAD_OUTER&&!(along>0&&w<=ENTRY)?.18:0);

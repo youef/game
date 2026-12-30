@@ -68,7 +68,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/world-effects.js?v=explorers1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=1"></script><script src="./assets/gathering-landmark.js?v=arar1"></script>
+</style><script src="./assets/world-effects.js?v=explorers1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=city2"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
@@ -295,6 +295,9 @@ function route(...nodes){
 
 const PS=[77.8,40],PJ=[-2.8,170],PH=[-160,205],PG=[-300,-170],PD=[368,-36];
 const CITY={x:470,z:450},cityBoxes=[],cityDoors=[],cityPlaces=[],CITY_PASS=[525,155],CITY_JUNCTION=[405,5],DESERT_LOOKOUT=[500,-120];
+// First junction north of the central city spawn. Match the Arar GLB's 8 m island.
+const clockRing={x:CITY.x,z:CITY.z-48};
+const clockDistance=(x,z)=>Math.hypot(x-clockRing.x,z-clockRing.z);
 CITY.h=4.2;flat(CITY.x,CITY.z,155,85,CITY.h);
 // Low coastal terrace with a gradual sandy shore and submerged seabed.
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){
@@ -359,6 +362,7 @@ cityStreet.kind='urban';
 
 const cityOffset=v=>Math.abs(v-48*Math.round(v/48));
 function cityLane(x,z){
+ if(clockDistance(x,z)<13)return true;
  const dx=x-CITY.x,dz=z-CITY.z;
  return Math.max(Math.abs(dx),Math.abs(dz))<=106&&Math.min(cityOffset(dx),cityOffset(dz))<=6;
 }
@@ -559,6 +563,9 @@ function surfaceAt(x,z){const lm=window.landmarkSurface?.(x,z);if(lm!=null){
   if(r.distance<r.width+reach)return lerp(r.height+ROAD_LIFT-.025,hAt(x,z)+.055,clamp((r.distance-r.width)/reach,0,1));
  }const ax=Math.abs(x-CITY.x),az=Math.abs(z-CITY.z);
  if(ax<=106&&az<=106){
+  const radius=clockDistance(x,z);
+  if(radius<8)return CITY.h+.045+.18+.145*clamp(1+Math.floor((4.35-radius)/.36),0,4);
+  if(radius<13)return CITY.h+.045;
   const nearBlock=v=>Math.abs(v)<90&&Math.abs(v-(Math.floor(v/48)*48+24))<18;
   return CITY.h+(nearBlock(x-CITY.x)&&nearBlock(z-CITY.z)?.35:.045);
  }
@@ -1789,7 +1796,13 @@ function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z;const road=roadInfo(V.x,V.z),on
  V.th-=r*Math.sign(vf)*(hb?2.5:1.5)*clamp(sp/5,0,1)*(sp>22?.75:1)*dt;
  V.vx=s*vf+c*vr;V.vz=c*vf-s*vr;
  const [nx,nz]=collideRoadRail(V,V.x+V.vx*dt,V.z+V.vz*dt);if(isW(nx,nz)||Math.abs(nx)>HALF-6||Math.abs(nz)>HALF-6){V.vx*=-.2;V.vz*=-.2}else{V.x=nx;V.z=nz}
- const s2=Math.sin(V.th),c2=Math.cos(V.th);vOff(V).forEach(o=>{tmp.x=V.x+s2*o;tmp.z=V.z+c2*o;const ox=tmp.x,oz=tmp.z;let h=resolve(tmp,vRad(V));h=resolveV(tmp,vRad(V),V)||h;if(h){V.x+=tmp.x-ox;V.z+=tmp.z-oz;V.vx*=.6;V.vz*=.6}});
+ const s2=Math.sin(V.th),c2=Math.cos(V.th);vOff(V).forEach(o=>{tmp.x=V.x+s2*o;tmp.z=V.z+c2*o;const ox=tmp.x,oz=tmp.z;let h=resolve(tmp,vRad(V));
+  const radius=clockDistance(tmp.x,tmp.z),clearance=8+vRad(V);
+  if(radius<clearance&&radius>0){
+   tmp.x=clockRing.x+(tmp.x-clockRing.x)*clearance/radius;
+   tmp.z=clockRing.z+(tmp.z-clockRing.z)*clearance/radius;h=true;
+  }
+  h=resolveV(tmp,vRad(V),V)||h;if(h){V.x+=tmp.x-ox;V.z+=tmp.z-oz;V.vx*=.6;V.vz*=.6}});
  // Keep collision corrections from pushing the vehicle through a barrier.
  {const x=V.x,z=V.z;V.x=oldX;V.z=oldZ;[V.x,V.z]=collideRoadRail(V,x,z)}
  if(!V.wheels&&(Math.abs(vr)>3.2||(hb&&sp>6))&&Math.random()<.9)[1.1,-1.1].forEach(k=>emitSmoke(V.x-s2*1.8+c2*k,surfaceAt(V.x,V.z)+.3,V.z-c2*1.8-s2*k,V.vx*-.1,V.vz*-.1));
@@ -1841,19 +1854,24 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
   // 12 m streets, clear intersection boxes and a stop bar on the incoming side.
   for(const a of lines)for(const mid of centers){
    for(const side of [-1,1]){
-    box(paint,X+a+side*5.4,Y+.068,Z+mid,.14,.014,30);
-    box(paint,X+mid,Y+.068,Z+a+side*5.4,30,.014,.14);
-    box(paint,X+a-side*2.8,Y+.071,Z+mid+side*13.8,5,.016,.35);
-    box(paint,X+mid+side*13.8,Y+.071,Z+a+side*2.8,.35,.016,5);
+    const ns=clockDistance(X+a,Z+mid)===24,ew=clockDistance(X+mid,Z+a)===24;
+    box(paint,X+a+side*5.4,Y+.068,Z+mid+(ns?Math.sign(mid+48)*2:0),.14,.014,ns?26:30);
+    box(paint,X+mid+(ew?Math.sign(mid)*2:0),Y+.068,Z+a+side*5.4,ew?26:30,.014,.14);
+    if(!ns||side===Math.sign(mid+48))box(paint,X+a-side*2.8,Y+.071,Z+mid+side*13.8,5,.016,.35);
+    if(!ew||side===Math.sign(mid))box(paint,X+mid+side*13.8,Y+.071,Z+a+side*2.8,.35,.016,5);
     for(let t=-4.5;t<=4.5;t+=1.125){
-     box(paint,X+a+t,Y+.072,Z+mid+side*16.3,.58,.014,2.45);
-     box(paint,X+mid+side*16.3,Y+.072,Z+a+t,2.45,.014,.58);
+     if(clockDistance(X+a,Z+mid+side*16.3)>10)box(paint,X+a+t,Y+.072,Z+mid+side*16.3,.58,.014,2.45);
+     if(clockDistance(X+mid+side*16.3,Z+a)>10)box(paint,X+mid+side*16.3,Y+.072,Z+a+t,2.45,.014,.58);
     }
    }
    for(let t=-10;t<=10;t+=5){
     box(yellow,X+a,Y+.067,Z+mid+t,.16,.016,2.8);
     box(yellow,X+mid+t,Y+.068,Z+a+t,2.8,.016,.16);
    }
+  }
+  for(let i=0;i<36;i++){
+   const a=i*Math.PI/18;
+   box(paint,clockRing.x+10.4*Math.sin(a),Y+.07,clockRing.z+10.4*Math.cos(a),.92,.018,.13,a);
   }
   function billboard(x,z,angle,variant){
    const themes=[['NOVA','نوفا للتقنية','#081a39','#25e4dd'],['AURA','آورا للتطوير','#24143c','#ffb953'],['MARSA','مرسى المدينة','#092b30','#78e6ad'],['LUMEN','لومن للضيافة','#331c28','#ff8b82']];
@@ -2193,8 +2211,23 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
   let bi=0;
   for(const dx of centers)for(const dz of centers){
    const x=X+dx,z=Z+dz;
-   box(curb,x,Y+.14,z,36,.28,36);
-   box(pave,x,Y+.29,z,34.9,.12,34.9);
+   // Cut only the four corners bordering the roundabout out of the sidewalk slabs.
+   if(Math.abs(x-clockRing.x)===24&&Math.abs(z-clockRing.z)===24){
+    const sx=Math.sign(x-clockRing.x),sz=Math.sign(z-clockRing.z);
+    for(const [mat,inset,height,thickness] of [[curb,0,.14,.28],[pave,.55,.29,.12]]){
+     const edge=6+inset,far=42-inset;
+     let start=edge;
+     while(start<far){
+      const stop=start<13?Math.min(13,start+.5):far;
+      const cut=Math.max(edge,Math.sqrt(Math.max(0,(13+inset)**2-start**2)));
+      box(mat,clockRing.x+sx*(start+stop)/2,Y+height,clockRing.z+sz*(cut+far)/2,stop-start,thickness,far-cut);
+      start=stop;
+     }
+    }
+   }else{
+    box(curb,x,Y+.14,z,36,.28,36);
+    box(pave,x,Y+.29,z,34.9,.12,34.9);
+   }
    // The neighborhood grocery faces the street north of the public square.
    if(dx===24&&dz===72){
     bi++;
@@ -2633,7 +2666,7 @@ function tp(x,z){if(window.patrol?.locked||S.dead||S.towerFall)return;expedition
  }
  const clock=window.ararClock;
  if(clock&&x===clock.entry.x&&z===clock.entry.z){
-  S.yaw=Math.atan2(x-clock.ring.x,z-clock.ring.z);S.face=S.fa=S.yaw+Math.PI;S.pitch=.05;S.dist=8;
+  S.yaw=Math.atan2(x-clock.ring.x,z-clock.ring.z)+.24;S.face=S.fa=S.yaw+Math.PI;S.pitch=.05;S.dist=8;
  }
  if(window.grocerySpawn&&Math.hypot(x-window.grocerySpawn.x,z-window.grocerySpawn.z)<.01){S.yaw=0;S.face=Math.PI;S.fa=Math.PI}}
 const POI=[["نقطة البداية",PS[0],PS[1]],["الشاطئ",PH[0],PH[1]],["ملتقى الوادي",PJ[0],PJ[1]],["قمة كثيب",PD[0],PD[1]],["المدينة الحديثة",CITY.x,CITY.z],...cityPlaces.slice(0,1),["ساحة المدينة",CITY.x+24,CITY.z+24],["كورنيش المدينة",500,573],...cityPlaces.slice(1),["تقاطع البر والمدينة",CITY_JUNCTION[0],CITY_JUNCTION[1]],["ممر الجبال",CITY_PASS[0],CITY_PASS[1]],...SITES.camps.map((c,i)=>{const [x,z]=c.L(8,15);return["بيت شعر "+(i+1),x,z]})];
@@ -3590,6 +3623,8 @@ const loadDistantDetails=async()=>{
 const scheduleDistantDetails=()=>{if(window.frontierMobile)return;return 'requestIdleCallback'in window?requestIdleCallback(()=>loadDistantDetails(),{timeout:1800}):setTimeout(loadDistantDetails,900)};
 cityServices=window.createCityServices({trailBike,place,mapLimit:HALF-6,removeVehicle:v=>{scene.remove(v.g);worldVehiclesById.delete(v.worldId);worldRemoteVehicles.delete(v.worldId);const i=VEH.indexOf(v);if(i>=0)VEH.splice(i,1)},THREE,scene,CITY,PS,S,VEH,OB,player,gmcP,nisP,mkVeh,enterCar,exitCar,isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard,refreshMenu:()=>renderMenu(),closeMenu:()=>setMenuOpen(false),isAboard:()=>!!aboard,leaveBoat:()=>toggleBoat()});
 harborStep=window.createHarbor({THREE,scene});
+window.ararClock=window.installArar({T:THREE,world:cityGroup,ring:clockRing,ringY:CITY.h+.045,
+ angle:Math.PI/4,entry:{x:clockRing.x-7,z:clockRing.z+26},loadGLBFile,OB,POI,nightLighting});
 window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S,nightLighting,clearInput,canLift:()=>!expedition?.busy&&!menuOpen&&!aboard&&!worldMP?.isRiding()});
 window.createLandPlans({THREE,scene,roads,roadWidth,hAt,roadClearance,decorClear,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
 photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,decorClear,OB});VEH.forEach(v=>{if(!v.wheels)photoDisplays.decorate(v.g)});

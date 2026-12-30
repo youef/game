@@ -1,10 +1,10 @@
 // One dial texture for all four elevations. Redraw only when Riyadh's minute changes.
-window.installArar=function({T,world,ring,ringY,loadGLBFile,OB,POI,nightLighting,angle}){
+window.installArar=function({T,world,ring,ringY,loadGLBFile,OB,POI,nightLighting,angle,entry}){
  const root=new T.Group();
  root.position.set(ring.x,ringY,ring.z);
  root.rotation.y=-angle+Math.PI/4;
  world.add(root);
- const entry={x:ring.x+Math.cos(angle+Math.PI)*17.65,z:ring.z+Math.sin(angle+Math.PI)*17.65};
+
  POI.push(['دوار الساعة · عرعر',entry.x,entry.z]);
  OB.push([ring.x,ring.z,1.37]);
  for(let i=0;i<8;i++){
