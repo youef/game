@@ -1740,7 +1740,10 @@
 			this.nodeNamesUsed = {}; // Use an THREE.ImageBitmapLoader if imageBitmaps are supported. Moves much of the
 			// expensive work of uploading a texture to the GPU off the main thread.
 
-			if ( typeof createImageBitmap !== 'undefined' && /Firefox/.test( navigator.userAgent ) === false ) {
+			// Use HTML images for WebKit on iPhone and iPad, including desktop-mode iPadOS.
+			const appleTouch = /iPhone|iPad|iPod/.test( navigator.userAgent ) ||
+				( /Macintosh/.test( navigator.userAgent ) && navigator.maxTouchPoints > 1 );
+			if ( ! appleTouch && typeof createImageBitmap !== 'undefined' && /Firefox/.test( navigator.userAgent ) === false ) {
 
 				this.textureLoader = new THREE.ImageBitmapLoader( this.options.manager );
 

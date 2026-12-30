@@ -172,7 +172,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="act" class="ui"><button id="bj" type="button" aria-label="قفز" title="قفز"></button><button id="bd" type="button" aria-label="ركوب المركبة" title="ركوب المركبة"></button><button id="br" type="button" aria-label="ركض / نيترو" title="ركض / نيترو"></button></div>
 <button id="strike" hidden type="button" title="ضرب (Q)" aria-label="ضرب">ضرب</button>
 <script src="./vendor/three.min.js"></script>
-<script src="./vendor/GLTFLoader.js"></script>
+<script src="./vendor/GLTFLoader.js?v=apple1"></script>
 <script src="./assets/mosque.js?v=parcel"></script>
 <script>
 const G_MAJLIS="packed:G_MAJLIS.bin";
@@ -560,6 +560,16 @@ function shoulderReach(h,x,z){return clamp(1.05+Math.max(0,h-hAt(x,z))*1.7,1.05,
  if(z>=590&&z<=638&&[402,525].some(v=>Math.abs(x-v)<=3.5))return 1.655;
  return null;
 }
+function onCityPaving(x,z){
+ return Math.abs(x-CITY.x)<=106&&Math.abs(z-CITY.z)<=106&&clockDistance(x,z)>=8;
+}
+function cityBlockHeight(x,z){
+ // Match the 36 m curb and the inset 34.9 m slab in the city mesh.
+ if(Math.max(Math.abs(x-CITY.x),Math.abs(z-CITY.z))>90)return .045;
+ const edge=Math.min(cityOffset(x-CITY.x),cityOffset(z-CITY.z));
+ if(edge<6)return .045;
+ return edge<6.55||clockDistance(x,z)<13.55 ? .28 : .35;
+}
 function surfaceAt(x,z){const lm=window.landmarkSurface?.(x,z);if(lm!=null){
   const lane=roadInfo(x,z);
   if(lane&&lane.distance<lane.width){
@@ -579,8 +589,7 @@ function surfaceAt(x,z){const lm=window.landmarkSurface?.(x,z);if(lm!=null){
   const radius=clockDistance(x,z);
   if(radius<8)return CITY.h+.045+.18+.145*clamp(1+Math.floor((4.35-radius)/.36),0,4);
   if(radius<13)return CITY.h+.045;
-  const nearBlock=v=>Math.abs(v)<90&&Math.abs(v-(Math.floor(v/48)*48+24))<18;
-  return CITY.h+(nearBlock(x-CITY.x)&&nearBlock(z-CITY.z)?.35:.045);
+  return CITY.h+cityBlockHeight(x,z);
  }
  return groundAt(x,z)}
 const rangeH=(x,z,r)=>{let mn=1e9,mx=-1e9;for(let u=-r;u<=r;u+=r/2)for(let v=-r;v<=r;v+=r/2){const h=hAt(x+u,z+v);mn=Math.min(mn,h);mx=Math.max(mx,h)}return mx-mn};
@@ -3227,7 +3236,7 @@ function walk(dt,f,r,tm){
  if(mv){const sy=Math.sin(S.yaw),cy=Math.cos(S.yaw);dx=-sy*f+cy*r;dz=-cy*f-sy*r;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;S.face=Math.atan2(dx,dz)}
  // Read the grade ahead before committing weight to the next step.
  const onDeck=wasGrounded&&window.frontierSurvival?.onDeck(S.x,S.z,S.y);
- const ahead=mv&&wasGrounded&&!onDeck&&!inW&&!S.over?surfaceAt(S.x+dx*.85,S.z+dz*.85)-S.y:0;
+ const ahead=mv&&wasGrounded&&!onDeck&&!inW&&!S.over&&!onCityPaving(S.x,S.z)?surfaceAt(S.x+dx*.85,S.z+dz*.85)-S.y:0;
  locomotion.grade=damp(locomotion.grade,clamp(ahead,-.45,.45),8,dt);
  const sp=(inW?2.65:expedition.speed||(running?(gear?.boosted?11.5:9.6):1.95))*mag*(S.over?6:1)*(1-Math.max(0,locomotion.grade)*.42);
  const response=inW?6:wasGrounded?(mv?(running?8:14):18):(mv?3.4:.66);
@@ -3269,7 +3278,7 @@ function walk(dt,f,r,tm){
  S.fa+=da*(1-Math.exp(-dt*(running?11:15)));locomotion.turn=damp(locomotion.turn,clamp(da,-1,1),12,dt);
  locomotion.speed=damp(locomotion.speed,Math.min(12,Math.hypot(S.x-oldX,S.z-oldZ)/Math.max(.001,dt)),14,dt);
  player.position.set(S.x,S.y,S.z);
- let pitch=0,roll=0;if(!wet&&S.grounded&&!lift?.roof&&!window.frontierSurvival?.onDeck(S.x,S.z,S.y)){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
+ let pitch=0,roll=0;if(!wet&&S.grounded&&!onCityPaving(S.x,S.z)&&!lift?.roof&&!window.frontierSurvival?.onDeck(S.x,S.z,S.y)){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
   const front=surfaceAt(S.x+fx*step,S.z+fz*step),back=surfaceAt(S.x-fx*step,S.z-fz*step),left=surfaceAt(S.x-rx*step,S.z-rz*step),right=surfaceAt(S.x+rx*step,S.z+rz*step);
   pitch=clamp(-Math.atan((front-back)/(step*2)),-.5,.5);roll=clamp(Math.atan((left-right)/(step*2)),-.32,.32)}
  const slideSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
