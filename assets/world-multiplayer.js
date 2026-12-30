@@ -53,7 +53,7 @@ window.createWorldMultiplayer=function(){
     if(room.startsWith('private-')){
       panel.append(element('p','شارك الرمز مع أصدقائك · '+room.slice(8)));
       const copy=element('button','نسخ رابط الدعوة');copy.onclick=async()=>{
-        const url=new URL(location.href);url.searchParams.set('room',room.slice(8));
+        const url=new URL('./',location.href);url.searchParams.set('room',room.slice(8));
         try{await navigator.clipboard.writeText(url.href);copy.textContent='تم نسخ الرابط'}
         catch{const field=element('input');field.value=url.href;field.readOnly=true;copy.after(field);field.select()}
       };panel.append(copy);
