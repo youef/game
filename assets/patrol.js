@@ -67,9 +67,45 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
   {id:'nawaf',hair:'fade',hairColor:'#3a291d',skin:'#ce9367',iris:'#797045',jaw:57,nose:80,brow:-55,mouth:38,chin:82,stubble:80,shirt:'#afa07b',pants:'#726b50',cover:'cap'},
   {id:'rakan',hair:'bare',hairColor:'#453c32',skin:'#986343',iris:'#60462f',jaw:-83,nose:-72,brow:88,mouth:63,chin:-61,stubble:24,shirt:'#73785b',pants:'#4d5742',cover:'helmet'}
  ];
+ // Shared, seamless ripstop and digital desert print. Keep the relief
+ // separate from pigment so the printed patches don't look embossed.
+ function fieldTextiles(){
+  const n=256,grain=new Uint8Array(n*n*4),print=new Uint8Array(grain.length);
+  let seed=997;
+  const random=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
+  const layers=[16,8,4,2].map(size=>{
+   const width=n/size,grid=Float32Array.from({length:width*width},random);
+   return (x,y)=>{
+    const u=x/size,v=y/size,a=u%1,b=v%1;
+    const at=(i,j)=>grid[(Math.floor(u)+i)%width+width*((Math.floor(v)+j)%width)];
+    return (1-b)*((1-a)*at(0,0)+a*at(1,0))+b*((1-a)*at(0,1)+a*at(1,1));
+   };
+  });
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const i=4*(x+y*n),u=x&~1,v=y&~1;
+   const h=layers[0](u,v)*.43+layers[1](u,v)*.28+layers[2](u,v)*.18+layers[3](u,v)*.11;
+   const shade=h<.32?[.13,.11,.09]:h<.46?[.38,.34,.27]:h<.56?[.69,.67,.57]:h<.66?[.47,.51,.46]:[1,1,1];
+   const fiber=155+random()*70+((x+y)%2?15:-15)-(x%16===0||y%16===0?32:0);
+   grain.set([fiber,fiber,fiber,255],i);
+   print[i]=fiber*shade[0];print[i+1]=fiber*shade[1];print[i+2]=fiber*shade[2];print[i+3]=255;
+  }
+  function map(data){
+   const tex=new T.DataTexture(data,n,n,T.RGBAFormat);
+   tex.wrapS=tex.wrapT=T.RepeatWrapping;
+   tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;
+   tex.generateMipmaps=true;tex.needsUpdate=true;return tex;
+  }
+  return {grain:map(grain),print:map(print)};
+ }
+ const {grain,print}=fieldTextiles();
+ function cloth(mat,pattern=grain){
+  mat.map=pattern;mat.bumpMap=grain;mat.bumpScale=.0013;
+  mat.roughness=.93;mat.metalness=0;mat.needsUpdate=true;
+ }
  function headwear(head,cover){
   const beret=cover==='beret';
-  const fabric=new T.MeshStandardMaterial({color:beret?0x421120:0x55482b,roughness:.84});
+  const fabric=new T.MeshStandardMaterial({color:beret?0x190408:0x251e12,roughness:.84});
+  cloth(fabric);
   function oval(mat,x,y,z,w,h,d,lean=0){
    const part=new T.Mesh(new T.SphereGeometry(1,24,12),mat);
    part.scale.set(w,h,d);part.position.set(x,y,z);part.rotation.z=lean;head.add(part);
@@ -92,10 +128,17 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
   let aim;
   if(!lawyer){
    const [gear,gun,glove]=await kit;
+   rig.traverse(mesh=>{
+    if(['frontier-shirt','frontier-trousers','frontier-shorts','frontier-sleeves'].includes(mesh.name)||
+       (mesh.userData.slot&&mesh.userData.dye&&!mesh.userData.textured)){
+     if(!mesh.userData.ownMaterial)mesh.material=mesh.material.clone();
+     cloth(mesh.material,print);
+    }
+   });
    if(look.cover==='helmet'){
     FrontierCrew.equipment(rig,{helmet:true});
     const shell=rig.getObjectByName('frontier-helmet');
-    shell.material.color.setRGB(2.6,1.8,1.05);
+    shell.material.color.setRGB(1.35,.96,.62);
     rig.getObjectByName('frontier-bag').visible=false;
     rig.getObjectByName('frontier-rank').visible=false;
    }else headwear(bones.Head,look.cover);
@@ -129,9 +172,23 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
    aim?.(live,kick,t);
   }});
  }
- const kit=Promise.all([load('./assets/Patrol.glb'),load('./assets/arsenal/pulse.glb?v=grips1'),FieldGrips.load(new T.GLTFLoader())]).then(parts=>{
+ const kit=Promise.all([load('./assets/Patrol.glb?v=webbing1'),load('./assets/arsenal/pulse.glb?v=grips1'),FieldGrips.load(new T.GLTFLoader())]).then(parts=>{
+  cloth(parts[0].scene.getObjectByName("Carrier").material);
   FieldGrips.finish(T,parts[1].scene);
-  parts[1].scene.traverse(o=>{if(o.material?.name==='Skin')o.material.color.setHex(0x282722)});
+  // Keep player skins and the shared glove template untouched.
+  parts[2]=parts[2].clone();
+  for(const model of [parts[1].scene,parts[2]]){
+   const glove=model===parts[2];
+   model.traverse(o=>{
+    if(!o.isMesh)return;
+    const mat=o.material=o.material.clone();
+    mat.color.setHex(glove?0x392f23:0x131619);
+    mat.emissive?.setHex(0);
+    mat.metalness=glove?0:.48;
+    mat.roughness=glove?.93:.56;
+    mat.envMapIntensity=glove?0:.08;
+   });
+  }
   return parts;
  });
  const lawyer=new T.Group();lawyer.visible=false;scene.add(lawyer);

@@ -12,7 +12,7 @@ def piece(c,x,y,z,w,h,d,round=False,angle=0):
  bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
  if round:bpy.ops.object.shade_smooth()
  else:
-  m=o.modifiers.new('Seams','BEVEL');m.width=min(w,h,d)*.19;m.segments=1
+  m=o.modifiers.new('Seams','BEVEL');m.width=min(w,h,d)*.19;m.segments=3 if min(w,h,d)>.04 else 1
   bpy.ops.object.modifier_apply(modifier=m.name)
  o.rotation_euler[1]=angle
  a=o.data.color_attributes.new(name='Fabric',type='BYTE_COLOR',domain='CORNER')
@@ -46,9 +46,21 @@ piece(dark,.109,1.492,.094,.019,.017,.19)
 piece(dark,.07,1.492,.181,.094,.016,.014)
 piece(dark,.026,1.492,.18,.044,.03,.033,True)
 finish('Helmet')
+web='494132';cloth='655a46';edge='847559'
 piece(web,0,1.176,0,.391,.394,.302)
 piece(cloth,0,1.221,.145,.299,.248,.052)
-for i in range(6):piece(web,0,1.16+.031*i,.171,.288,.019,.012)
+# Individual webbing loops and binding
+for i in range(5):
+ for k in range(-3,4):
+  piece(web,k*.041,1.181+.031*i,.174,.039,.023,.011)
+for s in (-1,1):
+ piece(edge,s*.138,1.236,.18,.005,.189,.006)
+ piece(cloth,s*.172,1.18,-.134,.04,.3,.062)
+ for j in range(4):
+  piece(web,s*.2,1.05+j*.044,-.043,.014,.032,.114)
+ for j in range(3):
+  piece(cloth,s*(.143+j*.005),1.316+j*.029,.152,.056,.021,.016,False,-s*.17)
+
 for s in (-1,1):
  piece(web,s*.145,1.307,.109,.054,.231,.08,False,-s*.17)
  piece(dark,s*.149,1.275,.16,.052,.045,.031)
@@ -57,10 +69,25 @@ for s in (-1,1):
 for j in range(-1,2):
  piece(web,j*.091,1.102,.179,.087,.158,.066)
  piece(cloth,j*.091,1.149,.192,.088,.06,.055)
- piece(dark,j*.091,1.122,.223,.022,.025,.008)
+ for s in (-1,1):
+  piece(edge,j*.091+s*.037,1.106,.213,.003,.138,.004)
+ piece(web,j*.091,1.105,.221,.032,.136,.008)
+ piece(dark,j*.091,1.117,.227,.038,.032,.008)
+ piece(cloth,j*.091,1.116,.232,.024,.015,.004)
+ piece(edge,j*.091,1.056,.226,.027,.004,.003)
+ piece(dark,j*.091,1.04,.224,.009,.009,.005,True)
+
 piece('14634b',0,1.274,.18,.12,.058,.009)
 piece('eee1bc',0,1.274,.186,.078,.006,.004)
 finish('Carrier')
+# Consistent texel density across webbing, pouches and backing.
+mesh=bpy.context.object.data
+for face in mesh.polygons:
+ axis=max(range(3),key=lambda i:abs(face.normal[i]))
+ for i in face.loop_indices:
+  pos=mesh.vertices[mesh.loops[i].vertex_index].co
+  mesh.uv_layers.active.data[i].uv=[v*3 for k,v in enumerate(pos) if k!=axis]
+
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'blender/Patrol.blend'),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(root/'assets/Patrol.glb'))
