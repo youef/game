@@ -230,6 +230,8 @@
   }
   async function enter(){
    if(busy)return;
+   // Request landscape before any async work so iPhone/iPad can honor the user gesture.
+   window.requestFrontierLandscape?.();
    busy=true;
    const btn=q('flPlay');btn.disabled=true;
    try{
