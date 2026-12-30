@@ -20,6 +20,26 @@ const src=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8'),chunk=(a,
 const terrain=chunk('const N=641','const gunz=')+chunk('const sst=(a,b,x)','const CHARACTER_OPTIONS=');
 const HM_B64=src.match(/const HM_B64="([^"]+)"/)[1];
 require('../assets/expedition.js');
+// Use the actual road tangents, paving and verge code on both sides of every bend.
+const sidewalks=chunk(' const walkVertices=[]',' // Street lights on every route');
+new Function('assert','HM_B64',terrain+chunk('// Cut the final terrain grid','// Set junction aprons')+`
+ const scene=new THREE.Scene(),gravel=new THREE.MeshBasicMaterial(),sidewalkMat=gravel,curbMat=gravel;
+ `+chunk('roads.forEach(Rd=>{\n const n=Rd.length,W=roadWidth(Rd)','  const y=p.h+ROAD_LIFT;')+'}});\n'+sidewalks+`
+ let samples=0;
+ for(const [points,indices] of [[walkVertices,walkIndices],[bank,bankIndices]]){
+  assert(indices.length>0);
+  for(let j=0;j<indices.length;j+=3){
+   const mean=k=>(points[indices[j]*3+k]+points[indices[j+1]*3+k]+points[indices[j+2]*3+k])/3;
+   const x=mean(0),y=mean(1),z=mean(2);
+   // Vertical end caps have no horizontal area.
+   if(points===bank&&points[indices[j]*3]===points[indices[j+2]*3]&&points[indices[j]*3+2]===points[indices[j+2]*3+2])continue;
+   assert(walkHeight(x,z)>=y-1e-5,'Missing sidewalk support at '+x+','+z);
+   if(points===walkVertices)assert(Math.abs(surfaceAt(x,z)-y)<.03,'Incorrect step at '+x+','+z);
+   samples++;
+  }
+ }
+ console.log(samples,'walk and verge triangles checked');
+`)(assert,HM_B64);
 // Exercise the real profile changes and map caches without a GPU.
 global.matchMedia=()=>({matches:true});
 global.addEventListener=()=>{};global.dispatchEvent=()=>{};global.CustomEvent=class{};
