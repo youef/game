@@ -229,7 +229,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   let best=g.range+cam.position.distanceTo(start),hit=null;
   function target(p,guard,id,actor){
    const center=new T.Vector3(p.x,p.y+1.1,p.z),d=ray.direction.dot(center.clone().sub(ray.origin));
-   if(d>0&&d<best&&ray.distanceToPoint(center)<.82&&combat.reach({x:S.x,y:S.y,z:S.z,yaw:Math.atan2(ray.direction.x,ray.direction.z)},p,g.range)){
+   if(d>0&&d<best&&ray.distanceToPoint(center)<.82&&(guard?.role==='sniper'||combat.reach({x:S.x,y:S.y,z:S.z,yaw:Math.atan2(ray.direction.x,ray.direction.z)},p,g.range))){
     best=d;hit={guard,id,actor};
    }
   }

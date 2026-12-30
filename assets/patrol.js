@@ -1,7 +1,7 @@
 window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput,exitCar,msg,load,pose}){
  const {guards,bounds:b,group}=base,V=T.Vector3;
  const x=b.x+13,z=b.z+5,y=ground(x,z);
- let alarm=0,custody=0,next=0;
+ let alarm=0,custody=0,next=0,nextScope=0,alertX=0,alertZ=0;
  const edgeShape=new T.RingGeometry(.047,.064,11);
  const marks=[],disk=new T.CircleGeometry(.054,12),scorch=new T.MeshBasicMaterial({color:0x21170f,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
  const rim=new T.MeshBasicMaterial({color:0xad906d,side:T.DoubleSide});
@@ -57,7 +57,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
  function alert(){
   if(custody)return;
   if(!alarm)msg('الحرس يلاحقك · ابتعد عن القاعدة');
-  alarm=24;
+  alertX=S.x;alertZ=S.z;alarm=24;
  }
  const actors=[];
  // Stable looks per post, independent of the player's saved wardrobe.
@@ -125,9 +125,9 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
   },false);
   for(const key of ['bag','rank','harness','straps','sash']){const part=rig.getObjectByName('frontier-'+key);if(part)part.visible=false}
   const set=(n,a,b,c)=>bones[n].quaternion.copy(rest[n]).multiply(new T.Quaternion().setFromEuler(new T.Euler(a,b,c)));
-  let aim;
+  let aim,rifle;
   if(!lawyer){
-   const [gear,gun,glove]=await kit;
+   const kitParts=await kit,[gear,gun,glove]=kitParts;
    rig.traverse(mesh=>{
     if(['frontier-shirt','frontier-trousers','frontier-shorts','frontier-sleeves'].includes(mesh.name)||
        (mesh.userData.slot&&mesh.userData.dye&&!mesh.userData.textured)){
@@ -146,38 +146,43 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
     const part=gear.scene.getObjectByName(name).clone();
     part.position.y=-h;bones[joint].add(part);
    }
-   const rifle=gun.scene.clone();rifle.userData.ignoreShot=true;
-   fitWeaponGloves(rifle,glove,'pulse');scene.add(rifle);
+   const sniper=parent.userData.role==='sniper';
+   const weapon=sniper?'falcon':'pulse';
+   rifle=(sniper?kitParts[3]:gun).scene.clone();
+   if(sniper)rifle.add(kitParts[4].scene.clone());
+   rifle.userData.ignoreShot=true;
+   fitWeaponGloves(rifle,glove,weapon);scene.add(rifle);
    FrontierCrew.grip(rig,2);
    const solve=createWeaponPose(T,bones,set),view=new T.PerspectiveCamera();
    aim=(live,kick,t)=>{
     FrontierCrew.expression(rig,(t+parent.id*.31)%4.3<.09?.85:0,.0015*Math.sin(t+parent.id));
-    rifle.visible=parent.visible&&parent.position.distanceTo(cam.position)<90;
+
     if(!rifle.visible)return;
     view.position.copy(parent.position);view.position.y+=1.4;
-    view.rotation.set(live?0:-.28,parent.rotation.y+Math.PI,0,'YXZ');
-    solve(rifle,'pulse',view,live?.8:0,kick);
+    view.rotation.set(parent.userData.pitch??(live?0:-.28),parent.rotation.y+Math.PI,0,'YXZ');
+    solve(rifle,weapon,view,live?.8:0,kick);
    };
   }else{
    const tie=new T.Mesh(new T.BoxGeometry(.052,.29,.025),new T.MeshStandardMaterial({color:0x983825}));
    tie.position.set(0,.304,.14);bones.Body.add(tie);
   }
   parent.clear();parent.add(rig);parent.userData.ignoreShot=true;
-  actors.push({parent,step(t,live,kick){
+  actors.push({parent,rig,rifle,step(t,live,kick){
    for(const side of ['L','R']){
-    const v=Math.sin(t*8)*(side==='L'?1:-1)*.41;
+    const v=(parent.userData.walking===false?0:1)*Math.sin(t*8)*(side==='L'?1:-1)*.41;
     set('Thigh.'+side,v,0,0);set('Shin.'+side,-Math.max(0,v),0,0);
     set('Arm.'+side,-v,0,0);
    }
    aim?.(live,kick,t);
   }});
  }
- const kit=Promise.all([load('./assets/Patrol.glb?v=webbing1'),load('./assets/arsenal/pulse.glb?v=grips1'),FieldGrips.load(new T.GLTFLoader())]).then(parts=>{
+ const kit=Promise.all([load('./assets/Patrol.glb?v=webbing1'),load('./assets/arsenal/pulse.glb?v=grips1'),FieldGrips.load(new T.GLTFLoader()),load('./assets/arsenal/falcon.glb?v=grips1'),load('./assets/arsenal/optic1.glb')]).then(parts=>{
   cloth(parts[0].scene.getObjectByName("Carrier").material);
   FieldGrips.finish(T,parts[1].scene);
+  FieldGrips.finish(T,parts[3].scene);
   // Keep player skins and the shared glove template untouched.
   parts[2]=parts[2].clone();
-  for(const model of [parts[1].scene,parts[2]]){
+  for(const model of [parts[1].scene,parts[3].scene,parts[2]]){
    const glove=model===parts[2];
    model.traverse(o=>{
     if(!o.isMesh)return;
@@ -192,7 +197,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
   return parts;
  });
  const lawyer=new T.Group();lawyer.visible=false;scene.add(lawyer);
- const ready=Promise.all([actor(lawyer),...guards.map((g,i)=>actor(g.g,roster[i%roster.length]))]).catch(console.error);
+ const ready=Promise.all([actor(lawyer),...guards.map((g,i)=>actor(g.g,roster[(i+Math.floor(i/4))%roster.length]))]).catch(console.error);
  // Cell 07. Fixed wings flank a single sliding gate.
  const cell=new T.Group(),bars=new T.Group();
  scene.add(cell);cell.position.set(x,y,z);cell.add(bars);
@@ -301,31 +306,61 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
  }
  function step(dt,t){
   alarm=Math.max(0,alarm-dt);
-  if(S.dead||S.car||custody||Math.hypot(S.x-b.x,S.z-b.z)>105)alarm=0;
+  if(S.dead||S.car||custody||Math.hypot(S.x-alertX,S.z-alertZ)>115)alarm=0;
   if(!alarm)fired=false;
-  guards.forEach(({g,phase,originX,originZ},i)=>{
-   if(!g.visible||(!alarm&&g.position.distanceTo(cam.position)>110))return;
-   const p=g.position,d=Math.hypot(S.x-p.x,S.z-p.z);
-   const goalX=alarm?S.x:originX+Math.sin(t*.55+phase)*1.8;
-   const goalZ=alarm?S.z:originZ+Math.cos(t*.55+phase)*1.8;
-   const yaw=Math.atan2(goalX-p.x,goalZ-p.z);g.rotation.y=yaw;
-   const speed=Math.min(Math.hypot(goalX-p.x,goalZ-p.z),dt*(alarm?4.1:1.4));
-   const tx=p.x+Math.sin(yaw)*speed,tz=p.z+Math.cos(yaw)*speed;
-   const blocked=(u,v)=>(Math.abs(u-x)<2.2&&Math.abs(v-z-.5)<2.35)||Math.abs(Math.abs(u-b.x)-13)<10.4&&Math.abs(Math.abs(v-b.z)-12)<4.9;
-   if(!blocked(tx,tz)){p.x=tx;p.z=tz}
-   else if(!blocked(tx,p.z))p.x=tx;
-   else p.z+=Math.sign(b.z-p.z)*speed;
-   p.y=ground(p.x,p.z);
-   if(!alarm||custody||Math.abs(p.y-S.y)>4)return;
-   if(d<1.75){arrest();return}
-   if(t<next||d>48)return;
+  for(const post of guards){
+   const {g,phase,originX,originZ,role,path}=post,p=g.position;
+   const sniper=role==='sniper',fixed=sniper||role==='gate';
+   const d=Math.hypot(S.x-p.x,S.z-p.z);
+   const live=!!alarm&&d<(sniper?110:65);
+   const data=g.userData;
+   data.live=live;data.walking=false;
+   if(!g.visible)continue;
+   // A fixed post watches its sector. Roving units resume the same waypoint after an alert.
+   if(fixed){
+    const bearing=sniper?Math.atan2(originX-b.x,originZ-b.z):Math.PI;
+    g.rotation.y=live?Math.atan2(S.x-p.x,S.z-p.z):bearing+.56*Math.sin(t*.47+phase);
+    data.pitch=live?Math.atan2(S.y-p.y-.13,d):-.28;
+   }else{
+    let tx=originX+Math.sin(t*.55+phase)*1.8,tz=originZ+Math.cos(t*.55+phase)*1.8;
+    if(path){
+     post.index??=1;post.direction??=1;
+     if(Math.hypot(path[post.index].x-p.x,path[post.index].z-p.z)<.18){
+      if(post.index===0||post.index===path.length-1)post.direction*=-1;
+      post.index+=post.direction;
+     }
+     tx=path[post.index].x;tz=path[post.index].z;
+    }
+    if(live){tx=S.x;tz=S.z}
+    const dx=tx-p.x,dz=tz-p.z,len=Math.hypot(dx,dz);
+    g.rotation.y=Math.atan2(dx,dz);
+    const speed=Math.min(len,dt*(live?4.1:1.4));
+    const dest={x:p.x+Math.sin(g.rotation.y)*speed,z:p.z+Math.cos(g.rotation.y)*speed};
+    if(live||!path||post.returning)base.collide?.(dest,.34);
+    post.returning=live||(post.returning&&len>1.5&&!!path);
+    data.walking=Math.hypot(dest.x-p.x,dest.z-p.z)>.001;
+    p.x=dest.x;p.z=dest.z;
+    if(d<160)p.y=ground(p.x,p.z);
+   }
+   if(!live||custody||(!sniper&&Math.abs(p.y-S.y)>4))continue;
+   const capture=!sniper&&d<1.75;
+   if(!capture&&(d>(sniper?105:48)||t<(sniper?nextScope:next)||t<(post.checkAt||0)))continue;
+   post.checkAt=t+.35;
    const from=p.clone().add(new V(0,1.32,0)),end=new V(S.x,S.y+1.17,S.z);
-   if(obstacle(from,end))return;
-   next=t+1.35;g.userData.shot=t;window.arsenal?.trace({x:p.x,y:p.y,z:p.z},end);
+   if(obstacle(from,end))continue;
+   if(capture){arrest();continue}
+   if(sniper)nextScope=t+3.8;else next=t+1.35;
+   data.shot=t;window.arsenal?.trace({x:p.x,y:p.y,z:p.z},end);
    if(combat.hp<=16)arrest();
-   else if(combat.damage(9,'حرس الصحراء'))bodyMark(player,from);
-  });
-  for(const a of actors)if(a.parent.visible||a.parent!==lawyer)a.step(a.parent===lawyer&&custody<=8?0:t,!!alarm,t-(a.parent.userData.shot??-10)<.13?1:0);
+   else if(combat.damage(sniper?14:9,sniper?'قناص البرج':'حرس الصحراء'))bodyMark(player,from);
+  }
+  for(const a of actors){
+   const o=a.parent;
+   if(o===lawyer){if(o.visible)a.step(custody<=8?0:t,false,0);continue}
+   const visible=o.visible&&o.position.distanceToSquared(cam.position)<(o.userData.role==='sniper'?140:110)**2;
+   a.rig.visible=a.rifle.visible=visible;
+   if(visible)a.step(t,o.userData.live,t-(o.userData.shot??-10)<.13?1:0);
+  }
  }
  return {ready,step,film,impact,alert,received:p=>bodyMark(player,new V(p.x,p.y,p.z)),get locked(){return custody>0}};
 };
