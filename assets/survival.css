@@ -59,3 +59,18 @@ body:has(#frontierLobby:not([hidden])) #contextActions,body:has(#gameMenu.open) 
 #contextActions>button.sv-chop{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:var(--key,68px)!important;height:var(--key,68px)!important;min-height:var(--key,68px)!important;padding:6px!important;border-radius:50%!important;font-size:10px!important;line-height:1.15!important}
 #contextActions>button.sv-chop svg{width:23px;height:23px;margin:0}
 .sv-guide{margin:.4em 0;line-height:1.55;font-size:clamp(12px,1.1vw,15px);text-align:start} #survivalUI .sv-body article{overflow-y:auto}
+.finish-list,.finish-controls>div{display:flex;gap:6px;align-items:center}
+.finish-list{overflow-x:auto;padding:6px 14px;flex:none}
+.finish-list button{white-space:nowrap}
+.finish-body{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr;gap:12px;padding:8px 14px}
+.finish-view{min-height:0;background:radial-gradient(ellipse at 50% 45%,#536975,#101e28);border-radius:12px}
+.finish-view canvas{position:static;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.finish-controls{display:flex;flex-direction:column;gap:10px;overflow:auto;justify-content:safe center}
+.finish-controls>div{flex-wrap:wrap}
+#survivalUI .finish-swatches button{border-radius:50%;width:34px;height:34px}
+#survivalUI :is(.finish-list,.finish-controls) [aria-pressed=true]{border-color:#ffd488;box-shadow:inset 0 0 0 2px #12202d,0 0 0 1px #ffd488}
+#survivalUI .finish-controls>button{background:var(--amber);color:#14212d}
+#survivalUI .finish-controls button:disabled{opacity:.5}
+#survivalUI .sv-primary [data-a=studio]{background:#235254;color:#d3fff6}
+@media(max-height:480px){.finish-controls{gap:5px;font-size:12px}.finish-body{padding-block:2px}}
+@media(max-width:540px) and (orientation:portrait){.finish-body{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}

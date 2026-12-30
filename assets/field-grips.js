@@ -137,5 +137,5 @@ window.FieldGrips=(()=>{
   copy.addEventListener('dispose',()=>reflective.delete(copy));
   return copy;
  }
- return {load,finish,wrist,mountTool,animateTool,daylight,paintLayer};
+ return {environment:T=>(probe??=reflections(T)),load,finish,wrist,mountTool,animateTool,daylight,paintLayer};
 })();

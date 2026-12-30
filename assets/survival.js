@@ -15,7 +15,9 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   return loading.get(id);
  }
  const ids=[...Object.keys(recipes).filter(id=>id!=='cabana'&&!kit[id]),...Object.keys(tools),'leaf','landing','tree','ore','spring','bush'];
+ const pack=loader.loadAsync('./assets/survival/modern.glb?v=1').catch(()=>null);
  const [mitten]=await Promise.all([window.FieldGrips.load(loader),...ids.map(loadModel)]);
+ const modern=window.modernKit(T,(await pack)?.scene);
  // Tileable surface grain shared by all copies of each resource.
  function surfaceMap(type){
   const size=256,pixels=new Uint8Array(size*size*4);
@@ -136,8 +138,8 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   }catch{failed()}
  }
  save();
- function mesh(id,x,y,z,r=0){
-  const m=models[id].clone(true);m.position.set(x,y,z);m.rotation.y=r*Math.PI/2;root.add(m);return m;
+ function mesh(id,x,y,z,r=0,finish){
+  const m=modern.model(id,finish)||models[id].clone(true);m.position.set(x,y,z);m.rotation.y=r*Math.PI/2;root.add(m);return m;
  }
  const tileMat=new T.MeshStandardMaterial({color:0x56b6ba,roughness:.32});
  const capMat=new T.MeshStandardMaterial({color:0xe7d7af,roughness:.66});
@@ -193,7 +195,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  }
  function attach(p,collection=parts,variant=p.kind){
   // Remote and restored pieces reserve their footprint during streaming.
-  const m=models[variant]?mesh(variant,p.x,p.y,p.z,p.r):new T.Group();
+  const m=models[variant]?mesh(variant,p.x,p.y,p.z,p.r,p.finish):new T.Group();
   const record={p,m,own:collection===parts,...design.shapes(p)};
   if(!models[variant]){
    m.position.set(p.x,p.y,p.z);m.rotation.y=p.r*Math.PI/2;root.add(m);
@@ -204,7 +206,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   }
 
   if(['door','gate','najdDoor'].includes(p.kind)){
-   const hinge=models.leaf.clone(true);hinge.position.set(-.67,0,-.09);m.add(hinge);record.hinge=hinge;hinge.rotation.y=p.open?-Math.PI/2:0;
+   const hinge=modern.model('leaf',p.finish)||models.leaf.clone(true);hinge.position.set(-.67,0,-.09);m.add(hinge);record.hinge=hinge;hinge.rotation.y=p.open?-Math.PI/2:0;
   }
   if(p.kind==='pool'){
    for(const child of m.children)child.visible=false;
@@ -228,7 +230,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   for(const record of parts.filter(v=>v.p.kind==='roof')){
    const {p}=record,stair=stairBelow(p),variant=stair?'landing':'roof',rotation=stair?.r??p.r;
    if(record.variant===variant&&record.rotation===rotation)continue;
-   root.remove(record.m);record.m=mesh(variant,p.x,p.y,p.z,rotation);
+   root.remove(record.m);record.m=mesh(variant,p.x,p.y,p.z,rotation,p.finish);
    record.variant=variant;record.rotation=rotation;if(p.grade)reinforce(record);
   }
  }
@@ -354,9 +356,50 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   };
   return guide[id];
  }
+ let studio=null,placementFinish=0;
+ function nearbyFinishes(){
+  return parts.filter(({p})=>modern.supports(p.kind)&&distance(p.x,p.z)<4&&Math.abs(p.y-S.y)<3.2)
+   .sort((a,b)=>distance(a.p.x,a.p.z)-distance(b.p.x,b.p.z));
+ }
+ function showStudio(){
+  const {target,id,type,choices}=studio,old=target?.p.finish||0;
+  const cost=modern.price(id,old),low=state.coins<cost;
+  const names=[t('عاجي','Ivory'),t('فحمي','Charcoal'),t('رملي','Sand'),t('زمردي','Emerald'),t('أزرق','Blue'),t('عنابي','Burgundy')];
+  const option=(a,name,on)=>button(a,name,'aria-pressed="'+on+'"');
+  const pickers=choices.map(({p},i)=>option('edit-'+i,label(p.kind)+' · '+distance(p.x,p.z).toFixed(1)+'m',choices[i]===target)).join('');
+  const colors=modern.palette.map((color,i)=>button('dye-'+i,'','style="background:'+color+'" aria-label="'+names[i]+'" aria-pressed="'+(id>0&&(id-1)%6===i)+'"')).join('');
+  list.innerHTML='<header><h2>'+t('استوديو التشطيبات','Finish studio')+'</h2>'+button('back',t('رجوع','Back'))+'</header><div class="sv-stock">'+stats()+'</div>'+
+   '<div class="finish-list">'+option('fresh',t('جديد · ','New · ')+label(selected),!target)+pickers+'</div>'+
+   '<div class="finish-body"><div class="finish-view"></div><div class="finish-controls"><strong>'+label(type)+' · '+(target?t('تجديد','Renovate'):t('بناء جديد','New build'))+'</strong>'+
+   '<div>'+option('style-0',t('أصلي','Original'),!id)+option('style-1',t('رخام','Marble'),id>0&&id<=6)+option('style-2',t('معدن','Metal'),id>6)+'</div>'+
+   (id?'<div class="finish-swatches">'+colors+'</div>':'')+
+   '<div class="sv-price">'+(target?'':amount('wood',recipes[type][1])+amount('stone',recipes[type][2]))+' '+cost+' '+t('عملة','coins')+'</div>'+
+   button(target?'renovate':'design-place',low?t('عملات غير كافية','Not enough coins'):target?(id===old?t('مطبّق','Applied'):t('تأكيد التجديد','Confirm renovation')):t('معاينة على الأرض','Preview on site'),low||target&&id===old?'disabled':'')+
+   '<small>'+t('التكلفة لكل قطعة عند التأكيد','Charged per piece on confirmation')+'</small></div></div><div class="sv-feedback" role="status"></div>';
+  list.querySelector('.sv-feedback').textContent=feedback;
+  const object=modern.model(type,id)||models[type].clone();
+  if(['door','gate'].includes(type)){
+   const leaf=modern.model('leaf',id)||models.leaf.clone();
+   leaf.position.set(-.67,0,-.09);object.add(leaf);
+  }
+  modern.preview(list.querySelector('.finish-view'),object);
+ }
+ function renovate(){
+  if(!studio?.target)return;
+  const {target:v,id}=studio;
+  if(!nearbyFinishes().includes(v)||cloud?.assisting){studio=null;render();notify(t('اقترب من قطعتك','Approach your piece'));return}
+  const price=modern.price(id,v.p.finish);
+  if(state.coins<price||id===(v.p.finish||0))return;
+  state.coins-=price;
+  if(id)v.p.finish=id;else delete v.p.finish;
+  root.remove(v.m);parts.splice(parts.indexOf(v),1);
+  attach(v.p);refreshLandings();studio=null;save();render();
+  notify(t('تم تجديد القطعة','Renovation complete'));
+ }
  function render(){renderHotbar();
   list.hidden=!panel;placing.hidden=!kind;ui.classList.toggle('sv-open',panel);
   if(!panel)return;
+  if(studio)return showStudio();
   const focus=list.contains(document.activeElement)?document.activeElement.dataset.a:null;
   const offset=list.dataset.tab===tab?list.querySelector('.sv-grid')?.scrollTop||0:0;
   list.dataset.tab=tab;
@@ -371,6 +414,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   if(inventory){
    if(selected==='food'||selected==='water')primary=button(selected==='food'?'eat':'drink',icon(selected)+t(selected==='food'?'أكل':'شرب',selected==='food'?'Eat':'Drink'));
   }else primary=button((building?'build-':'tool-')+selected,icon(building?'build':'tools')+(building?t('معاينة البناء','Place on map'):owned?(state.tool===selected?t('مجهّز','Equipped'):t('تجهيز','Equip')):t('صناعة وتجهيز','Craft & equip')));
+  if(building&&modern.supports(selected)&&!cloud?.assisting)primary+=button('studio',t('تشطيبات وتجديد','Finishes & upgrades'));
   const spec=kit[selected];
   const size=spec?'<small dir="ltr" class="sv-size">'+spec.w+' × '+spec.d+' m</small>':'';
   const tabs=[['build','البناء','Build'],['decor','الأثاث','Furniture'],['ready','مباني جاهزة','Prefabs'],['tools','الأدوات','Tools'],['pack','المخزون','Supplies']];
@@ -401,13 +445,13 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   requestId++;hint.hidden=true;
   if(ghost)root.remove(ghost);
   if(moving)moving.m.visible=true;
-  moving=null;ghost=null;kind='';level=0;render();
+  placementFinish=0;moving=null;ghost=null;kind='';level=0;render();
  }
  const ghostMat=new T.MeshBasicMaterial({color:0x72edac,transparent:true,opacity:.52,depthWrite:false,depthTest:false});
  const kitGhost=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.79,side:T.DoubleSide});
  const outline=new T.LineSegments(new T.EdgesGeometry(unit),new T.LineBasicMaterial({depthTest:false,transparent:true}));
  outline.renderOrder=15;
- async function pick(id,existing=null){
+ async function pick(id,existing=null,finish=0){
   if(!Object.hasOwn(recipes,id))return;
   const ticket=++requestId;
   if(!models[id]){
@@ -418,11 +462,14 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    }
   }
   if(ticket!==requestId||!active())return;
-  panel=false;closeBuild();kind=id;moving=existing;
+  panel=false;closeBuild();placementFinish=finish;kind=id;moving=existing;
   if(moving){moving.m.visible=false;rotation=moving.p.r}
   else if(ready(kind)||decor(kind))rotation=((Math.round(S.fa/(Math.PI/2))+2)%4+4)%4;
   range=ready(kind)?8:2.25;
-  ghost=mesh(id,0,0,0);
+  ghost=mesh(id,0,0,0,0,finish);
+  if(finish&&['door','gate'].includes(id)){
+   const leaf=modern.model('leaf',finish);leaf.position.set(-.67,0,-.09);ghost.add(leaf);
+  }
   ghost.traverse(o=>{if(o.isMesh){o.material=kit[id]?kitGhost:ghostMat;o.renderOrder=12;o.castShadow=false}});
   if(kit[id]){
    outline.scale.set(kit[id].w,.035,kit[id].d);outline.position.y=.042;ghost.add(outline);
@@ -431,6 +478,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  }
  function target(){
   const result=candidate();
+  if(state.coins<modern.price(placementFinish))result.reason=t('عملات غير كافية','Not enough coins');
   if(cloud&&design.reserved(result.p))result.reason=cloud.message("occupied");
   return result;
  }
@@ -448,6 +496,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   const y=graded?grade+(kind==='pool'?-1.24:.24):['pergola','cabana'].includes(kind)&&paving?paving.y+.12:outdoor.includes(kind)?ground(x,z)+.03:base?.y??ground(x,z)+.24;
   const deck=kind==='roof'?level+1:level;
   const p={kind,x,y:y+3*deck,z,r:rotation,cellX:x,cellZ:z,level:deck,grade:0};
+  if(placementFinish)p.finish=placementFinish;
   if(kind==='pool'){p.sunken=true;p.join=joinPools};
   if(edge.includes(kind)){p.x+=2*Math.sin(rotation*Math.PI/2);p.z+=2*Math.cos(rotation*Math.PI/2)}
   let reason='';
@@ -488,6 +537,9 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   outline.material.color.copy(ghostMat.color);
   kitGhost.color.setHex(reason?0xff6868:0xe5fff3);
   const confirm=placing.querySelector('[data-a=place]');
+  let fee=confirm.querySelector('small');
+  if(placementFinish&&!fee){fee=document.createElement('small');confirm.append(fee);fee.textContent=modern.price(placementFinish)+' '+t('عملة','coins')}
+  if(!placementFinish&&fee)fee.remove();
   if(confirm.disabled!==!!reason)confirm.disabled=!!reason;
   if(placing.title!==reason)placing.title=reason;
   if(hint.hidden!==!reason)hint.hidden=!reason;
@@ -576,12 +628,12 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   if(!active()||!a||writing||cloud?.busy||window.FrontierLand?.modal)return;
   if(a==='team'){clearInput();return cloud?.team()}
   if(!cloud)return perform(a);
-  if(cloud.assisting&&(['move','upgrade','remove','lock','dig','level-ground'].includes(a)||a==='use'&&!nearest(nodes,4))){
+  if(cloud.assisting&&(['renovate','studio','move','upgrade','remove','lock','dig','level-ground'].includes(a)||a==='use'&&!nearest(nodes,4))){
    notify(t('المساعد يضيف قطعًا فقط','Helpers can only add pieces'));return;
   }
-  if(!['place','remove','upgrade','use','lock'].includes(a))return perform(a);
+  if(!['renovate','place','remove','upgrade','use','lock'].includes(a))return perform(a);
   const savedParts=JSON.stringify(state.parts);
-  const resources={wood:state.wood,stone:state.stone,food:state.food,water:state.water};
+  const resources={coins:state.coins,wood:state.wood,stone:state.stone,food:state.food,water:state.water};
   writing=true;pendingNotice='';cloud.begin();
   try{
    await perform(a);
@@ -600,6 +652,26 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  async function perform(a){
   if(!active())return;
   feedback='';
+  if(a==='menu'||a==='back')studio=null;
+  if(a==='back')return render();
+  if(a==='studio'&&modern.supports(selected)){
+   const choices=nearbyFinishes();
+   studio={choices,target:null,type:selected,id:1};return render();
+  }
+  if(studio&&a!=='menu'){
+   if(a==='renovate')return renovate();
+   if(a==='design-place'&&!studio.target){
+    const {type,id}=studio;studio=null;return pick(type,null,id);
+   }
+   if(a==='fresh'||a.startsWith('edit-')){
+    const target=studio.choices[Number(a.slice(5))]||null;
+    Object.assign(studio,{target,type:target?.p.kind||selected,id:target?.p.finish||1});
+   }
+   const n=Number(a.split('-')[1]);
+   if(a.startsWith('style-')&&[0,1,2].includes(n))studio.id=n?(n-1)*6+1+((studio.id||1)-1)%6:0;
+   if(a.startsWith('dye-')&&Number.isInteger(n)&&n>=0&&n<6)studio.id=(studio.id>6?7:1)+n;
+   return render();
+  }
   if(a==='hands'){equip('');save();render();return}
   if(a.startsWith('sell-')||a.startsWith('improve-')){
    const sell=a.startsWith('sell-'),id=a.slice(sell?5:8);
@@ -656,6 +728,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
     closeBuild();refreshSites();save();notify(t('تم نقل القطعة','Item moved'));return;
    }
    const [,w,s]=recipes[kind];if(!pay(w,s))return;
+   state.coins-=modern.price(placementFinish);
    if(!state.parts.length)navigator.storage?.persist?.().catch(()=>{});
    work(p.x,p.z);attach(p);state.parts.push(p);refreshSites();refreshLandings();notify('اكتمل بناء '+recipes[kind][0]);
    if(ready(kind)||decor(kind))closeBuild();
@@ -693,7 +766,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  }
  function shareBuild(){
   // Only send placement and appearance. Locked entrances stay closed to guests.
-  return state.parts.map(p=>[p.kind,p.x,p.y,p.z,p.r,p.grade||0,!!p.open&&!p.lock,!!p.planted,p.kind==='roof'?(stairBelow(p)?.r??null):p.kind==='pool'?!!p.join:null]);
+  return state.parts.map(p=>[p.kind,p.x,p.y,p.z,p.r,p.grade||0,!!p.open&&!p.lock,!!p.planted,p.kind==='roof'?(stairBelow(p)?.r??null):p.kind==='pool'?!!p.join:null,p.finish||0]);
  }
  function receiveBuild(owner,name,rows,batch=false){
   if(!Array.isArray(rows)||rows.length>1024)return;
@@ -703,11 +776,11 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   if(!rows.length)return;
   const records=[],tags=[],groups=[];
   for(const row of rows){
-   if(!Array.isArray(row)||row.length!==9)continue;
+   if(!Array.isArray(row)||![9,10].includes(row.length))continue;
    const [kind,x,y,z,r,grade,open,planted,stair]=row;
    if(typeof kind!=='string'||!Object.hasOwn(recipes,kind)||![x,y,z].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>1280||Math.abs(y)>180||![0,1,2,3].includes(r)||![0,1,2,3].includes(grade))continue;
    const landing=kind==='roof'&&[0,1,2,3].includes(stair);
-   attach({kind,x,y,z,r:landing?stair:r,grade,open:open===true,planted:planted===true,join:kind==='pool'&&stair===true,landing},records,landing?'landing':kind);
+   attach({kind,x,y,z,finish:modern.valid(row[9])?row[9]:0,r:landing?stair:r,grade,open:open===true,planted:planted===true,join:kind==='pool'&&stair===true,landing},records,landing?'landing':kind);
    let group=groups.find(g=>Math.hypot(x-g.x,z-g.z)<14);
    if(!group){group={x,y,z};groups.push(group)}
    group.y=Math.max(group.y,y+(kit[kind]?.h??(edge.includes(kind)||kind==='pergola'?3:1)));
@@ -736,6 +809,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   for(const build of visitors.values())yield* build.records;
  }
  function restoreSite(){
+  studio=null;
   if(moving||activeTarget!==cloud.target)closeBuild();
   for(const {m,p} of parts){
    root.remove(m);
@@ -753,7 +827,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    others.add(site.name);
    const rows=site.parts.map(p=>{
     const stair=p.kind==='roof'&&site.parts.find(q=>q.kind==='stairs'&&p.cellX===q.cellX&&p.cellZ===q.cellZ&&q.level===p.level-1);
-    return [p.kind,p.x,p.y,p.z,p.r,p.grade||0,!!p.open,!!p.planted,stair?stair.r:p.kind==='pool'?!!p.join:null];
+    return [p.kind,p.x,p.y,p.z,p.r,p.grade||0,!!p.open,!!p.planted,stair?stair.r:p.kind==='pool'?!!p.join:null,p.finish||0];
    });
    receiveBuild(site.name,site.name,rows,true);
   }
