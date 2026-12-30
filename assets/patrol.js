@@ -60,16 +60,46 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
   alarm=24;
  }
  const actors=[];
- async function actor(parent,lawyer=false){
+ // Stable looks per post, independent of the player's saved wardrobe.
+ const roster=[
+  {id:'rakan',hair:'fade',hairColor:'#241a16',skin:'#bc794e',iris:'#653c24',jaw:86,nose:54,brow:65,mouth:-34,chin:73,stubble:97,shirt:'#93805f',pants:'#655e47',cover:'beret'},
+  {id:'mazin',hair:'bare',hairColor:'#1c1614',skin:'#894f35',iris:'#493023',jaw:-62,nose:-53,brow:-45,mouth:62,chin:-38,stubble:55,shirt:'#867756',pants:'#58543e',cover:'helmet'},
+  {id:'nawaf',hair:'fade',hairColor:'#3a291d',skin:'#ce9367',iris:'#797045',jaw:57,nose:80,brow:-55,mouth:38,chin:82,stubble:80,shirt:'#afa07b',pants:'#726b50',cover:'cap'},
+  {id:'rakan',hair:'bare',hairColor:'#453c32',skin:'#986343',iris:'#60462f',jaw:-83,nose:-72,brow:88,mouth:63,chin:-61,stubble:24,shirt:'#73785b',pants:'#4d5742',cover:'helmet'}
+ ];
+ function headwear(head,cover){
+  const beret=cover==='beret';
+  const fabric=new T.MeshStandardMaterial({color:beret?0x421120:0x55482b,roughness:.84});
+  function oval(mat,x,y,z,w,h,d,lean=0){
+   const part=new T.Mesh(new T.SphereGeometry(1,24,12),mat);
+   part.scale.set(w,h,d);part.position.set(x,y,z);part.rotation.z=lean;head.add(part);
+  }
+  oval(fabric,0,.215,0,.119,.077,.134);
+  if(beret)oval(fabric,.027,.237,0,.144,.055,.14,-.17);
+  else oval(fabric,0,.191,.123,.104,.009,.082);
+  oval(new T.MeshStandardMaterial({color:0xc7a253,metalness:.3}),beret?-.048:0,.225,.132,.015,.02,.005);
+ }
+ async function actor(parent,look){
+  const lawyer=!look;
   const rig=FrontierCrew.rig(),bones={},rest={};
   rig.traverse(o=>{if(o.isBone){bones[o.name]=o;rest[o.name]=o.quaternion.clone()}});
-  await FrontierCrew.dress(rig,lawyer?'nawaf':'mazin',{base:'night',top:'long',bottom:'cargo',outer:'off',shirt:lawyer?'#22263a':'#b49a74',pants:lawyer?'#191f30':'#877155',fabric:lawyer?'cotton':'camo',hair:lawyer?'sweep':'bare'},false);
+  await FrontierCrew.dress(rig,lawyer?'nawaf':look.id,{
+   base:'night',top:'long',bottom:'cargo',outer:'off',scarf:'off',
+   ...(lawyer?{shirt:'#22263a',pants:'#191f30',hair:'sweep'}:{fabric:'camo',shoes:'#493c30',...look})
+  },false);
   for(const key of ['bag','rank','harness','straps','sash']){const part=rig.getObjectByName('frontier-'+key);if(part)part.visible=false}
   const set=(n,a,b,c)=>bones[n].quaternion.copy(rest[n]).multiply(new T.Quaternion().setFromEuler(new T.Euler(a,b,c)));
   let aim;
   if(!lawyer){
    const [gear,gun,glove]=await kit;
-   for(const [name,joint,h] of [['Helmet','Head',1.446],['Carrier','Body',.906]]){
+   if(look.cover==='helmet'){
+    FrontierCrew.equipment(rig,{helmet:true});
+    const shell=rig.getObjectByName('frontier-helmet');
+    shell.material.color.setRGB(2.6,1.8,1.05);
+    rig.getObjectByName('frontier-bag').visible=false;
+    rig.getObjectByName('frontier-rank').visible=false;
+   }else headwear(bones.Head,look.cover);
+   for(const [name,joint,h] of [['Carrier','Body',.906]]){
     const part=gear.scene.getObjectByName(name).clone();
     part.position.y=-h;bones[joint].add(part);
    }
@@ -77,7 +107,8 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
    fitWeaponGloves(rifle,glove,'pulse');scene.add(rifle);
    FrontierCrew.grip(rig,2);
    const solve=createWeaponPose(T,bones,set),view=new T.PerspectiveCamera();
-   aim=(live,kick)=>{
+   aim=(live,kick,t)=>{
+    FrontierCrew.expression(rig,(t+parent.id*.31)%4.3<.09?.85:0,.0015*Math.sin(t+parent.id));
     rifle.visible=parent.visible&&parent.position.distanceTo(cam.position)<90;
     if(!rifle.visible)return;
     view.position.copy(parent.position);view.position.y+=1.4;
@@ -95,7 +126,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
     set('Thigh.'+side,v,0,0);set('Shin.'+side,-Math.max(0,v),0,0);
     set('Arm.'+side,-v,0,0);
    }
-   aim?.(live,kick);
+   aim?.(live,kick,t);
   }});
  }
  const kit=Promise.all([load('./assets/Patrol.glb'),load('./assets/arsenal/pulse.glb?v=grips1'),FieldGrips.load(new T.GLTFLoader())]).then(parts=>{
@@ -104,7 +135,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
   return parts;
  });
  const lawyer=new T.Group();lawyer.visible=false;scene.add(lawyer);
- const ready=Promise.all([actor(lawyer,true),...guards.map(g=>actor(g.g))]).catch(console.error);
+ const ready=Promise.all([actor(lawyer),...guards.map((g,i)=>actor(g.g,roster[i%roster.length]))]).catch(console.error);
  const bars=new T.Group();scene.add(bars);bars.position.set(x,y,z-1.4);
  const metal=new T.MeshStandardMaterial({color:0x293139,roughness:.45});
  function rail(parent,X,Y,Z,w,h,d){
