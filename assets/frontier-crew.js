@@ -503,12 +503,20 @@
   loft(0x36454f,[[1594,141,150,0,-7],[1601,151,158,0,-7],[1620,152,159,0,-7],
    [1683,144,154,0,-8],[1727,114,124,0,-10],[1756,64,78,0,-11],[1766,1,1]],28,.9);
   loft(0x202834,[[1595,153,162,0,-6],[1611,154,163,0,-6],[1617,152,161,0,-6]],26,.9);
+  // Project the lip over the brow, blending back into the side rails.
+  loft(0x202834,[[1596,152,160,0,-6],[1591,153,162,0,-6],
+   [1599,154,163,0,-6],[1611,153,162,0,-6]],36,.9,(pt,a)=>{
+    pt[2]+=Math.pow(Math.cos(a),4)*({1596:0,1591:38,1599:40,1611:0}[pt[1]]);
+  },-Math.PI/2,Math.PI);
   pad(0x556874,0,1655,148,40,38,12);
   for(const s of sides){
    pad(0x202b35,s*133,1591,-33,19,36,66);
    pad(0x708087,s*150,1588,-39,5,17,49);
    for(const z of [-64,-30,4])oval(brass,s*156,1592,z,4,5,5,8,5);
-   tube(ink,[[s*143,1600,42],[s*135,1558,34],[s*102,1492,56],[s*41,1451,83]],6);
+   // Route the strap outside the cheek and underneath the jaw.
+   tube(ink,[[s*143,1600,42],[s*130,1558,47],[s*110,1492,66],
+    [s*87,1432,83],[s*59,1389,96],[s*35,1372,100],[0,1368,100]],7);
+   pad(0x374047,s*106,1480,70,11,16,17);
    tube(0x67747a,[[s*68,1622,140],[s*67,1706,113],[s*42,1754,29],[s*59,1739,-75]],5);
    for(const z of [-56,-24,8])oval(ink,s*140,1669,z,6,7,10,10,6);
    line(brass,[0,1672,163],[s*23,1643,163],5);
@@ -531,7 +539,7 @@
     geo.setAttribute('skinWeight',new T.Float32BufferAttribute(b.weight,4));
    }else geo.translate(0,-1.562,0);
    if(gearOnly&&(name==='helmet'||name.startsWith('helmPlate'))){
-    geo.translate(0,-1.59,0);geo.scale(.76,.8,.83);geo.translate(0,1.608,0);
+    geo.translate(0,-1.59,0);geo.scale(.78,.8,.86);geo.translate(0,1.613,.005);
    }
    geo.setIndex(b.index);geo.computeVertexNormals();geo.computeBoundingSphere();
    const shiny=/iris|eyes|visor/.test(name);
