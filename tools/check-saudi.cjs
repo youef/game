@@ -72,6 +72,22 @@ async function test(){
   assert.ok(part(actor,'top0').morphTargetInfluences[0]<0);
   F.clothMotion(actor,1);
   assert.ok(part(actor,'Shemagh').morphTargetInfluences.every(v=>v===0));
+  const shapes=new Set();
+  for(const drape of Object.keys(W.catalog.drape)){
+   for(const headwear of ['shemagh','ghutra']){
+    const chosen={...look,drape,headwear};
+    assert.ok(W.apply(id,chosen));
+    const synced=W.unpack(id,chosen.base,W.pack(id,W.current(id)));
+    assert.deepEqual(synced,chosen);
+    await F.dress(actor,id,synced);
+    const scarf=part(actor,'Shemagh');
+    shapes.add(scarf.geometry);
+    assert.equal(!!scarf.material.map,headwear==='shemagh');
+    F.clothMotion(actor,1.6,8,1.3);
+    assert.ok(scarf.morphTargetInfluences[1]>.7);
+   }
+  }
+  assert.equal(shapes.size,8);
   await F.dress(actor,id,{...look,headwear:'off'});
   assert.ok(part(actor,'helmet').visible&&part(actor,'helmPlate4').visible);
   assert.equal(part(actor,'Shemagh'),undefined);

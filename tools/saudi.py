@@ -207,10 +207,11 @@ def tailoring(cloth):
     for s,k in [(-1,'_R'),(1,'_L')]:
         loft(cloth,[(118,40,44,s*139,0,.58),(205,44,48,s*136,0,.65),(330,50,55,s*133,-6,.56)],{'Shin'+k:1},16)
 
-def headdress():
-    scarf=Cloth(textile())
-    trim=Cloth(material('Selvedge',(1,.985,.93)))
-    cord=Cloth(material('Agal',(.012,.011,.015),.62))
+weave=textile()
+border=material('Selvedge',(1,.985,.93))
+braid=material('Agal',(.012,.011,.015),.62)
+def headdress(style):
+    scarf,trim,cord=Cloth(weave),Cloth(border),Cloth(braid)
     # Crown with a centre peak and folded, cream edge framing the face.
     def crown(u,v,j):
         a=(u-.5)*tau
@@ -246,18 +247,61 @@ def headdress():
                 (v*v*8*sin(a),v*v*67,-v*v*148),
                 (v*13*cos(a+8*v),v*v*26*sin(4*a),v*27*sin(4*a+7*v)))
     scarf.grid(40,24,back,True)
+    # Fold a broad band over the opposite shoulder or close around the neck.
+    if style in ('sheikh','knight'):
+        high=style=='knight'
+        def wrap(u,v,j):
+            a=(u-.5)*pi*1.21
+            f=cos(4*pi*v+u*3)
+            x=(157 if high else 222)*sin(a)
+            y=(1468 if high else 1330)+v*(75 if high else 107)
+            y+=(-46 if high else -110)*cos(a)+(15 if high else 88)*sin(a)
+            # Roll the ends down and behind the shoulder.
+            end=smooth((abs(a)-.88)/.95)
+            x*=1-.42*end
+            y-=end*(65 if high else 107)
+            z=(162 if high else 213)*cos(a)+6*f+10*sin(pi*v)
+            return ((x,y,z),(u,v*.26),weights(y),.84+.09*f,
+                    (4,0,0),(0,3,4),(0,2*f,3*f))
+        scarf.grid(48,12,wrap)
+        def piping(u,v,j):
+            p,uv,w,c,*d=wrap(u,v*(.21 if high else .42),j)
+            return ((p[0]*1.02,p[1]-1,p[2]*1.02),uv,w,c,*d)
+        trim.grid(48,6,piping)
     for s in [-1,1]:
         # Continuous fold over the shoulder beneath the overlapping tails.
         def shoulder(u,v,j):
+            tucked=style in ('daily','cobra','swords') or (style=='falcon' and s>0)
             a=.86+u*1.62
             drop=smooth(v)
+            if tucked:a+=.52*drop
             roll=sin(6*pi*u-2*v)
             y=1611-v*(303-94*sin(pi*u))
             x=sin(a)*(99+72*drop+roll*(3+5*v))
+            if style=='cobra':
+                x+=sin(a)*(71*sin(pi*v)**.7+25*(1-v))
+                y+=44*sin(pi*v)
+            if style=='daily':
+                x-=29*drop
+            if tucked and style!='cobra':y+=54*drop
             z=2+cos(a)*(116+104*drop)
             return ((s*x,y,z),(u*.43,v*.68),weights(y),.82+.08*roll,
                     (v*v*8,0,0),(s*v*v*9,0,0),(s*v*4*roll,0,0))
         scarf.grid(24,14,shoulder,s>0)
+        # Turned-back ends fan over the temples, leaving the chest open.
+        if style in ('cobra','swords') or (style=='falcon' and s<0):
+            def turn(u,v,j):
+                a=pi*.5*v
+                roll=sin(3*pi*u+v*2)
+                reach={'cobra':182,'swords':148,'falcon':195}[style]
+                x=sin(a)*(reach+6*roll-23*u-28*v**5)
+                y=1633+81*cos(a)-181*v**4-22*u+5*roll
+                z=103-190*u-55*v+9*roll
+                if style=='falcon':y+=34*sin(2*a)
+                return ((s*x,y,z),(u*.45,v*.62),head,.88+.08*roll)
+            scarf.grid(20,18,turn,s<0)
+        if style in ('daily','cobra') or (style=='knight' and s<0) or (style=='falcon' and s>0):
+            continue
         # Draped front tails. The inside edge rolls outward to a contrasting hem.
         def tail(u,v,j):
             t=smooth((v-.22)/.31)
@@ -268,6 +312,20 @@ def headdress():
             z=(1-t)*(8+126*cos(a))+t*(163+11*fold-88*(u-.22)**2+v*16)
             # Hold the inside fold away from the ears and the cheek.
             x+=30*sin(pi*min(1,v*2.4))*(1-u)**2
+            if style in ('swords','royal','sheikh','knight','falcon'):
+                spread={'swords':110,'royal':199,'sheikh':166,'knight':152,'falcon':132}[style]
+                center={'swords':223,'royal':168,'sheikh':143,'knight':153,'falcon':158}[style]
+                x+=t*(center-130+(u-.5)*(spread-120+40*v))
+                y+=t*(abs(2*u-1)*42-55)*v
+                if style=='swords':
+                    z-=t*(46+25*u)
+                    if s<0:
+                        z-=t*177
+                if style=='royal':
+                    x+=t*20*v
+                    z-=t*60*u
+                if style=='knight':
+                    x-=t*42*v
             k=v*v
             return ((s*x,y,z),(u*.49,v*1.38),weights(y),.87+.105*fold,
                     (k*52,k*10*s,k*15*s),(s*k*38,k*26,k*22),(s*15*v*sin(6*v),k*12*cos(5*u),k*16*sin(3*u+5*v)))
@@ -288,5 +346,11 @@ def save(file,parts):
 thobe=robe()
 tailoring(thobe)
 save('thobe.glb',[thobe.finish()])
-save('shemagh.glb',[part.finish() for part in headdress()])
+for style in ['classic','cobra','sheikh','knight','daily','swords','falcon','royal']:
+    parts=[part.finish() for part in headdress(style)]
+    save('shemagh'+('' if style=='classic' else '-'+style)+'.glb',parts)
+    for part in parts:
+        part.name=style+' '+part.data.materials[0].name
+        part.hide_set(style!='classic')
+        part.hide_render=style!='classic'
 bpy.ops.wm.save_as_mainfile(filepath=str(folder.parents[3]/'SaudiCollection.blend'))

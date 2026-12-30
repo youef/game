@@ -682,7 +682,8 @@
   const request={};a.request=request;
   const W=window.FrontierWardrobe,look=W.normalize(p.id,outfit);
   const hair=look.headwear==='off'&&look.hair!=='bare'&&look.hair!==W.defaultHair[p.id]?look.hair+'.glb':null;
-  const files=[hair,W.catalog.top[look.top][2],W.catalog.bottom[look.bottom][2],look.headwear==='off'?null:'shemagh.glb'];
+  const scarf=look.drape==='classic'?'shemagh.glb':'shemagh-'+look.drape+'.glb';
+  const files=[hair,W.catalog.top[look.top][2],W.catalog.bottom[look.bottom][2],look.headwear==='off'?null:scarf];
   const [design,...options]=await Promise.all([prepare(p),...files.map(file=>file&&accessory(file))]);
   if(!actors.has(root)||a.request!==request)return false;
   const pieces={};
@@ -720,7 +721,7 @@
    v.top0.material.map=window.FrontierAtelier.textile('cotton');
   }
   if(a.covered&&v.sash)v.sash.visible=false;
-  a.cloth=[a.thobe&&v.top0,v.Shemagh,v.Selvedge].filter(Boolean);
+  a.cloth=[a.thobe&&v.top0,v.Shemagh,v.Selvedge].filter(part=>part?.morphTargetInfluences?.length===3);
   equipment(root,{});
   return true;
  }

@@ -11,6 +11,11 @@
    summit:['جاكيت بسحّاب','Trail jacket','summit.glb']
   },
   headwear:{off:['بدون','None'],shemagh:['شماغ أحمر وعقال','Red shemagh & agal'],ghutra:['غترة بيضاء وعقال','White ghutra & agal']},
+  drape:{
+   classic:['الكلاسيكية','Classic'],cobra:['الكوبرا','Cobra'],sheikh:['الشيوخ','Sheikhs'],
+   knight:['الفارس','Knight'],daily:['العملية','Practical'],swords:['السيفين','Twin swords'],
+   falcon:['الصقر','Falcon'],royal:['الملكية','Royal']
+  },
   outer:{off:['بدون','None'],field:['سترة جيوب','Field vest']},
   bottom:{shorts:['شورت','Shorts'],cargo:['كارغو','Cargo'],denim:['جينز','Jeans']},
   fabric:{cotton:['قطن','Cotton'],check:['مربعات','Plaid'],camo:['تمويه','Camo'],stripe:['مخطط','Stripes']},
@@ -26,7 +31,7 @@
   const base=F.isOutfit(key)?key:'original',look=F.outfits[base];
   return {base,hair:defaultHair[p.id],hairColor:'#302018',skin:'',iris:'',
    top:look.thobe?'thobe':look.sleeves?'long':'tee',headwear:look.headwear||'off',
-   bottom:look.pants?'cargo':'shorts',outer:look.vest?'field':'off',
+   drape:'classic',bottom:look.pants?'cargo':'shorts',outer:look.vest?'field':'off',
    fabric:'cotton',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
    shirt:hex(look.shirt),accent:hex(look.accent??p.vest),pants:hex(look.shorts??p.shorts),
    shoes:'#ffffff',neck:hex(p.scarf),jaw:0,nose:0,mouth:0,brow:0,chin:0,stubble:0};
@@ -43,6 +48,7 @@
  function changeOutfit(id,raw,key){
   const next=preset(id,key),before=normalize(id,raw);
   for(const k of ['hair','skin','hairColor','iris',...faceKeys])next[k]=before[k];
+  if(next.top==='thobe')next.drape=before.drape;
   return next;
  }
  // Only send non-default values. Never send snapshot names or storage contents.
