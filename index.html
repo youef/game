@@ -24,7 +24,9 @@ iframe{position:fixed;left:0;top:0;width:100%;height:100%;border:0;transform-ori
 const world=document.createElement('iframe');
 world.title=document.title;
 world.allow='fullscreen; autoplay; clipboard-write';
-world.src='./world.html?v=side1'+location.search+location.hash;
+const source=new URL('./world.html'+location.search+location.hash,location.href);
+source.searchParams.set('v','side2');
+world.src=source.href;
 document.body.append(world);
 const invite=new URL(location.href);
 if(invite.searchParams.has('room')){
