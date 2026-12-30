@@ -75,14 +75,20 @@
   function clothes(){
    const external=!!W.catalog.top[draft.top][2];
    const presets=Object.fromEntries(Object.entries(F.outfits).map(([k,v])=>[k,[v.ar,v.en]]));
-   return choice('base',t('أطقم جاهزة','Outfit presets'),presets)
-    +choice('top',t('القطعة العلوية','Top'))+paint('shirt',t('لون القماش','Fabric color'))
-    +choice('fabric',t('النقشة','Pattern'))
+   const thobe=draft.top==='thobe',covered=draft.headwear!=='off';
+   const main=choice('base',t('أطقم جاهزة','Outfit presets'),presets)
+    +choice('headwear',t('غطاء الرأس','Headwear'))
+    +(covered?'<p>'+t('يخفي غطاء الرأس الخوذة والحقيبة مع بقاء الحماية وسعة التخزين.','Headwear hides the helmet and backpack. Protection and capacity stay the same.')+'</p>':
+      thobe?'<p>'+t('تختفي الحقيبة مع الثوب وتبقى سعتها كما هي.','The thobe hides the backpack without changing capacity.')+'</p>':'')
+    +choice('top',t('اللباس','Garment'))+paint('shirt',thobe?t('لون الثوب','Thobe color'):t('لون القماش','Fabric color'));
+   const shoes=paint('shoes',t('لون الحذاء','Shoes'));
+   if(thobe)return main+shoes;
+   return main+choice('fabric',t('النقشة','Pattern'))
     +(external?'':choice('outer',t('السترة','Vest')))
     +((!external&&draft.outer==='field')||draft.bottom==='shorts'?paint('accent',t('السترة والحواف','Vest & trim')):'')
     +choice('bottom',t('القطعة السفلية','Bottoms'))+paint('pants',t('لون البنطال','Bottom color'))
-    +choice('scarf',t('إكسسوارات','Accessories'))+(draft.scarf==='on'?paint('neck',t('لون الوشاح','Scarf color')):'')
-    +paint('shoes',t('لون الحذاء','Shoes'));
+    +(covered?'':choice('scarf',t('إكسسوارات','Accessories'))+(draft.scarf==='on'?paint('neck',t('لون الوشاح','Scarf color')):''))
+    +shoes;
   }
   function library(){
    panel.innerHTML=`<div class="look-new"><input maxlength="32" autocomplete="off" placeholder="${t('اسم السكن','Look name')}" aria-label="${t('اسم السكن','Look name')}">${btn('save',t('حفظ نسخة','Save copy'),'plus')}</div>
@@ -161,6 +167,9 @@
     case 'reset':draft=W.preset(id);render(true);update();break;
     case 'choose':
      if(key==='base')draft=W.changeOutfit(id,draft,value);
+     else if(key==='top'&&value==='thobe'&&draft.top!=='thobe'){
+      draft.top=value;draft.shirt='#f8f6ef';
+     }
      else draft[key]=value;
      render();update();
      panel.querySelector(`[data-key="${key}"][data-value="${value}"]`)?.focus({preventScroll:true});break;

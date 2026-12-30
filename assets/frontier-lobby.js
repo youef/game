@@ -68,8 +68,9 @@
    const next=prefs.theme==='moon'?'sun':'moon';
    q('flTheme').innerHTML=icon(next);q('flTheme').setAttribute('aria-label',next==='moon'?t('الخلفية الليلية','Night backdrop'):t('خلفية الغروب','Sunset backdrop'));
   }
-  // Preview is opt-in. Render only when something changes and release the
+  // Keep the static portrait for standard outfits. Release the preview's
   // context before starting the world, particularly on mobile Safari.
+  const draped=look=>look.top==='thobe'||look.headwear!=='off';
   const outfits=Object.keys(F.outfits);
   let preview=null,studio=null;
   function customize(fromWorld=false){
@@ -132,7 +133,16 @@
     cam.position.set(0,target+.05*z,Math.max(z,z*.51/cam.aspect));
     cam.lookAt(0,target,0);cam.updateProjectionMatrix();draw();
    }
-   let frame=0;
+   let frame=0,windFrame=0,lastWind=0;
+   function windPreview(now){
+    if(!prefs.motion)return;
+    if(now-lastWind>=50&&!canvas.hidden&&!shell.hidden){
+     lastWind=now;
+     F.clothMotion(actor,now/1000,0,.44+.21*Math.sin(now*.0019),actor.rotation.y);
+     draw();
+    }
+    windFrame=requestAnimationFrame(windPreview);
+   }
    function turn(radians){
     actor.rotation.y+=radians;
     if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()});
@@ -144,10 +154,12 @@
    preview={turn,zoom(mode){zoom=mode;resize()},select(look=W.current(id)){
     q('flOutfit').value=look.base;
     if(!studio){canvas.hidden=true;q('flPortrait').hidden=false}
-    F.stance(actor,studio?'nawaf':id);
+    F.stance(actor,studio||draped(look)?'nawaf':id);
     const ready=F.dress(actor,id,look);
     ready.then(applied=>{
      if(!applied||preview!==this)return;
+     cancelAnimationFrame(windFrame);
+     if(draped(look))windFrame=requestAnimationFrame(windPreview);
      q('flPortrait').hidden=true;canvas.hidden=false;draw();
      studio?.loaded(actor.userData.missingItem);
     });
@@ -155,7 +167,8 @@
    },dispose(){
     window.removeEventListener('resize',resize);
     canvas.removeEventListener('webglcontextlost',lost);
-    cancelAnimationFrame(frame);F.release(actor);renderer.dispose();renderer.forceContextLoss?.();canvas.remove();
+    cancelAnimationFrame(windFrame);cancelAnimationFrame(frame);
+    F.release(actor);renderer.dispose();renderer.forceContextLoss?.();canvas.remove();
    }};
    q('flNote').textContent='';
    q('flOutfit').hidden=false;q('flInspect').setAttribute('aria-pressed','true');
@@ -165,7 +178,8 @@
   function choose(next){
    id=next;const p=profile(),i=profiles.indexOf(p);
    shell.style.setProperty('--accent',p.color);
-   preview?.select();
+   if(!preview&&draped(W.current(id)))inspect();
+   else preview?.select();
    q('flPortrait').style.backgroundPositionX=(50*i)+'%';
    q('flPortrait').classList.remove('arrive');void q('flPortrait').offsetWidth;q('flPortrait').classList.add('arrive');
    q('flHeroName').textContent=t(p.name,p.en);q('flRole').textContent=t(p.role,p.title);

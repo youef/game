@@ -7,6 +7,9 @@
  ];
  const outfits={
   original:{ar:'الأصلية',en:'Original',shirt:0x252936,vest:true,scarf:true},
+  najd:{ar:'ثوب أبيض',en:'Pearl thobe',thobe:true,shirt:0xf8f6ef,headwear:'shemagh'},
+  nafood:{ar:'ثوب رملي',en:'Sand thobe',thobe:true,shirt:0xbb9770,headwear:'ghutra'},
+  midnight:{ar:'ثوب كحلي',en:'Midnight thobe',thobe:true,shirt:0x233349,headwear:'shemagh'},
   desert:{ar:'الصحراء',en:'Desert',accent:0xb38446,shirt:0xbc935e,shorts:0x644938,pants:true,scarf:true},
   forest:{ar:'الغابة',en:'Forest',accent:0x4d713e,shirt:0x2e4334,shorts:0x313930,vest:true,sleeves:true},
   arctic:{ar:'الثلج',en:'Arctic',accent:0xe2effb,shirt:0xabc8df,shorts:0x52677d,vest:true,scarf:true,sleeves:true,pants:true},
@@ -652,7 +655,15 @@
     const layers=[];
     scene.traverse(mesh=>{
      if(!mesh.isSkinnedMesh)return;
-     if(!compatible(mesh))throw Error('Incompatible wardrobe rig');
+     // Blender orders joints by hierarchy. Convert the cached accessory once
+     // so every actor can bind it directly to the shared explorer bone order.
+     if(!compatible(mesh)){
+      const order=mesh.skeleton.bones.map(b=>index[b.name.replace('_','.')]);
+      if(order.length!==joints.length||order.includes(undefined)||new Set(order).size!==joints.length)
+       throw Error('Incompatible wardrobe rig');
+      const ids=mesh.geometry.attributes.skinIndex;
+      for(let v=0;v<ids.count;v++)ids.setXYZW(v,order[ids.getX(v)],order[ids.getY(v)],order[ids.getZ(v)],order[ids.getW(v)]);
+     }
      layers.push({geo:mesh.geometry,material:mesh.material,dye:mesh.material.name==='Dye'});
     });
     if(!layers.length)throw Error('Empty wardrobe item');
@@ -670,8 +681,8 @@
   if(helmet!==undefined)a.gear.helmet=helmet;
   const request={};a.request=request;
   const W=window.FrontierWardrobe,look=W.normalize(p.id,outfit);
-  const hair=look.hair!=='bare'&&look.hair!==W.defaultHair[p.id]?look.hair+'.glb':null;
-  const files=[hair,W.catalog.top[look.top][2],W.catalog.bottom[look.bottom][2]];
+  const hair=look.headwear==='off'&&look.hair!=='bare'&&look.hair!==W.defaultHair[p.id]?look.hair+'.glb':null;
+  const files=[hair,W.catalog.top[look.top][2],W.catalog.bottom[look.bottom][2],look.headwear==='off'?null:'shemagh.glb'];
   const [design,...options]=await Promise.all([prepare(p),...files.map(file=>file&&accessory(file))]);
   if(!actors.has(root)||a.request!==request)return false;
   const pieces={};
@@ -682,12 +693,34 @@
    options[i]?.forEach((layer,j)=>pieces[slot+j]={...layer,slot});
    if(files[i]&&!options[i])look[slot]=slot==='top'?'long':'shorts';
   }
-  const signature=files.map((file,i)=>options[i]?file:'').join('/');
+  if(design.shirt)options[3]?.forEach(layer=>{
+   const name=layer.material.name;
+   if(name==='Shemagh'&&look.headwear==='ghutra'){
+    if(!layer.white){
+     layer.white=layer.material.clone();
+     layer.white.map=null;
+     layer.white.color.setHex(0xfffbf1).convertSRGBToLinear();
+    }
+    pieces[name]={...layer,material:layer.white};
+   }else pieces[name]=layer;
+  });
+  const signature=files.map((file,i)=>options[i]?file:'').join('/')+':'+look.headwear;
   if(a.design!==design||a.signature!==signature){
    mount(root,a,design,pieces);a.signature=signature;
   }
   root.userData.missingItem=!design.shirt||files.some((file,i)=>file&&!options[i]);
   window.FrontierAtelier.dress(a,p,look);
+  const v=a.pieces;
+  a.thobe=look.top==='thobe'&&!!v.top0;
+  a.covered=!!v.Shemagh;
+  if(a.thobe){
+   for(const name of ['shorts','legs','trousers','waist','trim','cargo','straps','sash']){
+    if(v[name])v[name].visible=false;
+   }
+   v.top0.material.map=window.FrontierAtelier.textile('cotton');
+  }
+  if(a.covered&&v.sash)v.sash.visible=false;
+  a.cloth=[a.thobe&&v.top0,v.Shemagh,v.Selvedge].filter(Boolean);
   equipment(root,{});
   return true;
  }
@@ -695,10 +728,10 @@
   const a=actors.get(root);if(!a)return;
   const v=a.pieces,g=Object.assign(a.gear,options);
   if(!v.helmet)return;
-  v.helmet.visible=!!g.helmet;v.crown.visible=!g.helmet&&!a.bare;
+  v.helmet.visible=!!g.helmet&&!a.covered;v.crown.visible=!g.helmet&&!a.bare&&!a.covered;
   v.armor.visible=!!g.vest;v.chute.visible=!!g.chute;
   for(let level=1;level<=4;level++){
-   if(v['helmPlate'+level])v['helmPlate'+level].visible=!!g.helmet&&g.helmetLevel>=level;
+   if(v['helmPlate'+level])v['helmPlate'+level].visible=v.helmet.visible&&g.helmetLevel>=level;
    if(v['vestPlate'+level])v['vestPlate'+level].visible=!!g.vest&&g.armorLevel>=level;
   }
   const finishes=[0xffffff,0x82d3be,0x79bafd,0xf4bc73,0xff856b];
@@ -707,8 +740,29 @@
    piece.material.metalness=.12+level*.13;
    piece.material.roughness=.72-level*.08;
   }
-  v.bag.visible=v.rank.visible=!g.chute;
+  v.bag.visible=v.rank.visible=!g.chute&&!a.thobe&&!a.covered;
+  if(a.covered){
+   if(v.harness)v.harness.visible=false;
+   if(v.straps)v.straps.visible=false;
+  }
   v.rank.material.color.setHex(g.rank??0xf4c882).convertSRGBToLinear();
+ }
+ // The rig follows the pose. These three Blender shapes only displace loose
+ // fabric. Keep weights per actor even when the GLB buffers are shared.
+ function clothMotion(root,time,speed=0,breeze=0,yaw=0){
+  const cloth=actors.get(root)?.cloth;
+  if(!cloth?.length)return;
+  const travel=clamp(speed/8),wind=clamp(breeze*.72);
+  const side=Math.cos(yaw)-.31*Math.sin(yaw);
+  const headwind=-Math.sin(yaw)-.31*Math.cos(yaw);
+  const wave=.72*Math.sin(time*6.2)+.28*Math.sin(time*11.3+.6);
+  const cross=Math.max(-1,Math.min(1,wind*side*(.87+.13*wave)+travel*.12*Math.sin(time*5)));
+  const wake=clamp(travel*.79+wind*(.29+.57*Math.max(0,headwind))+.1*travel*wave);
+  const flutter=clamp(.69*travel+wind)*wave;
+  for(const part of cloth){
+   const w=part.morphTargetInfluences;
+   w[0]=cross;w[1]=wake;w[2]=flutter;
+  }
  }
  function expression(root,closed,gaze){
   const {bones,pieces:{eyes,iris}}=actors.get(root);
@@ -772,5 +826,5 @@
   }
  }
  function preload(id){return prepare(profiles.find(p=>p.id===id)||profiles[0])}
- window.FrontierCrew={profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,expression,fabric,release,stance};
+ window.FrontierCrew={profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,clothMotion,expression,fabric,release,stance};
 })();

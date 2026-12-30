@@ -6,9 +6,11 @@
    sweep:['مسرّح','Sweep'],fade:['تدريج','Fade'],knot:['مربوط','Knot'],curls:['مجعد','Curls'],bare:['حليق','Shaved']
   },
   top:{
+   thobe:['ثوب سعودي','Saudi thobe','thobe.glb'],
    tee:['قميص قصير','T-shirt'],long:['كم طويل','Long sleeve'],
    summit:['جاكيت بسحّاب','Trail jacket','summit.glb']
   },
+  headwear:{off:['بدون','None'],shemagh:['شماغ أحمر وعقال','Red shemagh & agal'],ghutra:['غترة بيضاء وعقال','White ghutra & agal']},
   outer:{off:['بدون','None'],field:['سترة جيوب','Field vest']},
   bottom:{shorts:['شورت','Shorts'],cargo:['كارغو','Cargo'],denim:['جينز','Jeans']},
   fabric:{cotton:['قطن','Cotton'],check:['مربعات','Plaid'],camo:['تمويه','Camo'],stripe:['مخطط','Stripes']},
@@ -23,7 +25,8 @@
   const p=F.profiles.find(p=>p.id===id)||F.profiles[0];
   const base=F.isOutfit(key)?key:'original',look=F.outfits[base];
   return {base,hair:defaultHair[p.id],hairColor:'#302018',skin:'',iris:'',
-   top:look.sleeves?'long':'tee',bottom:look.pants?'cargo':'shorts',outer:look.vest?'field':'off',
+   top:look.thobe?'thobe':look.sleeves?'long':'tee',headwear:look.headwear||'off',
+   bottom:look.pants?'cargo':'shorts',outer:look.vest?'field':'off',
    fabric:'cotton',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
    shirt:hex(look.shirt),accent:hex(look.accent??p.vest),pants:hex(look.shorts??p.shorts),
    shoes:'#ffffff',neck:hex(p.scarf),jaw:0,nose:0,mouth:0,brow:0,chin:0,stubble:0};

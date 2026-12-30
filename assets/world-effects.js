@@ -284,13 +284,16 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  line.setAttribute('position',new T.BufferAttribute(xyz,3));
  const bolt=new T.Line(line,new T.LineBasicMaterial({color:0xe1ecff,transparent:true,depthWrite:false}));
  scene.add(bolt);bolt.frustumCulled=false;bolt.visible=false;
- let next=3,thunder=-1;
+ let next=3,thunder=-1,breeze=0,localBreeze=0;
  function weather(dt,inside){
   const t=clock.value;
   reflectU.fxWet.value=A.wet;reflectU.fxRain.value=A.rain;
   haze.value=A.dust;dust.visible=!inside&&!S.over&&A.dust>.025;dust.position.copy(cam.position);
   rainM.visible=A.rain>.03&&!inside&&!S.over;
-  wind.value=inside?0:(.25+.4*A.rain+1.05*A.dust+.045*Math.min(9,m.speed))*(1+.24*Math.sin(t*1.9));
+  const gust=1+.24*Math.sin(t*1.9);
+  breeze=(.25+.4*A.rain+1.05*A.dust)*gust;
+  localBreeze=inside?0:breeze;
+  wind.value=inside?0:breeze+.045*Math.min(9,m.speed)*gust;
   flash.value=Math.max(0,flash.value-dt*2.9);
   if(A.rain>.65&&dt>0){
    next-=dt;
@@ -350,6 +353,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   marks.visible=!S.over&&clock.value-lastMark<19;
  }
  return {step,eyes,bindWind,supplyAudio,get first(){return first},get muted(){return muted},
+  get breeze(){return breeze},get localBreeze(){return localBreeze},
   setAudio(value,silent){
    const wasMuted=muted;
    muted=!!silent;level=.58*Math.max(0,Math.min(100,value))/80;

@@ -16,7 +16,7 @@ THREE.GLTFLoader.prototype.loadAsync=function(url){
  return new Promise((resolve,reject)=>this.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'',resolve,reject));
 };
 require('../assets/frontier-crew.js');require('../assets/wardrobe.js');require('../assets/atelier.js');require('../assets/gathering-landmark.js');require('../assets/summit-gear.js');require('../assets/expedition-sites.js');
-const src=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),chunk=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i+1);assert(i>=0&&j>i,a+' to '+b);return src.slice(i,j)};
+const src=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8'),chunk=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i+1);assert(i>=0&&j>i,a+' to '+b);return src.slice(i,j)};
 const terrain=chunk('const N=641','const gunz=')+chunk('const sst=(a,b,x)','const CHARACTER_OPTIONS=');
 const HM_B64=src.match(/const HM_B64="([^"]+)"/)[1];
 require('../assets/expedition.js');
@@ -27,7 +27,7 @@ global.devicePixelRatio=3;global.innerWidth=844;global.innerHeight=390;
 require('../assets/world-quality.js');
 const graphics=chunk('const pavementMaps=new Map()', 'applyDetail(worldQuality.getMode());');
 new Function('assert',`
- const R={shadowMap:{},capabilities:{getMaxAnisotropy:()=>16,maxTextureSize:4096},getPixelRatio(){return this.ratio||1},setPixelRatio(v){this.ratio=v}};
+ const R={domElement:{addEventListener(){}},shadowMap:{},capabilities:{getMaxAnisotropy:()=>16,maxTextureSize:4096},getPixelRatio(){return this.ratio||1},setPixelRatio(v){this.ratio=v}};
  const sun=new THREE.DirectionalLight(),weave=new THREE.Texture(),pores=new THREE.Texture(),tmap=new THREE.Texture(),dtex=new THREE.Texture();
  const asphalt=new THREE.MeshStandardMaterial(),citySurface=asphalt.clone(),ASPHALT_NORMAL='n',ASPHALT_ROUGH='r';
  let loads=0;
@@ -197,7 +197,7 @@ window.frontierMobile=hz===30;
 async function checkCrew(){
  const actorSource=chunk(' avatar:async (id,skin)=>{','\n};\nconst worldRemoteVehicles');
  const motion=chunk('const damp=(x,y,rate,dt)','function animateCharacter(');
- const game=new Function("const lerp=(a,b,t)=>a+(b-a)*t,clamp=(n,a,b)=>Math.max(a,Math.min(n,b));"+motion+"return {"+actorSource+"}")();
+ const game=new Function("effects","const lerp=(a,b,t)=>a+(b-a)*t,clamp=(n,a,b)=>Math.max(a,Math.min(n,b));"+motion+"return {"+actorSource+"}")({breeze:.5});
  const mp=fs.readFileSync(path.join(__dirname,'../assets/world-multiplayer.js'),'utf8');
  const receive=mp.slice(mp.indexOf('  function receive(v)'),mp.indexOf('  function nearestDriver('));
  Object.assign(game,{scene:new THREE.Scene(),vehicleIds:[],characters:FrontierCrew.profiles.map(p=>p.id)});
@@ -229,6 +229,15 @@ async function checkCrew(){
   assert(p.body.getObjectByName('frontier-trousers').visible);
   assert(p.body.getObjectByName('frontier-helmet').visible);
   assert(!p.body.getObjectByName('frontier-vest').visible);
+  deliver({...msg,character:id,outfit:'najd',kit:1,moving:true,pace:8});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(p.target.pace,8);
+  assert(!p.body.getObjectByName('frontier-helmet').visible);
+  const scarf=p.body.getObjectByName('frontier-Shemagh');
+  for(let i=0;i<30;i++)p.body.worldAnimate(i/30,true,1000,0,null,p.target.pace);
+  assert(scarf.morphTargetInfluences[1]>.7);
+  p.body.worldSeat();
+  assert(scarf.morphTargetInfluences.every(v=>v===0));
  }
  // The same preview instance must work at arbitrary angles after repeated swaps.
  const model=FrontierCrew.rig();
