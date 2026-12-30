@@ -245,7 +245,9 @@
   }
   const entryMat=asphalt.clone();nightLighting?.ground(entryMat);entryMat.polygonOffset=true;entryMat.polygonOffsetFactor=-1;
   feederStrip(-ENTRY,ENTRY,entryMat).userData.roadSurface="feeder";
-  feederStrip(-ENTRY-ENTRY_WALK,-ENTRY,pave,.18,true);feederStrip(ENTRY,ENTRY+ENTRY_WALK,pave,.18,true);
+  if(!site.joinedWalk){
+   feederStrip(-ENTRY-ENTRY_WALK,-ENTRY,pave,.18,true);feederStrip(ENTRY,ENTRY+ENTRY_WALK,pave,.18,true);
+  }
   // Alternate compact fixtures on the feeder sidewalks.
   if(nightLighting)for(let d=ROAD_OUTER+6,i=0;d<length-9;d+=16,i++){
    const side=i%2?1:-1,w=(ENTRY+ENTRY_WALK-.25)*side;
@@ -297,7 +299,7 @@
     return ringY+(dr>ROAD_OUTER&&!(along>0&&w<=ENTRY)?.18:0);
    }
    const dx=xx-ring.x,dz=zz-ring.z,along=dx*ex+dz*ez,across=Math.abs(dx*nx+dz*nz);
-   if(along>=0&&along<=length&&across<=ENTRY+ENTRY_WALK){
+   if(along>=0&&along<=length&&across<=(site.joinedWalk?ENTRY:ENTRY+ENTRY_WALK)){
     const h=feederY(along);
     return h+(across>ENTRY?.18:0);
    }

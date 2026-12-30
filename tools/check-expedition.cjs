@@ -31,19 +31,27 @@ new Function('assert',terrain+chunk('// Cut the final terrain grid','// renderer
  const scene=new THREE.Scene(),gravel=new THREE.MeshBasicMaterial(),sidewalkMat=gravel,curbMat=gravel;
  `+chunk('roads.forEach(Rd=>{\n const n=Rd.length,W=roadWidth(Rd)','  const y=p.h+ROAD_LIFT;')+'}});\n'+sidewalks+`
  let samples=0;
- for(const [points,indices] of [[walkVertices,walkIndices],[bank,bankIndices]]){
-  assert(indices.length>0);
-  for(let j=0;j<indices.length;j+=3){
-   const mean=k=>(points[indices[j]*3+k]+points[indices[j+1]*3+k]+points[indices[j+2]*3+k])/3;
-   const x=mean(0),y=mean(1),z=mean(2);
-   // Vertical end caps have no horizontal area.
-   if(points===bank&&points[indices[j]*3]===points[indices[j+2]*3]&&points[indices[j]*3+2]===points[indices[j+2]*3+2])continue;
-   assert(walkHeight(x,z)>=y-1e-5,'Missing sidewalk support at '+x+','+z);
-   if(points===walkVertices)assert(Math.abs(surfaceAt(x,z)-y)<.03,'Incorrect step at '+x+','+z);
-   samples++;
+ assert(landmarkSite.joinedWalk&&seam>0);
+ for(let i=10;i<seam;i++)assert.equal(beach[i].walkMask,3,'Beach sidewalk gap '+i);
+ // Both terrain LODs use these grid samples. No corner may pierce the slab.
+ for(let i=0;i<walkVertices.length;i+=3){
+  const x=walkVertices[i],y=walkVertices[i+1],z=walkVertices[i+2];
+  for(const step of [CELL,CELL*2]){
+   const a=Math.floor(x/step)*step,b=Math.floor(z/step)*step;
+   for(const u of [a,a+step])for(const v of [b,b+step])
+    assert(hAt(u,v)<y-.01,'Terrain above sidewalk near '+x+','+z);
   }
  }
- console.log(samples,'walk and verge triangles checked');
+ const points=walkVertices,indices=walkIndices;
+ for(let j=0;j<indices.length;j+=3){
+   const mean=k=>(points[indices[j]*3+k]+points[indices[j+1]*3+k]+points[indices[j+2]*3+k])/3;
+   const x=mean(0),y=mean(1),z=mean(2);
+   assert(y>hAt(x,z)+.04,'Buried paving '+x+','+z);
+   assert(walkHeight(x,z)>=y-1e-5,'Missing sidewalk support at '+x+','+z);
+   assert(Math.abs(surfaceAt(x,z)-y)<.03,'Incorrect step at '+x+','+z);
+   samples++;
+ }
+ console.log(samples,'paving triangles checked');
 `)(assert);
 // Exercise the real profile changes and map caches without a GPU.
 global.matchMedia=()=>({matches:true});
