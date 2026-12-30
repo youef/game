@@ -81,7 +81,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
 </style><script src="./assets/world-effects.js?v=explorers1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=city2"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
-<script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
+<script src="./assets/world-quality.js?v=recover1"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=field21"></script>
 <script src="./assets/field-grips.js?v=finishes1"></script>
@@ -769,7 +769,7 @@ if(landmarkSite){
 // renderer
 const cv=$('cv');
 function createGameRenderer(canvas){
- const options={canvas,antialias:true,powerPreference:window.frontierMobile?'low-power':'high-performance'};
+ const options={canvas,antialias:!window.frontierMobile,powerPreference:window.frontierMobile?'low-power':'high-performance'};
  try{return new THREE.WebGLRenderer(options)}
  catch(error){
   if(!/creating WebGL context/i.test(error.message))throw error;
@@ -2956,7 +2956,8 @@ cv.addEventListener('wheel',e=>{
 function resize(){
  const viewport=window.visualViewport,rect=cv.getBoundingClientRect?.(),w=Math.round(rect?.width||viewport?.width||innerWidth),h=Math.round(rect?.height||viewport?.height||innerHeight);
  if(!w||!h)return;
- R.setSize(w,h,false);cam.aspect=w/h;cam.fov=window.frontierMobile?(w>h?55:64):60;cam.updateProjectionMatrix();PSC.value=h*R.getPixelRatio()*.866;enforceLandscape();
+ if(cv.width!==Math.floor(w*R.getPixelRatio())||cv.height!==Math.floor(h*R.getPixelRatio()))R.setSize(w,h,false);
+ cam.aspect=w/h;cam.fov=window.frontierMobile?(w>h?55:64):60;cam.updateProjectionMatrix();PSC.value=h*R.getPixelRatio()*.866;enforceLandscape();
 }
 let resizeTimer;
 function queueResize(){clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,80)}
@@ -3728,6 +3729,13 @@ function applyDetail(mode){
 }
 applyDetail(worldQuality.getMode());
 window.addEventListener('world-detail',e=>applyDetail(e.detail));
+cv.addEventListener('webglcontextlost',()=>{
+ clearInput();S.run=false;br.classList.remove('on');
+});
+cv.addEventListener('webglcontextrestored',()=>{
+ clearInput();last=performance.now();resize();
+ msg('تمت استعادة الرسوم');
+});
 gear=window.createSummitGear({THREE,scene,S,player,avatar:cs,pose:poseBone,peaks,surface:surfaceAt,terrain:hAt,
  camps:SITES.camps,obstacles:OB,
  supplyAudio:effects.supplyAudio,heal:n=>combat.heal(n),close:()=>setMenuOpen(false),openMap:()=>{miniVisible=true;mini.style.display='block'},
