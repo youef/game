@@ -154,13 +154,7 @@
   // Connected circular road and pedestrian plaza.
   const world=new T.Group();scene.add(world);
   band(world,ring.x,ring.z,ROAD_INNER,ROAD_OUTER,0,TAU,ringY,asphalt).userData.roadSurface="roundabout";
-  const island=mesh(world,new T.CylinderGeometry(7.9,8.1,.45,64),stone);
-  island.position.set(ring.x,ringY+.02,ring.z);
-  band(world,ring.x,ring.z,0,6.7,0,TAU,ringY+.26,green);
-  band(world,ring.x,ring.z,7.2,7.8,0,TAU,ringY+.27,light);
-  band(world,ring.x,ring.z,2.4,2.7,0,TAU,ringY+.28,bronze,64);
-  band(world,ring.x,ring.z,5.8,6.05,0,TAU,ringY+.28,light,64);
-  OB.push([ring.x,ring.z,ROAD_INNER-.25]);
+  window.ararClock=window.installArar({T,world,ring,ringY,loadGLBFile,OB,POI,nightLighting,angle});
   const ringAngle=Math.atan2(road.z-ring.z,road.x-ring.x);
   const delta=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   function ringPieces(pieces,material){
@@ -195,25 +189,6 @@
    marks.push([12.1,12.23,a,a+.065,ringY+.025,3]);
   }
   ringPieces(marks,light);
-  const lampPosts=new T.InstancedMesh(cube,dark,36),lampHeads=new T.InstancedMesh(cube,glow,36);
-  let lampCount=0;
-  for(let i=0;i<36;i++){
-   const a=i*TAU/36;
-   if(delta(a,ringAngle)<Math.asin((ENTRY+ENTRY_WALK+1.3)/17.5)||delta(a,ringAngle+Math.PI)<.32)continue;
-   const xx=ring.x+Math.cos(a)*17.5,zz=ring.z+Math.sin(a)*17.5;
-   dummy.position.set(xx,ringY+.56,zz);dummy.rotation.set(0,0,0);dummy.scale.set(.13,.72,.13);dummy.updateMatrix();
-   lampPosts.setMatrixAt(lampCount,dummy.matrix);
-   dummy.position.y=ringY+.97;dummy.scale.set(.22,.15,.22);dummy.updateMatrix();
-   lampHeads.setMatrixAt(lampCount++,dummy.matrix);
-  }
-  lampPosts.count=lampHeads.count=lampCount;world.add(lampPosts,lampHeads);
-  if(nightLighting)for(let i=0;i<10;i++){
-   const a=(i+.5)*TAU/10;
-   if(delta(a,ringAngle)<.60||delta(a,ringAngle+Math.PI)<.35)continue;
-   const xx=ring.x+Math.cos(a)*17.85,zz=ring.z+Math.sin(a)*17.85;
-   nightLighting.pole({x:xx,z:zz,base:ringY+.18,dx:-Math.cos(a),dz:-Math.sin(a),height:4.9,arm:1.8,range:15,kind:'roundabout'});
-   OB.push([xx,zz,.28]);
-  }
   const surfaceLines=[];
   function ribbon(points,left,right,material,raise=0){
    const v=[],idx=[];
@@ -312,9 +287,10 @@
     if(d<8*2.1)return y+.58*2.1;
     return y+.53;
    }
+   if(dr<ROAD_INNER)return ringY+.18+.145*clamp(1+Math.floor((4.35-dr)/.36),0,4);
    if(dr<=OUTER){
     const w=Math.abs((xx-ring.x)*nx+(zz-ring.z)*nz),along=(xx-ring.x)*ex+(zz-ring.z)*ez;
-    return ringY+(dr>ROAD_OUTER&&!(along>0&&w<=ENTRY)?.18:dr<ROAD_INNER?.27:0);
+    return ringY+(dr>ROAD_OUTER&&!(along>0&&w<=ENTRY)?.18:0);
    }
    const dx=xx-ring.x,dz=zz-ring.z,along=dx*ex+dz*ez,across=Math.abs(dx*nx+dz*nz);
    if(along>=0&&along<=length&&across<=ENTRY+ENTRY_WALK){
@@ -333,8 +309,6 @@
    const districtPath=window.frontierMobile?'./assets/district-mobile/':'./assets/district/';
    loadGLBFile(districtPath+'district-tree.glb').then(g=>{
     for(const [xx,yy,zz] of treeSites){const o=g.scene.clone(true);o.scale.setScalar(.55);o.position.set(xx,yy,zz);o.rotation.y=xx;group.add(o)}
-    const centerTree=g.scene.clone(true);centerTree.position.set(ring.x,ringY+.27,ring.z);
-    centerTree.scale.setScalar(.8);world.add(centerTree);
    }).catch(console.warn);
   }
   loadGLBFile('./assets/GatheringLandmark.glb').then(g=>{

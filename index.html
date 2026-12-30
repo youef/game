@@ -68,7 +68,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/world-effects.js?v=explorers1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/gathering-landmark.js?v=context4"></script>
+</style><script src="./assets/world-effects.js?v=explorers1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=1"></script><script src="./assets/gathering-landmark.js?v=arar1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
@@ -98,7 +98,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1"></script>
-<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=grips1"></script><script src="./assets/world-multiplayer.js?v=land1"></script><script src="./assets/english-ui.js?v=bike22"></script><script src="./assets/frontier-crew.js?v=grips1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=grips1"></script><script src="./assets/world-multiplayer.js?v=land1"></script><script src="./assets/english-ui.js?v=arar1"></script><script src="./assets/frontier-crew.js?v=grips1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/survival.js?v=grips1"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=land1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
@@ -2370,6 +2370,12 @@ function cityDoorStep(dt){
  }
 }
 function clipCityCamera(tx,tz,ex,ez){
+ const clock=window.ararClock;
+ if(clock&&Math.hypot(tx-clock.ring.x,tz-clock.ring.z)<30){
+  const dx=ex-tx,dz=ez-tz,x=tx-clock.ring.x,z=tz-clock.ring.z;
+  const a=dx*dx+dz*dz,b=x*dx+z*dz,d=b*b-a*(x*x+z*z-2.56);
+  if(b<0&&d>0)return clamp((-b-Math.sqrt(d))/a,.04,1);
+ }
  if(Math.abs(tx-CITY.x)>125||Math.abs(tz-CITY.z)>125)return 1;
  let limit=1;
  const vx=ex-tx,vz=ez-tz;
@@ -2516,6 +2522,10 @@ function tp(x,z){if(S.dead||S.towerFall)return;expedition?.reset();S.towerFall=f
   mountainSlide.active=false;mountainSlide.vx=mountainSlide.vz=mountainTumble=mountainTumblePhase=0;
   S.yaw=top?Math.PI:0;S.face=S.fa=top?0:Math.PI;S.pitch=top?.26:.12;
   msg(top?'مطل '+peak.name+' · اسحب لتغيير زاوية النظر':'اتبع العلامات البرتقالية إلى القمة');
+ }
+ const clock=window.ararClock;
+ if(clock&&x===clock.entry.x&&z===clock.entry.z){
+  S.yaw=Math.atan2(x-clock.ring.x,z-clock.ring.z);S.face=S.fa=S.yaw+Math.PI;S.pitch=.05;S.dist=8;
  }
  if(window.grocerySpawn&&Math.hypot(x-window.grocerySpawn.x,z-window.grocerySpawn.z)<.01){S.yaw=0;S.face=Math.PI;S.fa=Math.PI}}
 const POI=[["نقطة البداية",PS[0],PS[1]],["الشاطئ",PH[0],PH[1]],["ملتقى الوادي",PJ[0],PJ[1]],["قمة كثيب",PD[0],PD[1]],["المدينة الحديثة",CITY.x,CITY.z],...cityPlaces.slice(0,1),["ساحة المدينة",CITY.x+24,CITY.z+24],["كورنيش المدينة",500,573],...cityPlaces.slice(1),["تقاطع البر والمدينة",CITY_JUNCTION[0],CITY_JUNCTION[1]],["ممر الجبال",CITY_PASS[0],CITY_PASS[1]],...SITES.camps.map((c,i)=>{const [x,z]=c.L(8,15);return["بيت شعر "+(i+1),x,z]})];
@@ -2798,6 +2808,12 @@ function drawMini(){
  }
  c.fillStyle='#f5c542';SITES.camps.forEach(camp=>{c.beginPath();c.arc(mapX(camp.x),mapY(camp.z),5,0,Math.PI*2);c.fill()});
  c.fillStyle='#63e4d1';c.fillRect(mapX(CITY.x)-4,mapY(CITY.z)-4,8,8);c.fillStyle='#ff8d48';c.beginPath();c.arc(mapX(CITY_JUNCTION[0]),mapY(CITY_JUNCTION[1]),4,0,Math.PI*2);c.fill();
+ if(window.ararClock){
+  const {x,z}=window.ararClock.ring;
+  c.save();c.translate(mapX(x),mapY(z));c.fillStyle='#15212d';c.strokeStyle='#ffd682';c.lineWidth=2;
+  c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.fill();c.stroke();
+  c.beginPath();c.moveTo(0,-5);c.lineTo(0,0);c.lineTo(4,2);c.stroke();c.restore();
+ }
  gear?.mark(c,mapX,mapY,scale);expedition?.draw(c,mapX,mapY);
  const yaw=S.car?S.car.th:S.face;
  c.translate(m,m);c.rotate(yaw);
@@ -3384,6 +3400,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
   cam.position.y+=.35;
   cam.rotation.set(-S.pitch+.05,S.yaw,0,'YXZ');
  }
+ window.ararClock?.tick(A.lamp);
  window.FieldGrips.daylight(A.L);
  window.arsenal?.tick();
  window.FrontierCrew.grip(cs,window.arsenal?.armed?2:window.frontierSurvival?.carrying?1:0);
