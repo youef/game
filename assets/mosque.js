@@ -2,7 +2,7 @@ window.addArarMosque=function({city,cityDoors,cityBoxes,cityPlaces,loadGLBFile},
  const name='جامع الأمير عبدالله بن مساعد';
  cityPlaces.push([name,x,z+15]);
  const T=THREE;
- loadGLBFile('./assets/arar-mosque.glb').then(({scene:hall})=>{
+ loadGLBFile('./assets/arar-mosque.glb?v=stone').then(({scene:hall})=>{
   hall.position.set(x,y,z);
   hall.traverse(o=>{
    if(!o.isMesh)return;
@@ -22,7 +22,9 @@ window.addArarMosque=function({city,cityDoors,cityBoxes,cityPlaces,loadGLBFile},
   city.add(hall);
   const wall=(a,b,w,d)=>cityBoxes.push({x:x+a,z:z+b,w,d,camera:true});
   wall(0,-11,31,.4);wall(2.8,-9.5,1.32,2);
+  wall(0,-17,34,.55);
   for(const s of [-1,1]){
+   wall(s*17,0,.55,34);wall(s*10,17,14.54,.55);
    wall(s*15.5,0,.42,22);wall(s*8.5,11,14,.42);
    wall(s*10,11,3.1,3.1);wall(s*3.55,12.7,.8,.8);
    for(const a of [5.6,12.8])for(const b of [-5.6,5.6])wall(s*a,b,1.28,1.28);

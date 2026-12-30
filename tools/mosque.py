@@ -121,6 +121,46 @@ for s in [-1,1]:
   for j in range(8):
    a=j*pi/4;drum(red,x+r*cos(a),y,z+r*sin(a),r*.13,h,r*.065,6)
  arch(x,23.25,z,.19,.052,.09,colors=(brass,brass))
+# Approximate enclosure on the existing city parcel. All positions are local.
+box(iv,0,-.055,0,34.6,.12,34.6)
+for x,z,w,d in [(0,-17,34,.3),(-17,0,.3,34),(17,0,.3,34),(-10,17,14,.3),(10,17,14,.3)]:
+ for m,y,h,e in [(rose,.18,.36,.08),(iv,.78,.84,0),(rose,1.23,.09,.07),(iv,1.33,.11,.15)]:
+  box(m,x,y,z,w+e,h,d+e)
+def pier(x,z,h):
+ box(iv,x,h/2,z,.54,h,.54)
+ for y,m,w in [(.16,rose,.64),(h-.27,rose,.62),(h,iv,.72)]:
+  box(m,x,y,z,w,.15,w)
+ drum(brass,x,h+.07,z,.23,.39,.035,8)
+for s in [-1,1]:
+ for i in range(9):pier(s*17,-17+i*4.25,1.65)
+ for i in range(1,5):pier(s*(17-i*3.5),17,2.85 if i==4 else 1.65)
+ lamp(s*3,2.05,16.64,.18)
+ # recessed cornices, reveals and ribs
+ for h,w in [(.28,.32),(6.78,.12),(7.26,.24),(8,.19)]:
+  box(rose,s*15.5,h,0,.59,w,22.5)
+  box(iv,s*15.5,h+.17,0,.7,.08,22.6)
+ for j in range(7):
+  box(rose,s*15.71,3.5,(j-3)*2.8+1.4,.18,6.5,.16)
+ for i in range(12):
+  a=s*(4.62+i*.89)
+  arch(a,6.65,11.28,.34,.1,.16,colors=(iv,iv))
+  box(rose,a,6.36,11.24,.63,.6,.1)
+ for j in range(7):
+  box(rose,s*3.54,.63+j*.51,12.7,.56,.12,.56)
+for x,r,b in [(0,5.6,7),(-9.2,3.6,4.6),(9.2,3.6,4.6)]:
+ for i in range(24):
+  def rib(k,a):
+   rad=(r+.17)*cos(k*pi/24)
+   return (x+rad*cos(a),8+(b+.045)*sin(k*pi/24),rad*sin(a))
+  a=i*pi/12
+  for k in range(12):face(red,rib(k,a),rib(k,a+.024),rib(k+1,a+.024),rib(k+1,a))
+# Mashrabiya grille over front glazing
+for x in [-13,-7,-4.5,4.5,7,13]:
+ for s in [-1,1]:
+  for i in range(-3,15):
+   y=1.1+i*.24
+   lo=max(-.78,1.1-y);hi=min(.78,4.22-y)
+   if hi>lo:face(wood,(x+s*lo,y+lo,11.24),(x+s*hi,y+hi,11.24),(x+s*hi,y+hi+.034,11.24),(x+s*lo,y+lo+.034,11.24))
 mesh=bpy.data.meshes.new("Arar")
 mesh.from_pydata(V,[],F)
 obj=bpy.data.objects.new("Prince Abdullah Mosque",mesh)
@@ -130,5 +170,48 @@ for c in "ffe6b6 e49670 87382b c69237 203361 fff7d6 962733 512819 f4b344 24182a"
  mat.diffuse_color=[(v/255)**2.2 for v in bytes.fromhex(c)]+[1]
  mesh.materials.append(mat)
 mesh.polygons.foreach_set("material_index",M)
+# Metric box projection and tileable limestone with recessed joints
+import numpy as np
+uv=mesh.uv_layers.new()
+for f in mesh.polygons:
+ axis=max(range(3),key=lambda i:abs(f.normal[i]))
+ for li in f.loop_indices:
+  p=V[mesh.loops[li].vertex_index]
+  uv.data[li].uv=(p[1 if axis==0 else 0]/4,p[1 if axis==2 else 2]/4)
+N=512
+y,x=np.mgrid[:N,:N]
+rng=np.random.default_rng(42)
+def noise(w,h):
+ grid=rng.normal(size=(h,w))
+ u=x*w/N;v=y*h/N;i=u.astype(int);j=v.astype(int)
+ return sum(grid[(j+b)%h,(i+a)%w]*abs(1-a-u+i)*abs(1-b-v+j) for a in [0,1] for b in [0,1])
+u=(x+64*((y//64)%2))%512
+grain=noise(12,42)*.034+noise(51,122)*.027+rng.normal(size=x.shape)*.034
+tone=rng.uniform(.80,.97,(8,4))[y//64,u//128]
+# joints coincide with the block boundaries
+joint=np.minimum(64-abs(u%128-64),32-abs(y%64-32))
+height=np.minimum(joint/3,1)+grain*.45
+dx,dy=[(np.roll(height,1,i)-np.roll(height,-1,i))*.48 for i in [1,0]]
+def image(name,rgb):
+ im=bpy.data.images.new(name,N,N,alpha=False)
+ im.colorspace_settings.name='Non-Color'
+ im.pixels.foreach_set(np.stack([*rgb,np.ones_like(x)],-1).astype('f').ravel())
+ im.pack()
+ return im
+c=np.clip(tone+grain-.29*np.exp(-joint),.23,1)
+normal=image('Chisel',(dx+.5,dy+.5,np.sqrt(np.maximum(0,1-dx*dx*4-dy*dy*4))*.5+.5))
+for idx in (iv,rose):
+ mat=mesh.materials[idx];mat.use_nodes=True
+ nodes=mat.node_tree.nodes;link=mat.node_tree.links.new
+ shader=nodes.get('Principled BSDF')
+ shader.inputs['Roughness'].default_value=.81
+ tex=nodes.new('ShaderNodeTexImage')
+ tint=(1,.93,.82) if idx==iv else (.88,.60,.48)
+ tex.image=image('Travertine '+mat.name,[c*v for v in tint])
+ tex.image.colorspace_settings.name='sRGB'
+ link(tex.outputs[0],shader.inputs['Base Color'])
+ bump=nodes.new('ShaderNodeTexImage');bump.image=normal
+ norm=nodes.new('ShaderNodeNormalMap')
+ link(bump.outputs[0],norm.inputs[1]);link(norm.outputs[0],shader.inputs['Normal'])
 bpy.ops.wm.save_as_mainfile(filepath="/workspace/ArarMosque.blend")
 bpy.ops.export_scene.gltf(filepath=os.path.abspath("assets/arar-mosque.glb"),export_format="GLB")
