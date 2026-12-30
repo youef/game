@@ -589,7 +589,7 @@
    part.parent.remove(part);
    discard(part);
   }
-  a.pieces={};a.design=design;a.face=null;
+  a.pieces={};a.grip=0;a.design=design;a.face=null;
   for(const [key,{geo,material,rigid,slot,dye}] of Object.entries({...design,...extras})){
    const own=!!dye||['helmet','armor','skin','vest','rank','shirt','shorts','trim','trousers','trainers','crown','brows','iris','sash'].includes(key);
    const mat=own?material.clone():material;
@@ -602,6 +602,38 @@
     part.bind(a.skeleton,new T.Matrix4());root.add(part);
    }
    a.pieces[key]=part;
+  }
+ }
+ // Closed gloves replace the unarticulated fingers only on this actor. A single
+ // sorted index buffer lets us switch between bare, tool and two-hand poses.
+ function grip(root,count){
+  const a=actors.get(root);
+  if(!a||a.grip===count)return;
+  a.grip=count;
+  for(const part of [a.pieces.skin,a.design?.shirt?null:a.pieces.cloth]){
+   if(!part)continue;
+   if(!part.userData.cuffs){
+    if(!count)continue;
+    if(!part.userData.ownGeometry){
+     part.geometry=part.geometry.clone();part.userData.ownGeometry=true;
+    }
+    const geo=part.geometry,{position,skinIndex}=geo.attributes;
+    const groups=[[],[],[]],idx=geo.index.array;
+    for(let i=0;i<idx.length;i+=3){
+     let group=0;
+     for(let j=i;j<i+3;j++){
+      const v=idx[j],x=position.getX(v),y=position.getY(v);
+      if(y<.827&&Math.abs(x)>.186&&(a.design.shirt||[5,11].includes(skinIndex.getX(v)))){
+       group=x<0?2:1;break;
+      }
+     }
+     groups[group].push(idx[i],idx[i+1],idx[i+2]);
+    }
+    idx.set(groups[0]);idx.set(groups[1],groups[0].length);
+    idx.set(groups[2],groups[0].length+groups[1].length);geo.index.needsUpdate=true;
+    part.userData.cuffs=[idx.length,groups[0].length+groups[1].length,groups[0].length];
+   }
+   part.geometry.setDrawRange(0,part.userData.cuffs[count]);
   }
  }
  const extras=new Map();
@@ -732,5 +764,5 @@
   }
  }
  function preload(id){return prepare(profiles.find(p=>p.id===id)||profiles[0])}
- window.FrontierCrew={profiles,outfits,isOutfit,rig,preload,dress,equipment,expression,fabric,release,stance};
+ window.FrontierCrew={profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,expression,fabric,release,stance};
 })();

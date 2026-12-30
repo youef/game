@@ -5,15 +5,36 @@ window.fieldWeapons=[
 ];
 // Support palm position along the fore-end, stock reach and recoil in metres.
 const gripProfiles={
- pulse:{support:.245,reach:.26,kick:.022},
- falcon:{support:.32,reach:.24,kick:.046},
- storm:{support:.285,reach:.25,kick:.034}
+ pulse:{support:.245,reach:.302,kick:.022},
+ falcon:{support:.32,reach:.286,kick:.046},
+ storm:{support:.285,reach:.294,kick:.034}
 };
+// Both the leather meshes and the arm solver use the same local grip frames.
+const gripTilt=.14;
+function fitWeaponGloves(model,mitten,id){
+ for(const left of [false,true]){
+  const glove=mitten.clone();
+  glove.name=left?'Support glove':'Trigger glove';
+  glove.rotation.x=gripTilt;
+  if(left){glove.position.z=gripProfiles[id].support;glove.scale.x=-1}
+  else glove.traverse(o=>{
+   const trigger=o.morphTargetDictionary?.Trigger;
+   if(trigger!=null)o.morphTargetInfluences[trigger]=1;
+  });
+  model.add(glove);
+ }
+}
 window.createWeaponPose=function(T,bones,pose){
  const vector=()=>new T.Vector3();
  const center=vector(),shoulder=vector(),axis=vector(),bend=vector(),elbow=vector();
  const wrist=vector(),palm=vector(),forward=vector(),side=vector(),from=vector(),to=vector();
  const delta=new T.Quaternion(),inverse=new T.Quaternion(),up=new T.Vector3(0,1,0);
+ const tilt=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),gripTilt);
+ function locate(model,profile,left){
+  palm.set(0,0,left?profile.support:0);
+  window.FieldGrips.wrist(wrist,left).applyQuaternion(tilt).add(palm).applyMatrix4(model.matrixWorld);
+  palm.applyMatrix4(model.matrixWorld);
+ }
  function point(bone,localAxis,target){
   bone.parent.getWorldQuaternion(inverse).invert();
   to.copy(target).sub(bone.getWorldPosition(from)).applyQuaternion(inverse).normalize();
@@ -41,19 +62,20 @@ window.createWeaponPose=function(T,bones,pose){
  }
  return function(model,id,cam,focus,recoil){
   const profile=gripProfiles[id];
+  // Advance the support shoulder instead of stretching the elbow at full scope.
+  pose('Body',.095,-.34-.06*focus,-.025);
+  cam.getWorldDirection(forward);
+  pose('Head',-.05-T.MathUtils.clamp(forward.y,-.55,.55)*.64,.31+.05*focus,-.13*focus);
   bones['Arm.R'].getWorldPosition(center);
   center.lerp(bones['Arm.L'].getWorldPosition(from),.5);
-  cam.getWorldDirection(forward);
   side.crossVectors(up,forward).normalize();
-  model.position.copy(center).addScaledVector(side,-.065).addScaledVector(up,-.17+.09*focus)
+  model.position.copy(center).addScaledVector(side,-.151).addScaledVector(up,-.153+.174*focus)
    .addScaledVector(forward,profile.reach-profile.kick*recoil);
   model.lookAt(to.copy(cam.position).addScaledVector(forward,65));
   model.rotateX(-recoil*profile.kick);
   model.updateMatrixWorld(true);
   // Keep the support wrist within reach even on steep camera angles.
-  const supportY=id==='storm'?.007:.037;
-  wrist.set(.027,supportY,profile.support).applyMatrix4(model.matrixWorld)
-   .addScaledVector(side,.041).addScaledVector(forward,-.06);
+  locate(model,profile,true);
   bones['Arm.L'].getWorldPosition(shoulder);
   const reach=bones['Forearm.L'].position.length()+bones['Hand.L'].position.length()-.006;
   const excess=axis.subVectors(wrist,shoulder).length()-reach;
@@ -61,19 +83,19 @@ window.createWeaponPose=function(T,bones,pose){
    model.position.addScaledVector(axis.normalize(),-excess);
    model.updateMatrixWorld(true);
   }
-  palm.set(-.012,.002,0).applyMatrix4(model.matrixWorld);
-  wrist.set(-.044,-.021,-.059).applyMatrix4(model.matrixWorld);
+  locate(model,profile,false);
   solve('R',-1);
-  palm.set(.027,supportY,profile.support).applyMatrix4(model.matrixWorld);
-  wrist.copy(palm).addScaledVector(side,.041).addScaledVector(forward,-.06);
+  locate(model,profile,true);
   solve('L',1);
  };
 };
-window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground,active,canLoot=active,msg,network,combat}){
+window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground,active,visible=()=>true,canLoot=active,msg,network,combat}){
  const guns=window.fieldWeapons,models={},loader=new T.GLTFLoader();
- await Promise.all([...guns.map(g=>g.id),'optic0','optic1','optic2','ammo','bolt','spark'].map(async id=>{
-  models[id]=(await loader.loadAsync('./assets/arsenal/'+id+'.glb')).scene;
- }));
+ const ids=[...guns.map(g=>g.id),'optic0','optic1','optic2','ammo','bolt','spark'];
+ const [mitten]=await Promise.all([window.FieldGrips.load(loader),...ids.map(async id=>{
+  models[id]=(await loader.loadAsync('./assets/arsenal/'+id+'.glb?v=grips1')).scene;
+  window.FieldGrips.finish(T,models[id]);
+ })]);
  const key='frontier-arsenal-v1',palette=[0x0ab2b4,0xffae32,0xb17cff,0xef4659,0xe2e9ef];
  let save={};
  try{save=JSON.parse(localStorage.getItem(key))||{}}catch{}
@@ -116,7 +138,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
  bagButton.innerHTML=window.fieldIcon('pack');swap.className='weapon-swap';
  bagButton.setAttribute('aria-label',window.GameI18n.t('الحقيبة','Backpack'));
  ui.prepend(bagButton);
- const art=id=>'./assets/arsenal/'+id+'.webp';
+ const art=id=>'./assets/arsenal/'+id+'.webp?v=grips1';
  function inventory(grid,close){
   guns.forEach((g,i)=>{
    const owned=!!save[g.id],ammo=save[g.id+'Ammo']||0,optic=save[g.id+'Scope'];
@@ -139,12 +161,16 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
  cross.id='aimReticle';cross.setAttribute('aria-hidden','true');document.body.append(cross);
  function paint(){
   const color=palette[save[guns[current].id+'Skin']||0];
-  weapon.traverse(o=>{if(o.isMesh&&o.material.name==='Skin')o.material.color.setHex(color)});
+  weapon.traverse(o=>{if(o.isMesh&&o.material.name==='Skin')o.material.color.setHex(color).convertSRGBToLinear().multiplyScalar(.78)});
   skin.style.color='#'+color.toString(16).padStart(6,'0');
  }
  function equip(i){
   held=aim=false;
-  if(weapon)scene.remove(weapon);
+  if(weapon){
+   scene.remove(weapon);
+   weapon.traverse(o=>{if(o.isMesh&&o.material.name==='Skin')o.material.dispose()});
+  }
+  focus=0;lastShot=-Infinity;lastPose=performance.now();
   current=i;weapon=null;
   strike.innerHTML=window.fieldIcon(i<0?'fist':'shot')+(i<0?'ضرب':'إطلاق');
   scope.setAttribute('aria-pressed','false');
@@ -158,6 +184,9 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   }
   window.frontierSurvival?.action('hands');
   const g=guns[i];weapon=models[g.id].clone();
+  fitWeaponGloves(weapon,mitten,g.id);
+  // Material clones isolate equipped skin colours from pickups on the ground.
+  weapon.traverse(o=>{if(o.isMesh&&o.material.name==='Skin')o.material=window.FieldGrips.paintLayer(o.material)});
   if(save[g.id+'Scope'])weapon.add(models['optic'+i].clone());
   document.querySelector('#survivalHotbar [data-a=hands]')?.setAttribute('aria-pressed','false');
   scene.add(weapon);paint();msg(g.name+' · ضرر '+g.damage+' · '+g.range+'م');
@@ -252,7 +281,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   const zoom=aim&&g?g.zoom:1;
   if(cam.zoom!==zoom){cam.zoom=zoom;cam.updateProjectionMatrix()}
   if(weapon){
-   weapon.visible=show;scope.hidden=!save[g.id+'Scope'];if(scope.textContent!==g.zoom+'×')scope.textContent=g.zoom+'×';
+   weapon.visible=show&&visible();scope.hidden=!save[g.id+'Scope'];if(scope.textContent!==g.zoom+'×')scope.textContent=g.zoom+'×';
    if(show){
     focus+=((aim?1:0)-focus)*(1-Math.exp(-(now-lastPose)/85));
     lastPose=now;

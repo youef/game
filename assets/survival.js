@@ -1,5 +1,5 @@
 // Four-metre bays and three-metre storeys. Local Z points towards the front.
-window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,blocked,damage,hand,bones={},clearInput=()=>{},editTerrain=()=>{},active,notify:worldNotice}){
+window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,blocked,damage,hand,bones={},pose,motion,canCarry=()=>true,clearInput=()=>{},editTerrain=()=>{},active,notify:worldNotice}){
  const T=THREE,{recipes,tools,edges:edge}=window.survivalCatalog;
  const names={wood:'خشب',stone:'حجر',food:'ثمار',water:'ماء'};
  const models={},root=new T.Group();root.name='Survival settlement';scene.add(root);
@@ -7,13 +7,15 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  const kit=window.diyar,loading=new Map();
  function loadModel(id){
   if(models[id])return Promise.resolve(models[id]);
-  if(!loading.has(id))loading.set(id,loader.loadAsync('./assets/survival/'+id+'.glb?v='+(kit[id]||tools[id]?'diyar1':'14')).then(({scene:model})=>{
+  if(!loading.has(id))loading.set(id,loader.loadAsync('./assets/survival/'+id+'.glb?v='+(tools[id]?'grips1':kit[id]?'diyar1':'14')).then(({scene:model})=>{
    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+   if(tools[id])window.FieldGrips.finish(T,model,true);
    return models[id]=model;
   }).finally(()=>loading.delete(id)));
   return loading.get(id);
  }
- await Promise.all([...Object.keys(recipes).filter(id=>id!=='cabana'&&!kit[id]),...Object.keys(tools),'leaf','landing','tree','ore','spring','bush'].map(loadModel));
+ const ids=[...Object.keys(recipes).filter(id=>id!=='cabana'&&!kit[id]),...Object.keys(tools),'leaf','landing','tree','ore','spring','bush'];
+ const [mitten]=await Promise.all([window.FieldGrips.load(loader),...ids.map(loadModel)]);
  // Tileable surface grain shared by all copies of each resource.
  function surfaceMap(type){
   const size=256,pixels=new Uint8Array(size*size*4);
@@ -113,8 +115,12 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    chips.push({m,life:.8,collect:i%3===0,v:new T.Vector3(Math.sin(angle)*speed,1.4+i%5*.32,Math.cos(angle)*speed)});
   }
  }
- let hitNode=null,workTime=0,workDuration=.65;
- function work(x,z){S.fa=Math.atan2(x-S.x,z-S.z);workDuration=.65/(1+(toolTier(state.tool)-1)*.2);workTime=workDuration}
+ let hitNode=null,workTime=0,workDuration=.65,melee=false;
+ function swingTool(){
+  if(!held?.visible||workTime>0)return;
+  melee=true;workDuration=workTime=.51;
+ }
+ function work(x,z){melee=false;S.fa=Math.atan2(x-S.x,z-S.z);workDuration=.65/(1+(toolTier(state.tool)-1)*.2);workTime=workDuration}
  let joinPools=true,kind='',rotation=0,level=0,ghost=null,held=null,cool=0,elapsed=0,saveTime=0,panel=false,warning=false;
  function save(){
   if(writing)return;
@@ -254,8 +260,8 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  }
  function equip(id){
   if(held)held.removeFromParent?held.removeFromParent():hand.remove(held);
-  held=null;state.tool=id;
-  if(id&&models[id]){held=models[id].clone(true);held.rotation.set(1.45,0,.2);held.position.set(0,.065,0);hand.add(held)}
+  held=null;workTime=0;state.tool=id;
+  if(tools[id]&&models[id])held=window.FieldGrips.mountTool(T,models[id].clone(),hand,mitten,id);
  }
  equip(state.tool);
  const t=(ar,en)=>window.GameI18n.t(ar,en);
@@ -279,7 +285,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
  const button=(a,content,attrs='')=>'<button type="button" data-a="'+a+'" '+attrs+'>'+content+'</button>';
  const label=k=>t((recipes[k]||tools[k]||[names[k]])[0],kit[k]?.en||labels[k]||k);
- const image=k=>'<img alt="" draggable="false" src="./assets/survival/previews/'+(k==='cabana'?'pergola':k)+'.webp'+(tools[k]?'?v=diyar1':'')+'">';
+ const image=k=>'<img alt="" draggable="false" src="./assets/survival/previews/'+(k==='cabana'?'pergola':k)+'.webp'+(tools[k]?'?v=grips1':'')+'">';
  const ui=document.createElement('section');ui.id='survivalUI';ui.dir=t('rtl','ltr');ui.dataset.noI18n='';document.body.append(ui);
  const camp=t('مخيم البقاء','Field camp'),interact=t('تفاعل','Interact');
  ui.innerHTML='<div class="sv-bar">'+button('menu',icon('camp')+'<span>'+camp+'</span>')+button('use',icon('use')+'<span>'+interact+'</span>')+'</div><div class="sv-placing" hidden>'+button('place',icon('check')+t('تثبيت','Place'))+button('rotate',icon('rotate')+t('تدوير','Rotate'))+button('join','')+button('level','')+button('range','')+button('cancel',icon('close'),'aria-label="'+t('إلغاء','Cancel')+'"')+'</div><section class="sv-menu" aria-label="'+camp+'" hidden></section>';
@@ -756,8 +762,10 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   else refreshSites();
  }
  if(cloud)cloud.bind(syncWorld,legacy);
- return {poolAt,shareBuild,receiveBuild,removeBuild,camera:design.camera,tick(dt){
-  ui.hidden=!active();hotbar.hidden=ui.hidden||panel;updateInteraction();if(ui.hidden)return;
+ return {swingTool,get carrying(){return !!held?.visible},poolAt,shareBuild,receiveBuild,removeBuild,camera:design.camera,tick(dt){
+  ui.hidden=!active();hotbar.hidden=ui.hidden||panel;updateInteraction();
+  if(held)held.visible=!ui.hidden&&canCarry()&&!window.arsenal?.armed;
+  if(ui.hidden)return;
   ripples.offset.x=(ripples.offset.x+dt*.045)%1;ripples.offset.y=(ripples.offset.y+dt*.018)%1;
   cool=Math.max(0,cool-dt);
   for(let i=chips.length-1;i>=0;i--){
@@ -770,14 +778,19 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    if(c.life<=0){root.remove(c.m);chips.splice(i,1)}
   }
   if(hitNode){hitNode.rotation.x=.045*Math.sin(cool*38)*cool/.65;if(!cool)hitNode=null}
-  if(workTime>0){
+  if(held?.visible&&pose){
+   workTime=Math.max(0,workTime-dt);
+   // The regular attack has a fixed 155 ms hit frame. Gathering scales with tier.
+   const t=1-workTime/workDuration;
+   const phase=melee?(t<.304?t*.67/.304:.67+(t-.304)*.33/.696):t;
+   window.FieldGrips.animateTool(pose,state.tool,phase,motion);
+  }else if(workTime>0&&!held){
    workTime=Math.max(0,workTime-dt);
    const phase=1-workTime/workDuration,swing=Math.sin(Math.PI*phase);
    if(bones['Arm.R'])bones['Arm.R'].rotation.x=-1.6*swing;
    if(bones['Forearm.R'])bones['Forearm.R'].rotation.x=.25+1.1*swing;
    if(bones['Hand.R'])bones['Hand.R'].rotation.x=-.35*swing;
-   if(held)held.rotation.x=1.45-.6*swing;
-  }else if(held)held.rotation.x=1.45;
+  }else workTime=0;
   for(const v of parts){
    if(!writing&&v.hinge&&v.p.lock&&v.p.open&&Date.now()>v.p.closeAt&&distance(v.p.x,v.p.z)>1.5){v.p.open=false;v.hinge.rotation.y=0;save()}
    if(v.crop&&v.p.planted){const growth=v.p.watered?Math.min(1,Math.max(0,1-(v.p.ready-Date.now())/60000)):0;v.crop.scale.setScalar(.32+.68*growth)}

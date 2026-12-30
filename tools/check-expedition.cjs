@@ -107,6 +107,19 @@ for(const p of crew.profiles){
  assert(!head.visible&&part(cs,'helmet').visible&&part(cs,'armor').visible);
  assert(!part(cs,'bag').visible&&part(cs,'chute').visible);
  const peer=crew.rig();await crew.dress(peer,p.id,'forest');
+ // The three real skins share source geometry. Cover only the equipped player's hands.
+ const skin=part(cs,'skin'),otherSkin=part(peer,'skin').geometry;
+ const full=skin.geometry.index.count;
+ crew.grip(cs,1);
+ const one=skin.geometry.drawRange.count;
+ assert(one<full&&one>full*.65);
+ crew.grip(cs,2);
+ assert(skin.geometry.drawRange.count<one);
+ assert(otherSkin.drawRange.count>=full);
+ assert.notEqual(skin.geometry,otherSkin);
+ crew.grip(cs,0);
+ assert.equal(skin.geometry.drawRange.count,full);
+ assert.equal(part(peer,'skin').geometry,otherSkin);
  assert.equal(part(peer,'sleeves').material,part(peer,'shirt').material);
  assert.notEqual(part(cs,'sleeves').material,part(cs,'shirt').material);
  const bare=part(peer,'legs').material;

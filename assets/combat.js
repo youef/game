@@ -34,6 +34,7 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
  function attack(){
   if(!allowed()||safe()||!S.grounded||now()-swing<640||hp<=0)return;
   swing=now();spent=false;seq++;
+  window.frontierSurvival?.swingTool?.();
  }
  hit.onpointerdown=e=>{e.preventDefault();e.stopPropagation();attack()};
  hit.onclick=e=>{if(e.detail===0)attack()};
@@ -52,7 +53,7 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
    spent=true;
    if(age<450&&!network().punch(seq))note('لا يوجد لاعب أمامك في المدى');
   }
-  if(age<510)window.heroStrike(pose,age,seq);
+  if(age<510&&!window.frontierSurvival?.carrying)window.heroStrike(pose,age,seq);
   if(recoil>0)pose('Body',-.23*recoil,0,.1*recoil);
  }
  draw();

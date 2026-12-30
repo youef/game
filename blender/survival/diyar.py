@@ -22,7 +22,7 @@ light='ffdc89'; glass='739aa7'
 def rgb(c):
  return tuple(((int(c[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4))+(1,)
 materials=[]
-for name,rough,metal in [('Woven and earthen',.77,0),('Brushed metal',.31,.52),('Amber lantern',.3,.08),('Tinted glazing',.16,.08)]:
+for name,rough,metal in [('Woven and earthen',.77,0),('Brushed metal',.31,.52),('Amber lantern',.3,.08),('Tinted glazing',.16,.08),('Oiled walnut',.43,0)]:
  m=bpy.data.materials.new(name);m.use_nodes=True
  nodes=m.node_tree.nodes;b=nodes.get('Principled BSDF')
  b.inputs['Metallic'].default_value=metal;b.inputs['Roughness'].default_value=rough
@@ -423,41 +423,57 @@ def camp(safari):
   fixture(0,1.421,0,lowtable,1.112,1.112,.8)
   fixture(2.994,-2.375,0,lamp,.58,.58,1.69)
 def tool(k):
- cyl(0,0,.286,.037,.587,teak,.03)
- cyl(0,0,.098,.046,.268,ink,.04)
- for i in range(8):cyl(0,0,-.018+i*.033,.047-i*.00075,.009,steel if i%3 else gold)
- cyl(0,0,.241,.047,.023,brass);cyl(0,0,.493,.042,.081,steel)
- cyl(0,0,.472,.044,.016,gold)
- if k in ('hammer','mallet'):
+ # 40 mm grip and a flared pommel. The long handles balance further up.
+ length={'saw':.205,'pick':.703,'hammer':.445,'sickle':.347,'axe':.581,
+         'mallet':.501,'shovel':.732}[k]
+ cyl(0,0,length/2,.021,length,teak,.017)
+ cyl(0,0,.013,.024,.026,steel,.023)
+ cyl(0,0,.027,.023,.006,gold)
+ if k!='saw':
+  cyl(0,0,.115,.022,.154,ink,.019)
+  for i in range(7):
+   cyl(0,0,.046+i*.023,.0226-i*.00046,.003,brass if i in (0,6) else steel)
+ cyl(0,0,length-.058,.022,.06,steel,.025)
+ cyl(0,0,length-.084,.023,.007,gold)
+ with at(z=length):
   if k=='mallet':
-   box(0,0,.558,.38,.156,.169,teak,.018)
-   for s in (-1,1):box(s*.131,0,.558,.025,.16,.175,brass,.006)
-  else:
-   box(.049,0,.563,.217,.093,.12,steel,.015)
-   for y in (-.027,.027):prism([(-.023,.623),(-.123,.616),(-.208,.539),(-.104,.573),(-.02,.531)],y,.039,steel)
-   rod((.141,0,.565),(.195,0,.565),.064,silver,n=14)
- elif k=='axe':
-  prism([(-.067,.512),(-.07,.627),(.219,.68),(.263,.495),(.198,.42),(.108,.499)],0,.079,steel)
-  prism([(.192,.672),(.219,.68),(.263,.495),(.198,.42),(.174,.452),(.224,.509)],0,.084,silver)
- elif k=='sickle':
-  for i in range(15):
-   a,b=-1.51+i*.289,-1.51+(i+1)*.289
-   f=lambda t,r:(r*cos(t),.73+r*sin(t))
-   prism([f(a,.205),f(b,.205),f(b,.153+.051*(i+1)/15),f(a,.153+.051*i/15)],0,.026,silver)
- elif k=='pick':
-  for s in (-1,1):
-   rod((0,0,.568),(s*.196,0,.546),.063,steel,.038,8)
-   rod((s*.196,0,.546),(s*.34,0,.443),.038,silver,.005,8)
- elif k=='shovel':
-  prism([(-.137,.575),(.137,.575),(.122,.775),(0,.86),(-.122,.775)],0,.036,steel)
-  rod((0,-.027,.46),(0,-.027,.793),.04,silver,.011)
-  for s in (-1,1):rod((s*.117,-.014,.58),(s*.104,-.014,.77),.016,silver,.01)
- elif k=='saw':
-  box(.011,0,.541,.152,.076,.168,oak,.021)
-  prism([(.083,.49),(.486,.487),(.48,.55),(.08,.621)],0,.024,silver)
-  for i in range(13):
-   x=.09+i*.03;prism([(x,.493),(x+.03,.493),(x+.014,.462)],0,.019,steel)
- for y in (-1,1):rod((0,0,.553),(0,.055*y,.553),.021,gold)
+   box(0,0,0,.233,.097,.112,teak,.012)
+   for side in (-1,1):
+    box(side*.082,0,0,.013,.099,.114,brass,.004)
+    box(side*.116,0,0,.009,.091,.104,oak,.004)
+  elif k=='hammer':
+   box(.014,0,0,.106,.048,.062,steel,.008)
+   for y in (-.013,.013):
+    prism([(-.02,.03),(-.071,.026),(-.111,-.023),(-.063,.001),(-.02,-.021)],y,.018,steel)
+   rod((.057,0,0),(.088,0,0),.022,steel,.026,16)
+   rod((.085,0,0),(.104,0,0),.03,silver,n=16)
+   rod((.102,0,0),(.107,0,0),.03,silver,.026,16)
+  elif k=='axe':
+   prism([(-.043,-.033),(-.043,.043),(.146,.074),(.171,-.062),(.132,-.121),(.07,-.045)],0,.048,steel)
+   prism([(.126,.071),(.146,.074),(.171,-.062),(.132,-.121),(.114,-.104),(.149,-.057)],0,.049,silver)
+   box(-.043,0,.005,.011,.05,.074,silver,.002)
+  elif k=='sickle':
+   for i in range(16):
+    a,b=-1.51+i*.287,-1.51+(i+1)*.287
+    f=lambda t,r:(r*cos(t),.16+r*sin(t))
+    prism([f(a,.171),f(b,.171),f(b,.134+.036*(i+1)/16),f(a,.134+.036*i/16)],0,.012,silver)
+  elif k=='pick':
+   for side in (-1,1):
+    mid=(side*.143,0,-.024)
+    rod((0,0,0),mid,.037,steel,.025,10)
+    rod(mid,(side*.249,0,-.094),.025,silver,.003,10)
+   box(0,0,0,.066,.081,.082,steel,.011)
+  elif k=='shovel':
+   prism([(-.099,0),(.099,0),(.089,.152),(0,.208),(-.089,.152)],0,.017,steel)
+   rod((0,-.012,-.05),(0,-.012,.149),.029,silver,.008)
+   for side in (-1,1):
+    rod((side*.088,-.008,.011),(side*.08,-.008,.145),.01,silver,.006)
+  elif k=='saw':
+   box(0,0,0,.071,.049,.083,oak,.008)
+   prism([(.011,-.04),(.414,-.045),(.408,.018),(.018,.071)],0,.008,silver)
+   for i in range(13):
+    x=.025+i*.029;prism([(x,-.039),(x+.03,-.039),(x+.014,-.059)],0,.006,steel)
+  for side in (-1,1):rod((0,0,0),(0,.032*side,0),.011,gold)
 
 catalog={}
 pieces=[]
@@ -483,13 +499,18 @@ def build(k,fn,category='',ar='',en='',wood=0,stone=0,w=0,d=0,h=0):
    z=mesh.vertices[mesh.loops[loop].vertex_index].co.z
    ao=.73+.27*min(1,max(0,z*3.7)) if category and h>0 else 1
    colors.data[loop].color=tuple(v*ao for v in color[:3])+(1,)
-  face.material_index=2 if c==light else 3 if c==glass else 1 if c in (gold,brass,steel,silver) else 0
+  if not category and len(face.vertices)==4 and abs(face.normal.z)<.08:
+   # Smooth the turned shaft and ferrules, retaining the blade and end faces.
+   r2=max(mesh.vertices[j].co.x**2+mesh.vertices[j].co.y**2 for j in face.vertices)
+   if r2<.0255**2:face.use_smooth=True
+  face.material_index=4 if not category and c in (teak,oak) else 2 if c==light else 3 if c==glass else 1 if c in (gold,brass,steel,silver) else 0
  o['module']=k;o['title']=ar or k
  if category:
   catalog[k]=dict(category=category,ar=ar,en=en,wood=wood,stone=stone,w=w,d=d,h=h)
   if bounds:catalog[k]['solids']=bounds
  bpy.context.view_layer.objects.active=o;o.select_set(True)
- bpy.ops.export_scene.gltf(filepath=str(dest/(k+'.glb')),export_format='GLB',use_selection=True,export_yup=True,export_texcoords=False)
+ if not category or '--tools' not in sys.argv:
+  bpy.ops.export_scene.gltf(filepath=str(dest/(k+'.glb')),export_format='GLB',use_selection=True,export_yup=True,export_texcoords=False)
  o.select_set(False);pieces.append(o)
 for k,fn,ar,en,c,s,w,d,h in [
  ('loungeChair',chair,'كرسي الواحة','Oasis chair',3,1,.63,.64,1.1),
@@ -521,7 +542,7 @@ build('villa',lambda:home(True),'ready','فيلا الواحة','Oasis villa',85
 build('bayt',lambda:camp(False),'ready','مخيم بيت الشعر','Sadu camp',42,24,8,8,3.88)
 build('safari',lambda:camp(True),'ready','مخيم السفاري','Safari lodge',46,28,8,8,4.87)
 for name in 'axe pick hammer sickle shovel mallet saw'.split():build(name,lambda:tool(name))
-(root/'assets/diyar.js').write_text('// Generated with blender/survival/diyar.py. Rectangles [x,z,width,depth,height] in local metres.\nwindow.diyar='+json.dumps(catalog,ensure_ascii=False,indent=1)+';\n')
+if '--tools' not in sys.argv:(root/'assets/diyar.js').write_text('// Generated with blender/survival/diyar.py. Rectangles [x,z,width,depth,height] in local metres.\nwindow.diyar='+json.dumps(catalog,ensure_ascii=False,indent=1)+';\n')
 # Arrange a source library, with buildings at the back and tools in the foreground.
 for i,o in enumerate(pieces):
  if i<21:o.location=(4.4*(i%6),4.6*(i//6),0)
@@ -547,6 +568,7 @@ bpy.ops.object.camera_add()
 cam=scene.camera=bpy.context.object;cam.data.type='ORTHO'
 for obj in pieces:obj.hide_render=True
 for o in pieces:
+ if '--tools' in sys.argv and o.name in catalog:continue
  o.hide_render=False
  fill.location=o.location+Vector((0,0,2.6))
  fill.data.energy=340 if catalog.get(o.name,{}).get('category')=='ready' else 0

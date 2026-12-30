@@ -73,7 +73,8 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/world-quality.js?v=detail6"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
 <script src="./assets/expedition.js?v=field21"></script>
-<script src="./assets/arsenal.js?v=field21"></script>
+<script src="./assets/field-grips.js?v=1"></script>
+<script src="./assets/arsenal.js?v=grips1"></script>
 <style>
 #survivalUI .sv-bar [data-a=menu]{display:none!important}
 body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-index:2;background:#152e40}
@@ -97,9 +98,9 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1"></script>
-<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=motion1"></script><script src="./assets/world-multiplayer.js?v=land1"></script><script src="./assets/english-ui.js?v=bike22"></script><script src="./assets/frontier-crew.js?v=guard15"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=grips1"></script><script src="./assets/world-multiplayer.js?v=land1"></script><script src="./assets/english-ui.js?v=bike22"></script><script src="./assets/frontier-crew.js?v=grips1"></script><script src="./assets/wardrobe.js?v=studio1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=guide18"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
-<script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/survival.js?v=land1"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=land1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
+<script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/survival.js?v=grips1"></script><script src="./assets/studio.js?v=studio1"></script><link rel="stylesheet" href="./assets/studio.css?v=studio1"><script src="./assets/frontier-lobby.js?v=land1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
 <link rel="stylesheet" href="./assets/diyar.css?v=diyar1">
 <link rel="stylesheet" href="./assets/frontier-land.css?v=land1">
@@ -3383,7 +3384,9 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
   cam.position.y+=.35;
   cam.rotation.set(-S.pitch+.05,S.yaw,0,'YXZ');
  }
+ window.FieldGrips.daylight(A.L);
  window.arsenal?.tick();
+ window.FrontierCrew.grip(cs,window.arsenal?.armed?2:window.frontierSurvival?.carrying?1:0);
  sun.position.set(tx+SUN.x*130,ty+SUN.y*130,tz+SUN.z*130);sun.target.position.set(tx,ty,tz);
  SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=tm;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
  lantern.position.set(S.x,S.y+1.8,S.z);lantern.intensity=S.car?0:A.lamp*1.5;nightLighting.step(S.x,S.z,A.lamp,S.over);
@@ -3730,11 +3733,11 @@ function gradePlots(builds,sites){
  poolMask.needsUpdate=true;
  refreshGround(changes);
 }
-window.startSurvival({clearInput,gradePlots,editTerrain:editSettlementTerrain,scene,S,ground:surfaceAt,water:isW,hand:rigBones['Hand.R'],bones:rigBones,damage:combat.damage,notify:msg,
+window.startSurvival({pose:poseBone,motion:locomotion,canCarry:()=>!locomotion.wet&&!worldMP.isRiding()&&!expedition.busy&&!S.towerFall&&!window.landmarkLift?.riding,clearInput,gradePlots,editTerrain:editSettlementTerrain,scene,S,ground:surfaceAt,water:isW,hand:rigBones['Hand.R'],bones:rigBones,damage:combat.damage,notify:msg,
  active:()=>window.frontierPlaying&&!menuOpen&&!S.dead&&!S.over&&!S.car&&!S.paused&&!aboard&&!expedition.room,
  blocked:(x,z,r)=>{if(!decorClear(x,z,r)||cityLane(x,z)||nearSite(x,z,r)||trailAt(x,z,r)||portDeckHeight(x,z)!==null||window.landmarkSurface?.(x,z)!=null)return true;const test={x,z};resolve(test,r);return Math.hypot(test.x-x,test.z-z)>.01||Math.abs(x)>HALF-6||Math.abs(z)>HALF-6}
 }).then(mode=>{window.frontierSurvival=mode}).catch(error=>{console.error(error);msg('تعذّر تحميل عِدّة البقاء. أعد تحميل اللعبة')});
-window.startArsenal({T:THREE,scene,S,cam,bones:rigBones,pose:poseBone,guards:militaryBase.guards,sites:weaponSites,ground:surfaceAt,msg,network:worldMP,combat,canLoot:()=>window.frontierPlaying&&!menuOpen&&!S.dead&&!S.car&&!S.paused&&!aboard&&!S.over&&!worldMP.isRiding()&&!document.querySelector('#survivalUI.sv-open'),active:()=>!document.getElementById('strike').hidden&&window.frontierPlaying&&!menuOpen&&!S.dead&&!S.car&&!S.paused}).then(a=>window.arsenal=a).catch(console.error);
+window.startArsenal({T:THREE,scene,S,cam,visible:()=>player.visible,bones:rigBones,pose:poseBone,guards:militaryBase.guards,sites:weaponSites,ground:surfaceAt,msg,network:worldMP,combat,canLoot:()=>window.frontierPlaying&&!menuOpen&&!S.dead&&!S.car&&!S.paused&&!aboard&&!S.over&&!worldMP.isRiding()&&!document.querySelector('#survivalUI.sv-open'),active:()=>!document.getElementById('strike').hidden&&window.frontierPlaying&&!menuOpen&&!S.dead&&!S.car&&!S.paused}).then(a=>window.arsenal=a).catch(console.error);
 worldMP.bindGame(worldGame);
 requestAnimationFrame(frame);scheduleDistantDetails();}
 
