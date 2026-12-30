@@ -2277,30 +2277,89 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
  function buildMilitaryBase(){
   const group=new THREE.Group();group.name='قاعدة حرس الصحراء';
   const X=CITY.x-188,Z=CITY.z-154,Y=surfaceAt(X,Z);
-  const wallMat=new THREE.MeshStandardMaterial({color:0x7a8178,roughness:.78});
-  const paintMat=new THREE.MeshStandardMaterial({color:0xd9d2bd,roughness:.64});
-  const darkMat=new THREE.MeshStandardMaterial({color:0x273239,metalness:.56,roughness:.32});
+  const paintMat=new THREE.MeshStandardMaterial({color:0x202617,roughness:.64});
+  const darkMat=new THREE.MeshStandardMaterial({color:0x11150e,metalness:.56,roughness:.32});
   const warningMat=new THREE.MeshStandardMaterial({color:0xffb52e,emissive:0x7d3500,emissiveIntensity:.7});
   const box=(m,x,y,z,w,h,d)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o};
-  const fence=(x,z,w,d)=>{
-   box(wallMat,x,Y+1.35,z,w,.16,.18);box(wallMat,x,Y+1.35,z,w,.18,.16);
-   box(wallMat,x-w/2,Y+1.35,z,.18,2.7,.18);box(wallMat,x+w/2,Y+1.35,z,.18,2.7,.18);
-   for(let p=-w/2+2;p<w/2;p+=2)box(wallMat,x+p,Y+1.35,z,.07,2.7,.07);
-  };
-  fence(X,Z-28,56,0);fence(X,Z+28,56,0);fence(X-28,Z,0,56);fence(X+28,Z,0,56);
-  const gate=box(darkMat,X,Y+2.2,Z-28,8,4,.3);box(paintMat,X,Y+4.45,Z-28,10,.22,.5);
+  // Clad the existing solid buildings. The original bounds and patrol routes stay intact.
+  const placements=new Map();
+  function bay(kind,x,y,z,angle=0,w=4,h=1,d=1){
+   if(!placements.has(kind))placements.set(kind,[]);
+   const m=new THREE.Matrix4().makeRotationY(angle);
+   m.scale(new THREE.Vector3(w/4,h,d));m.setPosition(x,y,z);
+   placements.get(kind).push(m);
+  }
+  const turn=Math.PI/2;
+  for(const side of [-1,1]){
+   for(let i=-26;i<=26;i+=4){
+    if(side>0||Math.abs(i)>4)bay('fence',X+i,Y,Z+side*28,side<0?Math.PI:0);
+    bay('fence',X+side*28,Y,Z+i,side*turn);
+   }
+   box(darkMat,X+side*4.35,Y+2,Z-28,.7,4,.85);
+   box(warningMat,X+side*4.35,Y+3.5,Z-28,.74,.18,.89);
+   for(let i=0;i<3;i++)bay('paving',X+side*2,Y-.102,Z-26+i*4);
+  }
+  box(paintMat,X,Y+4.45,Z-28,10,.92,.65);
+  for(let i=-4;i<=4;i++)box(warningMat,X+i,Y+4.12,Z-28.34,.44,.1,.05);
+  function assemble(){return Promise.all(Array.from(placements,async ([id,instances])=>{
+   const {scene:model}=await loadGLBFile('./assets/survival/'+id+'.glb?v='+(['balustrade','panorama'].includes(id)?'diyar1':'14'));
+   model.updateMatrixWorld(true);
+   model.traverse(o=>{
+    if(!o.isMesh)return;
+    const mat=o.material.clone(),name=mat.name;
+    // Repaint cedar locally, retaining the source texture's grain.
+    if(/cedar|Charred/.test(name)){
+     const olive=[0x242e19,0x333e22,0x29331a,0x414625];
+     mat.color.setHex(/Charred/.test(name)?0x12190f:olive[Number(name.slice(-1))]);
+     mat.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+       #include <map_fragment>
+       diffuseColor.rgb=diffuse*clamp(1.35*diffuseColor.r/diffuse.r,0.12,0.78);
+      `);
+     };
+    }
+    else if(id==='balustrade')mat.color.setHex(0x1b2117);
+    else mat.color.multiplyScalar(id==='paving'?.56:.68);
+    const batch=new THREE.InstancedMesh(o.geometry,mat,instances.length);
+    instances.forEach((m,i)=>batch.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(m,o.matrixWorld)));
+    batch.name='Outpost '+id;batch.receiveShadow=true;batch.frustumCulled=false;
+    group.add(batch);
+   });
+  })).catch(e=>console.warn('Outpost cladding unavailable',e))}
   const label=document.createElement('canvas');label.width=512;label.height=128;const c=label.getContext('2d');
   c.fillStyle='#19232a';c.fillRect(0,0,512,128);c.fillStyle='#f0c35d';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText('قاعدة حرس الصحراء',256,55);c.font='20px sans-serif';c.fillText('DESERT GUARD OUTPOST',256,92);
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(label),transparent:true}));sign.position.set(X,Y+5,Z-28.25);group.add(sign);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(label),transparent:true}));sign.rotation.y=Math.PI;sign.position.set(X,Y+4.95,Z-28.38);group.add(sign);
   const building=(x,z,w,d,title)=>{
-   box(paintMat,x,Y+2.2,z,w,4.4,d);box(darkMat,x,Y+4.55,z,w+.4,.22,d+.4);
+   box(darkMat,x,Y+2.2,z,w,4.4,d);
+   box(paintMat,x,Y+3.89,z,w+.14,1,d+.14);
+   for(const side of [-1,1]){
+    for(let i=-2;i<=2;i++){
+     const kind=i===0?'door':Math.abs(i)===1?'window':'wall';
+     bay(kind,x+i*4,Y,z+side*4.56,side<0?Math.PI:0,4,1.14);
+     bay('balustrade',x+i*4,Y+4.65,z+side*4.45,0,4,.68);
+    }
+    for(const offset of [-2.25,2.25]){
+     bay('wall',x+side*10.06,Y,z+offset,side*turn,4.5,1.14);
+     bay('balustrade',x+side*10,Y+4.65,z+offset,turn,4.5,.68);
+    }
+   }
+   box(darkMat,x,Y+4.55,z,w+.4,.22,d+.4);
    const plaque=document.createElement('canvas');plaque.width=256;plaque.height=64;const pc=plaque.getContext('2d');pc.fillStyle='#18252c';pc.fillRect(0,0,256,64);pc.fillStyle='#f3ce78';pc.font='bold 22px sans-serif';pc.textAlign='center';pc.fillText(title,128,40);
-   const p=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-1,4),.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(plaque),transparent:true}));p.position.set(x,Y+3,z-d/2-.02);group.add(p);
+   const p=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-1,4),.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(plaque),transparent:true}));p.rotation.y=Math.PI;p.position.set(x,Y+3.91,z-d/2-.1);group.add(p);
+   const back=p.clone();back.position.z=z+d/2+.1;back.rotation.y=0;group.add(back);
    cityBoxes.push({x,z,w,d,camera:true});
   };
   building(X-13,Z-12,20,9,'الثكنات');building(X+13,Z-12,20,9,'القيادة');building(X-13,Z+12,20,9,'المستودع');building(X+13,Z+12,20,9,'السجن');
   for(const [x,z] of [[X-24,Z-24],[X+24,Z-24],[X-24,Z+24],[X+24,Z+24]]){
-   box(darkMat,x,Y+3,z,2.5,6,2.5);box(paintMat,x,Y+6.2,z,3,.25,3);
+   box(darkMat,x,Y+3,z,2.5,6,2.5);box(paintMat,x,Y+6.1,z,4.4,.25,4.4);
+   for(const side of [-1,1]){
+    bay('panorama',x,Y+6.22,z+side*1.98,0,4,.65);
+    bay('panorama',x+side*1.98,Y+6.22,z,turn,4,.65);
+    bay('balustrade',x,Y+6.2,z+side*2.16,0,4.3,.75);
+    bay('balustrade',x+side*2.16,Y+6.2,z,turn,4.3,.75);
+   }
+   box(paintMat,x,Y+8.33,z,4.6,.24,4.6);
+   box(warningMat,x,Y+8.58,z,.23,.3,.23);
   }
   const guards=[];
   function guard(x,z,phase){
@@ -2309,7 +2368,7 @@ const msh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);
   }
   guard(X-4,Z-24,0);guard(X+4,Z-24,1.7);guard(X-20,Z,3.2);guard(X+20,Z,4.9);
   group.userData.guards=guards;group.userData.bounds={x:X,z:Z,w:56,d:56};scene.add(group);
-  window.desertGuardBase={group,guards,bounds:group.userData.bounds,warningAt:0};
+  window.desertGuardBase={group,guards,ready:assemble(),bounds:group.userData.bounds,warningAt:0};
  }
  buildCity();
  buildMilitaryBase();
@@ -3333,7 +3392,7 @@ function seatDriver(){
 }
 let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
  window.landmarkLift?.step(dt,tm);
- fishStep(tm);harborStep(tm);patrol.step(dt,tm);if(cityServices)cityServices.step();if(desertQuests)desertQuests.step(dt,tm);
+ fishStep(tm);harborStep(tm);militaryBase.group.visible=Math.hypot(cam.position.x-militaryBase.bounds.x,cam.position.z-militaryBase.bounds.z)<320||patrol.locked;patrol.step(dt,tm);if(cityServices)cityServices.step();if(desertQuests)desertQuests.step(dt,tm);
  const f=J.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=J.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
  if(S.dead){deathStep(dt)}else if(!S.paused&&window.frontierPlaying){islandStep(dt,tm);cityDoorStep(dt);if(worldMP?.isRiding()){}else if(window.landmarkLift?.riding){player.rotation.y=S.fa;player.position.set(S.x,S.y,S.z);resetLocomotion();animateCharacter(tm,false,false,true,dt)}else if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);if(!S.dead){animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt);if(gear.open)gear.hang();else if(S.towerFall)towerFallPose(dt);else if(window.frontierSurvival?.poolAt(S.x,S.z,S.y)){
  const pool=window.frontierSurvival.poolAt(S.x,S.z,S.y);
