@@ -131,7 +131,10 @@ window.motionPlantFeet=function(root,ground,kind,blend=1,time=0,restHands=true){
    const hip=leg[0].getWorldPosition(new V()),knee=leg[1].getWorldPosition(new V()),tangent=knee.clone().sub(hip).normalize();
    const normal=tangent.clone().cross(right).normalize();
    if(normal.y<0)normal.negate();
-   const target=hip.clone().lerp(knee,.78).addScaledVector(normal,.125*scale).addScaledVector(right,-sign*.012*scale);
+   // The exported palm faces inward along local signed X, not +Z.
+   // Put the wrist behind the knee, leaving room for the 17 cm hand and the
+   // thickness of the draped garment; fingers extend forward across the thigh.
+   const target=hip.clone().lerp(knee,.43).addScaledVector(normal,.225*scale).addScaledVector(right,sign*.025*scale);
    const shoulder=arm.getWorldPosition(new V()),elbow=fore.getWorldPosition(new V()),wrist=hand.getWorldPosition(new V());
    const l1=shoulder.distanceTo(elbow),l2=elbow.distanceTo(wrist),dir=target.clone().sub(shoulder),raw=dir.length();
    if(raw<.04)continue;dir.divideScalar(raw);
@@ -140,8 +143,8 @@ window.motionPlantFeet=function(root,ground,kind,blend=1,time=0,restHands=true){
    const pole=new V(0,-1,0).addScaledVector(right,sign*.45);pole.addScaledVector(dir,-pole.dot(dir));if(pole.lengthSq()<.001)continue;pole.normalize();
    const old=[arm.quaternion.clone(),fore.quaternion.clone(),hand.quaternion.clone()];
    aim(arm,fore,shoulder.clone().addScaledVector(dir,along).addScaledVector(pole,height));aim(fore,hand,shoulder.clone().addScaledVector(dir,d));
-   const palmNormal=normal.clone().negate(),across=tangent.clone().cross(palmNormal).normalize();
-   const palm=new T.Matrix4().makeBasis(across,tangent,palmNormal);
+   const palmX=normal.clone().multiplyScalar(-sign),fingerY=tangent.clone(),thumbZ=palmX.clone().cross(fingerY).normalize();
+   const palm=new T.Matrix4().makeBasis(palmX,fingerY,thumbZ);
    hand.quaternion.copy(hand.parent.getWorldQuaternion(new Q()).invert().multiply(new Q().setFromRotationMatrix(palm)));
    const solved=[arm.quaternion.clone(),fore.quaternion.clone(),hand.quaternion.clone()];
    for(let j=0;j<3;j++)[arm,fore,hand][j].quaternion.copy(old[j]).slerp(solved[j],weight);
