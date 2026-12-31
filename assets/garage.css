@@ -39,3 +39,5 @@ body #gameMenu .garage-card:focus-visible{outline:2px solid #f5d37e;outline-offs
  .garage-info{padding:5px 7px}.garage-name{font-size:13px}.garage-model{font-size:10px}.garage-foot{margin-top:2px;padding-top:4px}.garage-action{padding:4px 5px;font-size:9px}
 }
 @media(max-width:390px){.garage-info{padding:5px 6px}.garage-model{font-size:9px}.garage-name{font-size:12px}.garage-foot>span:first-child{display:none}.garage-action{width:100%}}
+
+.garage-credit{display:flex;flex-wrap:wrap;align-items:center;gap:.6em;color:#aebcca;font-size:11px;line-height:1.5;padding:8px 3px}.garage-credit a{color:#e7c675;text-decoration:underline}

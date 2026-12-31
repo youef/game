@@ -6,6 +6,7 @@ window.createCityServices = function(api) {
     ['gmc',['جي إم سي',gmcP,'GMC','دفع رباعي']],
     ['nissan',['نيسان',nisP,'Nissan','مركبة برية']],
     ['corolla',['تويوتا كورولا',null,'Toyota Corolla','سيدان']],
+    ['hilux',['تويوتا هايلكس 2014 غمارتين',null,'Toyota Hilux 2014 Double Cab','بيك أب']],
     ['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer','SUV']],
     ['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette','رياضية']],
     ['porsche',['بورش 911',null,'Porsche 911','رياضية']],
@@ -40,6 +41,8 @@ window.createCityServices = function(api) {
   const originalMaterials=new WeakMap();
   function paintVehicle(v,paintId=saved.paint){
     const paint=paints.find(p=>p[0]===paintId);if(!paint)return;
+    // Hilux uses a shared texture atlas (including lights/interior); preserve factory finish.
+    if(v.modelId==='hilux'||v.g.userData.worldModelId==='hilux'){v.paintId='sand';return}
     v.paintId=paintId;
     const candidates=[];
     v.g.traverse(o=>{
@@ -113,18 +116,21 @@ window.createCityServices = function(api) {
       for(const [id,[label,,english,type]] of catalog){
         const card=document.createElement('button');card.type='button';card.className='garage-card';card.dataset.vehicle=id;card.setAttribute('aria-label',tr('استدعاء '+label,'Summon '+english));card.onclick=()=>summon(id);
         const picture=document.createElement('div');picture.className='garage-image';
-        const img=document.createElement('img');img.src='./assets/showroom/'+id+'.webp?v=garage19';img.alt=tr(label,english);img.loading='lazy';img.decoding='async';picture.append(img);
+        const img=document.createElement('img');img.src='./assets/showroom/'+id+'.webp?v=hilux20';img.alt=tr(label,english);img.loading='lazy';img.decoding='async';picture.append(img);
         const badge=document.createElement('span');badge.className='garage-status';picture.append(badge);
-        if(id==='corolla'){const fresh=document.createElement('span');fresh.className='garage-new';fresh.textContent=tr('جديدة','NEW');picture.append(fresh)}
+        if(id==='hilux'||id==='corolla'){const fresh=document.createElement('span');fresh.className='garage-new';fresh.textContent=tr('جديدة','NEW');picture.append(fresh)}
         const info=document.createElement('div');info.className='garage-info';
         const name=document.createElement('strong');name.className='garage-name';name.textContent=tr(label,english);
         const sub=document.createElement('small');sub.className='garage-model';sub.dir='ltr';sub.textContent=english;
         const foot=document.createElement('div');foot.className='garage-foot';
-        const category=document.createElement('span');category.textContent=en()?({'دفع رباعي':'4×4','مركبة برية':'Off-road','سيدان':'Sedan','SUV':'SUV','رياضية':'Sports','شاحنة':'Truck','دراجة':'Bike'}[type]||'Vehicle'):type;
+        const category=document.createElement('span');category.textContent=en()?({'دفع رباعي':'4×4','مركبة برية':'Off-road','سيدان':'Sedan','بيك أب':'Pickup','SUV':'SUV','رياضية':'Sports','شاحنة':'Truck','دراجة':'Bike'}[type]||'Vehicle'):type;
         const action=document.createElement('span');action.className='garage-action';foot.append(category,action);
         info.append(name,sub,foot);card.append(picture,info);gallery.append(card);
       }
-      body.append(gallery);for(const id of catalog.keys())updateTile(id);
+      body.append(gallery);
+      const credit=document.createElement('small');credit.className='garage-credit';credit.textContent=tr('مجسم هايلكس: sebodeweb · CC BY 4.0','Hilux model: sebodeweb · CC BY 4.0');
+      const source=document.createElement('a');source.href='https://sketchfab.com/3d-models/toyota-hilux-low-poly-87dc5e8d45724fe6b4b68b1f432976fc';source.target='_blank';source.rel='noopener noreferrer';source.textContent=tr('المصدر','Source');credit.append(source);
+      const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.target='_blank';license.rel='noopener noreferrer';license.textContent=tr('الرخصة','License');credit.append(license);body.append(credit);for(const id of catalog.keys())updateTile(id);
       return true;
     }else if(tab==='store'){
       title.textContent='متجر الألوان · الرصيد '+saved.credits;
