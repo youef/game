@@ -81,7 +81,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/shared-climate.js?v=sharedwx18"></script><script src="./assets/winter.js?v=sharedwx18"></script><script src="./assets/snow-play.js?v=snowhud17"></script><script src="./assets/world-effects.js?v=sharedwx18"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17"></script>
+</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/shared-climate.js?v=sharedwx18"></script><script src="./assets/winter.js?v=sharedwx18"></script><script src="./assets/snow-play.js?v=snowhud17"></script><script src="./assets/world-effects.js?v=sharedwx18"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=garage19"></script><script src="./assets/city-services.js?v=garage19"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=meet1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=recover2"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
@@ -123,6 +123,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <link rel="stylesheet" href="./assets/frontier-land.css?v=land1">
 <script src="./assets/field-ui.js?v=field21"></script>
 <link rel="stylesheet" href="./assets/play-hud.css?v=snowhud17">
+<link rel="stylesheet" href="./assets/garage.css?v=garage19">
 </head><body>
 <canvas id="cv"></canvas>
 <div class="orientation-lock" id="orientationLock" aria-live="polite"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 17h8M12 6v5m-2-2 2 2 2-2"/></svg><div>لف الجهاز بالعرض للعب</div><small>اللعبة مصممة للأيفون والآيباد بالوضع الأفقي</small></div>
@@ -2912,7 +2913,7 @@ function saveView(){
 }
 window.openFieldBag=()=>{activeTab='gear';setMenuOpen(true)};
 function renderMenu(){
- weatherPanel=null;gameMenu.classList.toggle('weather-open',activeTab==='weather');
+ weatherPanel=null;gameMenu.classList.toggle('weather-open',activeTab==='weather');gameMenu.classList.toggle('garage-open',activeTab==='garage');
  const label=gameMenu.querySelector('.menu-caption');
  label.setAttribute('data-no-i18n','');
  label.textContent=window.frontierDisplayName||'';
@@ -3931,7 +3932,7 @@ if(landmarkSite){
 window.createLandPlans({THREE,scene,roads,roadWidth,hAt,roadClearance,decorClear,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
 photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,decorClear,OB});VEH.forEach(v=>{if(!v.wheels)photoDisplays.decorate(v.g)});
 POI.push(['مرسى الشرق',620,397],['مرسى العبّارات',525,620],['الكورنيش الشرقي',590,505]);
-window.installFreeModels({registerVehicle:cityServices.registerVehicle,THREE,scene,loadGLBFile,hAt,surfaceAt,roadInfo,roadDist,roads,roadWidth,decorClear,isW,nearSite,OB,mkVeh,VEH,POI,CITY,PS,HALF}).then(result=>{VEH.forEach(v=>{if(!v.wheels)photoDisplays.decorate(v.g)});window.freeModelStatus=result}).catch(error=>{window.freeModelStatus={error:String(error)}});
+window.installFreeModels({registerVehicle:(id,label,proto)=>{worldVehicleModels.set(id,proto);cityServices.registerVehicle(id,label,proto)},markVehicleFailed:cityServices.markVehicleFailed,loadPackedCorolla:()=>loadGLB('packed:G_COROLLA.bin'),THREE,scene,loadGLBFile,hAt,surfaceAt,roadInfo,roadDist,roads,roadWidth,decorClear,isW,nearSite,OB,mkVeh,VEH,POI,CITY,PS,HALF}).then(result=>{VEH.forEach(v=>{if(!v.wheels)photoDisplays.decorate(v.g)});window.freeModelStatus=result}).catch(error=>{window.freeModelStatus={error:String(error)}});
 desertQuests=window.createDesertQuests({THREE,scene,S,PS,CITY,HALF,hAt,isW,roadDist:roadClearance,nearSite,OB,rnd,msg,POI,menuCard,menuOpen:()=>menuOpen,aboard:()=>!!aboard,refreshMenu:()=>renderMenu(),earn:n=>cityServices.earn(n),balance:()=>cityServices.balance()});
 nightLighting.finish();
 function surfaceKind(x,z){
@@ -4060,7 +4061,7 @@ const worldGame={combat,
  characterName:id=>CHARACTER_OPTIONS.find(c=>c.id===id)?.name||'لاعب',
  carryRig:()=>rig,
  snapshot:()=>{const v=S.car,g=v?v.g:player;return {...moves?.packet(),hp:combat.hp,damageable:combat.vulnerable(),x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,character:currentCharacter,outfit,look:lookPatch,kit:gear.kit,vehicle:v?v.modelId:'',vehicleRef:v?v.worldId:'',paint:v?.paintId||'sand',moving:!v&&characterMoving,pace:Math.round(locomotion.speed*10)/10,swim:!v&&!aboard&&locomotion.wet?Math.round(expedition.swimDepth*100)/100:null}},
- vehicleIds:['gmc','nissan','blazer','corvette','porsche','kodiak'],
+ vehicleIds:['gmc','nissan','corolla','blazer','corvette','porsche','kodiak'],
  vehicle:(kind,paint)=>{const g=worldVehicleModels.get(kind)?.clone(true);if(g&&photoDisplays&&kind!=='trail-bike')photoDisplays.decorate(g);if(g&&paint!=='sand')cityServices.paintVehicle({g},paint);return g||null},
  syncVehicles:remotes=>{
   for(const [id,root] of worldRemoteVehicles){

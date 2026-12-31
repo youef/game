@@ -2,7 +2,27 @@
 window.createCityServices = function(api) {
   const {THREE,scene,CITY,PS,S,VEH,OB,player,gmcP,nisP,mkVeh,enterCar,exitCar,
     isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard} = api;
-  const catalog=new Map([['gmc',['جي إم سي',gmcP]],['nissan',['نيسان',nisP]],['trail-bike',['بسكليت جبلي',null]]]);
+  const catalog=new Map([
+    ['gmc',['جي إم سي',gmcP,'GMC','دفع رباعي']],
+    ['nissan',['نيسان',nisP,'Nissan','مركبة برية']],
+    ['corolla',['تويوتا كورولا',null,'Toyota Corolla','سيدان']],
+    ['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer','SUV']],
+    ['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette','رياضية']],
+    ['porsche',['بورش 911',null,'Porsche 911','رياضية']],
+    ['kodiak',['شيفروليه كودياك',null,'Chevrolet Kodiak','شاحنة']],
+    ['trail-bike',['دراجة جبلية',null,'Mountain bike','دراجة']]
+  ]);
+  const unavailable=new Set();let gallery=null;
+  const en=()=>window.GameI18n?.get?.()==='en',tr=(ar,english)=>en()?english:ar;
+  const ready=id=>id==='trail-bike'?!!api.trailBike:!!catalog.get(id)?.[1];
+  function updateTile(id){
+    if(!gallery?.isConnected)return;
+    const button=gallery.querySelector('[data-vehicle="'+id+'"]');if(!button)return;
+    const status=button.querySelector('.garage-status'),action=button.querySelector('.garage-action');
+    button.disabled=!ready(id);button.dataset.ready=String(ready(id));
+    status.textContent=ready(id)?tr('جاهزة','Ready'):unavailable.has(id)?tr('تعذّر التحميل','Unavailable'):tr('جاري التحميل','Loading');
+    action.textContent=ready(id)?(id==='trail-bike'?tr('استعادة وركوب','Recover & ride'):tr('استدعاء وقيادة','Summon & drive')):unavailable.has(id)?tr('غير متاحة مؤقتاً','Temporarily unavailable'):tr('تجهيز المجسم…','Preparing model…');
+  }
   const paints=[
     ['sand','اللون الأصلي',0xc5ab79,0],['ocean','أزرق بحري',0x1674a4,100],
     ['forest','أخضر داكن',0x27785d,100],['ruby','أحمر ياقوتي',0xa92f42,150],
@@ -12,7 +32,11 @@ window.createCityServices = function(api) {
   try {const old=JSON.parse(localStorage.getItem('desert-city-store'));if(old&&Array.isArray(old.unlocked))saved={...saved,...old}}catch{}
   function save(){try{localStorage.setItem('desert-city-store',JSON.stringify(saved))}catch{}}
   let summoned=null,travel=0,lastX=null,lastZ=null;
-  function registerVehicle(id,label,prototype){catalog.set(id,[label,prototype])}
+  function registerVehicle(id,label,prototype){
+    const old=catalog.get(id);catalog.set(id,[label,prototype,old?.[2]||label,old?.[3]||'مركبة']);
+    unavailable.delete(id);updateTile(id);
+  }
+  function markVehicleFailed(id){unavailable.add(id);updateTile(id)}
   const originalMaterials=new WeakMap();
   function paintVehicle(v,paintId=saved.paint){
     const paint=paints.find(p=>p[0]===paintId);if(!paint)return;
@@ -30,19 +54,20 @@ window.createCityServices = function(api) {
     });
     if(paint[0]==='sand')return;
     candidates.sort((a,b)=>b.score-a.score);
-    const named=candidates.some(({o})=>/paint|body|carpaint|exterior/i.test(o.name+' '+(Array.isArray(o.material)?o.material[0]:o.material).name));
+    const paintable=v.modelId==='corolla'||v.g.userData.worldModelId==='corolla'?/paint|body|carpaint|exterior|\bdoor\b/i:/paint|body|carpaint|exterior/i;
+    const named=candidates.some(({o})=>paintable.test(o.name+' '+(Array.isArray(o.material)?o.material[0]:o.material).name));
     const fallback=new Set(candidates.slice(0,3).map(c=>c.o));
     v.g.traverse(o=>{
       if(!o.isMesh||!o.material)return;
       const recolor=m=>{
-        if(!m||m.transparent||!m.color||(named?!/paint|body|carpaint|exterior/i.test(m.name+' '+o.name):!fallback.has(o)))return m;
+        if(!m||m.transparent||!m.color||(named?!paintable.test(m.name+' '+o.name):!fallback.has(o)))return m;
         const n=m.clone();n.color.setHex(paint[2]);return n;
       };
       o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material);
     });
   }
   function summon(id){
-    const item=catalog.get(id);if(!item)return;
+    const item=catalog.get(id);if(!item)return;if(!ready(id)){msg(tr('المركبة ليست جاهزة بعد','Vehicle is not ready yet'));return}
     const bike=id==='trail-bike'?api.trailBike:null;
     if(bike?.remoteBusy){msg('الدراجة مستخدمة الآن');return}
     if(bike&&S.car===bike){api.closeMenu();return}
@@ -81,8 +106,26 @@ window.createCityServices = function(api) {
     const title=document.createElement('div');title.className='menu-section-title';body.appendChild(title);
     const grid=document.createElement('div');grid.className='menu-grid';
     if(tab==='garage'){
-      title.textContent='معرض السيارات';
-      for(const [id,[label]] of catalog)grid.append(menuCard(label,id==='trail-bike'?'استعادة وركوب':'استدعاء والركوب','car',()=>summon(id)));
+      title.className='garage-title';title.innerHTML='<span class="garage-kicker">'+tr('مركبات العالم','WORLD VEHICLES')+'</span>';
+      const heading=document.createElement('strong');heading.textContent=tr('معرض المركبات','Vehicle showroom');title.append(heading);
+      const description=document.createElement('small');description.textContent=catalog.size+' '+tr('مركبات · اختر الشكل الذي يناسبك','vehicles · choose your ride');title.append(description);
+      gallery=document.createElement('div');gallery.className='garage-gallery';gallery.dir=en()?'ltr':'rtl';
+      for(const [id,[label,,english,type]] of catalog){
+        const card=document.createElement('button');card.type='button';card.className='garage-card';card.dataset.vehicle=id;card.setAttribute('aria-label',tr('استدعاء '+label,'Summon '+english));card.onclick=()=>summon(id);
+        const picture=document.createElement('div');picture.className='garage-image';
+        const img=document.createElement('img');img.src='./assets/showroom/'+id+'.webp?v=garage19';img.alt=tr(label,english);img.loading='lazy';img.decoding='async';picture.append(img);
+        const badge=document.createElement('span');badge.className='garage-status';picture.append(badge);
+        if(id==='corolla'){const fresh=document.createElement('span');fresh.className='garage-new';fresh.textContent=tr('جديدة','NEW');picture.append(fresh)}
+        const info=document.createElement('div');info.className='garage-info';
+        const name=document.createElement('strong');name.className='garage-name';name.textContent=tr(label,english);
+        const sub=document.createElement('small');sub.className='garage-model';sub.dir='ltr';sub.textContent=english;
+        const foot=document.createElement('div');foot.className='garage-foot';
+        const category=document.createElement('span');category.textContent=en()?({'دفع رباعي':'4×4','مركبة برية':'Off-road','سيدان':'Sedan','SUV':'SUV','رياضية':'Sports','شاحنة':'Truck','دراجة':'Bike'}[type]||'Vehicle'):type;
+        const action=document.createElement('span');action.className='garage-action';foot.append(category,action);
+        info.append(name,sub,foot);card.append(picture,info);gallery.append(card);
+      }
+      body.append(gallery);for(const id of catalog.keys())updateTile(id);
+      return true;
     }else if(tab==='store'){
       title.textContent='متجر الألوان · الرصيد '+saved.credits;
       for(const [id,label,,cost] of paints){
@@ -109,5 +152,5 @@ window.createCityServices = function(api) {
     if(tab!=='plan')body.append(grid);return true;
   }
   function earn(amount){if(Number.isFinite(amount)&&amount>0){saved.credits+=Math.floor(amount);save()}}
-  return {registerVehicle,render,step,summon,earn,paintVehicle,balance:()=>saved.credits};
+  return {registerVehicle,markVehicleFailed,render,step,summon,earn,paintVehicle,balance:()=>saved.credits};
 };

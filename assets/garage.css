@@ -1,0 +1,41 @@
+/* Showroom: actual game geometry rendered offline, not generic car icons. */
+body #gameMenu.garage-open{
+ width:min(670px,calc(100vw - 28px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))!important;
+ max-height:calc(100dvh - 22px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+ top:calc(12px + env(safe-area-inset-top,0px))!important;
+}
+#gameMenu.garage-open .menu-body{padding:8px 12px 14px}
+.garage-title{display:flex;flex-direction:column;gap:2px;padding:3px 3px 13px;color:#f1f7ff}
+.garage-kicker{font-size:10px;letter-spacing:.12em;color:#f0d18a;font-weight:800}
+.garage-title strong{font-size:clamp(20px,3.2vh,29px);line-height:1.15;font-weight:850}
+.garage-title small{font-size:12px;color:#a9c3d6;margin-top:3px}
+.garage-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body #gameMenu .garage-card{
+ display:block;text-align:start;padding:0;margin:0;min-width:0;border:1px solid #b8dbee38;border-radius:13px;
+ overflow:hidden;background:linear-gradient(150deg,#18364d,#0d2334);color:#f7fbff;box-shadow:0 4px 14px #020a1552;cursor:pointer;touch-action:manipulation
+}
+body #gameMenu .garage-card:enabled:hover{border-color:#e7c979;filter:brightness(1.08)}
+body #gameMenu .garage-card:enabled:active{transform:scale(.985)}
+body #gameMenu .garage-card:focus-visible{outline:2px solid #f5d37e;outline-offset:-3px}
+.garage-image{width:100%;aspect-ratio:16/9;position:relative;background:radial-gradient(ellipse at 50% 85%,#315068,#0f1e31);overflow:hidden}
+.garage-image img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.garage-status,.garage-new{position:absolute;inset-block-start:7px;padding:4px 7px;font:750 10px/1.2 system-ui;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px #0006}
+.garage-status{inset-inline-end:7px;color:#c9dfec;background:#132638e8;border:1px solid #a8d7ea55}
+.garage-card[data-ready=true] .garage-status{color:#9ff4d9;background:#153f3be6;border-color:#7fefbf63}
+.garage-new{inset-inline-start:7px;background:#ffd77d;color:#182333;border:1px solid #ffefb1}
+.garage-info{padding:9px 10px 8px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.garage-name{font-size:clamp(13px,2.3vh,17px);font-weight:850;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#f2f8ff}
+.garage-model{font:600 11px/1.2 system-ui;color:#a5bdcf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+.garage-gallery[dir=rtl] .garage-model{text-align:right}
+.garage-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:5px;padding-top:6px;border-top:1px solid #a9c9db23}
+.garage-foot>span:first-child{font-size:10px;color:#c1d7e5;white-space:nowrap}
+.garage-action{font-size:10px;font-weight:800;color:#142638;background:#ffda83;padding:5px 7px;border-radius:6px;text-align:center}
+.garage-card:disabled{opacity:.82;cursor:default}
+.garage-card:disabled .garage-action{color:#c1d3df;background:#244359}
+@media(min-width:640px) and (orientation:landscape){.garage-gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}
+@media(max-height:430px) and (orientation:landscape){
+ #gameMenu.garage-open .menu-body{padding:5px 9px 8px}
+ .garage-title{padding-bottom:7px}.garage-title strong{font-size:19px}.garage-title small{font-size:10px}
+ .garage-info{padding:5px 7px}.garage-name{font-size:13px}.garage-model{font-size:10px}.garage-foot{margin-top:2px;padding-top:4px}.garage-action{padding:4px 5px;font-size:9px}
+}
+@media(max-width:390px){.garage-info{padding:5px 6px}.garage-model{font-size:9px}.garage-name{font-size:12px}.garage-foot>span:first-child{display:none}.garage-action{width:100%}}
