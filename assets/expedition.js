@@ -206,7 +206,7 @@ window.createExpedition=function(ctx){
   if(m.wet){
    if(ready(ship)&&distance(ship.cx,ship.cz)<2.9&&Math.abs(S.y-ship.y)<2.3)return ['كنز السفينة',()=>claim(ship)];
    if(dive||depth>.4)return ['الصعود للسطح',()=>{dive=false}];
-   if(hAt(S.x,S.z)<-2)return ['غوص',()=>{if(air>5)dive=true;else msg('انتظر حتى تستعيد أنفاسك')}];
+   if(hAt(S.x,S.z)<waterLevel()-2)return ['غوص',()=>{if(air>5)dive=true;else msg('انتظر حتى تستعيد أنفاسك')}];
    return;
   }
   if(!S.grounded||roll)return;
@@ -305,13 +305,14 @@ window.createExpedition=function(ctx){
   }
   return false;
  }
+ const waterLevel=()=>window.PrehistoricIsland?.riverLevel?.(S.x,S.z)||0;
  function waterY(dt,t){
-  const max=Math.max(0,-hAt(S.x,S.z)-1.34);
+  const max=Math.max(0,waterLevel()-hAt(S.x,S.z)-1.34);
   depth=Math.min(max,Math.max(0,depth+(dive?2.65:-4.2)*dt));
   if(depth>max-.05&&max<.35)dive=false;
   air=clamp(air+(depth>.36?-1:5)*dt,0,30);
   if(!air&&dive){dive=false;msg('نفد الأكسجين · صعود اضطراري')}
-  return -.95-depth+Math.sin(t*2+S.x*.3)*.07;
+  return waterLevel()-.95-depth+Math.sin(t*2+S.x*.3)*.07;
  }
  function landed(v){if(v>9.4&&!m.wet){roll=.68;stance=0}}
  function speed(){return stance===2?.82:stance===1?1.42:0}
@@ -480,7 +481,7 @@ window.createExpedition=function(ctx){
      if(Math.abs(cs)>.001)d=Math.min(d,(Math.sign(cs)*8.22+p.z-S.z)/cs);
     }
     const x=S.x+sn*d,z=S.z+cs*d,y=S.y+dy+Math.sin(S.pitch)*d;
-    cam.position.set(x,underwater?Math.min(-.16,Math.max(hAt(x,z)+.34,y)):clamp(y,room.y+.46,room.y+4.6),z);
+    cam.position.set(x,underwater?Math.min(waterLevel()-.16,Math.max(hAt(x,z)+.34,y)):clamp(y,room.y+.46,room.y+4.6),z);
     cam.lookAt(S.x,S.y+dy,S.z);
    }
   }else if(eye&&(lean||seated))cam.position.y=S.y+height;

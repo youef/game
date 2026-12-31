@@ -730,10 +730,10 @@
   const v=a.pieces,g=Object.assign(a.gear,options);
   if(!v.helmet)return;
   v.helmet.visible=!!g.helmet&&!a.covered;v.crown.visible=!g.helmet&&!a.bare&&!a.covered;
-  v.armor.visible=!!g.vest;v.chute.visible=!!g.chute;
+  v.armor.visible=!!g.vest&&!a.rest;v.chute.visible=!!g.chute&&!a.rest;
   for(let level=1;level<=4;level++){
    if(v['helmPlate'+level])v['helmPlate'+level].visible=v.helmet.visible&&g.helmetLevel>=level;
-   if(v['vestPlate'+level])v['vestPlate'+level].visible=!!g.vest&&g.armorLevel>=level;
+   if(v['vestPlate'+level])v['vestPlate'+level].visible=v.armor.visible&&g.armorLevel>=level;
   }
   const finishes=[0xffffff,0x82d3be,0x79bafd,0xf4bc73,0xff856b];
   for(const [piece,level] of [[v.helmet,g.helmetLevel||0],[v.armor,g.armorLevel||0]]){
@@ -811,6 +811,45 @@
 
   };
   mat.needsUpdate=true;return lift;
+ }
+ // Solve shoulder and elbow in the moving torso frame, including when reclined.
+ function adjustScarf(root,move){
+  const a=actors.get(root);
+  if(!move||!a?.covered)return;
+  const T=window.THREE,V=T.Vector3,b=a.bones,head=b[index.Head],body=b[index.Body];
+  const u=move.phase,f=Math.min(1,u*4,(1-u)*4),weight=f*f*(3-2*f);
+  const tug=Math.sin(Math.PI*Math.max(0,Math.min(1,(u-.29)/.42)));
+  const both=move.hand==='both';
+  head.updateWorldMatrix(true,false);
+  for(const side of ['L','R']){
+   if(!both&&move.hand!==side)continue;
+   const sign=side==='L'?1:-1,arm=b[index['Arm.'+side]],fore=b[index['Forearm.'+side]],hand=b[index['Hand.'+side]];
+   const goal=body.worldToLocal(head.localToWorld(new V(sign*(.164+.028*tug),both?.14+.035*tug:.018-.145*tug,.055+.06*tug)));
+   const axis=goal.sub(arm.position),upper=fore.position.length(),lower=hand.position.length();
+   const d=Math.min(upper+lower-.001,Math.max(.01,axis.length()));
+   axis.normalize();
+   const along=(upper*upper-lower*lower+d*d)/(2*d);
+   const pole=new V(.79*sign,-.45,.88);
+   pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+   const elbow=axis.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)));
+   const q=new T.Quaternion().setFromAxisAngle(new V(0,0,1),Math.PI);
+   const from=fore.position.clone().normalize().applyQuaternion(q);
+   q.premultiply(new T.Quaternion().setFromUnitVectors(from,elbow.clone().normalize()));
+   const wrist=axis.multiplyScalar(d).sub(elbow).normalize().applyQuaternion(q.clone().invert());
+   arm.quaternion.slerp(q,weight);
+   fore.quaternion.slerp(new T.Quaternion().setFromUnitVectors(hand.position.clone().normalize(),wrist),weight);
+   hand.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(.2,sign*.34,sign*.38)),weight);
+  }
+  for(const piece of [a.pieces.Shemagh,a.pieces.Selvedge]){
+   const w=piece?.morphTargetInfluences;if(!w)continue;
+   w[0]+=((move.hand==='L'?1:-1)*tug*(both?.12:.63)-w[0])*weight;
+   w[1]+=(.32*tug-w[1])*weight;
+   w[2]+=(Math.sin(17*u)*.63*tug-w[2])*weight;
+  }
+ }
+ function restGear(root,rest){
+  const a=actors.get(root);if(!a||a.rest===rest)return;
+  a.rest=rest;equipment(root,{});
  }
  function clothMotion(root,time,speed=0,breeze=0,yaw=0,grade=0,seated=0,contact=null,carried=0){
   const actor=actors.get(root);
@@ -907,5 +946,6 @@
   }
  }
  function preload(id){return prepare(profiles.find(p=>p.id===id)||profiles[0])}
- window.FrontierCrew={profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,clothMotion,expression,fabric,release,stance};
+ const prepareScarf=drape=>accessory(drape==='classic'?'shemagh.glb':'shemagh-'+drape+'.glb');
+ window.FrontierCrew={prepareScarf,adjustScarf,restGear,profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,clothMotion,expression,fabric,release,stance};
 })();

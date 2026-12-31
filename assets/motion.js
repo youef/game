@@ -215,6 +215,21 @@ window.motionPose=function(kind,pose,t){
  if(kind==='stretch'){pose('Head',-.22,0,0);pose('Body',-.14+.04*breath,0,.08*breath)}
  if(kind==='scarf')pose('Head',.15,.08*breath,0);
  if(kind==='salute')pose('Head',-.08,0,0);
+ if(['lounge','splash','startle'].includes(kind)){
+  const kick=kind==='splash',shock=kind==='startle',pop=shock?Math.max(0,Math.sin(5*t)):0;
+  pose('Root',0,0,0);pose('Body',-.99+.02*breath+.76*pop,0,.025*breath);
+  pose('Head',.28+.1*pop,.12*breath,.04*wave);
+  for(const sign of [1,-1]){
+   const k=sign>0?'.L':'.R',lift=kick?.5+.5*sign*wave:0;
+   pose('Thigh'+k,1.69+.56*lift+.3*pop,0,sign*.085);
+   pose('Shin'+k,-.22-.45*lift-.22*pop,0,0);
+   pose('Foot'+k,-.37+.19*lift,0,0);
+   pose('Arm'+k,.32+1.86*pop+.24*lift,0,sign*(.19+.68*pop));
+   pose('Forearm'+k,.28+.4*pop,0,-sign*.19);
+   pose('Hand'+k,0,0,sign*.3*pop);
+  }
+  return;
+ }
  if(window.motionIsSeat(kind)){
   const [thigh,shin,foot,spread,fold]=seatProfiles[kind];
   const low=kind==='diwan',curb=kind==='curb'||kind==='curbHigh';
@@ -292,7 +307,9 @@ window.createMotion=function(c){
  const {S,m,mp,msg,ex,player,rig,pose,reset}=c;
  let seat=null,request=null,action='',gesture='',left=0,idle=0,last=-1000,boost=0,slide=0,rest=0,effort=0,stumble=0,cool=0;
  const names={wave:'تلويح',salute:'تحية',pockets:'الجيوب',stretch:'تمدد',yawn:'تثاؤب',scarf:'الشماغ',shake:'مصافحة',hug:'عناق',carry:'حمل المصاب',seat:'جلوس قريب',floor:'جلسات أرضية',stop:'إنهاء'};
+ let scarfWheel,pending=null,fun='',funTime=0,nextFun=0,hand='both';
  const guide=[
+ 'مع الشماغ أو الغترة اضغط زر الرأس لتغيير التنسيفة أو تعديل العقال. على كرسي الشاطئ اختر استرخاء ثم حركات مرحة.',
  'المشي • تتبع العين والرأس، تثبيت القدمين والتوازن مع الرياح تلقائية. اترك الاتجاه بعد الركض للتوقف.',
  'اضغط ركض مرتين أو Shift مرتين للاندفاع. اضغط انحناء أو C أثناء الركض للانزلاق.',
  'استمر بالركض للإرهاق، ثم توقف لالتقاط النفس. النزول السريع قد يسبب تعثراً، والهبوط القوي يفعّل التدحرج.',
@@ -311,6 +328,7 @@ window.createMotion=function(c){
  help.style.cssText='width:min(83vw,570px);max-height:76vh;overflow:auto;touch-action:pan-y;line-height:1.7;padding:18px;background:#132738;border-radius:18px';
  panel.append(wheel,help);document.body.append(btn,panel);
  function show(open){
+  if(!open&&guideNodes.length&&help.firstChild!==guideNodes[0])help.replaceChildren(...guideNodes);
   panel.style.display=open?'flex':'none';wheel.hidden=false;help.hidden=true;
   if(open)c.clear();
  }
@@ -321,9 +339,11 @@ window.createMotion=function(c){
  }
  help.append(button('العودة للعجلة',()=>show(true)));
  for(const line of guide){const p=document.createElement('p');p.textContent=line;help.append(p)}
+ const guideNodes=Array.from(help.childNodes||[]);
  const items=Object.keys(names);
  items.forEach((key,i)=>{
   const b=button(names[key],()=>{show(false);select(key)}),a=i*Math.PI*2/items.length;
+  if(key==='scarf'){scarfWheel=b;b.onclick=openScarf}
   b.dataset.motion=key;
   b.style.cssText+=';position:absolute;width:21%;transform:translate(-50%,-50%);left:'+(50+39*Math.sin(a))+'%;top:'+(50-41*Math.cos(a))+'%';
   wheel.append(b);
@@ -338,6 +358,52 @@ window.createMotion=function(c){
  sit.id='sitNearby';sit.style.display='none';
  sit.onpointerdown=e=>e.stopPropagation();
  window.addContextAction?.(sit);
+ const context=(id,label,fn)=>{
+  const b=button(label,fn);b.id=id;b.style.display='none';b.onpointerdown=e=>e.stopPropagation();
+  window.addContextAction?.(b);return b;
+ };
+ const scarfButton=context('adjustScarf','الشماغ',openScarf);
+ const joke=context('beachFun','حركات مرحة',()=>{
+  if(!seat?.beach||rising)return;
+  fun=nextFun++%2?'startle':'splash';funTime=2.6;
+  msg(fun==='splash'?'سباحة على الناشف!':'فزّة من النوم!');
+ });
+ function openScarf(){
+  if(!c.covered()||!c.ready())return;
+  show(true);wheel.hidden=true;help.hidden=false;
+  const look=c.look(),white=look.headwear==='ghutra';
+  const grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:7px';
+  function choice(title,side,patch){
+   const b=button(title,()=>{
+    show(false);
+    if(!c.covered()||!c.ready())return;
+    select('scarf');
+    if(gesture!=='scarf')return;
+    hand=side;left=2.8;
+    if(patch){
+     const job=pending={patch,look};
+     c.prepareScarf(patch.drape||look.drape).then(ok=>{
+      if(job!==pending)return;
+      if(!ok){pending=null;msg('تعذّر تحميل التنسيفة');return}
+      job.loaded=true;
+     });
+    }
+   });
+   grid.append(b);return b;
+  }
+  for(const [id,[label]] of Object.entries(window.FrontierWardrobe.catalog.drape)){
+   const b=choice(label,'both',{drape:id});
+   if(id===look.drape){b.textContent='✓ '+label;b.style.background='#785522'}
+  }
+  choice(white?'شماغ أحمر':'غترة بيضاء','both',{headwear:white?'shemagh':'ghutra'});
+  choice('طرف اليمين','R');choice('ضبط العقال','both');choice('طرف اليسار','L');
+  help.replaceChildren(grid,button('إغلاق',()=>show(false)));
+ }
+ function handPose(){
+  if(gesture!=='scarf'||!c.covered())return null;
+  return {hand,phase:Math.max(0,1-left/2.8)};
+ }
  let probe=0,origin=null,blend=0,poseTime=0,rising=false;
  function toggleSeat(){
   if(!seat)return select('seat');
@@ -350,7 +416,7 @@ window.createMotion=function(c){
   probe=now+170;
   const near=c.seat();
   sit.style.display=near?'flex':'none';
-  if(near)sit.textContent='جلوس · '+(near.label||'كرسي الشاطئ');
+  if(near)sit.textContent=near.beach?'استرخاء · الشاطئ':'جلوس · '+(near.label||'كرسي الشاطئ');
  }
  function cancel(){
   if(action==='slide')rig.position.set(0,0,0);
@@ -358,9 +424,10 @@ window.createMotion=function(c){
    Object.assign(S,origin);player.position.set(S.x,S.y,S.z);player.rotation.set(0,S.fa,0);
    rig.position.set(0,0,0);rig.rotation.x=0;origin=null;probe=blend=0;rising=false;
   }else if(action==='carried'||(request?.accepted&&request.k==='carry'&&!request.lead)){rig.position.set(0,0,0);rig.rotation.x=0;S.y=c.ground(S.x,S.z);S.grounded=true}
-  request=seat=null;gesture=action='';left=slide=boost=0;
+  funTime=0;pending=null;request=seat=null;gesture=action='';left=slide=boost=0;
  }
  function select(k){
+  pending=null;hand='both';
   if((seat||ex.resting)&&['wave','salute','stretch','yawn','scarf'].includes(k)){
    if(k==='scarf'&&!c.covered())return msg('ارتدِ الشماغ أو الغترة أولاً');
    gesture=k;left=2.8;return;
@@ -437,6 +504,14 @@ window.createMotion=function(c){
   if(seat||action==='carried'||action==='slide'){rig.position.set(0,0,0);rig.rotation.x=0}
   action='';boost=Math.max(0,boost-dt);slide=Math.max(0,slide-dt);
   left=Math.max(0,left-dt);if(!left)gesture='';
+  funTime=Math.max(0,funTime-dt);
+  if(pending){
+   if(gesture!=='scarf'||!c.ready()||pending.look!==c.look())pending=null;
+   else if(left<1.7){
+    if(!pending.loaded)left=1.7;
+    else{const {patch}=pending;pending=null;c.changeScarf(patch)}
+   }
+  }
   if(ex.resting&&c.ready()&&!m.wet&&!seat)return false;
   if(!c.ready()||m.wet||ex.special){cancel();idle=0;return false}
   if(!S.grounded){cancel();idle=0;return false}
@@ -447,7 +522,7 @@ window.createMotion=function(c){
   if(seat&&(Math.hypot(f,r)>.16||seat.anchor&&!seat.anchor.parent))cancel();
   if(seat){
    if(seat.vehicle&&(!c.parked(seat.vehicle)||Math.hypot(seat.vehicle.x-seat.x,seat.vehicle.z-seat.z)>3)){cancel();return false}
-   action=seat.kind||window.motionSeatKind(seat,c.ground);
+   action=seat.beach?(funTime>0?fun:"lounge"):seat.kind||window.motionSeatKind(seat,c.ground);
    const u=Math.min(1,poseTime/.45);
    blend=u*u*(3-2*u);
    const yaw=seat.angle-origin.fa;
@@ -469,7 +544,7 @@ window.createMotion=function(c){
   return false;
  }
  let count=0;
- function selectIdle(){gesture=[c.covered()?'scarf':'pockets','stretch','yawn'][count++%3];left=2.5}
+ function selectIdle(){hand='both';gesture=[c.covered()?'scarf':'pockets','stretch','yawn'][count++%3];left=2.5}
  function after(t){
   if(!c.ready()||m.wet)return;
   const upper=()=>{
@@ -480,8 +555,16 @@ window.createMotion=function(c){
   if(seat){
    c.seatModel?.();
    rig.position.y=window.motionSeatOffset(action)*blend;
-   window.motionPose(action,(name,x,y,z)=>pose(name,x*blend,y*blend,z*blend),t);
-   window.motionPlantFeet(rig,c.ground,action,blend,t);upper();
+   if(seat.beach){
+    rig.userData.seatCloth=null;
+    const play=Math.max(0,Math.min(1,funTime*4,(2.6-funTime)*4));
+    window.motionPose('lounge',(name,x,y,z)=>pose(name,x,y,z,blend),t);
+    if(play)window.motionPose(fun,(name,x,y,z)=>pose(name,x,y,z,blend*play),t);
+   }else{
+    window.motionPose(action,(name,x,y,z)=>pose(name,x*blend,y*blend,z*blend),t);
+    window.motionPlantFeet(rig,c.ground,action,blend,t);
+   }
+   upper();
    return;
   }
   if(action==='carried'){rig.rotation.x=window.motionCarryPitch;rig.position.set(0,0,0)}
@@ -505,10 +588,16 @@ window.createMotion=function(c){
    if(peer?.target?.gesture==='carried'&&peer.root)window.motionCarrySupport(rig,peer.root,S.fa,1);
   }
  }
- return {before,after,cancel,select,show,toggleSeat,
+ return {before,after,cancel,select,show,toggleSeat,handPose,
   get sitting(){return !!seat},get seatBlend(){return seat?blend:0},get carried(){return action==='carried'},get posing(){return !!(seat||action||gesture||slide||request?.accepted)},
-  packet:()=>({gesture:action,upper:seat?gesture:'',invite:request?.k||'',partner:request?.id||''}),
-  ui(){const ok=c.ready();btn.style.display=ok?'block':'none';if(ok)sitUI();else{sit.style.display='none';show(false);cancel()}},
+  packet:()=>({scarfPose:handPose(),gesture:action,upper:seat?gesture:'',invite:request?.k||'',partner:request?.id||''}),
+  ui(){const ok=c.ready(),covered=ok&&c.covered();
+   scarfWheel.hidden=!covered;
+   scarfButton.style.display=covered&&!request&&!m.wet&&!slide&&(!ex.special||ex.resting)?'flex':'none';
+   const title=c.look?.()?.headwear==='ghutra'?'الغترة':'الشماغ';
+   if(scarfButton.textContent!==title)scarfButton.textContent=title;
+   joke.style.display=ok&&seat?.beach&&!rising?'flex':'none';
+   btn.style.display=ok?'block':'none';if(ok)sitUI();else{sit.style.display='none';show(false);cancel()}},
   sprint(touch=false){const t=performance.now();if(t-last<330&&rest<=0){boost=.85;if(touch)S.run=true;last=-1000;return true}last=t},
   slide(){if(m.speed<4||m.wet||slide)return false;slide=.76;boost=0;return true},
   jump(){if(seat||request||slide){cancel();return true}return false},

@@ -13,4 +13,27 @@ test('distance streaming releases instances and quality changes rebuild',()=>{co
 test('forest has sevenfold density and preserves original giants and rocks',()=>{assert(data.trees.length>=14000);assert(data.trees.filter(t=>t.layer===0).length===2147);assert(data.trees.filter(t=>t.layer===1).length>3800);assert(data.trees.filter(t=>t.layer===2).length>8100);assert(data.rocks.length===133);for(const layer of [1,2])for(const t of data.trees.filter(t=>t.layer===layer).filter((_,i)=>i%91===0)){const p={x:t.x,z:t.z};assert(I.collide(p,.45));assert(Number.isFinite(p.x)&&Number.isFinite(p.z))}});
 test('dense forest uses real view culling and lightweight distant meshes',()=>{const a=I.create(T,new T.Scene(),true),c=new T.PerspectiveCamera(60,16/9,.3,5000);c.position.set(I.X,I.height(I.X,I.Z)+2,I.Z);c.lookAt(I.X+100,c.position.y,I.Z);for(let i=0;i<45;i++)a.step(I.X,I.Z,false,0,.15,c);let draws=0,tri=0;a.root.traverseVisible(o=>{if(o.isInstancedMesh){draws++;tri+=(o.geometry.index?.count??o.geometry.attributes.position.count)*o.count/3}});assert(draws>0&&draws<140);assert(tri>0&&tri<1800000);const prior=a.root.children.filter(x=>x.visible).length;c.lookAt(I.X-100,c.position.y,I.Z);a.step(I.X,I.Z,false,1,.15,c);assert(prior>0);assert(a.root.children.some(x=>!x.visible));a.setQuality('low');for(let i=0;i<45;i++)a.step(I.X,I.Z,false,2,.15,c);let low=0;a.root.traverseVisible(o=>{if(o.isInstancedMesh)low+=(o.geometry.index?.count??o.geometry.attributes.position.count)*o.count/3});assert(low<tri);a.step(0,0);assert(!a.root.visible)});
 test('integration uses shared coordinates for movement, minimap and water',()=>{const w=fs.readFileSync(path.join(root,'world.html'),'utf8'),m=fs.readFileSync(path.join(root,'assets/world-multiplayer.js'),'utf8');for(const k of ['return lostIsland.height(x,z)','lostIsland.worldX(S.x+locomotion.vx*dt)','lostIsland.mapDraw(c,mapX,mapY,scale)','lostIsland.depthTexture(THREE)','POI.push(...lostIsland.points)','makeBoat(lostIsland.dock.boatX','prehistoric.step(x,z,S.over','lostIsland.deckHeight(x,z)','lostIsland.collide(p,rad)'])assert(w.includes(k),k);assert(m.includes('window.PrehistoricIsland?.MAXX'));});
+test('both plunge pools drain into one swimmable lake',()=>{
+ for(let z=-165;z<=165;z++){
+  const x=I.X+I.riverX(z),w=I.riverLevel(x,I.Z+z);
+  assert.equal(w,8);assert(I.height(x,I.Z+z)<w-1.4);
+ }
+ assert.equal(I.riverLevel(I.dock.boatX,I.dock.boatZ),0);
+ for(const t of data.trees)assert(!I.riverLevel(t.x,t.z));
+});
+test('viewpoints are dry, stable and collision free',()=>{
+ for(const [,x,z] of I.outlooks){
+  assert(I.height(x,z)>I.riverLevel(x,z)+1);
+  assert(Math.hypot(I.height(x+2,z)-I.height(x-2,z),I.height(x,z+2)-I.height(x,z-2))/4<.48);
+  assert(!I.collide({x,z},.5));
+ }
+});
+test('Blender gorge contains colored stone and undergrowth meshes',()=>{
+ const glb=fs.readFileSync(path.join(root,'assets/island/gorge.glb'));
+ const gltf=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
+ for(const key of ['Gorge','MossBoulder','BirdNestFern']){
+  const mesh=gltf.meshes.find(m=>m.name===key);
+  assert(Number.isInteger(mesh.primitives[0].attributes.COLOR_0));
+ }
+});
 console.log(n+' offshore island checks passed');

@@ -156,7 +156,9 @@ window.createWorldMultiplayer=function(){
     }
     p.ownerName=typeof v.name==='string'?v.name.slice(0,20):'لاعب';
     const pace=Number.isFinite(v.pace)?Math.max(0,Math.min(12,v.pace)):1.95;
-    p.target={hp,upper:['wave','salute','stretch','yawn','scarf'].includes(v.upper)?v.upper:'',gesture:typeof v.gesture==='string'?v.gesture.slice(0,12):'',
+    const scarfPose=['both','R','L'].includes(v.scarfPose?.hand)&&Number.isFinite(v.scarfPose.phase)?
+     {hand:v.scarfPose.hand,phase:Math.max(0,Math.min(1,v.scarfPose.phase))}:null;
+    p.target={hp,scarfPose,upper:['wave','salute','stretch','yawn','scarf'].includes(v.upper)?v.upper:'',gesture:typeof v.gesture==='string'?v.gesture.slice(0,12):'',
       partner:typeof v.partner==='string'?v.partner.slice(0,80):'',invite:['shake','carry','hug'].includes(v.invite)?v.invite:'',
       damageable:v.damageable===true&&hp>0,x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving,pace,swim:!kind&&!riding&&Number.isFinite(v.swim)&&v.swim>=0?Math.min(100,v.swim):null,vehicle:kind,vehicleRef,ride:riding,rideModel};p.last=performance.now();
   }
@@ -237,7 +239,7 @@ window.createWorldMultiplayer=function(){
       if(Math.hypot(r.position.x-t.x,r.position.y-t.y,r.position.z-t.z)>25)r.position.set(t.x,t.y,t.z);
       else {r.position.x+=(t.x-r.position.x)*blend;r.position.y+=(t.y-r.position.y)*blend;r.position.z+=(t.z-r.position.z)*blend}
       r.rotation.y+=Math.atan2(Math.sin(t.yaw-r.rotation.y),Math.cos(t.yaw-r.rotation.y))*blend;
-      if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving,now-(p.swingAt??-Infinity),p.seq,t.swim,t.pace,t.gesture,t.upper);
+      if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving,now-(p.swingAt??-Infinity),p.seq,t.swim,t.pace,t.gesture,t.upper,t.scarfPose);
     }
     const local=game.snapshot(),remoteVehicles=new Map();
     // Both bodies have now been animated at their interpolated locations.

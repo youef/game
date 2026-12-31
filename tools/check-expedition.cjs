@@ -5,6 +5,9 @@ global.THREE=require('../vendor/three.min.js');global.self=global;global.window=
 const dom=global.dom=[],makeEl=()=>({style:{},classList:{toggle(){}},dataset:{},append(){},setAttribute(){},addEventListener(){},replaceChildren(){}});
 global.document={createElement:makeEl,body:{append(...args){dom.push(...args)}},head:makeEl(),getElementById:()=>null};
 const db=global.db={};global.localStorage={getItem:k=>db[k]??null,setItem:(k,v)=>db[k]=v};
+require('../assets/atmosphere.js');
+global.location={search:''};
+require('../assets/prehistoric-island.js');
 global.frontierPlaying=true;global.frontierMobile=true;
 // Parse the actual GLBs in Node. Only image decoding and network IO are stubbed.
 require('../vendor/GLTFLoader.js');
@@ -22,7 +25,7 @@ require('../assets/expedition.js');
 require('../assets/pedestrians.js');
 // Use the actual road tangents, paving and verge code on both sides of every bend.
 const sidewalks=chunk(' const walkVertices=[]',' // Street lights on every route');
-new Function('assert',terrain+chunk('// Cut the final terrain grid','// renderer')+`
+new Function('assert',terrain+chunk('// Cut the final terrain grid','window.frontierLoad(93)')+`
  for(const [x,z] of [[470,450],[282,296],[0,0],[-870,810],[800,-650],[77.8,40],[-570,-205],...SITES.camps.map(c=>[c.x,c.z])]){
   for(let dx=-8;dx<=8;dx+=2)assert(Math.abs(hAt(x+dx,z)-LAND_Y)<1e-5,'Uneven land at '+x+','+z);
  }
@@ -80,6 +83,7 @@ global.devicePixelRatio=3;global.innerWidth=844;global.innerHeight=390;
 require('../assets/world-quality.js');
 const graphics=chunk('const pavementMaps=new Map()', 'applyDetail(worldQuality.getMode());');
 new Function('assert',`
+ const prehistoric={setQuality(){}},SKYU={uTier:{}},rg2={setDrawRange(){}},RN=1800;
  const R={domElement:{addEventListener(){}},shadowMap:{},capabilities:{getMaxAnisotropy:()=>16,maxTextureSize:4096},getPixelRatio(){return this.ratio||1},setPixelRatio(v){this.ratio=v}};
  const sun=new THREE.DirectionalLight(),weave=new THREE.Texture(),pores=new THREE.Texture(),tmap=new THREE.Texture(),dtex=new THREE.Texture();
  const asphalt=new THREE.MeshStandardMaterial(),citySurface=asphalt.clone(),ASPHALT_NORMAL='n',ASPHALT_ROUGH='r';
