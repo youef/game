@@ -2375,6 +2375,10 @@
 		assignTexture( materialParams, mapName, mapDef ) {
 
 			const parser = this;
+			const uvSet = mapDef.extensions?.[ EXTENSIONS.KHR_TEXTURE_TRANSFORM ]?.texCoord ?? mapDef.texCoord ?? 0;
+			// This Three version cannot sample normal maps with a secondary UV set.
+			// Leave the standard material untextured in that channel rather than applying incorrect normals.
+			if ( mapName === 'normalMap' && uvSet !== 0 ) return Promise.resolve();
 			return this.getDependency( 'texture', mapDef.index ).then( function ( texture ) {
 
 				// Materials sample aoMap from UV set 1 and other maps from UV set 0 - this can't be configured

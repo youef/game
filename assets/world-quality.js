@@ -5,6 +5,7 @@ window.createWorldQuality=function(renderer){
   let lost=false,recovering=false,stalls=0,lastStall=0;
   let mode='auto',ratio=0,average=0,samples=0,elapsed=0,previous=0,stable=0,lastRender=0,targetFPS=touch?30:60;
   try{mode=localStorage.getItem('world-quality')||'auto'}catch{}
+  if(new URLSearchParams(location.search).get('graphics')==='low')mode='low';
   if(!['auto','low','high','ultra'].includes(mode))mode='auto';try{const savedFPS=localStorage.getItem('world-fps');if(savedFPS!==null)targetFPS=Number(savedFPS)===60?60:30}catch{}
   // Cap total render pixels even on high-DPI landscape phones.
   const ceiling=()=>{
@@ -19,6 +20,9 @@ window.createWorldQuality=function(renderer){
     if(!['auto','low','high','ultra'].includes(m))return;
     recovering=false;
     mode=m;try{localStorage.setItem('world-quality',m)}catch{}
+    if(m!=='low'&&new URLSearchParams(location.search).get('graphics')==='low'){
+      try{const next=new URL(location.href);next.searchParams.delete('graphics');history.replaceState(history.state,'',next.href)}catch{}
+    }
     renderer.shadowMap.enabled=m==='ultra'||m==='high'||(!touch&&m!=='low');
     apply(m==='low'?(touch?1:.8):m==='ultra'||m==='high'?ceiling():Math.min(ceiling(),touch?1.8:1.35));reset();
     window.dispatchEvent(new CustomEvent('world-detail',{detail:m}));
@@ -32,12 +36,10 @@ window.createWorldQuality=function(renderer){
     reset();
   });
   canvas.addEventListener('webglcontextrestored',()=>{
-    if(touch){
-      recovering=true;
-      renderer.shadowMap.enabled=false;
-      apply(1);
-      window.dispatchEvent(new CustomEvent('world-detail',{detail:'low'}));
-    }
+    recovering=true;
+    renderer.shadowMap.enabled=false;
+    apply(touch?1:.8);
+    window.dispatchEvent(new CustomEvent('world-detail',{detail:'low'}));
     reset();lastRender=0;lost=false;
   });
   function step(now){
