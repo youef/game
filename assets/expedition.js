@@ -297,7 +297,7 @@ window.createExpedition=function(ctx){
    glide+=dt;
    const turn=(Math.hypot(dx,dz)>.15?Math.atan2(dx,dz):S.yaw+Math.PI)-S.fa;
    const angle=S.fa+clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-1.6*dt,1.6*dt);
-   const x=clamp(S.x+Math.sin(angle)*17*dt,-limit,limit),z=clamp(S.z+Math.cos(angle)*17*dt,-limit,limit);
+   const x=window.PrehistoricIsland?.worldX(S.x+Math.sin(angle)*17*dt)??clamp(S.x+Math.sin(angle)*17*dt,-limit,limit),z=clamp(S.z+Math.cos(angle)*17*dt,-limit,limit);
    const floor=Math.max(surface(x,z),-.8),y=S.y+(glide<.72?6:-5.4)*dt;
    position(x,Math.max(y,floor),z,angle);
    if(y<=floor){glide=0;fix();landed(10);msg('هبوط ناجح · استُخدمت البدلة')}
