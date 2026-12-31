@@ -1,24 +1,7 @@
-// Shared active-play clock. Choosing an individual forecast starts a fresh interval.
+// Shared winter visuals: weather state and phase come from the global climate.
 (function(){
- const cycle=['clear','clouds','snow','blizzard','mist','rain','sunset','night','nightRain','nightSnow','dawn','dust'];
- const periods=[0,2,5,10];
+ const cycle=window.FrontierClimate.cycle;
  const next=id=>cycle[(cycle.indexOf(id)+1)%cycle.length];
- function forecast(minutes){
-  let period=periods.includes(minutes)?minutes:5,elapsed=0;
-  return {
-   get minutes(){return period},
-   get remaining(){return Math.ceil(period*60-elapsed)},
-   setMinutes(n){if(periods.includes(n)){period=n;elapsed=0}},
-   reset(){elapsed=0},
-   advance(dt,id){
-    if(!period||dt<=0)return;
-    elapsed+=dt;
-    if(elapsed<period*60)return;
-    elapsed-=period*60;
-    return next(id);
-   }
-  };
- }
  // A single 128 m neighbourhood mask for ceilings and player-built roofs.
  // Heights are encoded relative to the local ground, in quarter metres.
  function shelterMap(T){
@@ -236,8 +219,8 @@
   // and new construction at a bounded rate while snow is present.
   scene.traverse(visit);
   let check=0,refresh=0;
-  A.snow=A.cover=A.blizzard=0;
-  function step(dt,S,cam,height,tier,inside,parts){
+  A.snow??=0;A.cover??=0;A.blizzard??=0;
+  function step(dt,S,cam,height,tier,inside,parts,climate){
    const snowy=A.snow>.002||A.cover>.001;
    shared.winterDepth.value=A.cover;
    flakes.visible=A.snow>.01&&!S.over&&!inside;
@@ -247,11 +230,11 @@
     roof.update(S,shelters,parts?.());refresh=1;
    }
    if((check-=dt)<=0){scene.traverseVisible(visit);check=.85}
-   uniforms.seconds.value+=dt;
+   uniforms.seconds.value=climate?.seconds??(uniforms.seconds.value+dt);
    const t=uniforms.seconds.value;
    const gust=.78+.18*Math.sin(t*1.17)+.13*Math.sin(t*.56);
    shared.winterStorm.value=A.blizzard*gust;
-   shared.winterTravel.value+=dt*shared.winterStorm.value*8.5;
+   shared.winterTravel.value=climate?.drift??(shared.winterTravel.value+dt*shared.winterStorm.value*8.5);
    if(!flakes.visible)return;
    uniforms.strength.value=A.snow*(1+A.blizzard*.31);
    uniforms.light.value=.38+.72*A.L;
@@ -261,5 +244,5 @@
   }
   return {step,inside:roof.inside};
  }
- window.FrontierWinter={create,cycle,next,periods,forecast,shelterMap,bindSurface};
+ window.FrontierWinter={create,cycle,next,shelterMap,bindSurface};
 })();

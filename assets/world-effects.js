@@ -1,5 +1,5 @@
 // Local weather, surface contacts and camera. No extra world render passes.
-window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,indoor,blocked,rainM,hero}){
+window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,indoor,blocked,rainM,hero,sharedWeather}){
  const mobile=!!window.frontierMobile,rand=Math.random;
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
  let first=false,audio,noise,master,muted=!!window.frontierPrefs?.muted,level=.58*(window.frontierPrefs?.volume??80)/80;
@@ -92,7 +92,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(!windBed)return;
   if(strength<.012||muted){windBed.gain.gain.setTargetAtTime(0,now,.07);windBed.src.stop(now+.28);windBed=null;return}
   if(now-windBed.last<.12)return;windBed.last=now;
-  const gust=.65+.25*Math.sin(clock.value*.81)+.10*Math.sin(clock.value*2.6);
+  const wxTime=sharedWeather?.()?.seconds??clock.value,gust=.65+.25*Math.sin(wxTime*.81)+.10*Math.sin(wxTime*2.6);
   windBed.gain.gain.setTargetAtTime(strength*gust*(inside?.022:.10),now,.20);
   windBed.filter.frequency.setTargetAtTime(inside?210:300+280*gust,now,.25);
  }
@@ -310,9 +310,9 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  line.setAttribute('position',new T.BufferAttribute(xyz,3));
  const bolt=new T.Line(line,new T.LineBasicMaterial({color:0xe1ecff,transparent:true,depthWrite:false}));
  scene.add(bolt);bolt.frustumCulled=false;bolt.visible=false;
- let next=3,thunder=-1,breeze=0,localBreeze=0;
+ let lastBolt=null,lastThunder=null,breeze=0,localBreeze=0;
  function weather(dt,inside){
-  const t=clock.value;
+  const climate=sharedWeather?.(),t=climate?.seconds??clock.value;
   reflectU.fxWet.value=A.wet;reflectU.fxRain.value=A.rain;
   haze.value=A.dust;dust.visible=!inside&&!S.over&&A.dust>.025;dust.position.copy(cam.position);
   rainM.visible=A.rain>.03&&!inside&&!S.over;
@@ -320,24 +320,22 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   breeze=(.25+.4*A.rain+1.05*A.dust+.38*A.snow+.62*A.blizzard)*gust;
   localBreeze=inside?0:breeze;
   wind.value=inside?0:breeze+.045*Math.min(9,m.speed)*gust;
-  flash.value=Math.max(0,flash.value-dt*2.9);
-  if(A.rain>.65&&dt>0){
-   next-=dt;
-   if(next<=0){
-    next=8+rand()*11;thunder=.8+rand()*1.55;
-    if(!reduce&&!inside&&!S.over){
-     const a=S.yaw+(rand()-.5)*1.45,dist=165+rand()*125;
-     for(let i=0;i<18;i++){
-      xyz[i*3]=S.x-Math.sin(a)*dist+rand()*9+i*.7;
-      xyz[i*3+1]=S.y+148-i*9.6;
-      xyz[i*3+2]=S.z-Math.cos(a)*dist+rand()*11;
-     }
-     line.attributes.position.needsUpdate=true;flash.value=.55;
-    }
+  const pulse=A.rain>.65?climate?.lightning:null;
+  flash.value=(!reduce&&!inside&&!S.over&&pulse)?pulse.flash:0;
+  if(pulse&&flash.value>0&&lastBolt!==pulse.id){
+   lastBolt=pulse.id;
+   // A shared storm cell uses the same world-space strike for everyone
+   // nearby; distant players see the same flash and thunder cadence.
+   const a=pulse.angle,dist=pulse.distance,x=Math.floor(S.x/350)*350+175+Math.sin(a)*dist,z=Math.floor(S.z/350)*350+175+Math.cos(a)*dist,y=ground(x,z);
+   for(let i=0;i<18;i++){
+    xyz[i*3]=x+Math.sin(i*2.17+pulse.id%17)*5+i*.7;
+    xyz[i*3+1]=y+163-i*9.6;
+    xyz[i*3+2]=z+Math.cos(i*1.73+pulse.id%23)*5;
    }
-  }else if(A.rain<.25){next=3;thunder=-1}
-  if(thunder>=0&&(thunder-=dt)<0){
-   const volume=inside ? .34 : 1;
+   line.attributes.position.needsUpdate=true;
+  }
+  if(pulse?.thunder&&dt>0&&lastThunder!==pulse.id){
+   lastThunder=pulse.id;const volume=inside?.34:1;
    burst(170,1.35,volume);burst(85,3.5,volume*1.5,.12);burst(110,2.8,volume*.83,.56);
   }
   bolt.visible=flash.value>.04&&!inside&&!S.over;bolt.material.opacity=flash.value*1.8;

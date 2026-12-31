@@ -20,12 +20,11 @@
   const [d,color]=icons[id];
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" style="stroke:'+color+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
  }
- window.openWeatherPanel=function({body,forecast,profiles,current,choose,back}){
+ window.openWeatherPanel=function({body,forecast,profiles,back}){
   const en=window.GameI18n.get()==='en',t=(ar,eng)=>en?eng:ar;
-  const name=id=>window.GameI18n.translate(profiles[id].n.split(' ').slice(1).join(' '));
-  const panel=document.createElement('section');
-  panel.className='wx';panel.dir=en?'ltr':'rtl';panel.setAttribute('data-no-i18n','');
-  panel.style.setProperty('--wx-sky',profiles[current].night?'#353864':profiles[current].dust?'#916040':['dawn','sunset'].includes(current)?'#aa614a':'#266489');
+  const names={clear:'Clear',clouds:'Cloudy',snow:'Snow',blizzard:'Blizzard',mist:'Mist',rain:'Thunderstorm',sunset:'Sunset',night:'Night',nightRain:'Night rain',nightSnow:'Night snow',dawn:'Dawn',dust:'Dust storm'};
+  const name=id=>en?names[id]:profiles[id].n.split(' ').slice(1).join(' ');
+  const panel=document.createElement('section');panel.className='wx';panel.dir=en?'ltr':'rtl';panel.setAttribute('data-no-i18n','');
   panel.innerHTML=`
    <div class="wx-scene">
     <svg class="wx-range" aria-hidden="true" viewBox="0 0 480 92" preserveAspectRatio="none">
@@ -35,36 +34,43 @@
      <path fill="#091e33" d="M0 73Q70 62 132 77T309 73T480 72V92H0Z"/>
     </svg>
     <button type="button" class="wx-back" aria-label="${t('رجوع','Back')}"><svg viewBox="0 0 20 20"><path d="M7 4l6 6-6 6"/></svg></button>
-    <div class="wx-now">${glyph(current)}<div><small>${t('الطقس الآن','Current weather')}</small><strong>${name(current)}</strong></div></div>
+    <div class="wx-now"></div>
     <div class="wx-next"><small></small><strong dir="ltr"></strong></div>
     <div class="wx-progress"><i></i></div>
    </div>
-   <div class="wx-period" role="group" aria-label="${t('مدة الطقس','Weather duration')}"><b>${t('تبديل الطقس','Change every')}</b></div>
-   <div class="wx-list"></div>`;
+   <div class="wx-global">
+    <span class="wx-globe" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></svg></span>
+    <div><strong>${t('طقس واحد لكل اللاعبين','One climate for all players')}</strong><small>${t('دورة تلقائية · ٥ دقائق · جميع الغرف','Automatic · 5 min · all rooms')}</small></div>
+    <span class="wx-sync"></span>
+   </div>
+   <div class="wx-schedule-head">${t('توقعات العالم','World forecast')}</div>
+   <div class="wx-list" role="list"></div>
+   <p class="wx-note">${t('يتغيّر تلقائياً حسب ساعة العالم، حتى عند الخروج أو العودة للعبة.','Follows the world clock even while you are away.')}</p>`;
   const timer=panel.querySelector('.wx-next strong'),upcoming=panel.querySelector('.wx-next small');
-  const fill=panel.querySelector('.wx-progress i'),period=panel.querySelector('.wx-period');
+  const now=panel.querySelector('.wx-now'),fill=panel.querySelector('.wx-progress i'),list=panel.querySelector('.wx-list'),sync=panel.querySelector('.wx-sync');
+  let prior=-Infinity;
+  const timeText=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
   function update(){
-   const seconds=forecast.remaining,auto=forecast.minutes>0;
-   upcoming.textContent=auto?t('التالي · ','Next · ')+name(window.FrontierWinter.next(current)):t('التبديل التلقائي','Auto change');
-   timer.textContent=auto?String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'):t('متوقف','Off');
-   fill.style.transform='scaleX('+(auto?seconds/(forecast.minutes*60):0)+')';
-  }
-  function button(label,action,selected){
-   const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(selected));b.onclick=action;b.textContent=label;return b;
-  }
-  for(const n of window.FrontierWinter.periods){
-   const b=button(n?n+t(' د',' min'):t('يدوي','Manual'),()=>{
-    forecast.setMinutes(n);
-    try{localStorage.setItem('frontier-weather-minutes',String(n))}catch{}
-    for(const option of period.querySelectorAll('button'))option.setAttribute('aria-pressed',String(b===option));
-    update();
-   },n===forecast.minutes);
-   b.dataset.minutes=n;period.appendChild(b);
-  }
-  const list=panel.querySelector('.wx-list');
-  for(const id of window.FrontierWinter.cycle){
-   const b=button(name(id),()=>choose(id),id===current);
-   b.dataset.weather=id;b.insertAdjacentHTML('afterbegin',glyph(id));list.appendChild(b);
+   const state=forecast.state(),{current,next,remaining,progress,index,slot}=state;
+   if(prior!==slot){
+    prior=slot;
+    panel.style.setProperty('--wx-sky',profiles[current].night?'#353864':profiles[current].dust?'#916040':['dawn','sunset'].includes(current)?'#aa614a':'#266489');
+    now.innerHTML=glyph(current)+'<div><small>'+t('الطقس الآن','Current weather')+'</small><strong>'+name(current)+'</strong></div>';
+    upcoming.textContent=t('التالي · ','Next · ')+name(next);
+    list.replaceChildren();
+    for(let j=0;j<8;j++){
+     const id=window.FrontierClimate.cycle[(index+j)%window.FrontierClimate.cycle.length],card=document.createElement('div');
+     card.className='wx-slot';card.dataset.current=String(j===0);card.setAttribute('role','listitem');
+     card.innerHTML=glyph(id)+'<b>'+name(id)+'</b><small></small>';card.dataset.offset=j;list.appendChild(card);
+    }
+   }
+   timer.textContent=timeText(remaining);
+   fill.style.transform='scaleX('+Math.max(0,1-progress)+')';
+   sync.textContent=forecast.synchronized?t('متزامن','Synced'):t('توقيت مؤقت','Temporary time');
+   sync.dataset.synced=String(forecast.synchronized);
+   for(const card of list.children){const j=Number(card.dataset.offset),small=card.querySelector('small');
+    small.textContent=j===0?t('الآن','Now'):j===1?timeText(remaining):timeText(remaining+(j-1)*300);
+   }
   }
   panel.querySelector('.wx-back').onclick=back;
   update();body.appendChild(panel);return {update};

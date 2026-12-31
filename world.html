@@ -81,7 +81,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/winter.js?v=winter14"></script><script src="./assets/snow-play.js?v=snowhud17"></script><script src="./assets/world-effects.js?v=winter14"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17"></script>
+</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/shared-climate.js?v=sharedwx18"></script><script src="./assets/winter.js?v=sharedwx18"></script><script src="./assets/snow-play.js?v=snowhud17"></script><script src="./assets/world-effects.js?v=sharedwx18"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=meet1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=recover2"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
@@ -117,8 +117,8 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=winter14"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <script src="./assets/residents.js?v=cradlepro2"></script>
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
-<link rel="stylesheet" href="./assets/weather-panel.css?v=winter14">
-<script src="./assets/weather-panel.js?v=winter14"></script>
+<link rel="stylesheet" href="./assets/weather-panel.css?v=sharedwx18">
+<script src="./assets/weather-panel.js?v=sharedwx18"></script>
 <link rel="stylesheet" href="./assets/diyar.css?v=diyar1">
 <link rel="stylesheet" href="./assets/frontier-land.css?v=land1">
 <script src="./assets/field-ui.js?v=field21"></script>
@@ -2807,9 +2807,10 @@ PRE.blizzard={...PRE.snow,n:'🌨️ عاصفة ثلجية',blizzard:1,fn:3,ff:9
 PRE.nightSnow={...PRE.night,n:'❄️ ثلج ليلي',snow:.84,fn:14,ff:330,st:.28,wet:.1,L:.34};
 PRE.mist={...PRE.clouds,n:'🌫️ ضباب صباحي',fn:12,ff:268,wet:.28,lamp:.3};
 for(const id of Object.keys(PRE)){Object.assign(PRE[id],window.FrontierAtmosphere.grade(id));PRE[id].az=id==="dawn"?2.07:-1.07;}
-const ORD=window.FrontierWinter.cycle,A={dust:0,y:.75,si:2.1,hi:.85,fn:450,ff:2650,cl:.25,cd:0,rain:0,st:0,wet:0,ex:1.05,lamp:0,L:1,sc:C3(1,.94,.83),hs:C3(.74,.83,.94),hg:C3(.54,.48,.35),fc:C3(.86,.82,.72),top:C3(.43,.6,.82),hor:C3(.86,.82,.72)};let TGT=PRE.clear;
-for(const key of ['y','si','hi','fn','ff','cl','cd','rain','st','wet','ex','lamp','L','night','dust','az'])A[key]=TGT[key]??0;
-for(const key of ['sc','hs','hg','fc','top','hor'])A[key].setRGB(...TGT[key]);
+const ORD=window.FrontierWinter.cycle,A={dust:0,y:.75,si:2.1,hi:.85,fn:450,ff:2650,cl:.25,cd:0,rain:0,st:0,wet:0,ex:1.05,lamp:0,L:1,sc:C3(1,.94,.83),hs:C3(.74,.83,.94),hg:C3(.54,.48,.35),fc:C3(.86,.82,.72),top:C3(.43,.6,.82),hor:C3(.86,.82,.72)};
+const weatherClock=window.FrontierClimate.clock;
+let weatherState=weatherClock.state(),TGT=PRE[weatherState.current];
+window.FrontierClimate.apply(A,PRE,weatherState);
  SKYU.uTop.value.copy(A.top);SKYU.uHor.value.copy(A.hor);SKYU.uCloud.value=A.cl;window.FrontierAtmosphere.displayFog(A.fc,A.ex,scene.fog.color);
 // rain streaks
 const RN=4200,rg2=new THREE.BufferGeometry(),rO=new Float32Array(RN*6),rE=new Float32Array(RN*2),rS=new Float32Array(RN*2);
@@ -2819,18 +2820,11 @@ const RU={uCam:{value:new THREE.Vector3()},uT:{value:0},uRain:{value:0},uWind:{v
 const rainM=new THREE.LineSegments(rg2,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:RU,
  vertexShader:'attribute vec3 aOff;attribute float aEnd,aSeed;uniform vec3 uCam;uniform float uT,uRain,uWind;varying float vA;void main(){if(aSeed>uRain){gl_Position=vec4(2.,2.,2.,1.);vA=0.;return;}float y=mod(aOff.y-uT*(12.+aSeed*10.)+aSeed*7.,30.);vec3 p=vec3(uCam.x-20.+aOff.x,uCam.y-10.+y,uCam.z-20.+aOff.z);float gust=.12+.18*uWind+.055*sin(uT*1.35)+.025*sin(uT*.7+aSeed*4.);float len=.24+.62*aSeed;p.x-=(y-10.)*gust;p.y-=aEnd*len;p.x+=aEnd*len*gust;vA=(.13+.21*aSeed)*(1.-abs(y-15.)/15.)*smoothstep(.7,2.3,length(p-uCam))*(1.-smoothstep(16.,29.,length(p-uCam)));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
  fragmentShader:'varying float vA;void main(){gl_FragColor=vec4(.78,.84,.95,vA);}'}));rainM.frustumCulled=false;rainM.visible=false;rainM.renderOrder=5;scene.add(rainM);
-function atmStep(dt){roadGlow.emissiveIntensity=.12+2.4*A.lamp;const k=1-Math.exp(-dt*(automaticTransition?.29:1.3)),T=TGT;
- A.snow=lerp(A.snow,T.snow||0,k);
- A.blizzard=lerp(A.blizzard,T.blizzard||0,k);
- A.cover=clamp(A.cover+dt*(T.snow?A.snow*(1+A.blizzard)/18:T.rain?-.083:-.039),0,1);
- A.dust=lerp(A.dust,T.dust,k);
- const drying=T===PRE.clear ? .13 : T===PRE.night ? .035 : .075;
- A.wet=lerp(A.wet,T.wet,1-Math.exp(-dt*(T.wet>A.wet ? .8 : drying)));
- ['y','si','hi','fn','ff','cl','cd','rain','st','ex','lamp','L','night'].forEach(n=>A[n]=lerp(A[n],T[n],k));
- [['sc','sc'],['hs','hs'],['hg','hg'],['fc','fc'],['top','top'],['hor','hor']].forEach(([a,b])=>A[a].lerp(C3(...T[b]),k));
- const azDelta=Math.atan2(Math.sin(T.az-A.az),Math.cos(T.az-A.az));A.az+=azDelta*k;
+function atmStep(){
+ window.FrontierClimate.apply(A,PRE,weatherState);
+ roadGlow.emissiveIntensity=.12+2.4*A.lamp;const T=TGT;
  const hz=Math.sqrt(Math.max(0,1-A.y*A.y));SUN.set(Math.sin(A.az)*hz,A.y,Math.cos(A.az)*hz);sun.color.copy(A.sc);sun.intensity=A.si;hemi.intensity=A.hi;hemi.color.copy(A.hs);hemi.groundColor.copy(A.hg);
- const fs=S.over?6:1;window.FrontierAtmosphere.displayFog(A.fc,A.ex,scene.fog.color);scene.fog.near=A.fn*fs;scene.fog.far=A.ff*fs*(1-.18*A.blizzard*Math.sin(performance.now()*.00117));R.toneMappingExposure=A.ex;wu.uFogC.value.copy(A.fc);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
+ const fs=S.over?6:1;window.FrontierAtmosphere.displayFog(A.fc,A.ex,scene.fog.color);scene.fog.near=A.fn*fs;scene.fog.far=A.ff*fs*(1-.18*A.blizzard*Math.sin(weatherState.seconds*1.17));R.toneMappingExposure=A.ex;wu.uFogC.value.copy(A.fc);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
  SKYU.uSC.value.copy(A.sc).multiplyScalar(clamp(A.si/2,.25,1));SKYU.uTop.value.copy(A.top);SKYU.uHor.value.copy(A.hor);SKYU.uCloud.value=A.cl;SKYU.uCDark.value=A.cd;SKYU.uStars.value=A.st;SKYU.uL.value=A.L;SKYU.uNight.value=A.night;SKYU.uDust.value=A.dust;WET.value=A.wet;
  asphalt.roughness=.88-.42*A.wet;
  if(citySurface)citySurface.roughness=asphalt.roughness;
@@ -2847,25 +2841,17 @@ function setPaused(v){if(S.dead)return;S.paused=v;pauseOverlay.style.display=v?'
 $('resumeGame').onclick=()=>setPaused(false);
 const ob=document.createElement('button');ob.textContent='نظرة علوية';ob.onclick=()=>{setOver(!S.over);if(menuOpen)renderMenu()};
 const bd=$('bd');
-const forecast=window.FrontierWinter.forecast((()=>{try{
- const saved=localStorage.getItem('frontier-weather-minutes');
- return saved===null?5:Number(saved);
-}catch{return 5}})());
-let automaticTransition=false,weatherPanel=null;
-const forecastLabel=()=>({0:'يدوي',2:'كل دقيقتين',5:'كل 5 دقائق',10:'كل 10 دقائق'})[forecast.minutes];
-function selectWeather(id,automatic=false){
- automaticTransition=automatic;TGT=PRE[id];
- if(!automatic)forecast.reset();
- msg(TGT.rain>.5?TGT.n+' · المطر يطفئ النيران':TGT.n);
-}
-function advanceWeather(seconds){
- if(!window.frontierPlaying||document.hidden||S.paused||S.dead)return;
- const before=forecast.remaining;
- const id=forecast.advance(seconds,ORD.find(key=>PRE[key]===TGT));
- if(menuOpen&&activeTab==='weather'&&before!==forecast.remaining)weatherPanel?.update();
- if(!id)return;
- selectWeather(id,true);
- if(menuOpen&&(activeTab==='play'||activeTab==='weather'))renderMenu();
+const forecast=weatherClock;
+let weatherPanel=null,weatherUiSecond=-1;
+const forecastLabel=()=>window.GameI18n.t('موحّد عالميًا · كل 5 دقائق','Global · every 5 minutes');
+function advanceWeather(){
+ const state=weatherClock.state(),changed=state.slot!==weatherState.slot;
+ weatherState=state;TGT=PRE[state.current];
+ // Recompute from the common clock even if the player was paused or away.
+ // Never advance a local elapsed-play timer.
+ if(changed&&window.frontierPlaying&&!document.hidden&&!S.paused&&!S.dead)msg(TGT.n);
+ if(menuOpen&&activeTab==='weather'&&(state.remaining!==weatherUiSecond||changed)){weatherUiSecond=state.remaining;weatherPanel?.update()}
+ if(changed&&menuOpen&&activeTab==='play')renderMenu();
 }
 const bf=document.createElement('button');bf.id='bf';bf.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:5;padding:10px 18px;font-size:15px;border-radius:14px;border:0;background:#e8761a;color:#fff';window.addContextAction(bf);
 let nearF=null;bf.onclick=()=>{if(!nearF)return;if(!nearF.on&&TGT.rain>.5){msg('المطر يمنع إشعال النار');return}nearF.on=!nearF.on;msg(nearF.on?'تم إشعال النار 🔥':'تم إطفاء النار')};
@@ -2993,8 +2979,7 @@ function renderMenu(){
  }
  if(activeTab==='weather'){
   weatherPanel=window.openWeatherPanel({
-   body,forecast,profiles:PRE,current:ORD.find(id=>PRE[id]===TGT),
-   choose(id){selectWeather(id);activeTab='play';setMenuOpen(false)},
+   body,forecast,profiles:PRE,
    back(){activeTab='play';renderMenu()}
   });
   return;
@@ -3028,9 +3013,9 @@ function renderMenu(){
   grid.append(menuCard(S.over?'العودة للمنظور القريب':'نظرة علوية',S.over?'العودة إلى منظور اللعب':'استكشف التضاريس من الأعلى','camera',()=>{ob.onclick();renderMenu()},S.over));
   grid.append(menuCard(effects?.first?'منظور ثالث':'منظور أول','تبديل كاميرا المشي · V','target',switchView));
   grid.append(menuCard(effects?.muted?'تشغيل أصوات البيئة':'كتم أصوات البيئة','الخطوات والطقس والطائرة والكاشف','audio',()=>{effects.toggleSound();saveView();renderMenu()}));
-  grid.append(menuCard('تغيير الطقس',TGT.n+' · '+forecastLabel(),'weather',()=>{activeTab='weather';renderMenu()}));
+  grid.append(menuCard(window.GameI18n.t('الطقس الموحد','Shared weather'),TGT.n+' · '+forecastLabel(),'weather',()=>{activeTab='weather';renderMenu()}));
   grid.append(menuCard(nearF?(nearF.on?'إطفاء نار المخيم':'إشعال نار المخيم'):'نار المخيم','تظهر عند الاقتراب من نار','flame',()=>{if(nearF)bf.onclick();else msg('اقترب من نار مخيم لاستخدامها');renderMenu()},!!(nearF&&nearF.on)));
-  grid.append(menuCard('إيقاف مؤقت','تجميد الحركة والعالم','pause',()=>{setMenuOpen(false);setPaused(true)}));
+  grid.append(menuCard('إيقاف مؤقت',window.GameI18n.t('تجميد الحركة؛ الطقس يستمر','Pause movement; weather continues'),'pause',()=>{setMenuOpen(false);setPaused(true)}));
  }else{
   grid.append(menuCard(miniVisible?'إخفاء الخريطة':'إظهار الخريطة','عرض موقعك والطرق والمخيمات','map',()=>{miniVisible=!miniVisible;mini.style.display=miniVisible?'block':'none';saveView();renderMenu()},miniVisible));
   grid.append(menuCard(compassVisible?'إخفاء البوصلة':'إظهار البوصلة','عرض اتجاه الشخصية على الشاشة','compass',()=>{compassVisible=!compassVisible;compass.dataset.visible=String(compassVisible);compass.style.display=compassVisible?'block':'none';saveView();renderMenu()},compassVisible));
@@ -3040,7 +3025,7 @@ function renderMenu(){
   for(const [name,x,z] of lostIsland.outlooks)grid.append(menuCard(name,'جزيرة الديناصورات · مطل الشلال','pin',()=>{tp(x,z);setMenuOpen(false)}));
   grid.append(menuCard('أماكن العالم','انتقل إلى الشاطئ أو المخيمات','pin',()=>{activeTab='places';renderMenu()}));
   grid.append(menuCard('طريقة اللعب','WASD للحركة · Q للضرب · E للسيارة','target',()=>msg('الحركة: WASD · الضرب: Q · الركض: Shift · القفز: Space')));
-  grid.append(menuCard('إعادة الجو إلى الصحو','إلغاء الليل والطقس الحالي','weather',()=>{selectWeather('clear');msg('تمت إعادة الطقس إلى الصحو');renderMenu()}));
+  grid.append(menuCard(window.GameI18n.t('ساعة الطقس العالمية','Global weather clock'),forecastLabel(),'weather',()=>{activeTab='weather';renderMenu()}));
  }
  body.appendChild(grid);
  const hint=document.createElement('p');hint.className='menu-hint';hint.textContent=activeTab==='play'?'تظل أدوات الحركة الأساسية ظاهرة. افتح القائمة مرة أخرى لإغلاقها.':'يمكن إظهار وإخفاء عناصر الواجهة من هنا في أي وقت.';body.appendChild(hint)
@@ -3807,7 +3792,7 @@ function seatDriver(){
  player.position.set(f.x,f.y,f.z).applyMatrix4(v.g.matrix);
  player.quaternion.copy(v.g.quaternion);player.scale.setScalar(f.scale);
 }
-let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);advanceWeather(Math.min(1,(t-last)/1000));const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
+let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);advanceWeather();atmStep();const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
  window.landmarkLift?.step(dt,tm);
  fishStep(tm);harborStep(tm);militaryBase.group.visible=Math.hypot(cam.position.x-militaryBase.bounds.x,cam.position.z-militaryBase.bounds.z)<320||patrol.locked;patrol.step(dt,tm);if(cityServices)cityServices.step();if(desertQuests)desertQuests.step(dt,tm);
  const f=J.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=J.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
@@ -3823,7 +3808,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  if(S.car)seatDriver();
  moves?.after(tm);
  pedestrians.step(dt,tm,S,effects?.breeze||0);
- if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d);atmStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt);atmStep(dt)}}
+ if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt)}}
  moves?.ui();expedition.tick(dt,tm);gear.tick(tm,dt);combat.tick(dt);window.frontierSurvival?.tick(dt);
  window.encounters?.step(dt,tm);
  const contextDock=document.getElementById('contextActions');if(contextDock)contextDock.hidden=!window.frontierPlaying||S.paused||S.dead||S.over||menuOpen;
@@ -3854,7 +3839,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  window.arsenal?.tick();
  window.FrontierCrew.grip(cs,window.arsenal?.armed?2:window.frontierSurvival?.carrying?1:0);
  sun.position.set(tx+SUN.x*130,ty+SUN.y*130,tz+SUN.z*130);sun.target.position.set(tx,ty,tz);
- SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=tm;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
+ SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=weatherState.seconds;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
  lantern.position.set(S.x,S.y+1.8,S.z);lantern.intensity=S.car?0:A.lamp*1.5;nightLighting.step(S.x,S.z,A.lamp,S.over);
  if(S.car){const V=S.car,s=Math.sin(V.th),c=Math.cos(V.th);head.position.set(V.x+s*2.4,V.g.position.y+1.1,V.z+c*2.4);head.target.position.set(V.x+s*28,V.g.position.y,V.z+c*28);head.intensity=A.lamp*3.5}else head.intensity=0;
  const activeDoor=closestCityDoor();
@@ -3898,7 +3883,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
   if(range<21&&tm-monitorTime>.125){b.monitor(tm);monitorTime=tm}
  }
  patrol.film(dt);streamWorld();
- winter.step(S.paused||!window.frontierPlaying?0:dt,S,cam,cv.height,SKYU.uTier.value,indoors()||locomotion.wet,window.frontierSurvival?.structures);
+ winter.step(S.paused||!window.frontierPlaying?0:dt,S,cam,cv.height,SKYU.uTier.value,indoors()||locomotion.wet,window.frontierSurvival?.structures,weatherState);
  window.snowPlay?.step(S.paused||!window.frontierPlaying?0:dt,tm);
  expedition.render(R)}
 // Distant vegetation loads after the first playable frame, in small batches.
@@ -3972,7 +3957,7 @@ function indoors(){
   });
 }
 effects=window.createWorldEffects({THREE,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion,
- ground:hAt,surface:surfaceAt,materialAt:surfaceKind,rainM,hero:()=>cs,
+ ground:hAt,surface:surfaceAt,materialAt:surfaceKind,rainM,hero:()=>cs,sharedWeather:()=>weatherState,
  indoor:indoors,
  blocked:()=>!!(aboard||worldMP?.isRiding()||window.landmarkLift?.riding)
 });
