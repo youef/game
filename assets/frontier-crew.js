@@ -753,20 +753,33 @@
  // Keep shared skin buffers immutable. Only the dyed material owns the lift.
  function hemControl(mat){
   if(mat.userData.hemLift)return mat.userData.hemLift;
-  const lift=mat.userData.hemLift={value:0},seat=mat.userData.hemSeat={value:0},prior=mat.onBeforeCompile,key=mat.customProgramCacheKey();
-  mat.customProgramCacheKey=()=>key+'|raised-hem-seated';
+  const lift=mat.userData.hemLift={value:0},seat=mat.userData.hemSeat={value:0},support=mat.userData.hemSupport={value:new window.THREE.Vector4(0,0,0,0)},edge=mat.userData.hemEdge={value:new window.THREE.Vector2(.13,.13)},prior=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+  mat.customProgramCacheKey=()=>key+'|raised-hem-seated-v3';
   mat.onBeforeCompile=function(sh,r){
-   prior.call(this,sh,r);sh.uniforms.hemLift=lift;sh.uniforms.hemSeat=seat;
-   sh.vertexShader='uniform float hemLift; uniform float hemSeat;\n'+sh.vertexShader.replace('#include <morphtarget_vertex>',`
+   prior.call(this,sh,r);sh.uniforms.hemLift=lift;sh.uniforms.hemSeat=seat;sh.uniforms.hemSupport=support;sh.uniforms.hemEdge=edge;
+   sh.vertexShader='uniform float hemLift; uniform float hemSeat; uniform vec4 hemSupport; uniform vec2 hemEdge;\n'+sh.vertexShader.replace('#include <morphtarget_vertex>',`
     #include <morphtarget_vertex>
     float skirtWeight=1.-smoothstep(.18,.89,position.y);
     transformed.y+=hemLift*skirtWeight*(.09+.14*smoothstep(-.18,.18,position.z)+.05*smoothstep(0.,.22,-position.x));
-    transformed.y+=hemSeat*skirtWeight*(.12+.11*smoothstep(-.12,.15,position.z));
-    transformed.x+=hemSeat*skirtWeight*.024*sign(position.x);`);
+    // Raise the hanging hem further at the front; taper the flare rather
+    // than widening the skirt as the knees bend.
+    transformed.y+=hemSeat*skirtWeight*(.22+.15*smoothstep(-.17,.16,position.z));
+    transformed.x*=1.-hemSeat*skirtWeight*.055;`).replace('#include <skinning_vertex>',`
+    #include <skinning_vertex>
+    // The bones have now deformed the thobe. Rest the skirt on the seat
+    // top behind the measured curb edge, and keep the front above ground.
+    if(hemSupport.w>0.5 && hemSeat>0.001){
+      float side=smoothstep(-.13,.13,transformed.x);
+      float groundY=mix(hemSupport.y,hemSupport.x,side)+.035;
+      float seatEdge=mix(hemEdge.y,hemEdge.x,side);
+      float floorY=hemSupport.w>1.5?mix(hemSupport.z+.013,groundY,smoothstep(seatEdge,seatEdge+.075,transformed.z)):groundY;
+      transformed.y=mix(transformed.y,max(transformed.y,floorY),hemSeat*(1.-smoothstep(.82,.94,position.y)));
+    }`);
+
   };
   mat.needsUpdate=true;return lift;
  }
- function clothMotion(root,time,speed=0,breeze=0,yaw=0,grade=0,seated=0){
+ function clothMotion(root,time,speed=0,breeze=0,yaw=0,grade=0,seated=0,contact=null){
   const actor=actors.get(root);
   if(actor?.thobe){
    const lift=hemControl(actor.pieces.top0.material);
@@ -774,6 +787,12 @@
    lift.value+=(target-lift.value)*(1-Math.exp(-12*Math.min(.12,Math.abs(time-(actor.hemTime??time-.033)))));
    const seat=actor.pieces.top0.material.userData.hemSeat;
    if(seat)seat.value+=(clamp(seated)-seat.value)*(1-Math.exp(-15*Math.min(.12,Math.abs(time-(actor.hemTime??time-.033)))));
+   const support=actor.pieces.top0.material.userData.hemSupport,edge=actor.pieces.top0.material.userData.hemEdge;
+   if(support){
+    if(contact&&seated>0){support.value.set(contact.leftFloor,contact.rightFloor,contact.top,contact.curb?2:1);
+      edge?.value.set(contact.leftEdge,contact.rightEdge);
+    }else support.value.w=0;
+   }
    actor.hemTime=time;
   }
   const cloth=actors.get(root)?.cloth;

@@ -3,6 +3,7 @@
 const seatProfiles={
  seat:[1.35,-1.35,0,.10,0],
  seatTall:[1.15,-1.15,0,.10,0],
+ seatVehicle:[1.35,-1.35,0,.10,0],
  curb:[1.90,-2.125,.225,.10,0],
  curbHigh:[1.65,-2.075,.425,.10,0],
  diwan:[1.25,-.20,.10,1.0,-2.10]
@@ -11,10 +12,111 @@ window.motionIsSeat=kind=>Object.prototype.hasOwnProperty.call(seatProfiles,kind
 window.motionSeatOffset=kind=>kind==='diwan'?-.82:-.805;
 window.motionSeatKind=(seat,ground)=>{
  if(seat.low)return 'diwan';
- if(seat.vehicle)return 'seat';
+ if(seat.vehicle)return 'seatVehicle';
  const floor=ground(seat.x+Math.sin(seat.angle)*.44,seat.z+Math.cos(seat.angle)*.44);
  const drop=seat.y-floor;
  return seat.curb?(drop>.27?'curbHigh':'curb'):(drop>.52?'seatTall':'seat');
+};
+// Plant feet against the real terrain under the shoes. The pelvis stays
+// on the seat; two-bone inverse kinematics adapts the thigh and shin instead
+// of moving the whole character up/down to fit an assumed curb height.
+const seatRigCache=new WeakMap();
+window.motionPlantFeet=function(root,ground,kind,blend=1,time=0){
+ if(!window.motionIsSeat(kind)||kind==='diwan'||kind==='seatVehicle'||blend<.6){root.userData.seatCloth=null;return []}
+ const T=window.THREE,V=T.Vector3,Q=T.Quaternion;
+ let cache=seatRigCache.get(root);
+ if(!cache){
+  cache={legs:['L','R'].map(side=>['Thigh.','Shin.','Foot.'].map(n=>root.getObjectByName(n+side))),targets:[],time:-Infinity};
+  seatRigCache.set(root,cache);
+ }
+ if(cache.legs.some(leg=>leg.some(b=>!b)))return [];
+ root.updateWorldMatrix(true,false);
+ const origin=root.getWorldPosition(new V()),orientation=root.getWorldQuaternion(new Q());
+ const scale=root.getWorldScale(new V()).y||1;
+ const forward=new V(0,0,1).applyQuaternion(orientation);forward.y=0;forward.normalize();
+ const right=new V(forward.z,0,-forward.x),yaw=Math.atan2(forward.x,forward.z);
+ const seatY=origin.y-window.motionSeatOffset(kind)*blend*scale;
+ const curb=kind==='curb'||kind==='curbHigh';
+ const fresh=!cache.origin||cache.origin.distanceToSquared(origin)>.0025||Math.abs(Math.atan2(Math.sin(yaw-cache.yaw),Math.cos(yaw-cache.yaw)))>.06||cache.kind!==kind||Math.abs(time-cache.time)>.45;
+ if(fresh){
+  cache.origin=origin.clone();cache.yaw=yaw;cache.kind=kind;cache.time=time;cache.targets=[];
+  // Prefer support on a continuous patch of ground, not a foot straddling
+  // the top of a curb and the road below. Check heel, midsole and toe.
+  for(let i=0;i<2;i++){
+   const hip=cache.legs[i][0].getWorldPosition(new V()),s=i===0?1:-1;
+   let best=null;
+   for(const f of [.39,.45,.51,.57,.63,.33]){
+    const p=origin.clone().addScaledVector(forward,f*scale).addScaledVector(right,s*.155*scale);
+    const sample=z=>ground(p.x+forward.x*z*scale,p.z+forward.z*z*scale);
+    const heel=sample(-.069),mid=sample(.05),toe=sample(.175);
+    if(![heel,mid,toe].every(Number.isFinite))continue;
+    const spread=Math.max(heel,mid,toe)-Math.min(heel,mid,toe);
+    if(curb&&Math.max(heel,mid,toe)>seatY-.055&&spread>.05)continue;
+    const pitch=Math.max(-.20,Math.min(.20,-Math.atan2(toe-heel,.244*scale)));
+    // Aim the ankle so neither end of the actual boot sole penetrates.
+    p.y=Math.max(heel+scale*(.125*Math.cos(pitch)-.069*Math.sin(pitch)),mid+scale*(.125*Math.cos(pitch)+.05*Math.sin(pitch)),toe+scale*(.125*Math.cos(pitch)+.175*Math.sin(pitch)))+.008;
+    const [thigh,shin,foot]=cache.legs[i],maxReach=(shin.position.length()+foot.position.length())*scale-.015;
+    const score=Math.abs(f-.43)+spread*5+Math.max(0,p.distanceTo(hip)-maxReach)*9+(curb&&Math.max(heel,mid,toe)>seatY-.055?2:0);
+    if(!best||score<best.score)best={p,pitch,score,heel,mid,toe};
+   }
+   if(best&&curb){
+    const base=origin.clone().addScaledVector(right,s*.155*scale);
+    const height=z=>ground(base.x+forward.x*z*scale,base.z+forward.z*z*scale);
+    let edge=.13;
+    for(let z=0;z<=.45;z+=.025){
+     if(seatY-height(z)>.11){let lo=Math.max(0,z-.025),hi=z;
+      for(let k=0;k<6;k++){const m=(lo+hi)/2;if(seatY-height(m)>.11)hi=m;else lo=m}
+      edge=(lo+hi)/2;break;
+     }
+    }
+    best.edge=edge;
+   }
+   cache.targets.push(best);
+  }
+ }
+ if(cache.targets.every(Boolean)){
+  const floor=t=>(Math.max(t.heel,t.mid,t.toe)-origin.y)/scale;
+  root.userData.seatCloth={leftFloor:floor(cache.targets[0]),rightFloor:floor(cache.targets[1]),
+   top:(seatY-origin.y)/scale,leftEdge:cache.targets[0].edge??.13,rightEdge:cache.targets[1].edge??.13,curb};
+ }else root.userData.seatCloth=null;
+ const blendIK=Math.min(1,Math.max(0,(blend-.60)/.40)),weight=blendIK*blendIK*(3-2*blendIK);
+ function aim(bone,child,point){
+  bone.parent.updateWorldMatrix(true,false);
+  const desired=bone.parent.worldToLocal(point.clone()).sub(bone.position).normalize();
+  const current=child.position.clone().applyQuaternion(bone.quaternion).normalize();
+  if(desired.lengthSq()<.1||current.lengthSq()<.1)return;
+  bone.quaternion.premultiply(new Q().setFromUnitVectors(current,desired));
+  bone.updateWorldMatrix(true,true);
+ }
+ const contacts=[];
+ for(let i=0;i<2;i++){
+  const target=cache.targets[i];if(!target){contacts.push(false);continue}
+  const [thigh,shin,foot]=cache.legs[i],initial=[thigh.quaternion.clone(),shin.quaternion.clone(),foot.quaternion.clone()];
+  const hip=thigh.getWorldPosition(new V()),desired=target.p.clone();
+  const l1=shin.position.length()*scale,l2=foot.position.length()*scale;
+  const direction=desired.clone().sub(hip),raw=direction.length();
+  if(raw<.03){contacts.push(false);continue}
+  direction.divideScalar(raw);
+  const distance=Math.max(Math.abs(l1-l2)+.025,Math.min(l1+l2-.008,raw)),ankle=hip.clone().addScaledVector(direction,distance);
+  const along=(l1*l1-l2*l2+distance*distance)/(2*distance);
+  const height=Math.sqrt(Math.max(0,l1*l1-along*along));
+  // Anatomical knee pole: forward and gently outward, projected onto the
+  // plane normal to the hip-ankle axis. Never bend the knee backwards.
+  const pole=forward.clone().addScaledVector(right,i===0?.11:-.11);
+  pole.addScaledVector(direction,-pole.dot(direction));
+  if(pole.lengthSq()<1e-6)pole.set(0,1,0).addScaledVector(direction,-direction.y);
+  pole.normalize();
+  const knee=hip.clone().addScaledVector(direction,along).addScaledVector(pole,height);
+  aim(thigh,shin,knee);aim(shin,foot,ankle);
+  const soleRotation=new Q().setFromEuler(new T.Euler(target.pitch,yaw,Math.PI,'YXZ'));
+  const parent=foot.parent.getWorldQuaternion(new Q());
+  foot.quaternion.copy(parent.invert().multiply(soleRotation));
+  const solved=[thigh.quaternion.clone(),shin.quaternion.clone(),foot.quaternion.clone()];
+  for(let j=0;j<3;j++)cache.legs[i][j].quaternion.copy(initial[j]).slerp(solved[j],weight);
+  thigh.updateWorldMatrix(true,true);
+  contacts.push(Math.abs(raw-distance)<.012);
+ }
+ return contacts;
 };
 // Shared cradle anchor: head on the carrier's left, chest facing upward, not behind the neck.
 window.motionCarryAnchor=(x,y,z,yaw,scale=1,t=0)=>{
@@ -287,8 +389,10 @@ window.createMotion=function(c){
   if(ex.resting){upper();return}
   if(ex.special)return;
   if(seat){
+   c.seatModel?.();
    rig.position.y=window.motionSeatOffset(action)*blend;
-   window.motionPose(action,(name,x,y,z)=>pose(name,x*blend,y*blend,z*blend),t);upper();
+   window.motionPose(action,(name,x,y,z)=>pose(name,x*blend,y*blend,z*blend),t);
+   window.motionPlantFeet(rig,c.ground,action,blend,t);upper();
    return;
   }
   if(action==='carried'){rig.rotation.x=-1.48;rig.position.set(0,0,0)}
