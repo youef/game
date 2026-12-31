@@ -30,11 +30,11 @@ test('Cloud banks are world-locked, visibly dense inside and clear above',()=>{
  const scene=new T.Scene(),c=I.clouds(T,scene,null);c.update(0,480,0,1,.6);assert.equal(c.locations.length,49);assert.equal(c.group.children.length,147);const p=c.locations[24];assert(c.density(p.x,p.y,p.z)>.95);assert(c.density(p.x,1200,p.z)<.02);const z=p.z;const first=p.x;c.update(1,490,2,1,.6);assert.equal(c.locations[24].x,first);assert.equal(c.locations[24].z,z);
 });
 test('Passenger NPCs visibly move through terminal to boarding bridge',()=>{
- const scene=new T.Scene(),airport=A.build(T,scene,null);const npc=airport.getObjectByName('Passenger 1');assert(npc);B.update(airport,.2,true,1);const first=npc.position.clone();for(let t=0;t<400;t++)B.update(airport,.2,true,t*.2);assert(npc.position.distanceTo(first)>20);assert(npc.visible===false);assert(airport.getObjectByName('Passenger 16'));
+ const scene=new T.Scene(),airport=A.build(T,scene,null);const npc=airport.getObjectByName('Passenger 1');assert(npc);B.update(airport,.2,true,1);const first=npc.position.clone();for(let t=0;t<520;t++)B.update(airport,.2,true,t*.2);assert(npc.position.distanceTo(first)>20);assert(npc.visible===false);assert(airport.getObjectByName('Passenger 16'));
 });
 test('Integration caps high altitudes only for civilian aircraft, preserves all other bounds',()=>{
  const world=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8'),mp=fs.readFileSync(path.join(__dirname,'../assets/world-multiplayer.js'),'utf8'),airport=fs.readFileSync(path.join(__dirname,'../assets/airport.js'),'utf8');
- for(const q of ['flight-interior.js?v=flight24','flight-terminal.js?v=flight24','airport.js?v=flight24','AIRPORT.surface(x,z)','!flight.state.atGate','weather:()=>({light:A.L,cover:A.cl})'])assert(world.includes(q),q);
+ for(const q of ['flight-interior.js?v=passenger25','flight-terminal.js?v=passenger25','airport.js?v=passenger25','AIRPORT.surface(x,z)','!flight.state.atGate','weather:()=>({light:A.L,cover:A.cl})'])assert(world.includes(q),q);
  assert(mp.includes("v.vehicle==='a321neo'?1210:160"));assert(airport.includes('SAUDIA'));assert(airport.includes('السعودية'));assert(airport.includes('Terminal?.taxi'));assert(airport.includes('cycleView'));assert(airport.includes('cameraBtn'));
 });
 console.log(n+' flight journey checks passed');

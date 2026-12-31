@@ -4,12 +4,12 @@ window.createResidents=function(pose){
  const tones=['#f7f2e7','#ba9569','#263a51','#d1d4cd','#655444'];
  const dresses=['#182430','#372538','#202024','#274341','#47392e'];
  const kids=['#398b85','#cb6945','#467bb3','#ae5679','#8860a5','#efb252'];
- function create(kind,seed){
+ function create(kind,seed,lookOverride=null){
   const g=new T.Group();
   const child=kind==='boy'||kind==='girl',woman=kind==='woman';
   const h=(child?.62:woman?.9:.98)+seed%4*.025;
   g.scale.set(h*(woman?.84:child?.87:1),h,h*(woman?.93:1));
-  g.userData={kind,seed,child,woman};
+  g.userData={kind,seed,child,woman,lookOverride};
   return g;
  }
  async function load(g,u){
@@ -17,7 +17,7 @@ window.createResidents=function(pose){
   const actor=u.actor=F.rig();
   const id=F.profiles[s%3].id;
   const robe=woman||kind==='girl'||(child?s%3===0:s%4!==3);
-  const look=FrontierWardrobe.preset(id,robe?'najd':'night');
+  let look=FrontierWardrobe.preset(id,robe?'najd':'night');
   Object.assign(look,{
    jaw:(woman?-75:child?-40:25)+s*37%61-30,
    nose:(woman||child?-58:0)+s*29%81-40,
@@ -31,6 +31,7 @@ window.createResidents=function(pose){
   });
   if(kind==='girl')look.hair='knot';
   if(!robe)look.top=child||s%3===0?'summit':s%2?'long':'tee';
+  if(u.lookOverride)look=FrontierWardrobe.normalize(id,{...look,...u.lookOverride});
   u.profile=id;u.clothing=look;
   if(!await F.dress(actor,id,look)||u.actor!==actor)return;
   const bones={},rest={};
@@ -80,9 +81,9 @@ window.createResidents=function(pose){
   g.visible=distance<68;
   if(!g.visible)return;
   if(!u.actor){
-   if(t-lastLoad<.045)return;
+   if(t-lastLoad<.045||t<(u.retryAt||0))return;
    lastLoad=t;
-   load(g,u).catch(err=>console.warn('Resident',err));
+   const pending=load(g,u),requested=u.actor;pending.catch(err=>{console.warn('Resident',err);if(u.actor===requested){g.remove(requested);F.release(requested);u.actor=u.rotate=u.motion=null;u.retryAt=t+2}});
    return;
   }
   if(!u.motion)return;

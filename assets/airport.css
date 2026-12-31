@@ -34,3 +34,13 @@ body.flight-active #vitals{opacity:.83}
 
 #flightHUD button[hidden]{display:none!important}
 #flightHUD[data-cloud=true] .flight-instruments{border-color:#e1eefbe0;box-shadow:0 4px 16px #d1e2ee55}
+
+/* Boarding walk uses the same game movement pad; flight instruments wait for the pilot seat. */
+body.flight-active.boarding-active #joy{display:block!important}
+#flightHUD.boarding-mode .flight-left,#flightHUD.boarding-mode .flight-right,
+#flightHUD.boarding-mode .flight-values,#flightHUD.boarding-mode .flight-tape,
+#flightHUD.boarding-mode [data-flight=gear],#flightHUD.boarding-mode [data-flight=land],
+#flightHUD.boarding-mode [data-flight=camera],#flightHUD.boarding-mode [data-flight=taxi]{display:none!important}
+#flightHUD.boarding-mode .flight-instruments{width:min(50vw,390px)}
+#flightHUD.boarding-mode .flight-instruments::after{content:"امشِ في الممر  ·  اسحب للنظر  ·  مقعد الكابتن في المقدمة";display:block;margin-top:5px;line-height:1.5;font-size:clamp(9px,1.7vw,12px);color:#dbeaf2;text-align:center}
+#flightHUD [data-flight=pilot]{color:#ffe69f;border-color:#e6cc8c}

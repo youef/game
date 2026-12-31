@@ -2,7 +2,7 @@
 (function(){
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
  const modes=['منظور خارجي','قمرة القيادة','شباك اليسار','شباك اليمين'];
- function create(T,scene,doc){
+ function create(T,scene,doc,residents=null){
   const root=new T.Group(),deck=new T.Group(),cabin=new T.Group();root.name='Aircraft interiors';root.add(deck,cabin);scene.add(root);root.visible=false;
   const mat=(c,r=.74,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   const graphite=mat(0x29343d),dark=mat(0x101923),shell=mat(0xc6cdd0),trim=mat(0x82939b),fabric=mat(0x244261,.94),headrest=mat(0xe4e6e7),carpet=mat(0x343b45,.94),metal=mat(0x77848a,.4,.42),warm=mat(0xe5dccc),glass=new T.MeshBasicMaterial({color:0xb9e7ff,transparent:true,opacity:.075,depthWrite:false,side:T.DoubleSide});
@@ -61,13 +61,13 @@
    }
   }
   // Real openings in cabin side walls. Two translucent windows per row, padded seats and overhead bins.
-  const cabinStart=-5,cabinEnd=8;
-  box(cabin,3.45,.14,13,carpet,0,3.43,1.5);box(cabin,3.4,.18,13,warm,0,5.98,1.5);
+  const cabinStart=-15.2,cabinEnd=16.2;
+  box(cabin,3.45,.14,31.4,carpet,0,3.43,.5);box(cabin,3.4,.18,30.5,warm,0,5.98,.05);
   for(const side of [-1,1]){
    const x=side*1.78;
-   box(cabin,.13,1.08,13,warm,x,4.04,1.5);box(cabin,.13,.64,13,warm,x,5.64,1.5);
-   box(cabin,.60,.33,13,shell,side*1.37,5.66,1.5);
-   for(let z=-4.4;z<8;z+=1.6){
+   box(cabin,.13,1.08,29.0,warm,x,4.04,-.7);box(cabin,.13,.64,29.0,warm,x,5.64,-.7);
+   box(cabin,.60,.33,28.9,shell,side*1.37,5.66,-.7);
+   for(let z=-14;z<13.3;z+=1.6){
     box(cabin,.15,.74,.74,warm,x,4.95,z-.67);
     pane(cabin,[x,4.59,z-.39],[x,4.59,z+.39],[x,5.28,z+.39],[x,5.28,z-.39]);
     for(const dx of [side*.66,side*1.22]){
@@ -76,16 +76,32 @@
     }
    }
   }
-  for(const z of [-5,8])box(cabin,3.45,2.55,.12,shell,0,4.72,z);
-  const lights=new T.MeshBasicMaterial({color:0xeefbff});box(cabin,.075,.035,12.6,lights,0,5.87,1.5);
-  function apply(plane,view,st,now){root.visible=view>0;deck.visible=view===1;cabin.visible=view>=2;root.position.copy(plane.position);root.quaternion.copy(plane.quaternion);if(view===1)instruments(st,now)}
+  box(cabin,3.45,2.55,.12,shell,0,4.72,-15.2);
+  // Cockpit bulkhead with a central door opening. Entry vestibule stays open near the jet bridge.
+  for(const x of [-1.08,1.08])box(cabin,1.29,2.55,.12,shell,x,4.72,14.25);
+  box(cabin,.85,.20,.12,graphite,0,5.89,14.25);
+  for(const z of [14.45,16.15])box(cabin,.14,2.4,.10,trim,-1.70,4.69,z);box(cabin,.14,.12,1.8,trim,-1.70,5.86,15.30);
+  const doorGlass=new T.MeshBasicMaterial({color:0xc9e5f2,transparent:true,opacity:.10,side:T.DoubleSide,depthWrite:false});
+  box(cabin,.11,2.37,2.40,doorGlass,1.70,4.69,15.1);
+  const lights=new T.MeshBasicMaterial({color:0xeefbff});box(cabin,.075,.035,29.8,lights,0,5.87,.1);
+  // Seated passengers use the same explorer rig and clothes as public NPCs.
+  const seats=[];
+  if(residents){const count=window.frontierMobile?4:8;
+   for(let j=0;j<count;j++){
+    const side=j%2?1:-1,z=8.4-Math.floor(j/2)*3.2,kind=j%4===3?'woman':'man';
+    const look={shirt:['#eee9df','#bfa27d','#32445b','#635346'][j%4],outer:'off',scarf:'off'};
+    const g=residents.create(kind,231+j*9,look);g.name='Seated passenger '+(j+1);g.userData.sit=true;g.position.set(side*(j%3===0?.66:1.22),3.66,z-.1);cabin.add(g);seats.push(g);
+   }
+  }
+
+  function apply(plane,view,st,now,walking=false){root.visible=view>0||walking;deck.visible=view===1||walking;cabin.visible=view>=2||walking;root.position.copy(plane.position);root.quaternion.copy(plane.quaternion);if(view===1||walking)instruments(st,now);for(let i=0;i<seats.length;i++)residents.animate(seats[i],0,now/1000,i*.7,cabin.visible&&root.visible?5:100,0)}
   function camera(T,view,pan=0,tilt=0){
    if(view===0)return {eye:new T.Vector3(0,15,-42),look:new T.Vector3(0,4.8,6),fov:57};
    const side=view===2?-1:1,eye=view===1?new T.Vector3(-.70,5.18,17.35):new T.Vector3(side*1.23,5.02,2.0);
    const dir=view===1?new T.Vector3(Math.sin(pan),Math.sin(tilt)*.9,Math.cos(pan)):new T.Vector3(side*Math.cos(pan),Math.sin(tilt)*.85,Math.sin(pan)-.08);
    return {eye,look:eye.clone().addScaledVector(dir,65),fov:view===1?72:65};
   }
-  return {root,deck,cabin,apply,camera,modes};
+  return {root,deck,cabin,apply,camera,modes,seats,releasePassengers:now=>{for(let i=0;i<seats.length;i++)residents.animate(seats[i],0,now/1000,i*.7,100,0)}};
  }
  function clouds(T,scene,doc){
   const group=new T.Group();group.name='World cloud banks';scene.add(group);group.visible=false;

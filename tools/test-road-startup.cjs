@@ -13,4 +13,4 @@ const draw=w.match(/const localized=Array\.isArray\(label\)[^\n]+;\n\s*ctx\.fill
 for(const lang of [0,1])for(let i=0;i<count;i++)for(const label of [forward[i],back[i],undefined,null]){
  let rendered;const ctx={fillText:t=>{rendered=t}},L={t:(a,b)=>[a,b][lang]};vm.runInNewContext(draw,{label,number:i+1,warning:false,L,ctx});assert.equal(typeof rendered,'string');assert(rendered.length>0);
 }
-assert(forward[13][1].includes('Airport'));assert(w.includes("AIRPORT.grade(HM,N,CELL,HALF,LAND_Y)"));console.log('PASS 112 route-sign rendering cases in Arabic and English, including missing labels; new airport route retained');
+assert(forward[13][1].includes('Arar International Airport'));assert(w.includes("AIRPORT.grade(HM,N,CELL,HALF,LAND_Y)"));console.log('PASS 112 route-sign rendering cases in Arabic and English, including missing labels; new airport route retained');
