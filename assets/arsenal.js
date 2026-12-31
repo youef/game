@@ -65,7 +65,7 @@ window.createWeaponPose=function(T,bones,pose){
   // Advance the support shoulder instead of stretching the elbow at full scope.
   pose('Body',.095,-.34-.06*focus,-.025);
   cam.getWorldDirection(forward);
-  pose('Head',-.05-T.MathUtils.clamp(forward.y,-.55,.55)*.64,.31+.05*focus,-.13*focus);
+  pose('Head',-.05+window.FrontierLook.head(-Math.asin(T.MathUtils.clamp(forward.y,-1,1))),.31+.05*focus,-.13*focus);
   bones['Arm.R'].getWorldPosition(center);
   center.lerp(bones['Arm.L'].getWorldPosition(from),.5);
   side.crossVectors(up,forward).normalize();

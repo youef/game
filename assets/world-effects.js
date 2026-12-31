@@ -350,11 +350,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   master.enabled=enabled;
   master.gain.setTargetAtTime(enabled?level:0,audio.currentTime,.04);
  }
- function step(dt){
-  const active=window.frontierPlaying&&!S.paused&&!document.hidden;
-  if(!active)dt=0;
-  clock.value+=dt;
-  syncAudio();
+ function applyView(){
   if(eyes()){
    const bob=reduce?0:.019*Math.min(m.speed*.5,1)*Math.sin(m.phase*2);
    cam.position.set(S.x,S.y+(m.wet?1.16:1.57)+bob,S.z);
@@ -363,6 +359,12 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   }
   const clip=eyes() ? .065 : near;
   if(cam.near!==clip){cam.near=clip;cam.updateProjectionMatrix()}
+ }
+ function step(dt){
+  const active=window.frontierPlaying&&!S.paused&&!document.hidden;
+  if(!active)dt=0;
+  clock.value+=dt;
+  syncAudio();
   const inside=indoor()||!!window.landmarkLift?.riding;
   if(active){rainfall();windAudio(inside)}
   weather(dt,inside);
@@ -373,7 +375,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(dirty){for(const a of Object.values(track.attributes))a.needsUpdate=true;dirty=false}
   marks.visible=!S.over&&clock.value-lastMark<19;
  }
- return {step,eyes,bindWind,supplyAudio,get first(){return first},get muted(){return muted},
+ return {step,applyView,eyes,bindWind,supplyAudio,get first(){return first},get muted(){return muted},
   get breeze(){return breeze},get localBreeze(){return localBreeze},
   setAudio(value,silent){
    const wasMuted=muted;
@@ -383,7 +385,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   },
   toggleSound(){muted=!muted;if(!muted)unlock()},
   toggleView(){
-   first=!first;S.pitch=first?.035:.24;
+   first=!first;S.pitch=window.FrontierLook.pitch(S.pitch,"hero");
    if(!first&&!S.dead&&!blocked())player.visible=true;
   }
  };
