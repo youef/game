@@ -71,6 +71,41 @@ window.createResidents=function(pose){
   u.motion={phase:s,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0};
   g.add(actor);
  }
+ // Airline passengers sit on a defined cushion rather than the camp/diwan pose.
+ // Solve feet and wrists in the aircraft-local frame, so bank/pitch never twist them into the floor.
+ function airlinePose(g,u,time){
+  const a=u.actor,seat=u.airlineSeat,T=window.THREE,V=T.Vector3,Q=T.Quaternion;
+  const scale=g.scale.y||1,offset=(seat.cushion-seat.floor+.070)/scale-.906;
+  a.position.set(0,offset,0);u.rotate('Root',0,0,0);u.rotate('Body',.035,0,0);u.rotate('Head',-.025,.028*Math.sin(time*.65+u.seed),0);
+  function joint(name){return a.getObjectByName(name)}
+  const p=b=>a.worldToLocal(b.getWorldPosition(new V()));
+  function aim(b,child,target){b.parent.updateWorldMatrix(true,false);const dir=b.parent.worldToLocal(a.localToWorld(target.clone())).sub(b.position).normalize();const cur=child.position.clone().applyQuaternion(b.quaternion).normalize();b.quaternion.premultiply(new Q().setFromUnitVectors(cur,dir));a.updateMatrixWorld(true)}
+  function solve(b,j,e,target,hint){
+   const origin=p(b),d=target.clone().sub(origin),la=j.position.length(),lb=e.position.length(),length=Math.max(.025,Math.min(la+lb-.003,d.length()));d.normalize();
+   const along=(la*la-lb*lb+length*length)/(2*length),h=Math.sqrt(Math.max(0,la*la-along*along));
+   hint.addScaledVector(d,-hint.dot(d));if(hint.lengthSq()<.001)hint.set(0,0,1);hint.normalize();
+   const knee=origin.clone().addScaledVector(d,along).addScaledVector(hint,h),end=origin.clone().addScaledVector(d,length);
+   aim(b,j,knee);aim(j,e,end);
+  }
+  for(const s of [-1,1]){
+   const k=s>0?'.L':'.R';u.rotate('Thigh'+k,1.45,0,.045*s);u.rotate('Shin'+k,-1.42,0,0);u.rotate('Foot'+k,-.03,0,0);u.rotate('Arm'+k,.30,0,.08*s);u.rotate('Forearm'+k,.88,0,0);u.rotate('Hand'+k,0,0,0);
+  }
+  a.updateMatrixWorld(true);
+  const legs=[];
+  for(const s of [-1,1]){
+   const k=s>0?'.L':'.R',hip=joint('Thigh'+k),knee=joint('Shin'+k),foot=joint('Foot'+k);
+   const target=new V(s*.117,.128-offset,.405);
+   solve(hip,knee,foot,target,new V(0,0,1));
+   // The boot's bind frame is flipped around Z by the explorer leg rig.
+   const desired=a.getWorldQuaternion(new Q()).multiply(new Q().setFromAxisAngle(new V(0,0,1),Math.PI));
+   foot.quaternion.copy(foot.parent.getWorldQuaternion(new Q()).invert().multiply(desired));
+   a.updateMatrixWorld(true);legs.push([p(hip),p(knee),p(foot)]);
+   const arm=joint('Arm'+k),elbow=joint('Forearm'+k),hand=joint('Hand'+k);
+   solve(arm,elbow,hand,new V(s*.165,1.005,.285),new V(s*.70,-.2,-.72));
+  }
+  const average=i=>legs[0][i].clone().add(legs[1][i]).multiplyScalar(.5).toArray();
+  return {leftFloor:-offset,rightFloor:-offset,top:(seat.cushion-seat.floor)/scale-offset,leftEdge:.16,rightEdge:.16,curb:false,hip:average(0),knee:average(1),ankle:average(2)};
+ }
  let lastLoad=-1;
  function animate(g,speed,t,phase,distance,breeze){
   const u=g.userData;
@@ -88,14 +123,16 @@ window.createResidents=function(pose){
   }
   if(!u.motion)return;
   const dt=Math.min(.15,t-(u.time??t-.033));
-  if(distance>30&&dt<.095)return;
+  if(Number.isFinite(u.time)&&(distance>30||u.airlineSeat)&&dt<.095)return;
   u.time=t;
   const m=u.motion,a=u.actor;
   m.speed=speed/g.scale.y;
   m.focus=.18*Math.sin(t*.74+phase);
   const state=pose(m,t,dt,true,m.speed>3,false,0,false,u.rotate);
   a.position.y=state.height;
-  if(u.sit){
+  let seatContact=null;
+  if(u.airlineSeat)seatContact=airlinePose(g,u,t);
+  else if(u.sit){
    a.position.y=-.72;
    u.rotate('Body',.13+.02*Math.sin(t+phase),0,0);
    for(const sign of [-1,1]){
@@ -107,7 +144,7 @@ window.createResidents=function(pose){
     u.rotate('Forearm'+k,.79,0,-.34*sign);
    }
   }
-  F.clothMotion(a,t,u.carriedPose?0:speed,u.carriedPose?0:breeze,g.rotation.y,0,0,null,u.carriedPose||0);
+  F.clothMotion(a,t,u.carriedPose?0:speed,u.carriedPose?0:breeze,g.rotation.y,0,u.airlineSeat?1:0,seatContact,u.carriedPose||0);
   const blink=(t+phase)%4.2;
   F.expression(a,blink<.2?Math.sin(blink*15.7):0,0);
  }

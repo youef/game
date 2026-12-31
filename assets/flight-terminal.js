@@ -151,8 +151,8 @@
   }
   if(residents)for(let i=0;i<3;i++){
    const p=residents.create(i===1?'woman':'man',401+i*17,{shirt:colors[i+2],outer:'off',scarf:'off'});
-   p.name='Lounge passenger '+(i+1);p.userData.sit=true;p.position.set(-800-(i%2)*4,BASE+.25,-537-Math.floor(i/2)*8);g.add(p);
-   const luggage=suitcase(p,i+16);luggage.g.position.set(.69,-.25,.38);luggage.g.visible=false;
+   p.name='Lounge passenger '+(i+1);p.userData.sit=true;p.userData.airlineSeat={floor:BASE,cushion:BASE+.525};p.position.set(-800-(i%2)*4,BASE,-537-Math.floor(i/2)*8);g.add(p);
+   const luggage=suitcase(p,i+16);luggage.g.position.set(.69,0,.38);luggage.g.visible=false;
    people.push({p,luggage,seated:true,phase:i*.83,pace:0,loaded:false});
   }
   const dep=[[-835,-550],[-821,-550],[-813,-550],[-810,-559],[-806,gate.doorZ-.65],[-792,gate.doorZ-.65],[gate.doorX,gate.doorZ-.65]];
