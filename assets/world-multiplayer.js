@@ -69,7 +69,7 @@ window.createWorldMultiplayer=function(){
   toggle.onclick=()=>{panel.hidden=!panel.hidden;draw()};
   function disposePeer(p){p.body?.releaseActor?.();p.occupant?.releaseActor?.();if(p.root)game?.scene.remove(p.root);if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose()}}
   function remove(k){const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
-  function clear(){strike=null;if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());count=1}
+  function clear(){strike=null;window.snowPlay?.clearRemote();if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());count=1}
   function switchRoom(r){
     if(room!==r&&window.FrontierLand?.online){write('world-room',r);location.reload();return}
     if(room===r&&connection==='متصل')return;
@@ -210,6 +210,17 @@ window.createWorldMultiplayer=function(){
         if(v.victim===id&&!ride&&me.damageable&&Math.hypot(me.x-v.x,me.y+1.1-v.y,me.z-v.z)<2.2&&
            game.combat.reach({...p,yaw:Math.atan2(v.x-p.x,v.z-p.z)},me,gun.range+1)&&game.combat.damage(gun.damage,gun.name))window.patrol?.received(p);
       });
+      // A distinct, cosmetic-only event. No combat, HP, damage or patrol callbacks.
+      ch.on('broadcast',{event:'snowplay'},({payload:v})=>{
+        if(g!==generation||!v||v.id===id||typeof v.id!=='string')return;
+        const peer=peers.get(v.id),p=peer?.target,now=performance.now();
+        if(!p||now-peer.last>1500||!window.FrontierSnowPlay?.validPacket(v,p))return;
+        if(v.seq<=(peer.snowSeq||0))return;
+        const interval=v.kind==='build'?window.FrontierSnowPlay.BUILD_MS:window.FrontierSnowPlay.THROW_MS;
+        const at=v.kind==='build'?'snowBuildAt':'snowThrowAt';if(now-(peer[at]??-Infinity)<interval*.7)return;
+        if(v.kind==='throw'&&v.victim&&v.victim!==id&&!peers.has(v.victim))return;
+        peer.snowSeq=v.seq;peer[at]=now;window.snowPlay?.receive(v,v.id);
+      });
       ch.on('presence',{event:'leave'},m=>{
         if(g!==generation)return;
         (m.leftPresences||[]).forEach(p=>{if(p.id)remove(p.id)});
@@ -241,6 +252,7 @@ window.createWorldMultiplayer=function(){
       else {r.position.x+=(t.x-r.position.x)*blend;r.position.y+=(t.y-r.position.y)*blend;r.position.z+=(t.z-r.position.z)*blend}
       r.rotation.y+=Math.atan2(Math.sin(t.yaw-r.rotation.y),Math.cos(t.yaw-r.rotation.y))*blend;
       if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving,now-(p.swingAt??-Infinity),p.seq,t.swim,t.pace,t.gesture,t.upper,t.scarfPose);
+      if(!t.vehicle&&!t.ride&&t.swim==null&&t.hp>0&&!t.gesture&&!t.upper&&p.body?.snowPose)window.snowPlay?.peerPose(k,p.body.snowPose);
     }
     const local=game.snapshot(),remoteVehicles=new Map();
     // Both bodies have now been animated at their interpolated locations.
@@ -303,6 +315,11 @@ window.createWorldMultiplayer=function(){
   function shot(weapon,victim,{x,y,z},beast){
     channel?.send({type:'broadcast',event:'shot',payload:{id,weapon,victim,x,y,z,beast}}).catch(()=>{});
   }
-  return {id,shot,targets:()=>peers.entries(),bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step,punch,tryEnter,exitRide,isRiding:()=>!!ride};
+  function snowEvent(v){
+    if(!channel||connection!=='متصل'||ride)return false;
+    channel.send({type:'broadcast',event:'snowplay',payload:{...v,id}}).catch(()=>{});
+    return true;
+  }
+  return {id,shot,snowEvent,targets:()=>peers.entries(),bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step,punch,tryEnter,exitRide,isRiding:()=>!!ride};
 
 };

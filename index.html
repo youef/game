@@ -25,7 +25,7 @@ const world=document.createElement('iframe');
 world.title=document.title;
 world.allow='fullscreen; autoplay; clipboard-write';
 const source=new URL('./world.html'+location.search+location.hash,location.href);
-source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14'].filter(Boolean).join('-'));
+source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14','snowplay15'].filter(Boolean).join('-'));
 world.src=source.href;
 document.body.append(world);
 const invite=new URL(location.href);

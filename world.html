@@ -81,7 +81,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/winter.js?v=winter14"></script><script src="./assets/world-effects.js?v=winter14"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=seat4"></script>
+</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/winter.js?v=winter14"></script><script src="./assets/snow-play.js?v=snowplay15"></script><script src="./assets/world-effects.js?v=winter14"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=seat4"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=meet1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=recover2"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
@@ -112,7 +112,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1"></script>
-<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=hunt12"></script><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=snowplay15"></script><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=winter14"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <script src="./assets/residents.js?v=cradlepro2"></script>
@@ -3898,6 +3898,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  }
  patrol.film(dt);streamWorld();
  winter.step(S.paused||!window.frontierPlaying?0:dt,S,cam,cv.height,SKYU.uTier.value,indoors()||locomotion.wet,window.frontierSurvival?.structures);
+ window.snowPlay?.step(S.paused||!window.frontierPlaying?0:dt,tm);
  expedition.render(R)}
 // Distant vegetation loads after the first playable frame, in small batches.
 const loadDistantDetails=async()=>{
@@ -4133,6 +4134,9 @@ const worldGame={combat,
    window.FrontierCrew.restGear(copy,window.motionIsSeat?.(gesture)||['lounge','splash','startle'].includes(gesture));
    window.FrontierCrew.adjustScarf(copy,scarfPose);
   };
+  holder.snowPose=(name,x,y,z,weight)=>{
+   const p=poses[name];if(!p)return;euler.set(x,y,z);rotation.setFromEuler(euler).premultiply(p.rest);p.bone.quaternion.slerp(rotation,weight);
+  };
   holder.worldSeat=(passenger=false)=>{
    window.FrontierCrew.clothMotion(copy,0);
    holder.position.y=0;
@@ -4289,6 +4293,26 @@ moves=window.createMotion({S,m:locomotion,mp:worldMP,msg,ex:expedition,player,ri
 window.encounters=window.createEncounters({S,guards:militaryBase.guards,camp:NPS,paths:pedestrians.paths,combat,patrol,msg,residents,ground:surfaceAt,pose:poseBone,rig,character:()=>currentCharacter,
  ready:()=>window.frontierPlaying&&!S.dead&&!S.paused&&!S.car&&!S.over&&!S.towerFall&&!menuOpen&&!aboard&&!patrol.locked&&!moves.sitting&&!expedition.special&&!locomotion.wet&&!worldMP.isRiding()&&!window.landmarkLift?.riding});
 window.islandHunt=window.createIslandHunt({T:THREE,scene,S,island:lostIsland,combat,network:worldMP,msg});
+window.snowPlay=window.FrontierSnowPlay.create({
+ T:THREE,scene,S,camera:cam,cover:()=>A.cover,ground:surfaceAt,indoor:indoors,pose:poseBone,msg,
+ id:()=>worldMP.id,snapshot:worldGame.snapshot,send:v=>worldMP.snowEvent(v),
+ hand:()=>rigBones['Hand.R']?.getWorldPosition(new THREE.Vector3()),visible:()=>player.visible,
+ line:(a,b)=>Math.min(clipCityCamera(a.x,a.z,b.x,b.z),window.frontierSurvival?.camera?.(a.x,a.y,a.z,b.x,b.y,b.z)??1),
+ ready:()=>window.frontierPlaying&&!menuOpen&&!S.dead&&!S.paused&&!S.over&&!S.car&&!aboard&&S.grounded&&!locomotion.wet&&!worldMP.isRiding()&&!patrol.locked&&!expedition.special&&!expedition.busy&&!moves?.posing&&!window.arsenal?.armed&&!window.encounters?.carrying&&!window.frontierSurvival?.carrying&&!document.querySelector('#survivalUI.sv-open'),
+ open:(x,y,z,r)=>{
+  if(!Number.isFinite(y)||isW(x,z)||Math.abs(y-hAt(x,z))>2||winter.inside(x,y+.25,z)||Math.abs(z)>HALF-6||x<-HALF+6||x>lostIsland.MAXX+20)return false;
+  if(r>.2&&(Math.abs(surfaceAt(x+.65,z)-y)>.5||Math.abs(surfaceAt(x,z+.65)-y)>.5))return false;
+  const p={x,z};resolve(p,r);resolveV(p,r,null);return Math.hypot(p.x-x,p.z-z)<.08;
+ },
+ targets:()=>{
+  const items=[];
+  for(const [id,p] of worldMP.targets()){const t=p.target;if(!t||!p.root.visible||t.hp<=0||t.vehicle||t.ride||t.swim!=null||performance.now()-p.last>1500)continue;
+   const q=p.root.position;items.push({id,x:q.x,y:q.y+1.13,z:q.z});}
+  for(const n of [...NPS,...pedestrians.paths]){const g=n.g;if(!g?.visible||!g.parent||n.k==='dog'||n.engaged||n.down||!g.userData.motion)continue;
+   const p=g.position;items.push({npc:g,x:p.x,y:p.y+(g.userData.child?.85:g.userData.sit?.85:1.13),z:p.z});}
+  return items;
+ }
+});
 worldMP.bindGame(worldGame);
 requestAnimationFrame(frame);scheduleDistantDetails();}
 
