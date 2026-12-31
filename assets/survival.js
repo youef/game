@@ -847,7 +847,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
     label:window.diyar[p.kind].ar,low:p.kind==='sadu',anchor:m});
   }
  }
- return {credit(amount){if(!Number.isInteger(amount)||amount<1||amount>32)return false;state.coins+=amount;save();return true},nearSeats,swingTool,get carrying(){return !!held?.visible},poolAt,shareBuild,receiveBuild,removeBuild,camera:design.camera,tick(dt){
+ return {structures,credit(amount){if(!Number.isInteger(amount)||amount<1||amount>32)return false;state.coins+=amount;save();return true},nearSeats,swingTool,get carrying(){return !!held?.visible},poolAt,shareBuild,receiveBuild,removeBuild,camera:design.camera,tick(dt){
   ui.hidden=!active();hotbar.hidden=ui.hidden||panel;updateInteraction();
   if(held)held.visible=!ui.hidden&&canCarry()&&!window.arsenal?.armed;
   if(ui.hidden)return;

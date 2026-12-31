@@ -83,7 +83,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  let windBed;
  function windAudio(inside){
   if(!noise||audio.state!=='running')return;
-  const now=audio.currentTime, strength=Math.max(A.dust,A.rain*.42);
+  const now=audio.currentTime, strength=Math.max(A.dust,A.rain*.42,A.snow*.6);
   if(!windBed&&strength>.035&&!muted){
    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
    src.buffer=noise;src.loop=true;filter.type='bandpass';filter.frequency.value=420;filter.Q.value=.65;
@@ -98,6 +98,9 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  }
  const sounds={sand:[970,.24,.46],stone:[2400,.12,.28],road:[1520,.145,.33],wood:[520,.21,.62],water:[3700,.26,.19]};
  function footstep(kind){
+  if(A.cover>.38&&kind!=='water'&&!indoor()){
+   burst(680,.19,.41,0,'bandpass');burst(3050,.115,.18,.024,'bandpass');return;
+  }
   const [hz,duration,volume]=sounds[kind];
   burst(hz,duration,volume,0,'bandpass');burst(kind==='wood'?225:140,.15,.72);
   if(kind==='sand'||kind==='water'||(kind==='road'&&A.wet>.45))burst(4250,.18,.095,.038,'bandpass');
@@ -176,16 +179,17 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   };mat.needsUpdate=true;
  }
  // A fixed ring of terrain-aligned quads. Unused slots are degenerate.
+ const frost={value:0};
  const cap=mobile?144:320,track=new T.BufferGeometry(),points=new Float32Array(cap*18);
  const stamp=new Float32Array(cap*6).fill(-100),uvs=new Float32Array(cap*12);
  const attr=(name,array,n)=>track.setAttribute(name,new T.BufferAttribute(array,n).setUsage(T.DynamicDrawUsage));
  attr('position',points,3);attr('born',stamp,1);attr('uv',uvs,2);
  const marks=new T.Mesh(track,new T.ShaderMaterial({
-  uniforms:{fxTime:clock},side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+  uniforms:{fxTime:clock,frost},side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
   vertexShader:`attribute float born;uniform float fxTime;varying vec2 vMark;varying float fade;
    void main(){vMark=uv;fade=1.-smoothstep(8.,19.,fxTime-born);
    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 vMark;varying float fade;
+  fragmentShader:`uniform float frost;varying vec2 vMark;varying float fade;
    void main(){
     float x=abs(vMark.x),y=vMark.y;
     float alpha=1.-smoothstep(.78,1.,x);
@@ -193,7 +197,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
      float shape=min(length(vec2(x,(y-.32)*1.53)),length(vec2(x*1.25,(y+.59)*2.65)));
      alpha=(1.-smoothstep(.83,1.,shape))*(.66+.34*step(.25,fract(y*5.)));
     }else alpha*=.54+.46*step(.35,fract(y*4.+x*.62));
-    gl_FragColor=vec4(.17,.092,.038,alpha*fade*.44);
+    gl_FragColor=vec4(mix(vec3(.17,.092,.038),vec3(.21,.34,.47),frost),alpha*fade*.44);
    }`
  }));marks.frustumCulled=false;marks.visible=false;scene.add(marks);
  const corners=[-1,-1,1,-1,1,1,-1,-1,1,1,-1,1];
@@ -203,7 +207,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   for(let j=0;j<6;j++){
    const i=slot*6+j,u=corners[j*2],v=corners[j*2+1];
    const X=x+(cs*width*u+sn*length*v)*.5,Z=z+(-sn*width*u+cs*length*v)*.5;
-   points[i*3]=X;points[i*3+1]=ground(X,Z)+.018;points[i*3+2]=Z;
+   points[i*3]=X;points[i*3+1]=(A.cover>.2?surface(X,Z):ground(X,Z))+.018;points[i*3+2]=Z;
    stamp[i]=clock.value;uvs[2*i]=u;uvs[2*i+1]=v+(tire?4:0);
   }
   lastMark=clock.value;dirty=true;slot=(slot+1)%cap;
@@ -214,7 +218,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  for(const [key,a,n] of [['position',sources,3],['velocity',velocity,3],['birth',birth,1],['waterDrop',waterDrop,1]])
   sprayGeo.setAttribute(key,new T.BufferAttribute(a,n).setUsage(T.DynamicDrawUsage));
  const spray=new T.Points(sprayGeo,new T.ShaderMaterial({
-  transparent:true,depthWrite:false,uniforms:{elapsed:clock,lightLevel:{value:1}},
+  transparent:true,depthWrite:false,uniforms:{elapsed:clock,frost,lightLevel:{value:1}},
   vertexShader:`attribute vec3 velocity;attribute float birth,waterDrop;
    uniform float elapsed;varying float alpha,drop;
    void main(){
@@ -230,9 +234,9 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
      alpha=mix(.18,.67,drop)*(1.-smoothstep(.04,life,age))*smoothstep(.3,1.5,-eye.z);
     }
    }`,
-  fragmentShader:`varying float alpha,drop;uniform float lightLevel;
+  fragmentShader:`varying float alpha,drop;uniform float lightLevel,frost;
    void main(){
-    vec3 tint=mix(vec3(.94,.72,.46),vec3(.73,.88,1.),drop);
+    vec3 tint=mix(mix(vec3(.94,.72,.46),vec3(.73,.88,1.),drop),vec3(.93,.97,1.),frost);
     float soft=1.-smoothstep(.04,.5,length(gl_PointCoord-.5));
     gl_FragColor=vec4(tint*lightLevel,alpha*soft);
    }`
@@ -241,11 +245,12 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  let cursor=0,sprayEnd=0,changed=false;
  function scatter(kind,x,z,dir,speed,side){
   if(reduce||speed<(side?3.2:1.1))return;
-  const wet=kind==='road'&&A.wet>.25;
-  if(!wet&&(kind!=='sand'||A.wet>.32))return;
+  const snow=A.cover>.32&&kind!=='water';
+  const wet=!snow&&kind==='road'&&A.wet>.25;
+  if(!snow&&!wet&&(kind!=='sand'||A.wet>.32))return;
   const strength=Math.min(1,speed/(side?18:6));
   const amount=Math.ceil((side?5:4)*strength*(wet?A.wet*1.8:1));
-  const sn=Math.sin(dir),cs=Math.cos(dir),height=wet?surface(x,z):ground(x,z);
+  const sn=Math.sin(dir),cs=Math.cos(dir),height=wet||snow?surface(x,z):ground(x,z);
   for(let j=0;j<amount;j++){
    const i=cursor;cursor=(cursor+1)%count;
    const lateral=(side||rand()*2-1)*(.4+rand()*1.6)*strength;
@@ -272,7 +277,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
      const u=(i+.5)/n,offset=side*(v.big?1.04:.82);
      const x=px+(v.x-px)*u+cs*offset-sn*1.36,z=pz+(v.z-pz)*u-sn*offset-cs*1.36;
      const kind=materialAt(x,z);
-     if(kind==='sand')mark(x,z,a,.24,d/n+.025,true);
+     if(!indoor()&&(kind==='sand'||A.cover>.32&&kind!=='water'))mark(x,z,a,.24,d/n+.025,true);
      if(i===n-1)scatter(kind,x,z,a,Math.hypot(v.vx||0,v.vz||0),Math.cos(a-v.th)>0?side:-side);
     }
    }
@@ -285,7 +290,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   const x=S.x+sn*.3+cs*side,z=S.z+cs*.3-sn*side;
   const kind=materialAt(x,z);footstep(kind);
   if(!indoor())scatter(kind,x,z,S.fa,m.speed,0);
-  if(kind==='sand')mark(x,z,S.fa,.145,.298,false);
+  if(!indoor()&&(kind==='sand'||A.cover>.32&&kind!=='water'))mark(x,z,S.fa,.145,.298,false);
  }
  // Camera-local dust wakes and discrete cloud-to-ground lightning.
  const dustGeo=new T.BufferGeometry(),dustPos=new Float32Array((mobile?360:900)*3);
@@ -312,7 +317,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   haze.value=A.dust;dust.visible=!inside&&!S.over&&A.dust>.025;dust.position.copy(cam.position);
   rainM.visible=A.rain>.03&&!inside&&!S.over;
   const gust=1+.24*Math.sin(t*1.9);
-  breeze=(.25+.4*A.rain+1.05*A.dust)*gust;
+  breeze=(.25+.4*A.rain+1.05*A.dust+.48*A.snow)*gust;
   localBreeze=inside?0:breeze;
   wind.value=inside?0:breeze+.045*Math.min(9,m.speed)*gust;
   flash.value=Math.max(0,flash.value-dt*2.9);
@@ -367,6 +372,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   syncAudio();
   const inside=indoor()||!!window.landmarkLift?.riding;
   if(active){rainfall();windAudio(inside)}
+  frost.value=Math.min(1,A.cover*2);
   weather(dt,inside);
   if(dt>0)contacts();
   if(changed){for(const a of Object.values(sprayGeo.attributes))a.needsUpdate=true;changed=false}
