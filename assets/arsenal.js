@@ -1,7 +1,9 @@
 window.fieldWeapons=[
  {id:'pulse',name:'نبض',damage:38,range:55,delay:160,zoom:2,length:.57},
  {id:'falcon',name:'صقر',damage:95,range:160,delay:1100,zoom:5,length:.93},
- {id:'storm',name:'عاصفة',damage:68,range:32,delay:460,zoom:1.5,length:.73}
+ {id:'storm',name:'عاصفة',damage:68,range:32,delay:460,zoom:1.5,length:.73},
+ {id:'amber',model:'pulse',rare:true,optic:0,tint:0xffa415,name:'ناب الكهرمان',damage:38,hunt:108,rounds:12,range:55,delay:190,zoom:2,length:.57},
+ {id:'obsidian',model:'falcon',rare:true,optic:1,tint:0x32ffce,name:'عين السبج',damage:95,hunt:315,rounds:5,range:160,delay:1100,zoom:5,length:.93}
 ];
 // Support palm position along the fore-end, stock reach and recoil in metres.
 const gripProfiles={
@@ -91,11 +93,23 @@ window.createWeaponPose=function(T,bones,pose){
 };
 window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground,active,visible=()=>true,canLoot=active,msg,network,combat}){
  const guns=window.fieldWeapons,models={},loader=new T.GLTFLoader();
- const ids=[...guns.map(g=>g.id),'optic0','optic1','optic2','ammo','bolt','spark'];
+ const ids=[...guns.filter(g=>!g.model).map(g=>g.id),'optic0','optic1','optic2','ammo','bolt','spark'];
  const [mitten]=await Promise.all([window.FieldGrips.load(loader),...ids.map(async id=>{
   models[id]=(await loader.loadAsync('./assets/arsenal/'+id+'.glb?v=grips1')).scene;
   window.FieldGrips.finish(T,models[id]);
  })]);
+ // Rare variants share the base grips, with distinct barrel bands and sights.
+ for(const g of guns.filter(g=>g.rare)){
+  const model=models[g.id]=models[g.model].clone();
+  model.traverse(o=>{if(o.isMesh&&o.material.name==='Skin'){
+   o.material=o.material.clone();o.material.color.setHex(g.tint).convertSRGBToLinear();
+  }});
+  const metal=new T.MeshStandardMaterial({color:g.tint,metalness:.48,roughness:.26,emissive:g.tint,emissiveIntensity:.24});
+  for(let j=0;j<3;j++){
+   const band=new T.Mesh(new T.CylinderGeometry(.033,.033,.016,10),metal);
+   band.rotation.x=Math.PI/2;band.position.set(0,.11,g.length-.055-j*.034);model.add(band);
+  }
+ }
  const key='frontier-arsenal-v1',palette=[0x0ab2b4,0xffae32,0xb17cff,0xef4659,0xe2e9ef];
  let save={};
  try{save=JSON.parse(localStorage.getItem(key))||{}}catch{}
@@ -117,11 +131,15 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   if(!canLoot()||Date.now()<item.until||distanceToLoot(item)>3.6)return;
   const {i,type}=item,g=guns[i];
   if(type==='optic')save[g.id+'Scope']=true;
-  else{save[g.id+'Ammo']=(save[g.id+'Ammo']||0)+30;if(type==='weapon')save[g.id]=true}
+  else{save[g.id+'Ammo']=(save[g.id+'Ammo']||0)+(item.rounds||30);if(type==='weapon')save[g.id]=true}
   item.until=Date.now()+60000;item.obj.visible=false;item.button.hidden=true;
+  if(g.rare){
+   save[g.id+'Scope']=true;
+   save[g.id+'Until']=item.until=Date.now()+240000;
+  }
   store();
   if(type==='weapon'||(type==='optic'&&current===i))equip(i);
-  else msg((type==='ammo'?'+30 ذخيرة ':'تم حفظ منظار ')+g.name);
+  else msg((type==='ammo'?'+'+item.rounds+' ذخيرة ':'تم حفظ منظار ')+g.name);
  }
  const swap=button('',()=>{
   for(let i=current+1;i<guns.length;i++)if(save[guns[i].id])return equip(i);
@@ -146,11 +164,11 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
    tile.disabled=!owned;tile.setAttribute('aria-pressed',String(i===current));
    const title=document.createElement('strong');
    title.textContent=g.name+' · '+(owned?(i===current?'إخفاء':'تجهيز'):'غير مملوك');
-   const image=new Image();image.src=art(g.id);image.alt=g.name;
+   const image=new Image();image.src=art(g.model||g.id);image.alt=g.name;
    const details=document.createElement('span');
    const rounds=new Image();rounds.src=art('ammo');rounds.alt='ذخيرة';
    details.append(rounds,String(ammo));
-   if(optic){const lens=new Image();lens.src=art('optic'+i);lens.alt='منظار';details.append(lens,g.zoom+'×')}
+   if(optic){const lens=new Image();lens.src=art('optic'+(g.optic??i));lens.alt='منظار';details.append(lens,g.zoom+'×')}
    tile.append(title,image,details);
    tile.onclick=()=>{close();equip(i===current?-1:i)};
    grid.append(tile);
@@ -160,7 +178,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
  cross.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;text-shadow:0 1px 3px black;pointer-events:none;z-index:1100;text-align:center;font:24px/1 system-ui';
  cross.id='aimReticle';cross.setAttribute('aria-hidden','true');document.body.append(cross);
  function paint(){
-  const color=palette[save[guns[current].id+'Skin']||0];
+  const g=guns[current],color=(g.rare&&!save[g.id+'Skin'])?g.tint:palette[save[g.id+'Skin']||0];
   weapon.traverse(o=>{if(o.isMesh&&o.material.name==='Skin')o.material.color.setHex(color).convertSRGBToLinear().multiplyScalar(.78)});
   skin.style.color='#'+color.toString(16).padStart(6,'0');
  }
@@ -185,22 +203,28 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   window.frontierSurvival?.action('hands');
   const g=guns[i];weapon=models[g.id].clone();
   weapon.userData.ignoreShot=true;
-  fitWeaponGloves(weapon,mitten,g.id);
+  fitWeaponGloves(weapon,mitten,g.model||g.id);
   // Material clones isolate equipped skin colours from pickups on the ground.
   weapon.traverse(o=>{if(o.isMesh&&o.material.name==='Skin')o.material=window.FieldGrips.paintLayer(o.material)});
-  if(save[g.id+'Scope'])weapon.add(models['optic'+i].clone());
+  if(save[g.id+'Scope'])weapon.add(models['optic'+(g.optic??i)].clone());
   document.querySelector('#survivalHotbar [data-a=hands]')?.setAttribute('aria-pressed','false');
-  scene.add(weapon);paint();msg(g.name+' · ضرر '+g.damage+' · '+g.range+'م');
+  scene.add(weapon);paint();msg(g.name+(g.rare?' · ضرر الصيد '+g.hunt:' · ضرر '+g.damage)+' · '+g.range+'م');
  }
  const marker=new T.TorusGeometry(.57,.023,5,28);
- sites.forEach(([x,z],i)=>{
-  for(const [type,offset,model] of [['weapon',0,guns[i].id],['optic',2,'optic'+((i+1)%3)],['ammo',-2,'ammo']]){
+ const lootSites=sites.map(([x,z],i)=>[x,z,i]);
+ const island=window.PrehistoricIsland;
+ if(island){
+  lootSites.push([island.points[0][1]+1.5,island.points[0][2],0,true]);
+  island.outlooks.forEach(([,x,z],i)=>lootSites.push([x+1.6,z,i+3]));
+ }
+ lootSites.forEach(([x,z,i,dock])=>{
+  for(const [type,offset,model] of guns[i].rare?[['weapon',0,guns[i].id]]:dock?[['weapon',0,'pulse'],['ammo',-3,'ammo']]:[['weapon',0,guns[i].id],['optic',2,'optic'+((i+1)%3)],['ammo',-2,'ammo']]){
    const obj=new T.Group(),display=models[model].clone();
    display.rotation.y=1.4;display.scale.setScalar(type==='optic'?2:1.3);obj.add(display);
    const ring=new T.Mesh(marker,new T.MeshBasicMaterial({color:type==='weapon'?0xffbf45:type==='optic'?0x66edff:0x9bff93}));
    ring.rotation.x=Math.PI/2;ring.position.y=-.64;obj.add(ring);
    obj.position.set(x+offset,ground(x+offset,z)+.73,z);scene.add(obj);
-   const item={obj,display,type,i:type==='optic'?(i+1)%3:i,until:0};
+   const item={obj,display,type,rounds:dock&&type==='ammo'?60:guns[i].rounds||30,i:type==='optic'?(i+1)%3:i,until:guns[i].rare?save[guns[i].id+'Until']||0:0};
    const label=({weapon:'التقاط ',optic:'منظار ',ammo:'ذخيرة '})[type]+guns[item.i].name;
    item.button=button(label,()=>collect(item));
    item.button.hidden=true;
@@ -235,6 +259,8 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   }
   for(const guard of guards)if(!guard.down&&guard.g.visible)target(guard.g.position,guard);
   for(const [id,p] of network.targets())if(p.target?.damageable)target(p.target,null,id,p.body);
+  const beast=window.islandHunt?.raycast(ray,best);
+  if(beast){best=beast.distance;hit={beast}}
   const end=ray.at(best,new T.Vector3()),sample=new T.Vector3();
   const length=start.distanceTo(end);
   for(let step=.45;step<length;step+=.45){
@@ -243,9 +269,10 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   }
   if(window.patrol&&!window.patrol.impact(start,end,hit))hit=null;
   effect('bolt',start,end,0);effect('spark',start,null,0);
-  network.shot(current,hit?.id||'',end);
+  network.shot(current,hit?.id||'',end,hit?.beast?.id);
   if(hit){
    effect('spark',end,null,1);
+   if(hit.beast)window.islandHunt.hit(hit.beast,g);
    if(hit.guard){
     window.encounters.hit(hit.guard,g.damage);
    }
@@ -274,11 +301,11 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
    item.button.hidden=!available||!item.obj.visible||d>3.4;
    if(!item.obj.visible)continue;
    item.display.rotation.y=now*.001;item.display.position.y=.07*Math.sin(now*.003);
-   if(available&&d<1.25&&item.type==='weapon'&&!save[guns[item.i].id])collect(item);
+   if(available&&d<1.25&&!guns[item.i].rare&&item.type==='weapon'&&!save[guns[item.i].id])collect(item);
   }
   swap.hidden=!guns.some(g=>save[g.id]);skin.hidden=scope.hidden=!weapon;
   const g=guns[current],shown=g||guns.find(item=>save[item.id]);
-  if(shown&&preview.dataset.id!==shown.id){preview.dataset.id=shown.id;preview.src=art(shown.id)}
+  if(shown&&preview.dataset.id!==shown.id){preview.dataset.id=shown.id;preview.src=art(shown.model||shown.id)}
   const text=g?g.name+'\n'+(save[g.id+'Ammo']||0):window.GameI18n.t('أسلحة','Weapons');
   if(caption.textContent!==text)caption.textContent=text;
   const zoom=aim&&g?g.zoom:1;
@@ -289,7 +316,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
     focus+=((aim?1:0)-focus)*(1-Math.exp(-(now-lastPose)/85));
     lastPose=now;
     const age=(now-lastShot)/65;
-    holdWeapon(weapon,g.id,cam,focus,age<8?age*Math.exp(1-age):0);
+    holdWeapon(weapon,g.model||g.id,cam,focus,age<8?age*Math.exp(1-age):0);
     if(held!==false)fire();
    }
   }

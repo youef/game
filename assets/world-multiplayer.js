@@ -158,7 +158,7 @@ window.createWorldMultiplayer=function(){
     const pace=Number.isFinite(v.pace)?Math.max(0,Math.min(12,v.pace)):1.95;
     const scarfPose=['both','R','L'].includes(v.scarfPose?.hand)&&Number.isFinite(v.scarfPose.phase)?
      {hand:v.scarfPose.hand,phase:Math.max(0,Math.min(1,v.scarfPose.phase))}:null;
-    p.target={hp,scarfPose,upper:['wave','salute','stretch','yawn','scarf'].includes(v.upper)?v.upper:'',gesture:typeof v.gesture==='string'?v.gesture.slice(0,12):'',
+    p.target={hp,hunt:v.hunt,scarfPose,upper:['wave','salute','stretch','yawn','scarf'].includes(v.upper)?v.upper:'',gesture:typeof v.gesture==='string'?v.gesture.slice(0,12):'',
       partner:typeof v.partner==='string'?v.partner.slice(0,80):'',invite:['shake','carry','hug'].includes(v.invite)?v.invite:'',
       damageable:v.damageable===true&&hp>0,x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving,pace,swim:!kind&&!riding&&Number.isFinite(v.swim)&&v.swim>=0?Math.min(100,v.swim):null,vehicle:kind,vehicleRef,ride:riding,rideModel};p.last=performance.now();
   }
@@ -204,6 +204,7 @@ window.createWorldMultiplayer=function(){
         if(!gun||!p||p.vehicle||p.ride||now-peer.last>1500||now-(peer.lastShot||-Infinity)<gun.delay*.8)return;
         if(![v.x,v.y,v.z].every(Number.isFinite)||Math.hypot(v.x-p.x,v.z-p.z)>gun.range+10)return;
         peer.lastShot=now;
+        if(v.beast&&p.damageable)window.islandHunt?.remoteShot(v.id,v.beast,v,gun);
         window.arsenal?.trace(p,new THREE.Vector3(v.x,v.y,v.z));
         const me=game.snapshot();
         if(v.victim===id&&!ride&&me.damageable&&Math.hypot(me.x-v.x,me.y+1.1-v.y,me.z-v.z)<2.2&&
@@ -280,7 +281,7 @@ window.createWorldMultiplayer=function(){
       lastSend=now;const v=game.snapshot();
       const driver=ride&&peers.get(ride.driver);
       if(driver){v.x=driver.root.position.x;v.y=driver.root.position.y;v.z=driver.root.position.z;v.yaw=driver.root.rotation.y}
-      if(v&&[v.x,v.y,v.z,v.yaw].every(Number.isFinite))channel.send({type:'broadcast',event:'move',payload:{...v,id,name,punch:strike&&now<strike.until?strike.seq:0,victim:strike&&now<strike.until?strike.victim:'',ride:ride?.driver||'',rideModel:ride?.model||''}}).catch(()=>{});
+      if(v&&[v.x,v.y,v.z,v.yaw].every(Number.isFinite))channel.send({type:'broadcast',event:'move',payload:{...v,hunt:window.islandHunt?.packet(),id,name,punch:strike&&now<strike.until?strike.seq:0,victim:strike&&now<strike.until?strike.victim:'',ride:ride?.driver||'',rideModel:ride?.model||''}}).catch(()=>{});
     }
     if(now-lastStatus>2500){lastStatus=now;draw()}
   }
@@ -299,8 +300,8 @@ window.createWorldMultiplayer=function(){
   window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
   window.addEventListener('pageshow',e=>{if(e.persisted){closed=false;start()}});
   draw();start();
-  function shot(weapon,victim,{x,y,z}){
-    channel?.send({type:'broadcast',event:'shot',payload:{id,weapon,victim,x,y,z}}).catch(()=>{});
+  function shot(weapon,victim,{x,y,z},beast){
+    channel?.send({type:'broadcast',event:'shot',payload:{id,weapon,victim,x,y,z,beast}}).catch(()=>{});
   }
   return {id,shot,targets:()=>peers.entries(),bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step,punch,tryEnter,exitRide,isRiding:()=>!!ride};
 

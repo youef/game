@@ -3,6 +3,7 @@ global.window=global;
 const T=global.THREE=require('../vendor/three.min.js');
 require('../assets/frontier-crew.js');
 require('../assets/field-grips.js');
+require('../assets/look-camera.js');
 require('../assets/arsenal.js');
 const root=FrontierCrew.rig(),bones={},rest={};
 root.traverse(b=>{
