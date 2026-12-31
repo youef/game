@@ -6,6 +6,68 @@
  const finite=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
  const CAP=12,COST=4,RANGE=14,THROW_MS=900,BUILD_MS=1500,MAX_SCULPTURES=16;
  const hash=(x,z,s)=>{let a=(Math.imul(x,374761393)^Math.imul(z,668265263)^Math.imul(s,1274126177))>>>0;a=Math.imul(a^(a>>>13),1274126177)>>>0;return ((a^(a>>>16))>>>0)/4294967296};
+ // Signed clearance from the city's asphalt union, including every grid
+ // street, the 106 m city boundary and the circular clock junction.
+ function urbanClearance(x,z,city,clock){
+  const dx=x-city.x,dz=z-city.z,grid=v=>Math.abs(v-48*Math.round(v/48));
+  const streets=Math.max(Math.abs(dx)-106,Math.abs(dz)-106,Math.min(grid(dx),grid(dz))-6);
+  return Math.min(streets,Math.hypot(x-clock.x,z-clock.z)-13);
+ }
+ const SNOWMAN_RADIUS=1.05,PILE_RADIUS=.62;
+ function roadSafe(x,z,r,road,city,clock,special){
+  const margin=r+2.35;
+  if(Math.min(road(x,z),urbanClearance(x,z,city,clock))<=margin)return false;
+  if(!special)return true;
+  if(special(x,z))return false;
+  // Exact road clearance above plus a conservative swept disk for the
+  // separately modelled landmark lanes, docks, trails and parking.
+  for(const fraction of [.5,1])for(let i=0;i<16;i++){
+   const a=i*Math.PI/8;if(special(x+Math.cos(a)*margin*fraction,z+Math.sin(a)*margin*fraction))return false;
+  }
+  return true;
+ }
+ const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ function layoutSites(x,z,ground,open,reserved=[]){
+  const men=[],balls=[];
+  const point=(a,b)=>({x:a,z:b,y:ground(a,b)});
+  const separated=(p,list,d)=>list.every(q=>horizontal(p,q)>=d);
+  function find(i,j,size,salt,rad,others,gap,kind){
+   // Fixed central-area candidates, then alternate offsets around the cell.
+   // No candidate crosses a cell boundary; passing cars cannot move
+   // a sculpture into a road. Failed cells remain empty.
+   const offset=(hash(i,j,salt)-.5)*size*.22,offsetZ=(hash(i,j,salt+1)-.5)*size*.22;
+   const baseX=(i+.5)*size,baseZ=(j+.5)*size,angle=hash(i,j,salt+2)*Math.PI*2;
+   const candidates=[[baseX+offset,baseZ+offsetZ],[baseX,baseZ]];
+   for(let a=0;a<8;a++){const t=angle+a*Math.PI/4;candidates.push([baseX+Math.cos(t)*size*.28,baseZ+Math.sin(t)*size*.28])}
+   for(const [a,b] of candidates){const p=point(a,b);
+    if(finite(p)&&separated(p,reserved,rad+1.5)&&separated(p,others,gap)&&open(p,rad,kind))return p;
+   }
+   return null;
+  }
+  const M=32,mx=Math.floor(x/M),mz=Math.floor(z/M);
+  for(let i=mx-1;i<=mx+1;i++)for(let j=mz-1;j<=mz+1;j++){
+   if(hash(i,j,32)<.22)continue;
+   const p=find(i,j,M,34,SNOWMAN_RADIUS,men,6,'snowman');
+   if(p)men.push({...p,key:'m:'+i+','+j,angle:hash(i,j,36)*Math.PI*2});
+  }
+  men.sort((a,b)=>horizontal(a,{x,z})-horizontal(b,{x,z}));men.length=Math.min(men.length,8);
+  // Arrange two tidy piles off the snowman's sides, leaving the front and
+  // the pedestrian approach open. All offsets pass the same safety check.
+  for(const m of men){
+   for(const side of [-1,1]){
+    const p=point(m.x+Math.cos(m.angle)*side*2.65-Math.sin(m.angle)*.30,m.z-Math.sin(m.angle)*side*2.65-Math.cos(m.angle)*.30);
+    if(finite(p)&&separated(p,reserved,2.2)&&separated(p,men,1.95)&&separated(p,balls,1.8)&&open(p,PILE_RADIUS,'pile'))
+     balls.push({...p,key:m.key+':'+side,angle:m.angle+side*.35});
+   }
+  }
+  const G=11,cx=Math.floor(x/G),cz=Math.floor(z/G);
+  for(let i=cx-2;i<=cx+2;i++)for(let j=cz-2;j<=cz+2;j++){
+   const p=find(i,j,G,11,PILE_RADIUS,[...men,...balls],2.5,'pile');
+   if(p)balls.push({...p,key:'p:'+i+','+j,angle:hash(i,j,20)*Math.PI*2});
+  }
+  balls.sort((a,b)=>horizontal(a,{x,z})-horizontal(b,{x,z}));
+  return {men,balls:balls.slice(0,24)};
+ }
  function arc(a,b,t){const u=clamp(t,0,1),lift=.65+Math.min(1.9,dist(a,b)*.13);return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u+4*lift*u*(1-u),z:a.z+(b.z-a.z)*u}}
  function validPacket(v,p){
   if(!v||!p||!Number.isSafeInteger(v.seq)||v.seq<1||!finite(v.from)||!finite(v.to)||!finite(p)||p.hp<=0||p.vehicle||p.ride||p.swim!=null)return false;
@@ -109,33 +171,36 @@
   function text(b,s){if(b.textContent!==s)b.textContent=s}
   function notify(ar,en){c.msg(label(ar,en))}
   function position(x,z){const y=c.ground(x,z);return {x,y,z}}
-  function open(p,r){return finite(p)&&c.open(p.x,p.y,p.z,r)}
+  function open(p,r,kind){return finite(p)&&c.open(p.x,p.y,p.z,r,kind)}
   function direction(){
    const q=c.camera.getWorldDirection(new T.Vector3()),d=Math.hypot(q.x,q.z),a=c.snapshot().yaw;
    return d>.05?{x:q.x/d,z:q.z/d}:{x:Math.sin(a),z:Math.cos(a)};
   }
+  let arrangedMen=[];
   function placeGrid(){
-   available.length=0;let i=0;
-   const cx=Math.floor(c.S.x/8),cz=Math.floor(c.S.z/8),spots=[];
-   for(let x=cx-2;x<=cx+2;x++)for(let z=cz-2;z<=cz+2;z++){const key=x+','+z,p=position(x*8+hash(x,z,11)*6+1,z*8+hash(x,z,17)*6+1);if(open(p,.52))spots.push({key,...p})}
-   spots.sort((a,b)=>Math.hypot(a.x-c.S.x,a.z-c.S.z)-Math.hypot(b.x-c.S.x,b.z-c.S.z));
-   for(const p of spots.slice(0,piles.length)){
+   available.length=0;
+   const layout=layoutSites(c.S.x,c.S.z,c.ground,open,sculptures);
+   arrangedMen=layout.men;let i=0;
+   for(const p of layout.balls){
+    if(i>=piles.length)break;
     if((picked.get(p.key)||0)>now)continue;
-    const g=piles[i++];g.visible=true;g.position.set(p.x,p.y,p.z);g.rotation.y=hash(Math.floor(p.x),Math.floor(p.z),20)*6.28;available.push(p);
+    const g=piles[i++];g.visible=true;g.position.set(p.x,p.y,p.z);g.rotation.y=p.angle;available.push(p);
    }
    for(;i<piles.length;i++)piles[i].visible=false;
-   const dx=Math.floor(c.S.x/27),dz=Math.floor(c.S.z/27);i=0;
-   for(let x=dx-1;x<=dx+1;x++)for(let z=dz-1;z<=dz+1;z++){
-    if(i>=decor.length||hash(x,z,32)<.29)continue;
-    const p=position(x*27+3+hash(x,z,34)*21,z*27+3+hash(x,z,35)*21);
-    if(!open(p,.9)||sculptures.some(s=>dist(s,p)<3))continue;
-    const g=decor[i++];g.visible=true;g.position.set(p.x,p.y,p.z);g.rotation.y=hash(x,z,36)*6.28;
-   }for(;i<decor.length;i++)decor[i].visible=false;
+   i=0;for(const p of arrangedMen){const g=decor[i++];g.visible=true;g.position.set(p.x,p.y,p.z);g.rotation.y=p.angle}
+   for(;i<decor.length;i++)decor[i].visible=false;
    for(const [key,end] of picked)if(end<=now)picked.delete(key);
+  }
+  let gatherCache={x:Infinity,z:Infinity,at:-Infinity,value:false};
+  function gatherAllowed(force=false){
+   if(force||now-gatherCache.at>240||horizontal(c.S,gatherCache)>.3){
+    gatherCache={x:c.S.x,z:c.S.z,at:now,value:c.gatherAllowed?.(c.S.x,c.S.z)??open(position(c.S.x,c.S.z),.12,'gather')};
+   }
+   return gatherCache.value;
   }
   function canAct(){return active&&c.ready()}
   function collect(){
-   if(!canAct()||pending||inventory>=CAP||now-lastCollect<550)return false;
+   if(!canAct()||!gatherAllowed(true)||pending||inventory>=CAP||now-lastCollect<550)return false;
    lastCollect=now;inventory=Math.min(CAP,inventory+(near?3:1));
    if(near){picked.set(near.key,now+14000);near=null;lastGrid=''}
    localAnim={kind:'collect',start:now,duration:550};notify('جمعت ثلجاً · '+inventory+'/'+CAP,'Snow collected · '+inventory+'/'+CAP);return true;
@@ -157,7 +222,7 @@
    launch(v,selection?.npc||null,true);c.send(v);return true;
   }
   function addSculpture(p,angle){
-   if(sculptures.some(q=>dist(q,p)<1.65))return false;
+   if(sculptures.some(q=>horizontal(q,p)<2.6)||arrangedMen.some(q=>horizontal(q,p)<2.6)||available.some(q=>horizontal(q,p)<1.8))return false;
    if(sculptures.length===made.length){const old=sculptures.shift();old.g.visible=false}
    const g=made.find(m=>!m.visible&&!sculptures.some(s=>s.g===m));if(!g)return false;
    g.position.set(p.x,p.y,p.z);g.rotation.y=angle;g.visible=true;sculptures.push({...p,g,expires:now+180000});
@@ -166,7 +231,7 @@
   function buildSnowman(){
    if(!canAct()||pending||inventory<COST||now-lastBuild<BUILD_MS)return false;
    const from=origin(),dir=direction(),p=position(from.x+dir.x*2,from.z+dir.z*2);
-   if(!open(p,.85)||dist(from,p)>3.4||!addSculpture(p,Math.atan2(-dir.x,-dir.z))){notify('اختر مساحة مفتوحة لرجل الثلج','Choose an open space for the snowman');return false}
+   if(!open(p,SNOWMAN_RADIUS,'snowman')||dist(from,p)>3.4||!addSculpture(p,Math.atan2(-dir.x,-dir.z))){notify('ابنِ رجل الثلج في ساحة مفتوحة بعيداً عن الطريق','Build the snowman in an open area away from roads');return false}
    inventory-=COST;lastBuild=now;localAnim={kind:'build',start:now,duration:800};
    c.send({kind:'build',seq:++seq,from,to:p});burst(p,14);notify('بنيت رجل ثلج! ☃️','Snowman built! ☃️');return true;
   }
@@ -196,7 +261,7 @@
   function receive(v,id){
    if(v.kind==='throw'){
     animations.set(id,{kind:'throw',start:now-260,duration:780});launch(v,null,false);
-   }else if(v.kind==='build'&&Math.abs(c.ground(v.to.x,v.to.z)-v.to.y)<.55&&open(v.to,.8)){
+   }else if(v.kind==='build'&&Math.abs(c.ground(v.to.x,v.to.z)-v.to.y)<.55&&open(v.to,SNOWMAN_RADIUS,'snowman')){
     addSculpture(v.to,Math.atan2(v.from.x-v.to.x,v.from.z-v.to.z));burst(v.to,14);
     animations.set(id,{kind:'build',start:now,duration:800});
    }
@@ -212,12 +277,12 @@
   function step(dt,time){
    now=time*1000;active=c.cover()>.15&&c.ready()&&!c.indoor();
    const snow=c.cover()>.10;
-   if(snow){const key=Math.floor(c.S.x/8)+','+Math.floor(c.S.z/8)+':'+Math.floor(now/1800);if(key!==lastGrid){lastGrid=key;placeGrid()}}
-   else if(snowed){lastGrid='';for(const g of [...piles,...decor])g.visible=false;available.length=0}
+   if(snow){const key=Math.floor(c.S.x/11)+','+Math.floor(c.S.z/11)+':'+Math.floor(now/2200);if(key!==lastGrid){lastGrid=key;placeGrid()}}
+   else if(snowed){lastGrid='';for(const g of [...piles,...decor])g.visible=false;available.length=0;arrangedMen=[]}
    snowed=snow;near=null;let d=2.25;
    for(const p of available){const n=Math.hypot(p.x-c.S.x,p.z-c.S.z);if(n<d&&Math.abs(p.y-c.S.y)<.8){near=p;d=n}}
-   for(let i=sculptures.length-1;i>=0;i--){const q=sculptures[i];if(now>q.expires){q.g.visible=false;sculptures.splice(i,1)}}
-   gather.hidden=!active;gather.disabled=inventory>=CAP||!!pending;
+   for(let i=sculptures.length-1;i>=0;i--){const q=sculptures[i];if(now>q.expires||(!q.checked||now-q.checked>2200)&&(!open(q,SNOWMAN_RADIUS,'snowman')||Math.abs(c.ground(q.x,q.z)-q.y)>.25)){q.g.visible=false;sculptures.splice(i,1)}else if(!q.checked||now-q.checked>2200)q.checked=now}
+   gather.hidden=!active||!gatherAllowed();gather.disabled=inventory>=CAP||!!pending;
    throwButton.hidden=!active;throwButton.disabled=inventory<=0||!!pending;
    build.hidden=!active||inventory<COST;build.disabled=!!pending;
    if(active){text(gather,label((near?'❄️ اجمع ٣':'❄️ اجمع')+' · '+inventory+'/'+CAP+' [U]',(near?'❄️ Gather 3':'❄️ Gather')+' · '+inventory+'/'+CAP+' [U]'));text(throwButton,label('⚪ ارمِ · '+inventory+' [T]','⚪ Throw · '+inventory+' [T]'));text(build,label('☃️ رجل ثلج [K]','☃️ Snowman [K]'))}
@@ -238,5 +303,5 @@
   });
   return {step,receive,peerPose,clearRemote,collect,throwBall,buildSnowman,get inventory(){return inventory},root};
  }
- window.FrontierSnowPlay={create,arc,flight,validPacket,selectTarget,pose,CAP,COST,RANGE,THROW_MS,BUILD_MS};
+ window.FrontierSnowPlay={create,urbanClearance,roadSafe,layoutSites,SNOWMAN_RADIUS,PILE_RADIUS,arc,flight,validPacket,selectTarget,pose,CAP,COST,RANGE,THROW_MS,BUILD_MS};
 })();

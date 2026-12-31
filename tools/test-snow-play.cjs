@@ -14,7 +14,7 @@ test('gestures affect upper body only and blend in/out',()=>{for(const kind of [
 function client(id,x){
  const S={x,y:0,z:0},scene=new T.Scene(),cam=new T.PerspectiveCamera();cam.position.set(x,1,0);cam.lookAt(x+10,1,0);cam.updateMatrixWorld(true);
  const state={hp:100,currency:500,cover:1,ready:true,inside:false,targets:[],events:[],messages:[],poses:[],blocked:false,wall:false};
- let time=100;const snow=F.create({T,scene,S,camera:cam,cover:()=>state.cover,ground:()=>0,ready:()=>state.ready,indoor:()=>state.inside,open:()=>!state.blocked,line:()=>state.wall?.28:1,
+ let time=100;const snow=F.create({T,scene,S,camera:cam,cover:()=>state.cover,ground:()=>0,ready:()=>state.ready,indoor:()=>state.inside,open:(x,y,z,r)=>!state.blocked&&!state.roadTest?.(x,z,r),gatherAllowed:(x,z)=>!state.blocked&&!state.roadTest?.(x,z,.12),line:()=>state.wall?.28:1,
   id:()=>id,pose:(...q)=>state.poses.push(q),msg:m=>state.messages.push(m),snapshot:()=>({...S,yaw:Math.PI/2,hp:state.hp}),targets:()=>state.targets,send(v){state.events.push(v)},hand:()=>new T.Vector3(S.x+.15,1.35,S.z)});
  const ui={collect:buttons.get('snowCollect'),throw:buttons.get('snowThrow'),build:buttons.get('snowBuild')};
  function advance(ms){for(let i=0;i<ms;i+=50){time+=.05;snow.step(.05,time)}}
@@ -33,6 +33,15 @@ test('cancelled throw refunds when becoming unavailable',()=>{A.advance(1200);co
 test('blocked sight does not select a person through walls',()=>{A.state.wall=true;assert(A.ui.throw.onclick());A.advance(400);assert.equal(A.state.events.at(-1).victim,'');A.state.wall=false;A.advance(1000)});
 test('NPC snowball causes cosmetic surprise without touching health',()=>{const actor=new T.Group();actor.position.set(6,0,0);actor.userData.rotate=(...args)=>A.state.poses.push(args);A.scene.add(actor);A.state.targets=[{x:6,y:1.13,z:0,npc:actor}];A.state.messages=[];assert(A.ui.throw.onclick());A.advance(1300);assert(A.state.messages.some(m=>m.includes('هههه')));assert.equal(A.state.hp,100)});
 test('snow controls hide when melted or indoors; keyboard ignores text fields',()=>{A.state.cover=0;A.advance(100);assert(A.ui.collect.hidden&&A.ui.throw.hidden);assert(!A.ui.collect.onclick());A.state.cover=1;A.state.inside=true;A.advance(100);assert(A.ui.collect.hidden);A.state.inside=false;A.advance(100);const before=A.snow.inventory;keys[0]({code:'KeyU',target:{closest:()=>true}});assert.equal(A.snow.inventory,before);keys[0]({code:'KeyU',target:{closest:()=>null},preventDefault(){}});assert(A.snow.inventory>before)});
+test('road collection/build rejection preserves inventory, including a received build',()=>{
+ const C=client('C',0);for(let i=0;i<12;i++){C.advance(600);C.ui.collect.onclick()}
+ assert(C.snow.inventory>=4);const before=C.snow.inventory;
+ C.state.roadTest=(x,z,r)=>Math.abs(z)<=6+r;C.advance(300);
+ assert(C.ui.collect.hidden);assert(!C.ui.collect.onclick());assert(!C.ui.build.onclick());assert.equal(C.snow.inventory,before);
+ const num=()=>C.snow.root.children.filter(g=>g.isGroup&&g.visible).length;
+ const prior=num();C.snow.receive({kind:'build',seq:1,from:{x:0,y:1.2,z:0},to:{x:2,y:0,z:0}},'A');assert.equal(num(),prior);
+ assert(C.ui.throw.onclick());C.advance(400);assert.equal(C.snow.inventory,before-1);
+});
 test('room clear removes transient network effects and sculptures',()=>{B.snow.clearRemote();assert(B.snow.root.children.filter(g=>g.isGroup&&g.visible).length>0);B.state.cover=0;B.advance(100);assert.equal(B.snow.root.children.filter(g=>g.isGroup&&g.visible).length,0)});
 test('world integration keeps snow event separate from combat and maps mobile actions',()=>{const w=fs.readFileSync(path.join(root,'world.html'),'utf8'),m=fs.readFileSync(path.join(root,'assets/world-multiplayer.js'),'utf8'),s=fs.readFileSync(path.join(root,'assets/snow-play.js'),'utf8');assert(w.includes('FrontierSnowPlay.create'));assert(w.includes('snowPlay?.step'));assert(w.includes('worldMP.snowEvent'));assert(s.includes('window.addContextAction(b)'));const handler=m.slice(m.indexOf("ch.on('broadcast',{event:'snowplay'}"),m.indexOf("ch.on('presence',{event:'leave'}"));assert(handler.includes('validPacket'));assert(handler.includes('peer.snowSeq'));assert(!/combat|damage\(|patrol|weapon/i.test(handler));assert(!/combat\.damage|\.hp\s*=/.test(s))});
 console.log(checks+' snow-day checks passed');
