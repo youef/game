@@ -83,7 +83,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  let windBed;
  function windAudio(inside){
   if(!noise||audio.state!=='running')return;
-  const now=audio.currentTime, strength=Math.max(A.dust,A.rain*.42,A.snow*.6);
+  const now=audio.currentTime, strength=Math.max(A.dust,A.rain*.42,A.snow*.52+A.blizzard*.62);
   if(!windBed&&strength>.035&&!muted){
    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
    src.buffer=noise;src.loop=true;filter.type='bandpass';filter.frequency.value=420;filter.Q.value=.65;
@@ -317,7 +317,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   haze.value=A.dust;dust.visible=!inside&&!S.over&&A.dust>.025;dust.position.copy(cam.position);
   rainM.visible=A.rain>.03&&!inside&&!S.over;
   const gust=1+.24*Math.sin(t*1.9);
-  breeze=(.25+.4*A.rain+1.05*A.dust+.48*A.snow)*gust;
+  breeze=(.25+.4*A.rain+1.05*A.dust+.38*A.snow+.62*A.blizzard)*gust;
   localBreeze=inside?0:breeze;
   wind.value=inside?0:breeze+.045*Math.min(9,m.speed)*gust;
   flash.value=Math.max(0,flash.value-dt*2.9);

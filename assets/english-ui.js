@@ -100,7 +100,7 @@
   'اختيار موقع ينقلك إليه مباشرةً. استخدم الخريطة المصغرة بعد تفعيلها من قسم العالم.':'Travel directly to a location. Enable the minimap in World to see your position.',
   'العودة للمنظور القريب':'Return to third person','العودة إلى منظور اللعب':'Return to game view',
   'استكشف التضاريس من الأعلى':'Explore the terrain from above','نظرة علوية':'Overhead view',
-  'ثلوج':'Snow','تساقط وتراكم على الأسطح المكشوفة':'Snowfall and buildup on exposed surfaces',
+  'عاصفة ثلجية':'Blizzard','ثلج ليلي':'Night snow','ثلوج':'Snow','تساقط وتراكم على الأسطح المكشوفة':'Snowfall and buildup on exposed surfaces',
   'تبديل تلقائي':'Automatic weather','يدوي':'Manual','كل دقيقتين':'Every 2 minutes','كل 5 دقائق':'Every 5 minutes','كل 10 دقائق':'Every 10 minutes',
   'اضغط لتغيير المدة أو إيقاف التبديل':'Tap to change interval or turn off','اختر الأجواء':'Choose conditions',
   'مطر رعدي':'Thunderstorm','عاصفة ترابية':'Dust storm','ليل ممطر':'Rainy night','فجر':'Dawn','ضباب صباحي':'Morning mist',

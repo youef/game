@@ -10,7 +10,7 @@ for(const [id,p] of Object.entries(profiles)){
  for(const mode of ['low','auto','high','ultra']){const tier=a.tier(mode,true);assert(tier>=0&&tier<=2)}
  console.log('PASS profile',id);checks++;
 }
-assert.equal(Object.keys(profiles).length,10);assert.equal(profiles.snow.snow,1);assert(profiles.dawn.az!==profiles.sunset.az);assert(profiles.mist.ff<profiles.clouds.ff);assert(profiles.nightRain.night&&profiles.nightRain.rain);
+assert.equal(Object.keys(profiles).length,12);assert.equal(profiles.snow.snow,1);assert(profiles.nightSnow.snow&&profiles.nightSnow.night);assert(profiles.blizzard.ff<profiles.snow.ff);assert(profiles.dawn.az!==profiles.sunset.az);assert(profiles.mist.ff<profiles.clouds.ff);assert(profiles.nightRain.night&&profiles.nightRain.rain);
 const uniforms={uTop:{value:new T.Color()},uHor:{value:new T.Color()}},mesh=a.make(T,uniforms,true);
 assert.equal(mesh.material.uniforms,uniforms);assert.equal(uniforms.uTier.value,1);assert.equal(a.tier('low',false),0);assert.equal(a.tier('auto',false),2);assert(w.includes('rg2.setDrawRange(0,2*'));assert(w.includes('SKYU.uNight.value=A.night'));assert(w.includes('displayFog(A.fc,A.ex,scene.fog.color)'));assert(fx.includes('skyU.uFlash.value=flash.value'));assert(fx.includes('windAudio(inside)'));assert(w.indexOf('assets/atmosphere.js')<w.indexOf('FrontierAtmosphere.make'));console.log(checks+' atmospheric profiles + integration checks passed');
 require('../assets/winter.js');
@@ -24,10 +24,10 @@ for(const next of [...winter.cycle.slice(1),'clear']){
  current=clock.advance(1,current);
  assert.equal(current,next);
 }
-clock.rotate();assert.equal(clock.minutes,10);
-clock.rotate();assert.equal(clock.minutes,0);assert.equal(clock.advance(9000,current),undefined);
-clock.rotate();assert.equal(clock.minutes,2);clock.advance(110,'snow');clock.reset();
-assert.equal(clock.advance(119,'snow'),undefined);assert.equal(clock.advance(1,'snow'),'mist');
+clock.setMinutes(10);assert.equal(clock.minutes,10);
+clock.setMinutes(0);assert.equal(clock.minutes,0);assert.equal(clock.advance(9000,current),undefined);
+clock.setMinutes(2);assert.equal(clock.minutes,2);clock.advance(110,'snow');clock.reset();
+assert.equal(clock.advance(119,'snow'),undefined);assert.equal(clock.advance(1,'snow'),'blizzard');
 const roof=winter.shelterMap(T);
 const player={x:2000,y:45,z:411};
 roof.update(player,[{...player,base:45,w:10,d:4,yaw:Math.PI/2}],[{p:{x:1990,y:48,z:411,kind:'roof'}}]);

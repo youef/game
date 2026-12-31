@@ -1,0 +1,48 @@
+body #gameMenu.weather-open{
+ grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+ width:min(466px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+#gameMenu.weather-open :is(.menu-tabs,.menu-head){display:none}
+#gameMenu.weather-open .menu-body{padding:0}
+.wx{--golden:#ffd16c;background:#08192b;color:#f2f8ff;user-select:none}
+.wx .wx-scene{position:relative;isolation:isolate;display:flex;align-items:center;gap:14px;padding:14px;min-height:82px;box-sizing:border-box;background:linear-gradient(115deg,#132b45,var(--wx-sky) 51%,#102940)}
+.wx-range,.wx-progress{position:absolute;bottom:0;left:0;width:100%;pointer-events:none}
+#gameMenu .wx-range{width:100%;height:100%;z-index:-1;stroke:none}
+.wx-progress{height:3px;background:#629eae40}
+.wx-progress i{display:block;height:100%;background:#79e4ed;transform-origin:left;transition:transform .4s}
+.wx[dir=rtl] .wx-progress i{transform-origin:right}
+body #gameMenu .wx button{cursor:pointer;margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;touch-action:manipulation;color:#e8f5ff;font-size:12px;font-weight:700;border:1px solid #aac8eb30;border-radius:7px;padding:4px;background:#172f46}
+body #gameMenu .wx button:active{transform:scale(.97)}
+body #gameMenu .wx button:focus-visible{outline:2px solid var(--golden);outline-offset:-2px}
+body #gameMenu .wx .wx-back{width:38px;height:38px;flex:none;border-radius:50%;background:#08203783}
+.wx-back svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+.wx[dir=ltr] .wx-back svg{transform:scaleX(-1)}
+.wx-now{display:flex;gap:11px;align-items:center}
+#gameMenu .wx-now svg{width:41px;height:41px;filter:drop-shadow(0 3px 5px #08182966)}
+.wx-now strong,.wx-next strong{display:block;line-height:1.45;font-size:19px}
+.wx-scene small{display:block;font-size:11px;font-weight:650;color:#d6efff;line-height:1.5}
+.wx-next{margin-inline-start:auto;text-align:end}
+.wx-next strong{font-variant-numeric:tabular-nums;color:#a6f7fd;text-align:inherit;letter-spacing:.04em}
+.wx[dir=rtl] .wx-next strong{text-align:left}
+.wx-period{display:flex;align-items:center;gap:5px;padding:10px 12px 8px;font-size:12px}
+.wx-period b{margin-inline-end:auto;color:#bfd6e9}
+body #gameMenu .wx-period button{min-width:16%;min-height:36px;color:#a3bfd4;background:#0e2338}
+body #gameMenu .wx-period button[aria-pressed=true]{background:#255e6e;color:#d3fdff;border-color:#80ebf9a3}
+.wx-list{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:2px 12px 12px}
+body #gameMenu .wx-list button{min-height:66px;gap:4px;flex-direction:column;line-height:1.3;background:linear-gradient(125deg,#19364f,#10283e)}
+#gameMenu .wx-list svg{width:26px;height:26px}
+body #gameMenu .wx-list button[aria-pressed=true]{color:var(--golden);background:linear-gradient(115deg,#514432,#2e3238);border-color:var(--golden);box-shadow:inset 0 -2px var(--golden)}
+@media(max-height:430px){
+ .wx .wx-scene{min-height:62px;padding:7px 10px}
+ #gameMenu .wx-now svg{width:32px;height:32px}
+ .wx-period{padding-block:7px 5px}
+ body #gameMenu .wx-list button{min-height:49px;font-size:11px;gap:2px}
+ #gameMenu .wx-list svg{width:21px;height:21px}
+ .wx-list{padding-bottom:7px;gap:5px}
+}
+@media(max-width:400px){
+ .wx-list{grid-template-columns:repeat(3,1fr)}
+ .wx .wx-scene,.wx-now{gap:6px}
+ #gameMenu .wx-now svg{width:24px;height:24px}
+ .wx-now strong,.wx-next strong{font-size:15px}
+}

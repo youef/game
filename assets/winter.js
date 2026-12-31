@@ -1,20 +1,21 @@
 // Shared active-play clock. Choosing an individual forecast starts a fresh interval.
 (function(){
- const cycle=['clear','clouds','snow','mist','rain','sunset','night','nightRain','dawn','dust'];
- const periods=[5,10,0,2];
+ const cycle=['clear','clouds','snow','blizzard','mist','rain','sunset','night','nightRain','nightSnow','dawn','dust'];
+ const periods=[0,2,5,10];
+ const next=id=>cycle[(cycle.indexOf(id)+1)%cycle.length];
  function forecast(minutes){
   let period=periods.includes(minutes)?minutes:5,elapsed=0;
   return {
    get minutes(){return period},
    get remaining(){return Math.ceil(period*60-elapsed)},
-   rotate(){period=periods[(periods.indexOf(period)+1)%periods.length];elapsed=0},
+   setMinutes(n){if(periods.includes(n)){period=n;elapsed=0}},
    reset(){elapsed=0},
    advance(dt,id){
     if(!period||dt<=0)return;
     elapsed+=dt;
     if(elapsed<period*60)return;
     elapsed-=period*60;
-    return cycle[(cycle.indexOf(id)+1)%cycle.length];
+    return next(id);
    }
   };
  }
@@ -136,6 +137,15 @@
   #ifdef WINTER_MARK
    coating*=.49;
   #endif
+  // Thin sheets of wind-blown spindrift, strongest across flat exposed snow.
+  if(winterStorm>.02){
+   vec2 flow=vec2(wp.x+.28*wp.z,wp.z-.28*wp.x);
+   vec2 gustUV=vec2(flow.x-winterTravel,flow.y);
+   float streak=texture2D(winterPowder,gustUV*vec2(.055,.37)+drift.r*.09).r;
+   float veil=smoothstep(.38,.77,streak)*slope*winterStorm;
+   powder+=vec3(.24,.28,.31)*veil;
+   coating=mix(coating,1.,veil*.62*winterOpen(wp));
+  }
   diffuseColor.rgb=mix(diffuseColor.rgb,powder,coating);
  }`;
  function bindSurface(m,uniforms){
@@ -154,7 +164,7 @@
    sh.fragmentShader=prefix+exposure+`
     varying vec4 vWinter;
     uniform sampler2D winterPowder;
-    uniform float winterDepth;
+    uniform float winterDepth,winterStorm,winterTravel;
    `+sh.fragmentShader.replace('#include <alphatest_fragment>',surfaceFragment)
     .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
      roughnessFactor=mix(roughnessFactor,.94,coating);
@@ -162,14 +172,14 @@
   };
   m.needsUpdate=true;
  }
- function snowfall(T,shared,mobile){
+ function snowfall(T,shared,mobile,lighting,half){
   const capacity=mobile?5000:10500,g=new T.BufferGeometry(),points=new Float32Array(capacity*3);
   for(let i=0;i<points.length;i++)points[i]=Math.random();
   g.setAttribute('position',new T.BufferAttribute(points,3));
-  const uniforms={...shared,seconds:{value:0},lens:{value:1},strength:{value:0},light:{value:1}};
+  const uniforms={...shared,lamps:{value:lighting?.texture||null},streetScale:{value:1/(2*half)},lampLevel:lighting?.level||{value:0},seconds:{value:0},lens:{value:1},strength:{value:0},light:{value:1}};
   const m=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
    vertexShader:`
-    uniform float seconds,lens,strength;
+    uniform float seconds,lens,strength,winterTravel,winterStorm;
     varying float alpha;
     varying vec3 flakePos;
     void main(){
@@ -177,6 +187,7 @@
      float speed=.9+position.x*1.15;
      vec3 box=vec3(36.,21.,36.);
      vec3 travel=vec3(.84*t+1.45*sin(t*.64)+.45*sin(seed+t*1.6),-t*speed,.33*t+.59*cos(t+seed));
+     travel+=vec3(1.,-.085,.28)*winterTravel+vec3(.0,sin(seed+t*2.2)*.58,cos(t*2.+seed)*.41)*winterStorm;
      vec3 p=mod(position*box+travel-cameraPosition+box*.5,box)-box*.5;
      flakePos=cameraPosition+p;
      vec4 eye=viewMatrix*vec4(flakePos,1.);
@@ -188,10 +199,18 @@
    fragmentShader:exposure+`
     varying float alpha;
     varying vec3 flakePos;
-    uniform float light;
+    uniform float light,streetScale,lampLevel,winterStorm;
+    uniform sampler2D lamps;
     void main(){
-     float d=length(gl_PointCoord-.5);
-     gl_FragColor=vec4(vec3(.89,.95,1.)*light,alpha*(1.-smoothstep(.12,.50,d))*winterOpen(flakePos));
+     vec2 q=gl_PointCoord-.5;
+     float d=length(q);
+     vec3 tint=vec3(.89,.95,1.)*light;
+     if(lampLevel>.15){
+      vec2 uv=flakePos.xz*streetScale+.5;
+      float glow=texture2D(lamps,clamp(uv,.001,.999)).r*lampLevel;
+      tint+=min(1.,glow*3.)*vec3(.67,.47,.21);
+     }
+     gl_FragColor=vec4(tint,alpha*(1.-smoothstep(.12,.5,d))*winterOpen(flakePos));
     }`
   });
   const flakes=new T.Points(g,m);
@@ -199,10 +218,10 @@
   flakes.userData.ignoreShot=true;
   return {flakes,uniforms,capacity};
  }
- function create(T,scene,A,shelters,mobile,city={x:0,z:0}){
+ function create(T,scene,A,shelters,mobile,city={x:0,z:0},lighting,half=1280){
   const roof=shelterMap(T);
-  const shared={winterPowder:{value:powderTile(T)},winterCity:{value:new T.Vector2(city.x,city.z)},winterDepth:{value:0},winterRoofs:{value:roof.map},winterOrigin:{value:roof.origin}};
-  const {flakes,uniforms,capacity}=snowfall(T,shared,mobile);
+  const shared={winterTravel:{value:0},winterStorm:{value:0},winterPowder:{value:powderTile(T)},winterCity:{value:new T.Vector2(city.x,city.z)},winterDepth:{value:0},winterRoofs:{value:roof.map},winterOrigin:{value:roof.origin}};
+  const {flakes,uniforms,capacity}=snowfall(T,shared,mobile,lighting,half);
   scene.add(flakes);
   const seen=new WeakSet();
   function patch(m){
@@ -217,7 +236,7 @@
   // and new construction at a bounded rate while snow is present.
   scene.traverse(visit);
   let check=0,refresh=0;
-  A.snow=A.cover=0;
+  A.snow=A.cover=A.blizzard=0;
   function step(dt,S,cam,height,tier,inside,parts){
    const snowy=A.snow>.002||A.cover>.001;
    shared.winterDepth.value=A.cover;
@@ -228,14 +247,19 @@
     roof.update(S,shelters,parts?.());refresh=1;
    }
    if((check-=dt)<=0){scene.traverseVisible(visit);check=.85}
-   if(!flakes.visible)return;
    uniforms.seconds.value+=dt;
-   uniforms.strength.value=A.snow;
-   uniforms.light.value=.56+.53*A.L;
+   const t=uniforms.seconds.value;
+   const gust=.78+.18*Math.sin(t*1.17)+.13*Math.sin(t*.56);
+   shared.winterStorm.value=A.blizzard*gust;
+   shared.winterTravel.value+=dt*shared.winterStorm.value*8.5;
+   if(!flakes.visible)return;
+   uniforms.strength.value=A.snow*(1+A.blizzard*.31);
+   uniforms.light.value=.38+.72*A.L;
    uniforms.lens.value=height*cam.projectionMatrix.elements[5]*.5;
-   flakes.geometry.setDrawRange(0,tier===0?1800:tier===1?3400:capacity);
+   const baseline=tier===0?1800:tier===1?3400:capacity;
+   flakes.geometry.setDrawRange(0,Math.min(capacity,Math.round(baseline*(1+.42*A.blizzard))));
   }
   return {step,inside:roof.inside};
  }
- window.FrontierWinter={create,cycle,forecast,shelterMap,bindSurface};
+ window.FrontierWinter={create,cycle,next,periods,forecast,shelterMap,bindSurface};
 })();
