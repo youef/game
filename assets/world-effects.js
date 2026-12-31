@@ -80,6 +80,22 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   const level=Math.round(A.rain*20)*(indoor() ? .00065 : .0025);
   if(rainBed.level!==level){rainBed.gain.gain.setTargetAtTime(level,audio.currentTime,.13);rainBed.level=level}
  }
+ let windBed;
+ function windAudio(inside){
+  if(!noise||audio.state!=='running')return;
+  const now=audio.currentTime, strength=Math.max(A.dust,A.rain*.42);
+  if(!windBed&&strength>.035&&!muted){
+   const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+   src.buffer=noise;src.loop=true;filter.type='bandpass';filter.frequency.value=420;filter.Q.value=.65;
+   gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(master);src.start();windBed={src,filter,gain,last:-Infinity};
+  }
+  if(!windBed)return;
+  if(strength<.012||muted){windBed.gain.gain.setTargetAtTime(0,now,.07);windBed.src.stop(now+.28);windBed=null;return}
+  if(now-windBed.last<.12)return;windBed.last=now;
+  const gust=.65+.25*Math.sin(clock.value*.81)+.10*Math.sin(clock.value*2.6);
+  windBed.gain.gain.setTargetAtTime(strength*gust*(inside?.022:.10),now,.20);
+  windBed.filter.frequency.setTargetAtTime(inside?210:300+280*gust,now,.25);
+ }
  const sounds={sand:[970,.24,.46],stone:[2400,.12,.28],road:[1520,.145,.33],wood:[520,.21,.62],water:[3700,.26,.19]};
  function footstep(kind){
   const [hz,duration,volume]=sounds[kind];
@@ -112,14 +128,16 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   });
  }
  bindWind(hero());
- const skyU=sky.material.uniforms,reflectU={fxHorizon:skyU.uHor,fxTop:skyU.uTop,fxSun:skyU.uSun,fxFlash:flash,fxWet:{value:0},fxRain:{value:0},fxClock:clock};
+ const skyU=sky.material.uniforms,reflectU={fxHorizon:skyU.uHor,fxTop:skyU.uTop,fxSun:skyU.uSun,fxFlash:flash,fxWet:{value:0},fxRain:{value:0},fxClock:clock,fxNight:skyU.uNight,fxCloudDark:skyU.uCDark,fxSunColor:skyU.uSC};
  const env=`uniform vec3 fxHorizon,fxTop,fxSun;
- uniform float fxFlash,fxWet,fxRain,fxClock;
+ uniform float fxFlash,fxWet,fxRain,fxClock,fxNight,fxCloudDark;
+ uniform vec3 fxSunColor;
  vec3 fxSky(vec3 d){
   float h=clamp(d.y,0.,1.);
-  vec3 col=mix(fxHorizon,fxTop,sqrt(h));
+  vec3 col=mix(fxHorizon,fxTop,pow(h,.42));
+  col=mix(col,fxHorizon,exp(-h*4.)*.32);
   float highlight=pow(max(dot(d,normalize(fxSun)),0.),96.);
-  return col+vec3(1.,.89,.72)*highlight*(1.-.85*fxWet)+vec3(.67,.8,1.)*fxFlash;
+  return col+mix(fxSunColor,vec3(.55,.68,1.),fxNight)*highlight*(1.-.92*fxCloudDark)*(1.-.66*fxWet)+vec3(.55,.68,1.)*fxFlash*.36;
  }`;
  Object.assign(water.material.uniforms,reflectU);
  water.material.fragmentShader=env+'\n'+water.material.fragmentShader;
@@ -319,8 +337,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   }
   bolt.visible=flash.value>.04&&!inside&&!S.over;bolt.material.opacity=flash.value*1.8;
   sun.intensity=A.si+flash.value*2.2;
-  skyU.uHor.value.copy(A.hor).addScalar(flash.value*.56);
-  skyU.uTop.value.copy(A.top).addScalar(flash.value*.7);
+  skyU.uFlash.value=flash.value;
  }
  function eyes(){
   return first&&!S.dead&&!S.car&&!S.over&&!S.towerFall&&!blocked();
@@ -346,8 +363,9 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   }
   const clip=eyes() ? .065 : near;
   if(cam.near!==clip){cam.near=clip;cam.updateProjectionMatrix()}
-  if(active)rainfall();
-  weather(dt,indoor()||!!window.landmarkLift?.riding);
+  const inside=indoor()||!!window.landmarkLift?.riding;
+  if(active){rainfall();windAudio(inside)}
+  weather(dt,inside);
   if(dt>0)contacts();
   if(changed){for(const a of Object.values(sprayGeo.attributes))a.needsUpdate=true;changed=false}
   spray.visible=clock.value<sprayEnd&&!S.over&&!S.dead&&!indoor();

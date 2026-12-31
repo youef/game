@@ -81,7 +81,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/world-effects.js?v=street1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=seat4"></script>
+</style><script src="./assets/atmosphere.js?v=sky7"></script><script src="./assets/world-effects.js?v=sky7"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=seat4"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=meet1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=recover2"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
@@ -812,17 +812,7 @@ const hemi=new THREE.HemisphereLight(0xbcd4f0,0x8a7a5a,.85);scene.add(hemi);cons
 const sun=new THREE.DirectionalLight(0xfff0d4,2.1);sun.castShadow=true;sun.shadow.mapSize.set(window.frontierMobile?512:2048,window.frontierMobile?512:2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-60;sc.right=sc.top=60;sc.near=1;sc.far=320;sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
 // sky
 const SKYU={uSun:{value:SUN},uSC:{value:new THREE.Color(1,.94,.83)},uTop:{value:new THREE.Color(.43,.6,.82)},uHor:{value:new THREE.Color(.86,.82,.72)},uCloud:{value:.25},uCDark:{value:0},uStars:{value:0},uT:{value:0},uL:{value:1}};
-const sky=new THREE.Mesh(new THREE.SphereGeometry(3500,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:SKYU,
- vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec3 vD;uniform vec3 uSun,uSC,uTop,uHor;uniform float uCloud,uCDark,uStars,uT,uL;
- float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
- float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p*=2.03;a*=.5;}return s;}
- void main(){vec3 d=normalize(vD);float h=clamp(d.y,0.,1.);vec3 c=mix(uHor,uTop,pow(h,.45));float s=max(dot(d,normalize(uSun)),0.);c+=uSC*(pow(s,900.)*4.+pow(s,10.)*.22);
- if(uStars>.01&&d.y>0.){vec3 q=floor(d*260.);float r=h2(q.xz+q.y*7.3);c+=vec3(1.)*step(.9965,r)*uStars*smoothstep(0.,.25,d.y)*(.6+.4*h2(q.xy));}
- if(d.y>.02){vec2 uv=d.xz/(d.y+.25)*1.3+vec2(uT*.006,uT*.002);float n=fbm(uv);float cl=smoothstep(1.02-uCloud*.75,1.1-uCloud*.5,n+.1)*smoothstep(.02,.18,d.y);
-  vec3 cc=mix(vec3(1.,.98,.95),vec3(.42,.44,.48),uCDark);cc=mix(cc,uHor*.9+uSC*.2,.25)*uL;c=mix(c,cc,cl*.92);}
- gl_FragColor=vec4(c,1.);}`}));
+const sky=window.FrontierAtmosphere.make(THREE,SKYU,window.frontierMobile);
 sky.renderOrder=-1;scene.add(sky);
 // terrain
 const ST=window.frontierMobile?4:2.5;
@@ -985,19 +975,22 @@ const water=new THREE.Mesh(new THREE.PlaneGeometry(SEA.rx*2.8,SEA.rz*2.8,2,2).ro
  float crest=sin(swellPhase);
  n=normalize(n+vec3(.055*cos(swellPhase),0.,.11*cos(swellPhase)));
  n=normalize(mix(vec3(0.,1.,0.),n,.3+.7*(1.-smoothstep(45.,180.,length(uEye-vW)))));vec3 V=normalize(uEye-vW);float fr=pow(1.-max(dot(n,V),0.),3.)*.8+.05;vec3 rf=reflect(-V,n);vec3 sk=fxSky(rf);
- float sp=pow(max(dot(rf,normalize(uSun)),0.),160.)*2.; vec3 c=mix(vec3(.16,.58,.56),vec3(.02,.17,.30),smoothstep(0.,5.,dep));c=mix(c,sk,fr)+sp*vec3(1.,.9,.7);
+ float sp=pow(max(dot(rf,normalize(uSun)),0.),160.)*2.; vec3 c=mix(vec3(.023,.20,.18),vec3(.005,.035,.075),smoothstep(0.,5.,dep));c=mix(c,sk,fr)+sp*vec3(1.,.9,.7);
  float edge=max(abs(p.x),abs(p.y));float ocean=smoothstep(1226.,1232.,edge)*smoothstep(.05,.7,dep);
  float swell=.5+.5*sin(p.x*.035+p.y*.021+t*.45+sin(p.y*.014-t*.3));
- vec3 farSea=mix(vec3(.018,.13,.25),vec3(.025,.31,.39),swell*.55+.2)+sp*vec3(.45,.65,.72);
- float f=1.-smoothstep(0.,.5,dep+.12*sin(p.x*.8+t*1.5)+.1*sin(p.y*.9-t));c=mix(c,vec3(.95),f*.75);
+ vec3 farSea=mix(vec3(.004,.025,.065),vec3(.008,.075,.115),swell*.55+.2)+sp*vec3(.45,.65,.72);
+ float f=1.-smoothstep(0.,.5,dep+.12*sin(p.x*.8+t*1.5)+.1*sin(p.y*.9-t));c=mix(c,vec3(.68),f*.75);
  c=mix(c,mix(farSea,sk,fr*.72),ocean);
  float surf=(1.-smoothstep(.25,1.3,abs(cityCD-1.4+sin(p.x*.7+p.y*.5+t*1.5)*.45)));
  float break2=(1.-smoothstep(.15,.85,abs(cityCD-5.5+sin(p.x*.24+p.y*.19+t)*.8)));
  float lace=seaNoise(p*1.8+vec2(t*.13,-t*.18))*.65+seaNoise(p*4.7-t*.12)*.35;
  float shoreFoam=(1.-smoothstep(.05,.85,dep+sin(p.x*.45+p.y*.32+t)*.18))*(.45+.55*lace);
  float whitecap=smoothstep(.94,1.,crest)*smoothstep(.58,.83,seaNoise(p*.16+vec2(t*.04,0.)))*.27;
- c=mix(c,vec3(.91,.94,.86),max(max(surf*.72,break2*.35),max(shoreFoam,whitecap)));
- float a=clamp(smoothstep(-.05,.5,dep)*(.8+.18*fr)+f*.6,0.,1.)*(1.-smoothstep(1.1,1.25,r));a=max(a,ocean*.94);a=max(a,smoothstep(-.7,1.8,cityCD)*.96);float fd=length(uEye-vW);c=mix(c,uFogC,clamp((fd-uFN)/(uFF-uFN),0.,1.));gl_FragColor=vec4(c,a);}`}));
+ c=mix(c,vec3(.60,.67,.54),max(max(surf*.72,break2*.35),max(shoreFoam,whitecap)));
+ float a=clamp(smoothstep(-.05,.5,dep)*(.8+.18*fr)+f*.6,0.,1.)*(1.-smoothstep(1.1,1.25,r));a=max(a,ocean*.94);a=max(a,smoothstep(-.7,1.8,cityCD)*.96);float fd=length(uEye-vW);c=mix(c,uFogC,smoothstep(uFN,uFF,fd));gl_FragColor=vec4(c,a);
+ #include <tonemapping_fragment>
+ #include <encodings_fragment>
+ }`}));
 water.geometry.dispose();water.geometry=new THREE.PlaneGeometry(20000,20000,2,2).rotateX(-Math.PI/2);water.position.set(0,0,0);water.renderOrder=2;water.frustumCulled=false;scene.add(water);
 // Waterfront promenade and beach furniture.
 {
@@ -2779,26 +2772,33 @@ const PRE={clear:{n:'☀️ صحو',y:.75,sc:[1,.94,.83],si:2.1,hi:.85,hs:[.74,.
 PRE.rain.n='⛈️ مطر رعدي';
 PRE.dust={...PRE.clouds,n:'🌪️ عاصفة ترابية',sc:[1,.72,.43],si:.6,hi:.84,hs:[.86,.66,.43],hg:[.47,.32,.19],fc:[.71,.48,.27],fn:4,ff:113,top:[.51,.34,.2],hor:[.71,.48,.27],cl:.85,cd:.75,ex:.97,lamp:.44};
 PRE.nightRain={...PRE.night,n:'🌧️ ليل ممطر',rain:1,wet:1,cl:1,cd:.95,st:0,fn:45,ff:530,top:[.018,.034,.07],hor:[.085,.125,.18],si:.42};
-const ORD=['clear','clouds','rain','dust','sunset','night','nightRain'],A={dust:0,y:.75,si:2.1,hi:.85,fn:450,ff:2650,cl:.25,cd:0,rain:0,st:0,wet:0,ex:1.05,lamp:0,L:1,sc:C3(1,.94,.83),hs:C3(.74,.83,.94),hg:C3(.54,.48,.35),fc:C3(.86,.82,.72),top:C3(.43,.6,.82),hor:C3(.86,.82,.72)};let wi=0,TGT=PRE.clear;
+PRE.dawn={...PRE.sunset,n:'🌄 فجر',y:.13,sc:[1,.65,.38],hs:[.55,.64,.84],hg:[.41,.33,.26],fn:180,ff:1600,st:0,lamp:.32};
+PRE.mist={...PRE.clouds,n:'🌫️ ضباب صباحي',fn:12,ff:268,wet:.28,lamp:.3};
+for(const id of Object.keys(PRE)){Object.assign(PRE[id],window.FrontierAtmosphere.grade(id));PRE[id].az=id==="dawn"?2.07:-1.07;}
+const ORD=['clear','clouds','rain','dust','sunset','night','nightRain','dawn','mist'],A={dust:0,y:.75,si:2.1,hi:.85,fn:450,ff:2650,cl:.25,cd:0,rain:0,st:0,wet:0,ex:1.05,lamp:0,L:1,sc:C3(1,.94,.83),hs:C3(.74,.83,.94),hg:C3(.54,.48,.35),fc:C3(.86,.82,.72),top:C3(.43,.6,.82),hor:C3(.86,.82,.72)};let wi=0,TGT=PRE.clear;
+for(const key of ['y','si','hi','fn','ff','cl','cd','rain','st','wet','ex','lamp','L','night','dust','az'])A[key]=TGT[key]??0;
+for(const key of ['sc','hs','hg','fc','top','hor'])A[key].setRGB(...TGT[key]);
+ SKYU.uTop.value.copy(A.top);SKYU.uHor.value.copy(A.hor);SKYU.uCloud.value=A.cl;window.FrontierAtmosphere.displayFog(A.fc,A.ex,scene.fog.color);
 // rain streaks
-const RN=3200,rg2=new THREE.BufferGeometry(),rO=new Float32Array(RN*6),rE=new Float32Array(RN*2),rS=new Float32Array(RN*2);
+const RN=4200,rg2=new THREE.BufferGeometry(),rO=new Float32Array(RN*6),rE=new Float32Array(RN*2),rS=new Float32Array(RN*2);
 for(let i=0;i<RN;i++){const o=[Math.random()*40,Math.random()*30,Math.random()*40],sd=Math.random();for(let e=0;e<2;e++){rO.set(o,(i*2+e)*3);rE[i*2+e]=e;rS[i*2+e]=sd}}
 rg2.setAttribute('position',new THREE.BufferAttribute(new Float32Array(RN*6),3));rg2.setAttribute('aOff',new THREE.BufferAttribute(rO,3));rg2.setAttribute('aEnd',new THREE.BufferAttribute(rE,1));rg2.setAttribute('aSeed',new THREE.BufferAttribute(rS,1));
-const RU={uCam:{value:new THREE.Vector3()},uT:{value:0},uRain:{value:0}};
+const RU={uCam:{value:new THREE.Vector3()},uT:{value:0},uRain:{value:0},uWind:{value:0}};
 const rainM=new THREE.LineSegments(rg2,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:RU,
- vertexShader:'attribute vec3 aOff;attribute float aEnd,aSeed;uniform vec3 uCam;uniform float uT,uRain;varying float vA;void main(){if(aSeed>uRain){gl_Position=vec4(2.,2.,2.,1.);vA=0.;return;}float y=mod(aOff.y-uT*16.+aSeed*7.,30.);vec3 p=vec3(uCam.x-20.+aOff.x,uCam.y-10.+y,uCam.z-20.+aOff.z);float gust=.15+.055*sin(uT*1.35)+.025*sin(uT*.7+aSeed*4.);float len=.44+.44*aSeed;p.x-=(y-10.)*gust;p.y-=aEnd*len;p.x+=aEnd*len*gust;vA=(.2+.15*aSeed)*(1.-abs(y-15.)/15.)*smoothstep(.5,2.,length(p-uCam));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+ vertexShader:'attribute vec3 aOff;attribute float aEnd,aSeed;uniform vec3 uCam;uniform float uT,uRain,uWind;varying float vA;void main(){if(aSeed>uRain){gl_Position=vec4(2.,2.,2.,1.);vA=0.;return;}float y=mod(aOff.y-uT*(12.+aSeed*10.)+aSeed*7.,30.);vec3 p=vec3(uCam.x-20.+aOff.x,uCam.y-10.+y,uCam.z-20.+aOff.z);float gust=.12+.18*uWind+.055*sin(uT*1.35)+.025*sin(uT*.7+aSeed*4.);float len=.24+.62*aSeed;p.x-=(y-10.)*gust;p.y-=aEnd*len;p.x+=aEnd*len*gust;vA=(.13+.21*aSeed)*(1.-abs(y-15.)/15.)*smoothstep(.7,2.3,length(p-uCam))*(1.-smoothstep(16.,29.,length(p-uCam)));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
  fragmentShader:'varying float vA;void main(){gl_FragColor=vec4(.78,.84,.95,vA);}'}));rainM.frustumCulled=false;rainM.visible=false;rainM.renderOrder=5;scene.add(rainM);
-function atmStep(dt){roadGlow.emissiveIntensity=.12+2.4*A.lamp;const k=1-Math.exp(-dt*1.3),T=TGT;A.dust=lerp(A.dust,T===PRE.dust?1:0,k);
+function atmStep(dt){roadGlow.emissiveIntensity=.12+2.4*A.lamp;const k=1-Math.exp(-dt*1.3),T=TGT;A.dust=lerp(A.dust,T.dust,k);
  const drying=T===PRE.clear ? .13 : T===PRE.night ? .035 : .075;
  A.wet=lerp(A.wet,T.wet,1-Math.exp(-dt*(T.wet>A.wet ? .8 : drying)));
- ['y','si','hi','fn','ff','cl','cd','rain','st','ex','lamp','L'].forEach(n=>A[n]=lerp(A[n],T[n],k));
+ ['y','si','hi','fn','ff','cl','cd','rain','st','ex','lamp','L','night'].forEach(n=>A[n]=lerp(A[n],T[n],k));
  [['sc','sc'],['hs','hs'],['hg','hg'],['fc','fc'],['top','top'],['hor','hor']].forEach(([a,b])=>A[a].lerp(C3(...T[b]),k));
- const hz=Math.sqrt(1-A.y*A.y);SUN.set(-.88*hz,A.y,.48*hz);sun.color.copy(A.sc);sun.intensity=A.si;hemi.intensity=A.hi;hemi.color.copy(A.hs);hemi.groundColor.copy(A.hg);
- const fs=S.over?6:1;scene.fog.color.copy(A.fc);scene.fog.near=A.fn*fs;scene.fog.far=A.ff*fs;R.toneMappingExposure=A.ex;wu.uFogC.value.copy(A.fc);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
- SKYU.uSC.value.copy(A.sc).multiplyScalar(clamp(A.si/2,.25,1));SKYU.uTop.value.copy(A.top);SKYU.uHor.value.copy(A.hor);SKYU.uCloud.value=A.cl;SKYU.uCDark.value=A.cd;SKYU.uStars.value=A.st;SKYU.uL.value=A.L;WET.value=A.wet;
+ const azDelta=Math.atan2(Math.sin(T.az-A.az),Math.cos(T.az-A.az));A.az+=azDelta*k;
+ const hz=Math.sqrt(Math.max(0,1-A.y*A.y));SUN.set(Math.sin(A.az)*hz,A.y,Math.cos(A.az)*hz);sun.color.copy(A.sc);sun.intensity=A.si;hemi.intensity=A.hi;hemi.color.copy(A.hs);hemi.groundColor.copy(A.hg);
+ const fs=S.over?6:1;window.FrontierAtmosphere.displayFog(A.fc,A.ex,scene.fog.color);scene.fog.near=A.fn*fs;scene.fog.far=A.ff*fs;R.toneMappingExposure=A.ex;wu.uFogC.value.copy(A.fc);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
+ SKYU.uSC.value.copy(A.sc).multiplyScalar(clamp(A.si/2,.25,1));SKYU.uTop.value.copy(A.top);SKYU.uHor.value.copy(A.hor);SKYU.uCloud.value=A.cl;SKYU.uCDark.value=A.cd;SKYU.uStars.value=A.st;SKYU.uL.value=A.L;SKYU.uNight.value=A.night;SKYU.uDust.value=A.dust;WET.value=A.wet;
  asphalt.roughness=.88-.42*A.wet;
  if(citySurface)citySurface.roughness=asphalt.roughness;
- RU.uRain.value=A.rain;rainM.visible=A.rain>.03&&!S.over;if(T.rain>.5)FIRES.forEach(F=>F.on=false)}
+ RU.uRain.value=A.rain;RU.uWind.value=A.rain*.65+A.dust;rainM.visible=A.rain>.03&&!S.over;if(T.rain>.5)FIRES.forEach(F=>F.on=false)}
 const head=new THREE.SpotLight(0xfff2d6,0,85,.6,.55,1.2);scene.add(head,head.target);const lantern=new THREE.PointLight(0xffd9a0,0,16,2);scene.add(lantern);
 // ======== UI / input ========
 const bar=$('top'),hud=$('hud');let msgT=0,msgS='';const msg=t=>{msgS=t;msgT=3.5};
@@ -2905,7 +2905,7 @@ function renderMenu(){
   body.appendChild(grid);return;
  }
  if(activeTab==='weather'){
-  const descriptions=['شمس ورؤية واضحة','ضوء ناعم وغيوم','برق ورعد وشوارع مبللة','رياح وغبار ورؤية محدودة','إضاءة ذهبية','نجوم وإنارة الطرق','رعد وانعكاسات أضواء المدينة'];
+  const descriptions=['شمس ورؤية واضحة','ضوء ناعم وغيوم','برق ورعد وشوارع مبللة','رياح وغبار ورؤية محدودة','إضاءة ذهبية','نجوم وإنارة الطرق','رعد وانعكاسات أضواء المدينة','شروق ناعم وألوان الفجر','ضباب يتدرج مع المسافة'];
   ORD.forEach((id,i)=>grid.append(menuCard(PRE[id].n,descriptions[i],'weather',()=>{
    wi=i;TGT=PRE[id];wb.textContent=TGT.n;activeTab='play';setMenuOpen(false);
    msg(TGT.rain>.5?TGT.n+' · المطر يطفئ النيران':TGT.n);
@@ -3864,6 +3864,7 @@ const worldQuality=window.createWorldQuality(R);worldMP=window.createWorldMultip
 const pavementMaps=new Map();
 function applyDetail(mode){
  const ultra=mode==='ultra',low=mode==='low',touch=window.frontierMobile;
+ SKYU.uTier.value=window.FrontierAtmosphere.tier(mode,touch);rg2.setDrawRange(0,2*(low?1000:touch?(ultra?2800:1800):RN));
  const detailed=ultra||mode==='high'||!touch&&!low;
  const aniso=Math.min(R.capabilities.getMaxAnisotropy(),low?1:ultra?16:detailed?8:4);
  const size=Math.min(R.capabilities.maxTextureSize,ultra?(touch?1536:3072):touch?(detailed?1024:512):2048);
