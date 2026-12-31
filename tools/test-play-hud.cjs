@@ -35,6 +35,6 @@ test('dedicated touch controls, one count, no duplicated shortcut labels',()=>{
 test('UI stays hidden on menu, loading and survival overlay; gameplay input not intercepted',()=>{
  assert(css.includes('body:not(.game-active) #snowToolbar'));assert(css.includes('body:has(#gameMenu.open) #snowToolbar'));assert(css.includes('body:has(#survivalUI.sv-open) #snowToolbar'));
  assert(world.includes('cv.addEventListener(\'pointerdown\''));assert(css.includes('body.game-active #cv{position:fixed!important;inset:0!important;width:100%!important;height:100%!important'));
- assert(world.includes('play-hud.css?v=snowhud17'));assert(world.includes('snow-play.js?v=snowhud17'));assert(world.includes('gathering-landmark.js?v=snowhud17'));assert(index.includes("'snowhud17'"));
+ assert(world.includes('play-hud.css?v=snowhud17'));assert(world.includes('snow-play.js?v=icons21'));assert(world.includes('gathering-landmark.js?v=snowhud17'));assert(index.includes("'snowhud17'"));
 });
 console.log(n+' play HUD and viewport checks passed');

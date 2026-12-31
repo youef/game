@@ -1,0 +1,34 @@
+/* Icon-first play HUD. No changes to IDs, input handlers, layout visibility or menu text. */
+body.game-active :is(#act button,#strike,#stanceKey,#motionWheel,#contextActions>button.hud-context-icon){
+ font-size:0!important;line-height:0!important;gap:0!important;
+ align-items:center!important;justify-content:center!important;text-align:center;
+}
+body.game-active #act button .control-label,
+body.game-active #snowToolbar button span,
+body.game-active #weaponTray .weapon-swap .weapon-name{display:none!important}
+body.game-active :is(#act button,#strike,#stanceKey,#motionWheel,#contextActions>button) svg{
+ width:clamp(24px,5.8dvh,34px)!important;height:clamp(24px,5.8dvh,34px)!important;flex:none;
+}
+body.game-active #contextActions>button.hud-context-icon{overflow:hidden}
+body.game-active #contextActions>button.hud-context-icon>*{display:none!important}
+body.game-active #contextActions>button.hud-context-icon::before{
+ content:"";display:block;width:clamp(24px,5.8dvh,32px);height:clamp(24px,5.8dvh,32px);
+ flex:none;background:currentColor;-webkit-mask:var(--context-icon) center/contain no-repeat;mask:var(--context-icon) center/contain no-repeat;
+ pointer-events:none;margin:auto;
+}
+body.game-active #contextActions>button.hud-context-icon:disabled{opacity:.48}
+body.game-active #motionWheel svg{margin:auto;display:block}
+body.game-active #snowToolbar{gap:4px;padding:5px 6px}
+body.game-active #snowToolbar .snow-toolbar-title{justify-content:space-between;gap:6px}
+body.game-active #snowToolbar .snow-title{font-size:0;width:22px;height:18px;display:flex;align-items:center;justify-content:center}
+body.game-active #snowToolbar .snow-title svg{width:18px;height:18px;stroke:currentColor;fill:none}
+body.game-active #snowToolbar button{gap:0;padding:0}
+body.game-active #snowToolbar button svg{width:25px;height:25px}
+body.game-active #snowToolbar[data-road=true] .snow-title{color:#ffe0a0}
+body.game-active #weaponTray button.weapon-swap{min-width:44px;width:auto;max-width:95px;gap:3px;padding:3px 6px}
+body.game-active #weaponTray .weapon-swap img{width:49px;height:29px;transform:none!important}
+body.game-active #weaponTray .weapon-swap .weapon-ammo{font:800 11px/1 system-ui;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+body.game-active #weaponTray .weapon-swap .weapon-ammo[hidden]{display:none!important}
+body.game-active #weaponTray button .hud-icon{width:25px;height:25px;display:block;margin:auto}
+body.game-active #weaponTray .scope-value{font:800 9px/1 system-ui;display:block;margin-top:2px}
+body.game-active :is(#act button,#strike,#stanceKey,#motionWheel,#contextActions>button,#weaponTray button,#snowToolbar button):focus-visible{outline:2px solid #d9efff;outline-offset:2px}

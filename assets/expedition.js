@@ -432,7 +432,8 @@ window.createExpedition=function(ctx){
   hidden(poseKey,!enabled||!!trip||!!glide||m.wet||!S.grounded);
   const next=seated?restNames[(seated+1)%restNames.length]:['انحناء','زحف','وقوف'][stance];
   if(poseKey.dataset.label!==next){
-   poseKey.innerHTML=(window.fieldIcon?.(['crouch','crawl','stand'][stance])||'')+next;
+   poseKey.innerHTML=(window.fieldIcon?.(['crouch','crawl','stand'][stance])||'');
+   poseKey.setAttribute('aria-label',next);poseKey.title=next+' · اضغط مطولاً للجلسات · J';
    poseKey.dataset.label=next;
   }
   hidden(action,!option);

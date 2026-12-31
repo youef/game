@@ -6,5 +6,6 @@ window.addContextAction=function(button){
   document.body.append(dock);
  }
  dock.append(button);
+ window.HudIcons?.decorateContext(button);
  return button;
 };

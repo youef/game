@@ -191,7 +191,7 @@
   };
   const ui=(id,kind,fn)=>{
    const b=document.createElement('button');b.id=id;b.type='button';b.hidden=true;b.dataset.noI18n='';b.dataset.action=kind;b.onclick=fn;
-   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[kind]+'</svg>';
+   b.innerHTML=window.HudIcons?.svg(kind)||'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[kind]+'</svg>';
    const l=document.createElement('span');b.append(l);b.snowLabel=l;row.append(b);return b;
   };
   const gather=ui('snowCollect','collect',collect),throwButton=ui('snowThrow','throw',throwBall),build=ui('snowBuild','build',buildSnowman);
@@ -335,7 +335,8 @@
    if(active){
     toolbar.dir=window.GameI18n?.get?.()==='en'?'ltr':'rtl';
     toolbar.dataset.road=String(!offRoad);
-    text(titleText,offRoad?label('اللعب بالثلج','Snow play'):label('ابتعد عن الطريق','Leave the road'));
+    const snowTitle=offRoad?label('اللعب بالثلج','Snow play'):label('ابتعد عن الطريق','Leave the road');
+    if(titleText.title!==snowTitle){titleText.title=snowTitle;titleText.setAttribute('aria-label',snowTitle);titleText.innerHTML=window.HudIcons?.svg(offRoad?'snowflake':'alert-triangle')||snowTitle}
     text(stock,inventory+'/'+CAP);
     control(gather,near?label('جمع +٣','Gather +3'):label('جمع','Gather'),offRoad?label('جمع كرات الثلج','Collect snowballs'):label('ابتعد عن الطريق للجمع','Leave the road to gather'),'U');
     control(throwButton,label('رمي','Throw'),label('رمي كرة ثلج دون ضرر','Throw a harmless snowball'),'T');

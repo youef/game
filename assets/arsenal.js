@@ -147,13 +147,13 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
  });
  const skin=button('',()=>{const k=guns[current].id+'Skin';save[k]=((save[k]||0)+1)%palette.length;store();paint()});
  skin.title=window.GameI18n.t('تغيير السكن','Change skin');
- skin.setAttribute('aria-label',skin.title);skin.innerHTML=window.fieldIcon('dye');
+ skin.setAttribute('aria-label',skin.title);skin.innerHTML=window.HudIcons?.svg('dye')||window.fieldIcon('dye');
  const scope=button('',()=>{aim=!aim;scope.setAttribute('aria-pressed',String(aim))});
  scope.setAttribute('aria-label',window.GameI18n.t('المنظار','Scope'));
- const preview=new Image(),caption=document.createElement('span');
+ const preview=new Image(),caption=document.createElement('span');caption.className='weapon-ammo';caption.hidden=true;
  preview.alt='';swap.append(preview,caption);swap.title='تبديل السلاح';
  const bagButton=button('',()=>window.openFieldBag());
- bagButton.innerHTML=window.fieldIcon('pack');swap.className='weapon-swap';
+ bagButton.innerHTML=window.HudIcons?.svg('pack')||window.fieldIcon('pack');swap.className='weapon-swap';
  bagButton.setAttribute('aria-label',window.GameI18n.t('الحقيبة','Backpack'));
  ui.prepend(bagButton);
  const art=id=>'./assets/arsenal/'+id+'.webp?v=grips1';
@@ -190,7 +190,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   }
   focus=0;lastShot=-Infinity;lastPose=performance.now();
   current=i;weapon=null;
-  strike.innerHTML=window.fieldIcon(i<0?'fist':'shot')+(i<0?'ضرب':'إطلاق');
+  strike.innerHTML=window.HudIcons?.svg(i<0?'fist':'shot')||window.fieldIcon(i<0?'fist':'shot');
   scope.setAttribute('aria-pressed','false');
   swap.setAttribute('aria-pressed',String(i>=0));
   strike.setAttribute('aria-label',i<0?'ضرب':'إطلاق');
@@ -306,12 +306,14 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   swap.hidden=!guns.some(g=>save[g.id]);skin.hidden=scope.hidden=!weapon;
   const g=guns[current],shown=g||guns.find(item=>save[item.id]);
   if(shown&&preview.dataset.id!==shown.id){preview.dataset.id=shown.id;preview.src=art(shown.model||shown.id)}
-  const text=g?g.name+'\n'+(save[g.id+'Ammo']||0):window.GameI18n.t('أسلحة','Weapons');
-  if(caption.textContent!==text)caption.textContent=text;
+  const ammo=g?String(save[g.id+'Ammo']||0):'';
+  const label=g?g.name+' · '+ammo:window.GameI18n.t('أسلحة','Weapons');
+  if(caption.textContent!==ammo)caption.textContent=ammo;caption.hidden=!g;
+  if(swap.title!==label){swap.title=label;swap.setAttribute('aria-label',label)}
   const zoom=aim&&g?g.zoom:1;
   if(cam.zoom!==zoom){cam.zoom=zoom;cam.updateProjectionMatrix()}
   if(weapon){
-   weapon.visible=show&&visible();scope.hidden=!save[g.id+'Scope'];if(scope.textContent!==g.zoom+'×')scope.textContent=g.zoom+'×';
+   weapon.visible=show&&visible();scope.hidden=!save[g.id+'Scope'];if(scope.dataset.zoom!==String(g.zoom)){scope.dataset.zoom=String(g.zoom);scope.innerHTML=(window.HudIcons?.svg('scope')||'')+'<span class="scope-value">'+g.zoom+'×</span>';}
    if(show){
     focus+=((aim?1:0)-focus)*(1-Math.exp(-(now-lastPose)/85));
     lastPose=now;

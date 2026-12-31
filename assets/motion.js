@@ -320,7 +320,7 @@ window.createMotion=function(c){
  'للتفاعل اقترب من لاعب ضمن ٣ أمتار واختارا نفس الحركة. للحمل يلزم مصاب صحته ٥٠ أو أقل. إنهاء أو قفز للإفلات.'
  ];
  const btn=document.createElement('button'),panel=document.createElement('div');
- btn.id='motionWheel';btn.textContent='✥';btn.title='الحركات · Y';btn.setAttribute('aria-label',btn.title);
+ btn.id='motionWheel';btn.innerHTML=window.HudIcons?.svg('motion')||'✥';btn.title='الحركات · Y';btn.setAttribute('aria-label',btn.title);
  btn.style.cssText='position:fixed;right:calc(var(--pad-x,22px) + var(--step,77px));bottom:calc(var(--pad-y,28px) + var(--step,77px));z-index:10;border-radius:50%;width:44px;height:44px;color:#ffda88;background:#102337dd;border:1px solid #ffe7ab;font-size:24px;display:none';
  panel.dir='rtl';panel.style.cssText='position:fixed;inset:0;z-index:120;background:#061626cf;color:white;display:none;align-items:center;justify-content:center;touch-action:pan-y';
  const wheel=document.createElement('div'),help=document.createElement('div');
