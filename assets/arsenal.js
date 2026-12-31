@@ -233,7 +233,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
     best=d;hit={guard,id,actor};
    }
   }
-  for(const guard of guards)if(guard.g.visible)target(guard.g.position,guard);
+  for(const guard of guards)if(!guard.down&&guard.g.visible)target(guard.g.position,guard);
   for(const [id,p] of network.targets())if(p.target?.damageable)target(p.target,null,id,p.body);
   const end=ray.at(best,new T.Vector3()),sample=new T.Vector3();
   const length=start.distanceTo(end);
@@ -247,9 +247,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   if(hit){
    effect('spark',end,null,1);
    if(hit.guard){
-    const guard=hit.guard;guard.health=(guard.health??100)-g.damage;
-    if(guard.health<=0){guard.g.visible=false;setTimeout(()=>{guard.health=100;guard.g.visible=true},30000)}
-    msg('إصابة الحارس · '+g.damage);
+    window.encounters.hit(hit.guard,g.damage);
    }
   }
  }

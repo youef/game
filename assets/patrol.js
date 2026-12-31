@@ -166,6 +166,8 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
    const tie=new T.Mesh(new T.BoxGeometry(.052,.29,.025),new T.MeshStandardMaterial({color:0x983825}));
    tie.position.set(0,.304,.14);bones.Body.add(tie);
   }
+  if(!lawyer)Object.assign(parent.userData,{actor:rig,rotate:set,profile:look.id,
+   clothing:{...look,base:'night',top:'long',bottom:'cargo',outer:'off',scarf:'off',fabric:'camo',shoes:'#493c30'}});
   parent.clear();parent.add(rig);parent.userData.ignoreShot=true;
   actors.push({parent,rig,rifle,step(t,live,kick){
    for(const side of ['L','R']){
@@ -315,7 +317,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
    const live=!!alarm&&d<(sniper?110:65);
    const data=g.userData;
    data.live=live;data.walking=false;
-   if(!g.visible)continue;
+   if(!g.visible||post.engaged)continue;
    // A fixed post watches its sector. Roving units resume the same waypoint after an alert.
    if(fixed){
     const bearing=sniper?Math.atan2(originX-b.x,originZ-b.z):Math.PI;
@@ -358,6 +360,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
    const o=a.parent;
    if(o===lawyer){if(o.visible)a.step(custody<=8?0:t,false,0);continue}
    const visible=o.visible&&o.position.distanceToSquared(cam.position)<(o.userData.role==='sniper'?140:110)**2;
+   if(o.userData.encounter){a.rig.visible=!o.userData.replaced;a.rifle.visible=false;continue}
    a.rig.visible=a.rifle.visible=visible;
    if(visible)a.step(t,o.userData.live,t-(o.userData.shot??-10)<.13?1:0);
   }

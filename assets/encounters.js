@@ -1,0 +1,178 @@
+// Keep the same scene node through contact, combat, carrying and recovery.
+window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,residents,ground,pose,ready,character}){
+ const active=new Map(),contacts=new WeakSet(),pick=a=>a[Math.floor(Math.random()*a.length)];
+ let reply=null,held=null,time=0,speakAt=0;
+ function* people(){
+  for(const group of [guards,camp,paths])for(const n of group){
+   if(n.g?.visible&&n.g.parent?.visible&&n.k!=='dog'&&(n.role||n.g.userData.motion))yield n;
+  }
+ }
+ const dist=p=>Math.hypot(S.x-p.x,S.z-p.z);
+ function collide(){
+  if(!ready())return;
+  for(const n of people()){
+   if(n.down)continue;
+   const p=n.g.position,d=dist(p);
+   if(d>1.1||Math.abs(S.y-p.y)>1.3){contacts.delete(n);continue}
+   const radius=n.g.userData.child?.61:.81;
+   if(d>=radius)continue;
+   const a=d?Math.atan2(S.x-p.x,S.z-p.z):S.fa+Math.PI;
+   S.x=p.x+Math.sin(a)*radius;S.z=p.z+Math.cos(a)*radius;
+   if(!contacts.has(n)&&time>=speakAt&&!active.has(n)){
+    reply=n;contacts.add(n);speakAt=time+2.7;
+    msg(n.role?pick(['العسكري · فضلاً، حافظ على مسافة آمنة.','العسكري · انتبه أثناء المرور، من فضلك.','العسكري · أفسح الطريق للدورية.']):
+     pick(['انتبه لطريقك يا أخوي!','على مهلك، وين مستعجل؟','سلامات! ما شفتني؟','بشويش، الله يهديك.']));
+    n.g.rotation.y=a;
+   }
+  }
+ }
+ function hit(n,damage){
+  if(n.down||n.g.userData.child)return;
+  reply=null;
+  const g=n.g,u=g.userData;
+  if(!active.has(n)){
+   active.set(n,{home:g.position.clone(),yaw:g.rotation.y,sit:u.sit,attack:time+.52,seq:0});
+   n.engaged=u.encounter=true;u.sit=false;
+  }
+  const a=active.get(n);
+  n.health=Math.max(0,(n.health??(n.role?100:75))-damage);
+  a.until=time+10;a.hurt=time;
+  if(n.role)patrol.alert();
+  if(n.role&&n.health&&dist(g.position)>4){n.engaged=u.encounter=false;active.delete(n);return}
+  if(n.health){
+   msg((n.role?'العسكري · توقف فورًا!':'وش فيك تضرب؟!')+'  ♥ '+n.health);
+   return;
+  }
+  n.down=true;a.until=time+60;a.floor=g.position.clone();
+  a.cash=Math.random()<.25?0:1+Math.floor(Math.random()*(n.role?32:18));
+  msg('اقترب للتفتيش أو الحمل على الكتف');
+ }
+ function punch(){
+  if(!ready()||held)return false;
+  let best=null,r=2.05;
+  const source={x:S.x,y:S.y,z:S.z,yaw:S.fa};
+  for(const n of people()){
+   if(n.down||n.g.userData.child||!combat.reach(source,n.g.position,r))continue;
+   best=n;r=dist(n.g.position);
+  }
+  if(!best)return false;
+  hit(best,25);return true;
+ }
+ function restore(n,a){
+  const g=n.g;
+  if(n.role&&g.userData.rotate)g.userData.rotate('Body',0,0,0);
+  if(a.basic){g.remove(a.basic);FrontierCrew.release(a.basic)}
+  if(g.userData.actor)g.userData.actor.visible=true;
+  g.userData.sit=a.sit;g.position.copy(a.home);g.rotation.set(0,a.yaw,0,'XYZ');
+  g.userData.encounter=g.userData.replaced=false;n.health=undefined;n.down=n.engaged=n.changed=false;active.delete(n);
+ }
+ function nearest(){
+  let target=null,r=2.3;
+  for(const [n,a] of active)if(n.down&&dist(a.floor)<r&&combat.reach({...S,yaw:Math.atan2(a.floor.x-S.x,a.floor.z-S.z)},a.floor,r)){
+   target=n;r=dist(a.floor);
+  }
+  return target;
+ }
+ function drop(){
+  const a=active.get(held);
+  if(!a)return;
+  a.floor.set(S.x+Math.sin(S.fa)*1.16,S.y,S.z+Math.cos(S.fa)*1.16);
+  a.floor.y=ground(a.floor.x,a.floor.z);a.until=time+60;held=null;
+ }
+ function carry(){
+  if(held)return drop();
+  if(ready()&&S.grounded)held=nearest();
+ }
+ async function clothes(n,a){
+  const u=n.g.userData,w=FrontierWardrobe,id=character(),look=u.clothing;
+  if(!look||a.busy||n.changed)return;
+  const skin=w.changeOutfit(id,w.current(id),look.base);
+  for(const k of ['top','bottom','outer','shirt','pants','shoes','headwear','drape','fabric','accent','neck','scarf'])if(look[k]!=null)skin[k]=look[k];
+  const name=n.role?'زي الدورية':look.top==='thobe'?'زي المجلس':'زي المدينة';
+  a.busy=true;
+  const basic=FrontierCrew.rig();
+  try{
+   const plain={...look,base:'night',top:'long',shirt:'#85888b',bottom:'cargo',pants:'#373e46',outer:'off',fabric:'cotton',headwear:'off',scarf:'off'};
+   if(!await FrontierCrew.dress(basic,u.profile,plain,false)||active.get(n)!==a)return;
+   const known=w.list().some(item=>item.id===id&&JSON.stringify(item.look)===JSON.stringify(w.normalize(id,skin)));
+   if(!known&&!w.save(id,name,skin))return msg('تعذّر حفظ الزي');
+   n.changed=u.replaced=true;a.basic=basic;n.g.add(basic);
+   if(u.actor)u.actor.visible=false;
+   msg((known?'الزي موجود':'حُفظ '+name)+' · التخصيص ← السكنات المحفوظة');
+  }finally{a.busy=false;if(!a.basic)FrontierCrew.release(basic)}
+ }
+ function search(){
+  const n=nearest(),a=active.get(n);
+  if(!ready()||held||!a||a.searched)return;
+  if(a.cash&&!window.frontierSurvival?.credit?.(a.cash))return msg('انتظر تحميل الحقيبة');
+  a.searched=true;msg(a.cash?'أخذت '+a.cash+' عملة':'ما معه عملات');
+ }
+ function button(text,fn){
+  const b=document.createElement('button');b.textContent=text;b.style.display='none';
+  b.onpointerdown=e=>e.stopPropagation();b.onclick=fn;window.addContextAction(b);return b;
+ }
+ const take=button('تفتيش',search),wear=button('أخذ الزي',()=>{
+  const n=nearest();if(n&&!held&&ready())clothes(n,active.get(n)).catch(()=>msg('تعذّر نقل الزي'));
+ }),lift=button('حمل',carry);
+ const apology=button('اعتذار',()=>{
+  if(!reply||!ready())return;
+  msg(reply.role?'أنت · المعذرة يا حضرة العسكري.   العسكري · تفضّل بالمرور.':
+   pick(['أنت · حقّك علي.   الرد · حصل خير!','أنت · آسف ما انتبهت.   الرد · معذور يا الغالي.']));
+  reply=null;
+ });
+ function step(dt,t){
+  if(S.paused)return;
+  time+=dt;
+  if(held&&!ready())drop();
+  if(reply&&(time>speakAt||!reply.g||dist(reply.g.position)>4||!ready()))reply=null;
+  apology.style.display=reply?'flex':'none';
+  for(const [n,a] of active){
+   const g=n.g,p=g.position,u=g.userData;
+   if(n!==held&&time>a.until){restore(n,a);continue}
+   if(!n.role)residents.animate(g,!n.down&&dist(p)>1.5&&dist(p)<4&&!n.fixed?1.65:0,t,0,0,0);
+   if(n.role&&u.rotate){
+    u.rotate('Root',0,0,0);u.rotate('Body',0,0,0);u.rotate('Head',0,0,0);
+    for(const k of ['.L','.R']){
+     u.rotate('Thigh'+k,0,0,0);u.rotate('Shin'+k,0,0,0);
+     u.rotate('Arm'+k,n.down?.04:.34,0,k==='.L'?.17:-.17);
+     u.rotate('Forearm'+k,n.down?.13:1.24,0,0);
+    }
+   }
+   if(n.down){
+    const yaw=S.fa,scale=g.scale.y;
+    if(n===held){
+     window.motionPose('carry',pose,t);
+     p.set(S.x-.87*scale*Math.cos(yaw),S.y+1.44+.024*Math.sin(t*8),S.z+.87*scale*Math.sin(yaw));
+     g.rotation.set(1.56,yaw+Math.PI/2,0,'YXZ');
+    }else{
+     const f=Math.min(1,(time-a.hurt)*3.2);
+     p.copy(a.floor);p.y+=.22*f;
+     g.rotation.set(-1.55*f,a.yaw,0,'YXZ');
+    }
+    continue;
+   }
+   const d=dist(p);
+   if(!ready()||d>8||Math.abs(p.y-S.y)>1.4)continue;
+   g.rotation.y=Math.atan2(S.x-p.x,S.z-p.z);
+   if(d>1.5&&d<4&&!n.fixed&&n.role!=='sniper'&&combat.reach({...p,yaw:g.rotation.y},S,4)){
+    p.x+=Math.sin(g.rotation.y)*dt*1.65;p.z+=Math.cos(g.rotation.y)*dt*1.65;p.y=ground(p.x,p.z);
+   }
+   if(time>=a.attack&&d<=1.68&&combat.reach({...p,yaw:g.rotation.y},S,1.7)){
+    a.attack=time+1.25;a.swing=time;a.seq++;
+   }
+   const age=(time-a.swing)*1000;
+   if(age<510&&u.rotate)window.heroStrike(u.rotate,age,a.seq);
+   if(age>=155&&a.landed!==a.seq){
+    a.landed=a.seq;
+    if(combat.reach({...p,yaw:g.rotation.y},S,1.85))combat.damage(n.role?14:8,n.role?'العسكري':'لكمة');
+   }
+   if(u.rotate&&time-a.hurt<.24)u.rotate('Body',-.24,0,.12);
+  }
+  const n=ready()&&!held?nearest():null,a=active.get(n);
+  take.style.display=a&&!a.searched?'flex':'none';
+  wear.style.display=a&&!n.changed&&n.g.userData.clothing?'flex':'none';
+  lift.style.display=held||n?'flex':'none';
+  if(lift.dataset.held!==String(!!held)){lift.dataset.held=String(!!held);lift.textContent=held?'إنزال':'حمل'}
+ }
+ return {step,collide,punch,hit,get carrying(){return !!held}};
+};

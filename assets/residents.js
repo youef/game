@@ -31,6 +31,7 @@ window.createResidents=function(pose){
   });
   if(kind==='girl')look.hair='knot';
   if(!robe)look.top=child||s%3===0?'summit':s%2?'long':'tee';
+  u.profile=id;u.clothing=look;
   if(!await F.dress(actor,id,look)||u.actor!==actor)return;
   const bones={},rest={};
   actor.traverse(o=>{

@@ -32,7 +32,7 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
   contacts.add(key);damage(Math.min(100,Math.round(speed*4.4)),'صدمة سيارة');
  }
  function attack(){
-  if(!allowed()||safe()||!S.grounded||now()-swing<640||hp<=0)return;
+  if(window.encounters?.carrying||!allowed()||safe()||!S.grounded||now()-swing<640||hp<=0)return;
   swing=now();spent=false;seq++;
   window.frontierSurvival?.swingTool?.();
  }
@@ -45,13 +45,13 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
  }
  function tick(dt){
   const t=now(),age=t-swing,can=allowed()&&!safe()&&hp>0;
-  hit.hidden=!can;hit.classList.toggle('cooling',age<640);
+  hit.hidden=!can||!!window.encounters?.carrying;hit.classList.toggle('cooling',age<640);
   if(t>noticeEnd)notice.textContent='';
   if(recoil>0){recoil=Math.max(0,recoil-dt*2.3);flash.style.opacity=String(recoil)}
   if(!can){spent=true;return}
   if(!spent&&age>=155){
    spent=true;
-   if(age<450&&!network().punch(seq))note('لا يوجد لاعب أمامك في المدى');
+   if(age<450&&!window.encounters?.punch()&&!network().punch(seq))note('لا يوجد شخص أمامك في المدى');
   }
   if(age<510&&!window.frontierSurvival?.carrying)window.heroStrike(pose,age,seq);
   if(recoil>0)pose('Body',-.23*recoil,0,.1*recoil);

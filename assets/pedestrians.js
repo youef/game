@@ -58,13 +58,14 @@ window.createPedestrians=function({roads,width,city,ring,walkHeight,residents,sc
    next=time+.35;
    const candidates=[];
    for(const p of paths){
+    if(p.engaged)continue;
     sample(p,time);
     p.distance=Math.hypot(player.x-p.x,player.z-p.z);
     if(p.distance<(mobile?46:62))candidates.push(p);
    }
    const score=p=>p.distance-(active.has(p)?8:0);
    const keep=new Set(candidates.sort((a,b)=>score(a)-score(b)).slice(0,limit));
-   for(const p of active)if(!keep.has(p)){
+   for(const p of active)if(!p.engaged&&!keep.has(p)){
     residents.animate(p.g,0,tm,0,100,0);
     scene.remove(p.g);active.delete(p);p.g=null;
    }
@@ -74,6 +75,7 @@ window.createPedestrians=function({roads,width,city,ring,walkHeight,residents,sc
    }
   }
   for(const p of active){
+   if(p.engaged)continue;
    sample(p,time);
    const g=p.g,d=p.yaw-g.rotation.y;
    g.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*9);
