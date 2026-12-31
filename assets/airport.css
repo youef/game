@@ -31,3 +31,6 @@ body.flight-active #vitals{opacity:.83}
 #flightHUD button:disabled{opacity:.35;filter:saturate(.5)}
 #flightHUD button:focus-visible,#airportBoard:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(max-height:370px) and (orientation:landscape){.flight-instruments{padding:5px 7px}.flight-values{margin:3px 0}.flight-values>div{padding:2px}.flight-top,.flight-left,.flight-right{gap:5px}}
+
+#flightHUD button[hidden]{display:none!important}
+#flightHUD[data-cloud=true] .flight-instruments{border-color:#e1eefbe0;box-shadow:0 4px 16px #d1e2ee55}
