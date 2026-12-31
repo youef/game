@@ -1,26 +1,83 @@
 // Pose vocabulary shared by the local rig and multiplayer replicas.
+// Angles are calibrated against the actual explorer bone lengths (416mm thigh, 365mm shin).
+const seatProfiles={
+ seat:[1.35,-1.35,0,.10,0],
+ seatTall:[1.15,-1.15,0,.10,0],
+ curb:[1.90,-2.125,.225,.10,0],
+ curbHigh:[1.65,-2.075,.425,.10,0],
+ diwan:[1.25,-.20,.10,1.0,-2.10]
+};
+window.motionIsSeat=kind=>Object.prototype.hasOwnProperty.call(seatProfiles,kind);
+window.motionSeatOffset=kind=>kind==='diwan'?-.82:-.805;
+window.motionSeatKind=(seat,ground)=>{
+ if(seat.low)return 'diwan';
+ if(seat.vehicle)return 'seat';
+ const floor=ground(seat.x+Math.sin(seat.angle)*.44,seat.z+Math.cos(seat.angle)*.44);
+ const drop=seat.y-floor;
+ return seat.curb?(drop>.27?'curbHigh':'curb'):(drop>.52?'seatTall':'seat');
+};
+// Shared cradle anchor: head on the carrier's left, chest facing upward, not behind the neck.
+window.motionCarryAnchor=(x,y,z,yaw,scale=1,t=0)=>{
+ const side=-.82*scale,front=.50,up=1.055+.012*Math.sin(t*7);
+ return {x:x+side*Math.cos(yaw)+front*Math.sin(yaw),y:y+up,z:z-side*Math.sin(yaw)+front*Math.cos(yaw),yaw:yaw-Math.PI/2,pitch:-1.48};
+};
 window.motionPose=function(kind,pose,t){
  const wave=Math.sin(8*t),breath=Math.sin(2.3*t);
  if(kind==='wave'){pose('Head',-.08,-.14,-.07);pose('Body',.03,-.11,.04)}
  if(kind==='stretch'){pose('Head',-.22,0,0);pose('Body',-.14+.04*breath,0,.08*breath)}
  if(kind==='scarf')pose('Head',.15,.08*breath,0);
  if(kind==='salute')pose('Head',-.08,0,0);
- if(['seat','curb','diwan'].includes(kind)){
-  const low=kind==='diwan',curb=kind==='curb';
-  pose('Root',0,0,0);pose('Body',.085+.021*breath,0,.013*breath);pose('Head',-.06,.12*Math.sin(.9*t),0);
-  for(const s of [1,-1]){
-   const key=s>0?'.L':'.R';
-   pose('Thigh'+key,low?1.52:1.56,0,s*(low?.89:.105));
-   pose('Shin'+key,low?-.32:curb?-.82:-1.54,0,low?-s*1.95:0);
-   pose('Foot'+key,low?.19:curb?-.7:0,0,0);
-   pose('Arm'+key,.36+.02*breath,0,s*.12);
-   pose('Forearm'+key,.86,0,-s*.31);
-   pose('Hand'+key,-.1,0,0);
+ if(window.motionIsSeat(kind)){
+  const [thigh,shin,foot,spread,fold]=seatProfiles[kind];
+  const low=kind==='diwan',curb=kind==='curb'||kind==='curbHigh';
+  pose('Root',0,0,0);
+  pose('Body',(curb?.17:.09)+.012*breath,0,.009*breath);
+  pose('Head',-.07,.08*Math.sin(.9*t),0);
+  for(const side of [1,-1]){
+   const key=side>0?'.L':'.R';
+   // The feet fold under the knees instead of jutting over the sidewalk.
+   pose('Thigh'+key,thigh+(low?side*.04:0),0,side*spread);
+   pose('Shin'+key,shin+(low?side*.08:0),0,side*fold);
+   pose('Foot'+key,foot,0,0);
+   pose('Arm'+key,.31,side*.38,side*.06);
+   pose('Forearm'+key,.68,-side*.24,-side*.25);
+   pose('Hand'+key,-.12,0,side*.06);
+  }
+  return;
+ }
+ // A bent-elbow cradle at waist/chest height. The opposite character rests on
+ // the left forearm at the back and the right forearm near the knees.
+ if(kind==='carry'){
+  pose('Body',.06,0,0);pose('Head',.09,0,0);
+  for(const side of [1,-1]){
+   const key=side>0?'.L':'.R';
+   pose('Arm'+key,.62,side*.27,side*.14);
+   pose('Forearm'+key,.81,-side*1.07,-side*.11);
+   pose('Hand'+key,.12,0,side*.08);
+  }
+  return;
+ }
+ if(kind==='downed'){
+  pose('Root',0,0,0);pose('Body',0,0,0);pose('Head',0,0,0);
+  for(const side of [1,-1]){
+   const key=side>0?'.L':'.R';
+   pose('Thigh'+key,.05,0,side*.08);pose('Shin'+key,-.10,0,0);pose('Foot'+key,.05,0,0);
+   pose('Arm'+key,.08,0,side*.20);pose('Forearm'+key,.19,0,0);pose('Hand'+key,0,0,0);
+  }
+  return;
+ }
+ if(kind==='carried'){
+  pose('Root',0,0,0);pose('Body',.08,0,0);pose('Head',-.07,0,.03);
+  for(const side of [1,-1]){
+   const key=side>0?'.L':'.R';
+   pose('Thigh'+key,.24,0,side*.055);
+   pose('Shin'+key,-.72,0,0);pose('Foot'+key,.16,0,0);
+   pose('Arm'+key,.53,0,side*.13);pose('Forearm'+key,.90,0,-side*.30);pose('Hand'+key,-.13,0,0);
   }
   return;
  }
  if(kind==='yawn')pose('Head',-.32,0,.09);
- if(kind==='hug'||kind==='carry')pose('Body',.15,0,0);
+ if(kind==='hug')pose('Body',.15,0,0);
  for(const side of ['L','R']){
   const s=side==='L'?1:-1;
   let arm,elbow,spread=.15;
@@ -33,8 +90,6 @@ window.motionPose=function(kind,pose,t){
    case 'yawn':if(s>0)continue;arm=1.01;elbow=2.07;break;
    case 'shake':if(s>0)continue;arm=.74+.12*wave;elbow=.83;spread=-.25;break;
    case 'hug':arm=1.62+.19*s;elbow=1.08;spread=.53;break;
-   case 'carry':arm=1.35;elbow=1.35;spread=.44;break;
-   case 'carried':arm=.26;elbow=.34;pose('Shin.'+side,-1,0,0);break;
 
    default:return;
   }
@@ -129,6 +184,7 @@ window.createMotion=function(c){
   idle=poseTime=0;
   if(k==='seat'){
    seat=c.seat();
+   if(seat)seat.kind=window.motionSeatKind(seat,c.ground);
    if(!seat)return msg('اقترب من كرسي أو مجلس أو رصيف أو كبوت متوقف');
    origin={x:S.x,y:S.y,z:S.z,fa:S.fa,face:S.face};
    c.clear();reset();return;
@@ -175,10 +231,15 @@ window.createMotion=function(c){
   if(action==='carry')return;
   const d=action==='hug'?.47:action==='shake'?.93:0;
   if(!lead){
-   S.x=q.x+d*Math.sin(q.yaw);S.z=q.z+d*Math.cos(q.yaw);
-   S.y=action==='carried'?q.y+1.44:c.ground(S.x,S.z);
+   if(action==='carried'){
+    const a=window.motionCarryAnchor(q.x,q.y,q.z,q.yaw,1,now/1000);
+    S.x=a.x;S.y=a.y;S.z=a.z;S.fa=S.face=a.yaw;
+   }else{
+    S.x=q.x+d*Math.sin(q.yaw);S.z=q.z+d*Math.cos(q.yaw);
+    S.y=c.ground(S.x,S.z);
+   }
   }
-  S.fa=S.face=lead?request.angle:q.yaw+(d?Math.PI:Math.PI/2);
+  if(action!=='carried')S.fa=S.face=lead?request.angle:q.yaw+Math.PI;
   return true;
  }
  function before(dt,f,r){
@@ -195,7 +256,7 @@ window.createMotion=function(c){
   if(seat&&(Math.hypot(f,r)>.16||seat.anchor&&!seat.anchor.parent))cancel();
   if(seat){
    if(seat.vehicle&&(!c.parked(seat.vehicle)||Math.hypot(seat.vehicle.x-seat.x,seat.vehicle.z-seat.z)>3)){cancel();return false}
-   action=seat.low?'diwan':seat.curb?'curb':'seat';
+   action=seat.kind||window.motionSeatKind(seat,c.ground);
    const u=Math.min(1,poseTime/.45);
    blend=u*u*(3-2*u);
    const yaw=seat.angle-origin.fa;
@@ -226,11 +287,11 @@ window.createMotion=function(c){
   if(ex.resting){upper();return}
   if(ex.special)return;
   if(seat){
-   rig.position.y=-.805*blend;
-   window.motionPose(action,(name,x,y,z)=>pose(name,x,y,z,blend),t);upper();
+   rig.position.y=window.motionSeatOffset(action)*blend;
+   window.motionPose(action,(name,x,y,z)=>pose(name,x*blend,y*blend,z*blend),t);upper();
    return;
   }
-  if(action==='carried'){rig.rotation.x=1.54;rig.position.z=-.84}
+  if(action==='carried'){rig.rotation.x=-1.48;rig.position.set(0,0,0)}
   if(action==='slide'){
    rig.position.y=-.63;pose('Body',-.47,0,0);
    for(const s of ['L','R']){pose('Thigh.'+s,s==='L'?1.52:2,0,0);pose('Shin.'+s,s==='L'?-.14:-1,0,0)}
@@ -248,7 +309,7 @@ window.createMotion=function(c){
   if(action)window.motionPose(action,(name,x,y,z)=>pose(name,x,y,z,weight),t);
  }
  return {before,after,cancel,select,show,toggleSeat,
-  get sitting(){return !!seat},get posing(){return !!(seat||action||gesture||slide||request?.accepted)},
+  get sitting(){return !!seat},get seatBlend(){return seat?blend:0},get posing(){return !!(seat||action||gesture||slide||request?.accepted)},
   packet:()=>({gesture:action,upper:seat?gesture:'',invite:request?.k||'',partner:request?.id||''}),
   ui(){const ok=c.ready();btn.style.display=ok?'block':'none';if(ok)sitUI();else{sit.style.display='none';show(false);cancel()}},
   sprint(touch=false){const t=performance.now();if(t-last<330&&rest<=0){boost=.85;if(touch)S.run=true;last=-1000;return true}last=t},

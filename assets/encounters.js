@@ -45,7 +45,7 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   }
   n.down=true;a.until=time+60;a.floor=g.position.clone();
   a.cash=Math.random()<.25?0:1+Math.floor(Math.random()*(n.role?32:18));
-  msg('اقترب للتفتيش أو الحمل على الكتف');
+  msg('اقترب للتفتيش أو حمل المصاب');
  }
  function punch(){
   if(!ready()||held)return false;
@@ -75,13 +75,18 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
  }
  function drop(){
   const a=active.get(held);
-  if(!a)return;
+  if(!a){held=null;return}
+  a.release={at:time,p:held.g.position.clone(),q:held.g.quaternion.clone()};
   a.floor.set(S.x+Math.sin(S.fa)*1.16,S.y,S.z+Math.cos(S.fa)*1.16);
   a.floor.y=ground(a.floor.x,a.floor.z);a.until=time+60;held=null;
  }
  function carry(){
   if(held)return drop();
-  if(ready()&&S.grounded)held=nearest();
+  if(ready()&&S.grounded){
+   const n=nearest();if(!n)return;
+   held=n;const a=active.get(n);a.release=null;
+   a.lift={at:time,p:n.g.position.clone(),q:n.g.quaternion.clone()};
+  }
  }
  async function clothes(n,a){
   const u=n.g.userData,w=FrontierWardrobe,id=character(),look=u.clothing;
@@ -97,6 +102,8 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
    const known=w.list().some(item=>item.id===id&&JSON.stringify(item.look)===JSON.stringify(w.normalize(id,skin)));
    if(!known&&!w.save(id,name,skin))return msg('تعذّر حفظ الزي');
    n.changed=u.replaced=true;a.basic=basic;n.g.add(basic);
+   const bones=new Map();basic.traverse(o=>{if(o.isBone)bones.set(o.name,{o,q:o.quaternion.clone()})});
+   a.rotateBasic=(name,x,y,z)=>{const b=bones.get(name);if(b)b.o.quaternion.copy(b.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z)))};
    if(u.actor)u.actor.visible=false;
    msg((known?'الزي موجود':'حُفظ '+name)+' · التخصيص ← السكنات المحفوظة');
   }finally{a.busy=false;if(!a.basic)FrontierCrew.release(basic)}
@@ -140,14 +147,26 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
    }
    if(n.down){
     const yaw=S.fa,scale=g.scale.y;
+    const T=window.THREE,ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
     if(n===held){
-     window.motionPose('carry',pose,t);
-     p.set(S.x-.87*scale*Math.cos(yaw),S.y+1.44+.024*Math.sin(t*8),S.z+.87*scale*Math.sin(yaw));
-     g.rotation.set(1.56,yaw+Math.PI/2,0,'YXZ');
+     const goal=window.motionCarryAnchor(S.x,S.y,S.z,yaw,scale,t);
+     const amount=ease((time-a.lift.at)/.55);
+     const target=new T.Vector3(goal.x,goal.y,goal.z);
+     const rotation=new T.Quaternion().setFromEuler(new T.Euler(goal.pitch,goal.yaw,0,'YXZ'));
+     p.copy(a.lift.p).lerp(target,amount);g.quaternion.copy(a.lift.q).slerp(rotation,amount);
+     window.motionPose('carry',(name,x,y,z)=>pose(name,x,y,z,amount),t);
+     const victimPose=a.rotateBasic||u.rotate;
+     if(victimPose)window.motionPose('carried',victimPose,t);
     }else{
+     const victimPose=a.rotateBasic||u.rotate;if(victimPose)window.motionPose('downed',victimPose,t);
      const f=Math.min(1,(time-a.hurt)*3.2);
-     p.copy(a.floor);p.y+=.22*f;
-     g.rotation.set(-1.55*f,a.yaw,0,'YXZ');
+     const target=a.floor.clone();target.y+=.22*f;
+     if(a.release){
+      const amount=ease((time-a.release.at)/.45);
+      const rotation=new T.Quaternion().setFromEuler(new T.Euler(-1.55,a.yaw,0,'YXZ'));
+      p.copy(a.release.p).lerp(target,amount);g.quaternion.copy(a.release.q).slerp(rotation,amount);
+      if(amount===1)a.release=null;
+     }else{p.copy(target);g.rotation.set(-1.55*f,a.yaw,0,'YXZ')}
     }
     continue;
    }
