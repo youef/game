@@ -19,6 +19,7 @@ require('../assets/frontier-crew.js');require('../assets/wardrobe.js');require('
 const src=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8'),chunk=(a,b)=>{let i=src.indexOf(a),j=src.indexOf(b,i+1);assert(i>=0&&j>i,a+' to '+b);return src.slice(i,j)};
 const terrain=chunk('const N=641','const gunz=')+chunk('const sst=(a,b,x)','const CHARACTER_OPTIONS=');
 require('../assets/expedition.js');
+require('../assets/pedestrians.js');
 // Use the actual road tangents, paving and verge code on both sides of every bend.
 const sidewalks=chunk(' const walkVertices=[]',' // Street lights on every route');
 new Function('assert',terrain+chunk('// Cut the final terrain grid','// renderer')+`
@@ -30,6 +31,25 @@ new Function('assert',terrain+chunk('// Cut the final terrain grid','// renderer
  assert(rivers.length&&rivers.every(r=>hAt(r.x,r.z)<r.level));
  const scene=new THREE.Scene(),gravel=new THREE.MeshBasicMaterial(),sidewalkMat=gravel,curbMat=gravel;
  `+chunk('roads.forEach(Rd=>{\n const n=Rd.length,W=roadWidth(Rd)','  const y=p.h+ROAD_LIFT;')+'}});\n'+sidewalks+`
+ for(const mobile of [true,false]){
+  const crowd=new THREE.Scene(),residents={create:()=>new THREE.Group(),animate(){}};
+  const walkers=createPedestrians({roads,width:roadWidth,city:CITY,ring:clockRing,walkHeight,residents,scene:crowd,mobile});
+  for(const path of walkers.paths)for(let j=1;j<path.points.length;j++){
+   const a=path.points[j-1],b=path.points[j];
+   for(let k=0;k<=8;k++){
+    const x=lerp(a.x,b.x,k/8),z=lerp(a.z,b.z,k/8),y=lerp(a.y,b.y,k/8);
+    assert(Math.abs(y-surfaceAt(x,z))<.025,'Foot off path at '+x+','+z);
+   }
+  }
+  for(const target of [CITY,beach[25]]){
+   walkers.step(.4,1,target,0);
+   assert(crowd.children.length>0&&crowd.children.length<=(mobile?8:16));
+   const g=crowd.children[0],start=g.position.clone();
+   for(let i=0;i<90;i++)walkers.step(1/30,1+i/30,target,0);
+   assert(g.position.distanceTo(start)>.1);
+  }
+  console.log(walkers.paths.length,'pedestrian routes OK',mobile?'mobile':'desktop');
+ }
  let samples=0;
  assert(landmarkSite.joinedWalk&&seam>0);
  for(let i=10;i<seam;i++)assert.equal(beach[i].walkMask,3,'Beach sidewalk gap '+i);

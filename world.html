@@ -80,7 +80,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
 </style><script src="./assets/world-effects.js?v=street1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=walk3"></script>
-<script src="./assets/streets.js?v=street1"></script>
+<script src="./assets/streets.js?v=prom1"></script><script src="./assets/pedestrians.js?v=prom1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=recover1"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
 <script src="./assets/context-actions.js?v=1"></script>
@@ -2627,6 +2627,7 @@ doorButton.style.cssText='display:none;position:fixed;left:50%;transform:transla
 doorButton.onclick=toggleCityDoor;window.addContextAction(doorButton);
 const residents=window.createResidents(evaluateHeroPose);
 const mkPerson=residents.create;
+const pedestrians=window.createPedestrians({roads,width:roadWidth,city:CITY,ring:clockRing,walkHeight,residents,scene,mobile:window.frontierMobile});
 function sitP(g,on){g.userData.sit=on}
 function animP(g,sp,t,ph){
  residents.animate(g,sp,t,ph,Math.hypot(g.position.x-S.x,g.position.z-S.z),effects?.breeze||0);
@@ -3621,6 +3622,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  }
  }else expedition.poseStep(dt,tm)}}
  if(S.car)seatDriver();
+ pedestrians.step(dt,tm,S,effects?.breeze||0);
  if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d);atmStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt);atmStep(dt)}}
  expedition.tick(dt,tm);gear.tick(tm,dt);combat.tick(dt);window.frontierSurvival?.tick(dt);
  const contextDock=document.getElementById('contextActions');if(contextDock)contextDock.hidden=!window.frontierPlaying||S.paused||S.dead||S.over||menuOpen;

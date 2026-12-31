@@ -11,7 +11,7 @@ window.createStreets=function(T,lighting){
   });
   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return slot;
  }
- const uniforms={dfStone:tile('limestone',[165,154,140,255]),dfGrain:tile('aggregate',[128,128,128,255]),dfDust:{value:0},dfWater:{value:0},dfTime:{value:0}};
+ const uniforms={dfRelief:tile('relief',[128,128,128,255]),dfStone:tile('limestone',[165,154,140,255]),dfGrain:tile('aggregate',[128,128,128,255]),dfDust:{value:0},dfWater:{value:0},dfTime:{value:0}};
  const finished=new WeakSet();
  function surface(material,kind){
   if(finished.has(material))return material;
@@ -21,13 +21,23 @@ window.createStreets=function(T,lighting){
   m.onBeforeCompile=(sh,r)=>{
    prior.call(m,sh,r);Object.assign(sh.uniforms,uniforms);
    const stone=kind==='stone',road=kind==='road';
-   sh.fragmentShader='uniform float dfWater,dfDust,dfTime;uniform sampler2D dfGrain,dfStone;\n'+sh.fragmentShader
+   sh.fragmentShader='uniform float dfWater,dfDust,dfTime;uniform sampler2D dfGrain,dfStone,dfRelief;\n'+sh.fragmentShader
    .replace('#include <map_fragment>',`#include <map_fragment>
     vec3 streetTex=texture2D(dfGrain,vStreetXZ*.075).rgb;
     float sand=dfDust*(1.-dfWater*.8);
     float damp=dfWater*(.52+.48*smoothstep(.26,.65,streetTex.r));
-    ${stone?'vec3 limestone=texture2D(dfStone,vStreetXZ/2.8).rgb;diffuseColor.rgb=limestone*limestone*.78;':''}
-    ${road?'diffuseColor.rgb*=.68+.32*streetTex.g+.19*streetTex.b;':''}
+    ${stone?`
+     vec3 limestone=texture2D(dfStone,vStreetXZ/2.8).rgb;
+     vec3 relief=texture2D(dfRelief,vStreetXZ/2.8).rgb;
+     float joint=1.-smoothstep(.30,.56,limestone.g);
+     diffuseColor.rgb=limestone*limestone*(.69+.15*streetTex.b+.11*(relief.b-.5));
+     damp=min(1.,damp+joint*dfWater*.24);
+    `:`
+     vec3 relief=texture2D(dfRelief,vStreetXZ*.46).rgb;
+     float fleck=relief.b-.5;
+     diffuseColor.rgb*=.98+fleck*${road?'.48':'.23'};
+     ${road?'diffuseColor.rgb*=.64+.34*streetTex.g+.25*streetTex.b;':'diffuseColor.rgb*=1.-.23*smoothstep(.8,.98,relief.b);'}
+    `}
     diffuseColor.rgb*=1.-damp*.28;
     if(sand>.001){
      vec2 driftUV=vStreetXZ*vec2(.022,.17)-dfTime*vec2(.12,.048);
@@ -37,9 +47,15 @@ window.createStreets=function(T,lighting){
     }`)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     roughnessFactor=clamp(roughnessFactor*(.88+.15*streetTex.g)-damp*.31+sand*.33,.115,.98);`);
-   if(stone)sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>',`
-    float glancing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-    gl_FragColor.rgb+=vec3(.16,.21,.25)*glancing*glancing*damp*min(1.,length(outgoingLight)*2.);
+   if(stone||road)sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    vec2 grainSlope=${stone?'(relief.rg-.5)*.84':'(streetTex.gb-.5)*.18'};
+    normal=normalize(normal+mat3(viewMatrix)*vec3(grainSlope.x,0.,grainSlope.y)*(1.-.72*damp));
+    roughnessFactor=clamp(roughnessFactor+(relief.b-.5)*.17,.11,1.);`)
+    .replace('#include <tonemapping_fragment>',`
+    float streetFresnel=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+    float sheen=streetFresnel*streetFresnel*damp*min(1.,length(outgoingLight)*3.);
+    gl_FragColor.rgb+=vec3(.14,.19,.24)*sheen;
     #include <tonemapping_fragment>`);
   };
   return m;
