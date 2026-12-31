@@ -17,8 +17,11 @@
  }
  const groundHeight=Y+.06;
  const buildings=[{x:-809,z:-550,w:29,d:57},{x:-811,z:-625,w:15,d:13}];
- function surface(x,z){return Terminal?.surface(x,z)??groundHeight}
- function collide(p,rad){if(Terminal){Terminal.collide(p,rad);return}for(const b of buildings){const dx=p.x-b.x,dz=p.z-b.z,ax=b.w/2+rad-Math.abs(dx),az=b.d/2+rad-Math.abs(dz);if(ax>0&&az>0){if(ax<az)p.x+=dx<0?-ax:ax;else p.z+=dz<0?-az:az}}}
+ function surface(x,z,y){return Terminal?.surface(x,z,y)??groundHeight}
+ function onBridge(x,z,y){return !!Terminal?.onBridge(x,z,y)}
+ function protectBridge(p,r,from){return !!Terminal?.protect(p,r,from)}
+ function cameraClip(tx,tz,ex,ez,y){return Terminal?.cameraClip(tx,tz,ex,ez,y)??1}
+ function collide(p,rad,from){if(Terminal)return Terminal.collide(p,rad,from);for(const b of buildings){const dx=p.x-b.x,dz=p.z-b.z,ax=b.w/2+rad-Math.abs(dx),az=b.d/2+rad-Math.abs(dz);if(ax>0&&az>0){if(ax<az)p.x+=dx<0?-ax:ax;else p.z+=dz<0?-az:az}}}
  const fresh=()=>({x:X,z:END,y:groundHeight,heading:Math.PI,pitch:0,bank:0,speed:0,throttle:0,vs:0,grounded:true,gear:true,landing:false,stage:0,brake:false});
  const gateFresh=()=>Terminal?{...fresh(),x:Terminal.gate.x,z:Terminal.gate.z,heading:0,atGate:true,taxi:false,taxiDistance:0}:fresh();
  function step(s,dt,input,ground){
@@ -314,5 +317,5 @@
 
   return {airport,plane,update,camera,enter,leave,get active(){return active},get boarding(){return boarding},get state(){return st}};
  }
- window.FrontierAirport={site,grade,contains,runway,signed,surface,collide,fresh,gateFresh,step,geometry,build,create,groundHeight,MAX_ALT};
+ window.FrontierAirport={site,grade,contains,runway,signed,surface,collide,onBridge,protectBridge,cameraClip,fresh,gateFresh,step,geometry,build,create,groundHeight,MAX_ALT};
 })();

@@ -128,8 +128,8 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <link rel="stylesheet" href="./assets/garage.css?v=hilux20">
 <link rel="stylesheet" href="./assets/hud-icons.css?v=icons21">
 <script src="./assets/flight-interior.js?v=passenger25"></script>
-<script src="./assets/flight-terminal.js?v=passenger25"></script>
-<script src="./assets/airport.js?v=passenger25"></script>
+<script src="./assets/flight-terminal.js?v=bridge26"></script>
+<script src="./assets/airport.js?v=bridge26"></script>
 <link rel="stylesheet" href="./assets/airport.css?v=passenger25">
 </head><body>
 <canvas id="cv"></canvas>
@@ -601,8 +601,8 @@ function walkHeight(x,z){
  }
  return top;
 }
-function surfaceAt(x,z){
- if(AIRPORT.contains(x,z))return AIRPORT.surface(x,z);
+function surfaceAt(x,z,y){
+ if(AIRPORT.contains(x,z))return AIRPORT.surface(x,z,y);
  if(x>HALF)return Math.max(groundAt(x,z),lostIsland.deckHeight(x,z)??-Infinity);
  const paving=walkHeight(x,z);
  if(paving!==-Infinity)return Math.max(paving,hAt(x,z));
@@ -684,7 +684,7 @@ const mx4=(x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE
 const wool=(sd,rad=1)=>{const g=new THREE.IcosahedronGeometry(rad,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.12*Math.sin(x*9+sd)*Math.cos(z*8+y*5);p.setXYZ(i,x*k,y*k,z*k)}return g};
 let expeditionWalls=[];
 const seatPoints=[],poles=[{x:625,z:-181,y:hAt(625,-181),height:3.1}];
-const OB=[];function resolve(p,rad){if(p.x>HALF)return lostIsland.collide(p,rad);AIRPORT.collide(p,rad);let hit=false;
+const OB=[];function resolve(p,rad,from){if(p.x>HALF)return lostIsland.collide(p,rad);let hit=!!AIRPORT.collide(p,rad,from);
  for(const b of expeditionWalls){
   const dx=p.x-b.x,dz=p.z-b.z,x=b.w*.5+rad-Math.abs(dx),z=b.d*.5+rad-Math.abs(dz);
   if(x<=0||z<=0)continue;
@@ -3467,8 +3467,9 @@ function walk(dt,f,r,tm){
  const running=(S.run||keys.ShiftLeft||keys.ShiftRight)&&!inW;
  if(mv){const sy=Math.sin(S.yaw),cy=Math.cos(S.yaw);dx=-sy*f+cy*r;dz=-cy*f-sy*r;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;S.face=Math.atan2(dx,dz)}
  // Read the grade ahead before committing weight to the next step.
- const onDeck=wasGrounded&&window.frontierSurvival?.onDeck(S.x,S.z,S.y);
- const ahead=mv&&wasGrounded&&!onDeck&&!inW&&!S.over&&!onCityPaving(S.x,S.z)?surfaceAt(S.x+dx*.85,S.z+dz*.85)-S.y:0;
+ const bridgeDeck=AIRPORT.onBridge(S.x,S.z,S.y);
+ const onDeck=wasGrounded&&(bridgeDeck||window.frontierSurvival?.onDeck(S.x,S.z,S.y));
+ const ahead=mv&&wasGrounded&&!onDeck&&!inW&&!S.over&&!onCityPaving(S.x,S.z)?surfaceAt(S.x+dx*.85,S.z+dz*.85,S.y)-S.y:0;
  locomotion.grade=damp(locomotion.grade,clamp(ahead,-.45,.45),8,dt);
  const wind=clamp(((effects?.localBreeze||0)-.55)*.31,0,.35)*Math.max(0,-dx-.31*dz);
  const sp=moves?.sliding?7.6:(1-wind)*(window.encounters?.carrying ? .45 : 1)*(moves?.factor??1)*(inW?2.65:expedition.speed||(running?(gear?.boosted?11.5:9.6):1.95))*mag*(S.over?6:1)*(1-Math.max(0,locomotion.grade)*.42);
@@ -3479,14 +3480,14 @@ function walk(dt,f,r,tm){
  if(!mv&&Math.hypot(locomotion.vx,locomotion.vz)<.025)locomotion.vx=locomotion.vz=0;
  S.x=lostIsland.worldX(S.x+locomotion.vx*dt);S.z=clamp(S.z+locomotion.vz*dt,-HALF+4,HALF-4);
  if(window.landmarkLift?.roof)window.landmarkLift.resolveDeck(S,.45);
- else if(!S.over){window.encounters?.collide();tmp.x=S.x;tmp.z=S.z;resolve(tmp,.45);resolveV(tmp,.45,null);window.frontierSurvival?.collide(tmp,.45);window.islandHunt?.collide(tmp);S.x=tmp.x;S.z=tmp.z}
+ else if(!S.over){window.encounters?.collide();tmp.x=S.x;tmp.z=S.z;const from={x:oldX,z:oldZ,y:S.y};resolve(tmp,.45,from);resolveV(tmp,.45,null);window.frontierSurvival?.collide(tmp,.45);window.islandHunt?.collide(tmp);AIRPORT.protectBridge(tmp,.45,from);S.x=tmp.x;S.z=tmp.z}
  // Low training gate has clearance only for sliding or crawling.
  if(Math.abs(S.x-635)<1.78&&Math.abs(S.z+180)<.48&&!moves?.sliding&&expedition.speed!==.82&&S.y<surfaceAt(S.x,S.z)+1.5){
   S.z=-180+(oldZ>=-180?.49:-.49);locomotion.vz=0;
  }
  // Gravity-driven slide on steep slopes: the character accelerates downhill and throws up loose soil.
- const sample=1.35,gx=(surfaceAt(S.x+sample,S.z)-surfaceAt(S.x-sample,S.z))/(2*sample),gz=(surfaceAt(S.x,S.z+sample)-surfaceAt(S.x,S.z-sample))/(2*sample);
- const slope=Math.hypot(gx,gz),steep=!onDeck&&!window.landmarkLift?.roof&&!inW&&slope>.48&&!trailAt(S.x,S.z);
+ const sample=1.35,gx=(surfaceAt(S.x+sample,S.z,S.y)-surfaceAt(S.x-sample,S.z,S.y))/(2*sample),gz=(surfaceAt(S.x,S.z+sample,S.y)-surfaceAt(S.x,S.z-sample,S.y))/(2*sample);
+ const slope=Math.hypot(gx,gz),steep=!bridgeDeck&&!AIRPORT.onBridge(S.x,S.z,S.y)&&!onDeck&&!window.landmarkLift?.roof&&!inW&&slope>.48&&!trailAt(S.x,S.z);
  if(wasGrounded&&steep&&(mv||mountainSlide.active||slope>.72)&&!S.car){
   const inv=1/Math.max(.001,slope),dx=-gx*inv,dz=-gz*inv,force=Math.min(26,(slope-.35)*30);
   mountainSlide.active=true;mountainSlide.vx+=dx*force*dt;mountainSlide.vz+=dz*force*dt;
@@ -3503,7 +3504,7 @@ function walk(dt,f,r,tm){
  if(lift?.roof&&!lift.riding&&Math.hypot(S.x-lift.x,S.z-lift.z)>=20){
   S.towerFall=true;if(S.over)setOver(false);lift.reset();locomotion.jumpBuffer=locomotion.coyote=0;
  }
- const baseGround=surfaceAt(S.x,S.z),gy=window.frontierSurvival?.surface(S.x,S.z,S.y,baseGround)??baseGround,pool=window.frontierSurvival?.poolAt(S.x,S.z,S.y),wet=!!pool||isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null&&window.landmarkSurface?.(S.x,S.z)==null;
+ const baseGround=surfaceAt(S.x,S.z,S.y),gy=window.frontierSurvival?.surface(S.x,S.z,S.y,baseGround)??baseGround,pool=window.frontierSurvival?.poolAt(S.x,S.z,S.y),wet=!!pool||isW(S.x,S.z)&&portDeckHeight(S.x,S.z)===null&&window.landmarkSurface?.(S.x,S.z)==null;
  locomotion.wet=wet;locomotion.jumpBuffer=Math.max(0,locomotion.jumpBuffer-dt);
  locomotion.coyote=wasGrounded?.11:Math.max(0,locomotion.coyote-dt);
  if(wet){S.towerFall=false;locomotion.launch=false;S.vy=0;S.y=damp(S.y,pool?pool.y+.24+.025*Math.sin(tm*2):expedition.waterY(dt,tm),10,dt);S.grounded=false;locomotion.coyote=0;locomotion.jumpBuffer=0}
@@ -3521,7 +3522,7 @@ function walk(dt,f,r,tm){
  S.fa+=da*(1-Math.exp(-dt*(running?19:22)));locomotion.turn=damp(locomotion.turn,clamp(da,-1,1),12,dt);
  locomotion.speed=damp(locomotion.speed,Math.min(12,Math.hypot(S.x-oldX,S.z-oldZ)/Math.max(.001,dt)),14,dt);
  player.position.set(S.x,S.y,S.z);
- let pitch=0,roll=0;if(!wet&&S.grounded&&!onCityPaving(S.x,S.z)&&!lift?.roof&&!window.frontierSurvival?.onDeck(S.x,S.z,S.y)){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
+ let pitch=0,roll=0;if(!wet&&S.grounded&&!AIRPORT.onBridge(S.x,S.z,S.y)&&!onCityPaving(S.x,S.z)&&!lift?.roof&&!window.frontierSurvival?.onDeck(S.x,S.z,S.y)){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
   const front=surfaceAt(S.x+fx*step,S.z+fz*step),back=surfaceAt(S.x-fx*step,S.z-fz*step),left=surfaceAt(S.x-rx*step,S.z-rz*step),right=surfaceAt(S.x+rx*step,S.z+rz*step);
   pitch=clamp(-.32*Math.atan((front-back)/(step*2)),-.18,.18);roll=clamp(.18*Math.atan((right-left)/(step*2)),-.085,.085)}
  const slideSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
@@ -3848,7 +3849,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  const armed=!!window.arsenal?.armed;
  const boom=window.FrontierLook.orbit(tx,ty,tz,S.yaw,S.pitch,cameraDist,mode,armed?.52:0);
  let {x:ex,y:ey,z:ez}=boom;ey=Math.max(ey,mode==="hero"?surfaceAt(ex,ez)+.75:hAt(ex,ez)+1,isW(ex,ez)?waterLevel(ex,ez)+.8:-1e9);
- if(!S.car&&!S.over){const k=Math.min(clipCityCamera(tx,tz,ex,ez),mode==='hero'?(window.frontierSurvival?.camera?.(tx,ty,tz,ex,ey,ez)??1):1);ex=lerp(tx,ex,k);ez=lerp(tz,ez,k);ey=lerp(ty,ey,k)}
+ if(!S.car&&!S.over){const k=Math.min(clipCityCamera(tx,tz,ex,ez),AIRPORT.cameraClip(tx,tz,ex,ez,S.y),mode==='hero'?(window.frontierSurvival?.camera?.(tx,ty,tz,ex,ey,ez)??1):1);ex=lerp(tx,ex,k);ez=lerp(tz,ez,k);ey=lerp(ty,ey,k)}
  if(mode==='hero'&&Math.abs(Math.abs(tx-postX)-13)<10&&Math.abs(Math.abs(tz-postZ)-12)<4.6)ey=Math.min(ey,S.y+3.65);
  cam.position.set(ex,ey,ez);
  window.FrontierLook.orient(cam,S.yaw,S.pitch,mode,armed,{x:tx,y:ty,z:tz});if(mountainImpactShake>.001||mountainTumble>.08){const q=Math.max(mountainImpactShake,mountainTumble*.22),st=tm*42;cam.position.x+=Math.sin(st)*q*.12;cam.position.y+=Math.cos(st*1.31)*q*.09;cam.position.z+=Math.sin(st*.77)*q*.08;if(mountainTumble>.08)cam.rotateZ(Math.sin(tm*10)*mountainTumble*.035);}sky.position.copy(cam.position);if(!S.car&&!aboard)player.visible=cam.position.distanceTo(player.position)>2.2;

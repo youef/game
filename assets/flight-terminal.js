@@ -2,24 +2,54 @@
 (function(){
  const BASE=4.26,DECK=7.56,gate={x:-755.8,z:-588,doorX:-758.2,doorZ:-572.7,entryX:-832,entryZ:-550,exitX:-832,exitZ:-532};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
- function surface(x,z){
-  if(Math.abs(z-gate.doorZ)<2.12&&x>=-806&&x<=gate.doorX+.15)return BASE+(DECK-BASE)*clamp((x+806)/14,0,1);
-  return null;
+ // The deck, ramp, visible bridge and collision corridor share exactly the same geometry.
+ const BRIDGE={start:-806,join:-794,end:gate.doorX,half:2.10,z:gate.doorZ};
+ const level=x=>BASE+(DECK-BASE)*clamp((x-BRIDGE.start)/(BRIDGE.join-BRIDGE.start),0,1);
+ function surface(x,z,y){
+  if(x<BRIDGE.start||x>BRIDGE.end+.035||Math.abs(z-BRIDGE.z)>BRIDGE.half+.015)return null;
+  const h=level(x);
+  // A pedestrian walking on the apron beneath the elevated bridge stays on the apron.
+  if(Number.isFinite(y)&&y<h-.58)return null;
+  return h;
+ }
+ function onBridge(x,z,y){
+  const h=surface(x,z,y);return h!==null&&(!Number.isFinite(y)||y<h+3.4);
  }
  const walls=[
   [-809,-578.5,29,.24],[-809,-521.5,29,.24],
   [-823.5,-565.75,.24,25.5],[-823.5,-541,.24,12],[-823.5,-525.5,.24,7],
-  [-794.5,-575.8,.24,5.4],[-794.5,-546.5,.24,47.6],
-  [-811,-625,14,13],
-  [-776.5,gate.doorZ-2.15,35,.13],[-776.5,gate.doorZ+2.15,35,.13]
+  // The gate opening now lines up with the bridge's center, not the edge.
+  [-794.5,(-578.5+BRIDGE.z-BRIDGE.half)/2,.24,BRIDGE.z-BRIDGE.half+578.5],
+  [-794.5,(BRIDGE.z+BRIDGE.half-521.5)/2,.24,-521.5-(BRIDGE.z+BRIDGE.half)],
+  [-811,-625,14,13]
  ];
- function collide(p,r){
-  // The thin elevated bridge side walls do not block pedestrians under the bridge.
-  for(let i=0;i<walls.length;i++){
-   if(i>=8&&surface(p.x,p.z)==null)continue;
-   const [x,z,w,d]=walls[i],dx=p.x-x,dz=p.z-z,a=w/2+r-Math.abs(dx),b=d/2+r-Math.abs(dz);
-   if(a>0&&b>0){if(a<b)p.x+=dx<0?-a:a;else p.z+=dz<0?-b:b}
+ function protect(p,r,from=null){
+  const safeHalf=Math.max(.35,BRIDGE.half-r-.085),end=BRIDGE.end-r-.06;
+  const before=from&&onBridge(from.x,from.z,from.y),entered=onBridge(p.x,p.z,from?.y);
+  if(!before&&!entered)return false;
+  const x=p.x,z=p.z;
+  // Leaving toward the concourse is allowed; lateral exit and the open aircraft end are not.
+  if(p.x>=BRIDGE.start-.06||before&&from.x>BRIDGE.start+1){
+   p.x=Math.min(p.x,end);
+   p.z=clamp(p.z,BRIDGE.z-safeHalf,BRIDGE.z+safeHalf);
+   if(before&&p.x<BRIDGE.start&&from.x>BRIDGE.start+1)p.x=BRIDGE.start;
   }
+  return x!==p.x||z!==p.z;
+ }
+ function collide(p,r,from=null){
+  let hit=false;
+  for(const [x,z,w,d] of walls){
+   const dx=p.x-x,dz=p.z-z,a=w/2+r-Math.abs(dx),b=d/2+r-Math.abs(dz);
+   if(a>0&&b>0){if(a<b)p.x+=dx<0?-a:a;else p.z+=dz<0?-b:b;hit=true}
+  }
+  return protect(p,r,from)||hit;
+ }
+ function cameraClip(tx,tz,ex,ez,y){
+  if(!onBridge(tx,tz,y))return 1;
+  let k=1;const half=BRIDGE.half-.09,dx=ex-tx,dz=ez-tz;
+  if(Math.abs(dz)>1e-6){const edge=BRIDGE.z+Math.sign(dz)*half;const t=(edge-tz)/dz;if(t>=0)k=Math.min(k,t)}
+  if(dx>1e-6)k=Math.min(k,(BRIDGE.end-.06-tx)/dx);
+  return clamp(k,.045,1);
  }
  const path=[[-755.8,-588],[-755.8,-410]];
  function quad(a,b,c){for(let i=1;i<=30;i++){const t=i/30,u=1-t;path.push([u*u*a[0]+2*u*t*b[0]+t*t*c[0],u*u*a[1]+2*u*t*b[1]+t*t*c[1]])}}
@@ -71,13 +101,15 @@
   for(let z=-574;z<-523;z+=7)b(19,.045,.09,lit,-809,BASE+8.85,z);
   b(17,.05,.23,blue,-813.8,BASE+.01,-550);b(17,.05,.23,m(0x238879),-813.8,BASE+.01,-532);
   // Sloped access ramp inside the concourse, then the level telescoping boarding bridge.
-  const len=14,dy=DECK-BASE;
-  const ramp=b(Math.hypot(len,dy),.12,4.2,floor,-799,BASE+dy/2-.06,gate.doorZ);ramp.rotation.z=Math.atan2(dy,len);
-  const bridgeW=-758.2+794;
-  b(bridgeW,.16,4.2,floor,(-794-758.2)/2,DECK-.08,gate.doorZ);
-  b(bridgeW,.24,4.5,blue,(-794-758.2)/2,DECK+2.75,gate.doorZ);
+  const len=BRIDGE.join-BRIDGE.start,dy=DECK-BASE;
+  const ramp=b(Math.hypot(len,dy),.12,4.2,floor,(BRIDGE.start+BRIDGE.join)/2,BASE+dy/2-.06,gate.doorZ);ramp.rotation.z=Math.atan2(dy,len);
+  const bridgeW=BRIDGE.end-BRIDGE.join;
+  b(bridgeW,.16,4.2,floor,(BRIDGE.join+BRIDGE.end)/2,DECK-.08,gate.doorZ);
+  b(bridgeW,.24,4.5,blue,(BRIDGE.join+BRIDGE.end)/2,DECK+2.75,gate.doorZ);
   for(const side of [-1,1]){
-   b(bridgeW,2.57,.12,glass,(-794-758.2)/2,DECK+1.3,gate.doorZ+side*2.1);
+   const rail=b(Math.hypot(len,dy),.13,.10,chrome,(BRIDGE.start+BRIDGE.join)/2,BASE+dy/2+.98,BRIDGE.z+side*BRIDGE.half);rail.rotation.z=Math.atan2(dy,len);
+   for(let x=BRIDGE.start;x<=BRIDGE.join;x+=2)b(.10,1.05,.10,chrome,x,level(x)+.525,BRIDGE.z+side*BRIDGE.half);
+   b(bridgeW,2.57,.12,glass,(BRIDGE.join+BRIDGE.end)/2,DECK+1.3,gate.doorZ+side*2.1);
    for(let x=-793;x<-758;x+=3.1)b(.13,2.75,.13,chrome,x,DECK+1.37,gate.doorZ+side*2.1);
   }
   for(const x of [-790,-772])for(const z of [gate.doorZ-1.4,gate.doorZ+1.4])b(.32,dy,.32,chrome,x,BASE+dy/2,z);
@@ -156,5 +188,5 @@
   }
  }
 
- window.FrontierTerminal={gate,surface,collide,taxi,build,update,path,length:total};
+ window.FrontierTerminal={gate,BRIDGE,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
 })();
