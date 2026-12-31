@@ -291,6 +291,12 @@
     if(d<6.7*2.1)return y+1.05*2.1;
     if(d<7.3*2.1)return y+.82*2.1;
     if(d<8*2.1)return y+.58*2.1;
+    if(d>=36&&d<=50){
+     const angle=Math.atan2(zz-z,xx-x);
+     const diff=Math.min(delta(angle,seaAngle-.42),delta(angle,seaAngle+.42));
+     if(d>=38&&d<=47&&diff<=.15)return y+.59;
+     if(diff<=.18)return y+.57;
+    }
     return y+.53;
    }
    if(dr<ROAD_INNER)return ringY+.18;

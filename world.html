@@ -34,6 +34,8 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #act button:active,#act button.on{transform:scale(.94);background:linear-gradient(145deg,rgba(204,143,54,.92),rgba(138,84,26,.88));border-color:rgba(255,222,160,.8)}
 #act button svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.3))}
 #act button .control-label{font-size:10px;font-weight:650;line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#act.ride-ready~#motionWheel{right:calc(var(--pad-x,22px) + 2 * var(--step,77px))!important}
+#act.ride-ready~#bf[style*="display: flex"]~#motionWheel{bottom:calc(var(--pad-y,28px) + 2 * var(--step,77px))!important}
 #bj{grid-area:jump}#bd{grid-area:ride}#br{grid-area:run}
 #act:not(.ride-ready){grid-template-columns:68px;grid-template-rows:68px 68px;grid-template-areas:"jump" "run"}
 #bd:not(.visible){display:none}
@@ -79,12 +81,12 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/world-effects.js?v=street1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=walk3"></script>
+</style><script src="./assets/world-effects.js?v=street1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=bike3"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/pedestrians.js?v=prom1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=recover1"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
 <script src="./assets/context-actions.js?v=1"></script>
-<script src="./assets/motion.js?v=motion2"></script><script src="./assets/expedition.js?v=motion2"></script>
+<script src="./assets/motion.js?v=bike3"></script><script src="./assets/expedition.js?v=motion2"></script>
 <script src="./assets/field-grips.js?v=finishes1"></script>
 <script src="./assets/patrol.js?v=posts3"></script><script src="./assets/arsenal.js?v=touch4"></script>
 <style>
@@ -1836,7 +1838,17 @@ await setupCharacter();
 // ======== vehicles (all drivable) ========
 const mkProto=sc=>{sc.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(sc),c=bb.getCenter(new THREE.Vector3());sc.position.set(-c.x,-bb.min.y,-c.z);const g=new THREE.Group();g.add(sc);sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g};
 const gmcP=mkProto(gT.scene),nisP=mkProto(gN.scene),VEH=[];
-function place(g,x,z,th){const s=Math.sin(th),c=Math.cos(th),hf=surfaceAt(x+s*2.1,z+c*2.1),hb=surfaceAt(x-s*2.1,z-c*2.1),hl=surfaceAt(x+c*1.2,z-s*1.2),hr=surfaceAt(x-c*1.2,z+s*1.2);
+function place(g,x,z,th){
+ const s=Math.sin(th),c=Math.cos(th);
+ if(g.userData.worldModelId==='trail-bike'){
+  // Axle offsets in trail-bike.js. Interpolate at the frame origin, not the car chassis.
+  const front=.61,rear=.62,span=front+rear;
+  const a=surfaceAt(x+s*front,z+c*front),b=surfaceAt(x-s*rear,z-c*rear);
+  g.position.set(x,(rear*a+front*b)/span+.002,z);
+  g.rotation.set(-Math.atan2(a-b,span),th,0,'YXZ');
+  return;
+ }
+ const hf=surfaceAt(x+s*2.1,z+c*2.1),hb=surfaceAt(x-s*2.1,z-c*2.1),hl=surfaceAt(x+c*1.2,z-s*1.2),hr=surfaceAt(x-c*1.2,z+s*1.2);
  g.position.set(x,(hf+hb+hl+hr)/4-.03,z);g.rotation.set(-Math.atan((hf-hb)/4.2),th,Math.atan((hl-hr)/2.4))}
 let photoDisplays=null;
 const worldVehicleModels=new Map([['gmc',gmcP],['nissan',nisP]]),worldVehiclesById=new Map();
@@ -3782,6 +3794,11 @@ harborStep=window.createHarbor({THREE,scene});
 window.ararClock=window.installArar({T:THREE,world:cityGroup,ring:clockRing,ringY:CITY.h+.045,
  angle:Math.PI/4,entry:{x:clockRing.x-7,z:clockRing.z+26},loadGLBFile,OB,POI,nightLighting});
 window.installGatheringLandmark({THREE,scene,loadGLBFile,site:landmarkSite,roads,hAt,surfaceAt,isW,roadInfo,roadFinish:asphalt,OB,tp,POI,S,nightLighting,clearInput,canLift:()=>!expedition?.busy&&!menuOpen&&!aboard&&!worldMP?.isRiding()});
+// The plaza surface is registered after the starting vehicles are constructed.
+if(landmarkSite){
+ place(trailBike.g,trailBike.x,trailBike.z,trailBike.th);
+ S.y=surfaceAt(S.x,S.z);
+}
 window.createLandPlans({THREE,scene,roads,roadWidth,hAt,roadClearance,decorClear,city:CITY,half:HALF,tp,close:()=>setMenuOpen(false)});
 photoDisplays=window.createPhotoDisplays({THREE,scene,CITY,roads,roadWidth,hAt,isW,decorClear,OB});VEH.forEach(v=>{if(!v.wheels)photoDisplays.decorate(v.g)});
 POI.push(['مرسى الشرق',620,397],['مرسى العبّارات',525,620],['الكورنيش الشرقي',590,505]);
