@@ -53,14 +53,35 @@
    if(y<5.1||!clear(x,z,2)||Math.max(Math.abs(height(x+3,z)-y),Math.abs(height(x,z+3)-y))>2.0)continue;
    if(noise(x/45,z/45,72)<.19&&hash(i,j,11)<.65)continue;
    const species=hash(i,j,55)<.69?0:1,h=26+hash(i,j,59)*25+(hash(i,j,61)>.94?15:0),r=species===0?h*.032:h*.025;
-   const t={x,z,y,h,r,species,rot:hash(i,j,65)*Math.PI*2,tint:hash(i,j,67)};
+   const t={x,z,y,h,r,species,layer:0,rot:hash(i,j,65)*Math.PI*2,tint:hash(i,j,67)};
    trees.push(t);chunk(x,z).trees.push(t);collider(x,z,r*.95);
+  }
+  // Layered succession: preserve the original giant trees, then fill
+  // the gaps with mid-canopy trees and young growth. The spatial index
+  // leaves walkable gaps and keeps all original paths and habitats clear.
+  function room(x,z,r,spacing){
+   const a=Math.floor(x/16),b=Math.floor(z/16);
+   for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++)for(const v of colliders.get(i+','+j)||[])
+    if(Math.hypot(v.x-x,v.z-z)<Math.max(spacing,v.r+r+1.5))return false;
+   return true;
   }
   for(let i=0;i<5200;i++){
    const x=MINX+hash(i,1,81)*(MAXX-MINX),z=MINZ+hash(i,2,81)*(MAXZ-MINZ),y=height(x,z);
    if(y<1.2||!clear(x,z,2))continue;
-   if(i<1800&&hash(i,4,81)<.19){const r=1+hash(i,5,81)*3.6,o={x,z,y,r,h:r*(.8+hash(i,6,81)),rot:hash(i,7,81)*6.28,tint:hash(i,9,81)};rocks.push(o);chunk(x,z).rocks.push(o);collider(x,z,r*.78)}
+   if(i<1800&&hash(i,4,81)<.19){const r=1+hash(i,5,81)*3.6;const o={x,z,y,r,h:r*(.8+hash(i,6,81)),rot:hash(i,7,81)*6.28,tint:hash(i,9,81)};rocks.push(o);chunk(x,z).rocks.push(o);collider(x,z,r*.78)}
    else if(y>3.4){const o={x,z,y,h:1.1+hash(i,5,81)*3.6,rot:hash(i,7,81)*6.28,tint:hash(i,9,81)};ferns.push(o);chunk(x,z).ferns.push(o)}
+  }
+  for(const [layer,step,minH,maxH,spacing,salt] of [[1,8.5,13,33,4.2,171],[2,5.5,4.5,12,2.5,212]]){
+   for(let j=Math.floor(MINZ/step);j<=MAXZ/step;j++)for(let i=Math.floor(MINX/step);i<=MAXX/step;i++){
+    const x=i*step+hash(i,j,salt)*step*.93,z=j*step+hash(i,j,salt+1)*step*.93,y=height(x,z);
+    if(y<4.2||!clear(x,z,layer===1?3:2)||Math.max(Math.abs(height(x+2,z)-y),Math.abs(height(x,z+2)-y))>1.6)continue;
+    const patch=noise(x/26,z/26,salt+2);
+    if(patch<.23||hash(i,j,salt+3)<(layer===1?.08:.17))continue;
+    const h=mix(minH,maxH,hash(i,j,salt+4)),species=hash(i,j,salt+5)<.62?0:1,r=h*(species===0?.029:.023);
+    if(!room(x,z,r,spacing))continue;
+    const t={x,z,y,h,r,species,layer,rot:hash(i,j,salt+6)*Math.PI*2,tint:hash(i,j,salt+7)};
+    trees.push(t);chunk(x,z).trees.push(t);collider(x,z,r*.95);
+   }
   }
   return layout={chunks:[...map.values()],trees,rocks,ferns,colliders};
  }
@@ -128,6 +149,20 @@
    tuft(leaf,0,.94,0,species===0?.10:.055,.065,species===0?.10:.055,32,detail?1:0,green);
    return {trunk:mesh(trunk),leaves:mesh(leaf)}
   }
+  // Very cheap distant silhouettes, still genuine 3D geometry with
+  // individual trunk/crown positions. Never draw saplings at horizon.
+  function distant(species){
+   const trunk=[],leaf=[],brown=[.28,.20,.12],green=species===0?[.23,.47,.17]:[.17,.36,.20];
+   cylinder(trunk,[0,0,0],[0,.93,0],.031,.007,brown,4);
+   if(species===0){
+    tuft(leaf,-.08,.80,.01,.20,.12,.16,1,0,green);
+    tuft(leaf,.095,.85,-.03,.18,.12,.16,7,0,green);
+    tuft(leaf,0,.94,.01,.13,.075,.13,9,0,green);
+   }else{
+    for(let i=0;i<3;i++){const r=.165-i*.043;tuft(leaf,0,.54+i*.18,0,r,.105,r,3+i,0,green)}
+   }
+   return {combined:mesh([...trunk,...leaf])};
+  }
   const fernParts=[];
   // Fronds are a curved central rib with paired leaflets, not billboards.
   for(let f=0;f<9;f++){
@@ -139,7 +174,7 @@
    }
   }
   const rock=new T.DodecahedronGeometry(1,0),ra=rock.getAttribute('position');for(let i=0;i<ra.count;i++)ra.setXYZ(i,ra.getX(i)*(1+.19*Math.sin(ra.getY(i)*8)),ra.getY(i),ra.getZ(i)*(1+.16*Math.cos(ra.getX(i)*7)));rock.computeVertexNormals();
-  return {coarse:[tree(0,false),tree(1,false)],fine:[tree(0,true),tree(1,true)],fern:mesh(fernParts),rock};
+  return {distant:[distant(0),distant(1)],coarse:[tree(0,false),tree(1,false)],fine:[tree(0,true),tree(1,true)],fern:mesh(fernParts),rock};
  }
  function create(T,scene,mobile){
   const root=new T.Group();root.name='Prehistoric island';scene.add(root);
@@ -156,7 +191,7 @@
    const post=new T.Mesh(new T.CylinderGeometry(.12,.18,dock.y+2.8,7),posts);post.position.set(x,(dock.y-2.8)/2,dock.z+side*2.8);root.add(post);
   }
   root.visible=false;
-  const data=placements(),p=new T.Object3D(),color=new T.Color();let assets,quality=mobile?'auto':'high',lastX=Infinity,lastZ=Infinity,queue=[];
+  const data=placements(),p=new T.Object3D(),color=new T.Color(),frustum=new T.Frustum(),projectionView=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),178);let assets,quality=mobile?'auto':'high',lastX=Infinity,lastZ=Infinity,queue=[];
   const bark=new T.MeshStandardMaterial({vertexColors:true,roughness:.94}),leaf=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide}),rockMat=new T.MeshStandardMaterial({color:0x7a796c,roughness:.98,flatShading:true});
   // Bark micro-grain is evaluated in tree-local coordinates: vertical
   // irregular grooves continue along the tapered trunk at any scale.
@@ -186,30 +221,46 @@
    const m=new T.InstancedMesh(g,mat,list.length);m.castShadow=shadow&&!mobile;m.receiveShadow=shadow&&!mobile;
    list.forEach((v,i)=>{p.position.set(v.x,v.y+(place?place(v):0),v.z);p.rotation.set(0,v.rot,0);const s=scale(v);p.scale.set(...s);p.updateMatrix();m.setMatrixAt(i,p.matrix);color.setScalar(.74+.38*v.tint);m.setColorAt(i,color)});m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.frustumCulled=false;return m
   }
-  function build(c,fine){
-   assets??=models(T,mobile);const group=new T.Group();
-   for(let i=0;i<2;i++){const list=c.trees.filter(v=>v.species===i);if(!list.length)continue;const g=(fine?assets.fine:assets.coarse)[i];group.add(instanced(g.trunk,bark,list,v=>[v.h,v.h,v.h],null,fine),instanced(g.leaves,leaf,list,v=>[v.h,v.h,v.h],null,fine))}
+  function build(c,level){
+   assets??=models(T,mobile);const group=new T.Group(),fine=level==='fine';
+   // Detailed giants, simplified mid-canopy, and cheap saplings. This
+   // keeps local silhouettes dense without multiplying expensive meshes.
+   for(let i=0;i<2;i++)for(const lod of ['fine','coarse','distant']){
+    const list=c.trees.filter(v=>v.species===i&&!(level==='distant'&&v.layer===2)&&
+     (level==='distant'?'distant':v.layer===0?level:v.layer===1?(fine?'coarse':'distant'):'distant')===lod);
+    if(!list.length)continue;
+    const g=assets[lod][i],shadow=fine&&lod==='fine',scale=v=>[v.h,v.h,v.h];
+    if(lod==='distant')group.add(instanced(g.combined,leaf,list,scale,null,false));
+    else group.add(instanced(g.trunk,bark,list,scale,null,shadow),instanced(g.leaves,leaf,list,scale,null,shadow));
+   }
    if(fine&&c.ferns.length)group.add(instanced(assets.fern,leaf,mobile?c.ferns.filter((_,i)=>i%2===0):c.ferns,v=>[v.h,v.h,v.h],null,false));
    if(c.rocks.length)group.add(instanced(assets.rock,rockMat,c.rocks,v=>[v.r,v.h,v.r],v=>v.h*.52,fine));
    root.add(group);return group;
   }
   function release(g){root.remove(g);g.traverse(m=>{if(m.isInstancedMesh)m.dispose()})}
-  function step(x,z,over=false,time=0,wind=.15){
+  function step(x,z,over=false,time=0,wind=.15,camera=null){
    timeUniform.value=time;windUniform.value=.45+Math.min(2,Math.max(0,wind));
    const distance=Math.hypot(x-X,z-Z);root.visible=distance<1900||over;if(!root.visible){if(queue.length)queue=[];for(const c of data.chunks)if(c.group){release(c.group);c.group=null}lastX=Infinity;return}
    if(Math.hypot(x-lastX,z-lastZ)>18||over!==step.over){lastX=x;lastZ=z;step.over=over;queue=[];
-    const far=quality==='low'?700:mobile?1050:1450,near=quality==='low'?0:mobile?120:190;
+    const far=quality==='low'?650:mobile?1050:1450,near=quality==='low'?0:mobile?85:155,mid=quality==='low'?155:mobile?145:285;
     const ranked=data.chunks.map(c=>({c,d:Math.hypot(x-clamp(x,c.x,c.x+CHUNK),z-clamp(z,c.z,c.z+CHUNK))})).sort((a,b)=>a.d-b.d);
-    const fineSet=new Set(ranked.filter(o=>o.d<near).slice(0,mobile?4:8).map(o=>o.c));
-    for(const {c,d} of ranked){const wanted=over?'coarse':fineSet.has(c)?'fine':d<far?'coarse':null;
+    const fineSet=new Set(ranked.filter(o=>o.d<near).slice(0,mobile?2:5).map(o=>o.c));
+    for(const {c,d} of ranked){const wanted=over?'distant':fineSet.has(c)?'fine':d<mid?'coarse':d<far?'distant':null;
      if(!wanted&&c.group){release(c.group);c.group=null}
      if(wanted&&(!c.group||c.detail!==wanted))queue.push({c,wanted,d});
     }queue.sort((a,b)=>b.d-a.d)
    }
-   for(let i=0;i<2&&queue.length;i++){const {c,wanted}=queue.pop();const g=build(c,wanted==='fine');if(c.group)release(c.group);c.group=g;c.detail=wanted}
+   for(let i=0;i<2&&queue.length;i++){const {c,wanted}=queue.pop();const g=build(c,wanted);if(c.group)release(c.group);c.group=g;c.detail=wanted}
+   // Instanced geometry's own bounding sphere describes only a single
+   // tree; use conservative world-space chunk bounds for view culling.
+   if(camera){camera.updateMatrixWorld(true);frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));}
+   for(const c of data.chunks)if(c.group){
+    sphere.center.set(c.x+CHUNK/2,56,c.z+CHUNK/2);
+    c.group.visible=!camera||frustum.intersectsSphere(sphere);
+   }
   }
   function setQuality(q){quality=q;lastX=Infinity}
-  return {root,step,setQuality,stats:{trees:data.trees.length,rocks:data.rocks.length,ferns:data.ferns.length}}
+  return {root,step,setQuality,stats:{trees:data.trees.length,giants:data.trees.filter(t=>t.layer===0).length,midCanopy:data.trees.filter(t=>t.layer===1).length,youngTrees:data.trees.filter(t=>t.layer===2).length,rocks:data.rocks.length,ferns:data.ferns.length}}
  }
  function mapDraw(c,mx,mz,scale){
   c.beginPath();for(let i=0;i<=100;i++){const a=i*Math.PI*2/100,shape=1+.065*Math.sin(a*3+.5)+.04*Math.sin(a*7-1.1)+.025*Math.cos(a*11),x=mx(X+Math.cos(a)*RX*shape),z=mz(Z+Math.sin(a)*RZ*shape);i?c.lineTo(x,z):c.moveTo(x,z)}c.closePath();c.fillStyle='#366746';c.fill();c.strokeStyle='#d6c18f';c.lineWidth=3;c.stroke();
