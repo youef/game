@@ -81,7 +81,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/winter.js?v=winter14"></script><script src="./assets/snow-play.js?v=snowzones16"></script><script src="./assets/world-effects.js?v=winter14"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=seat4"></script>
+</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/winter.js?v=winter14"></script><script src="./assets/snow-play.js?v=snowhud17"></script><script src="./assets/world-effects.js?v=winter14"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=meet1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=recover2"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
@@ -122,6 +122,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <link rel="stylesheet" href="./assets/diyar.css?v=diyar1">
 <link rel="stylesheet" href="./assets/frontier-land.css?v=land1">
 <script src="./assets/field-ui.js?v=field21"></script>
+<link rel="stylesheet" href="./assets/play-hud.css?v=snowhud17">
 </head><body>
 <canvas id="cv"></canvas>
 <div class="orientation-lock" id="orientationLock" aria-live="polite"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 17h8M12 6v5m-2-2 2 2 2-2"/></svg><div>لف الجهاز بالعرض للعب</div><small>اللعبة مصممة للأيفون والآيباد بالوضع الأفقي</small></div>
@@ -4293,6 +4294,8 @@ moves=window.createMotion({S,m:locomotion,mp:worldMP,msg,ex:expedition,player,ri
 window.encounters=window.createEncounters({S,guards:militaryBase.guards,camp:NPS,paths:pedestrians.paths,combat,patrol,msg,residents,ground:surfaceAt,pose:poseBone,rig,character:()=>currentCharacter,
  ready:()=>window.frontierPlaying&&!S.dead&&!S.paused&&!S.car&&!S.over&&!S.towerFall&&!menuOpen&&!aboard&&!patrol.locked&&!moves.sitting&&!expedition.special&&!locomotion.wet&&!worldMP.isRiding()&&!window.landmarkLift?.riding});
 window.islandHunt=window.createIslandHunt({T:THREE,scene,S,island:lostIsland,combat,network:worldMP,msg});
+// The tower has its own road geometry, outside the main RG index.
+const snowDistrictClearance=(x,z)=>Math.min(roadClearance(x,z),window.gatheringSnowClearance(landmarkSite,x,z));
 window.snowPlay=window.FrontierSnowPlay.create({
  T:THREE,scene,S,camera:cam,cover:()=>A.cover,ground:surfaceAt,indoor:indoors,pose:poseBone,msg,
  id:()=>worldMP.id,snapshot:worldGame.snapshot,send:v=>worldMP.snowEvent(v),
@@ -4300,9 +4303,9 @@ window.snowPlay=window.FrontierSnowPlay.create({
  line:(a,b)=>Math.min(clipCityCamera(a.x,a.z,b.x,b.z),window.frontierSurvival?.camera?.(a.x,a.y,a.z,b.x,b.y,b.z)??1),
  ready:()=>window.frontierPlaying&&!menuOpen&&!S.dead&&!S.paused&&!S.over&&!S.car&&!aboard&&S.grounded&&!locomotion.wet&&!worldMP.isRiding()&&!patrol.locked&&!expedition.special&&!expedition.busy&&!moves?.posing&&!window.arsenal?.armed&&!window.encounters?.carrying&&!window.frontierSurvival?.carrying&&!document.querySelector('#survivalUI.sv-open'),
  // The same map geometry used by driving/paving decides where props sit.
- gatherAllowed:(x,z)=>window.FrontierSnowPlay.roadSafe(x,z,.12,roadClearance,CITY,clockRing,(a,b)=>!!window.landmarkPavement?.(a,b)||portDeckHeight(a,b)!==null||!!trailAt(a,b)||a>HALF&&lostIsland.pathDist(a,b)<11),
+ gatherAllowed:(x,z)=>window.FrontierSnowPlay.roadSafe(x,z,.12,snowDistrictClearance,CITY,clockRing,(a,b)=>!!window.landmarkPavement?.(a,b)||portDeckHeight(a,b)!==null||!!trailAt(a,b)||a>HALF&&lostIsland.pathDist(a,b)<11),
  open:(x,y,z,r,kind)=>{
-  const safe=window.FrontierSnowPlay.roadSafe(x,z,r,roadClearance,CITY,clockRing,(a,b)=>
+  const safe=window.FrontierSnowPlay.roadSafe(x,z,r,snowDistrictClearance,CITY,clockRing,(a,b)=>
    !!window.landmarkPavement?.(a,b)||portDeckHeight(a,b)!==null||!!trailAt(a,b,1)||
    a>HALF&&lostIsland.pathDist(a,b)<11||Math.hypot(a-PARK.x,b-PARK.z)<14);
   if(!safe||!Number.isFinite(y)||isW(x,z)||Math.abs(y-hAt(x,z))>2||winter.inside(x,y+.25,z)||Math.abs(z)>HALF-6||x<-HALF+6||x>lostIsland.MAXX+20)return false;

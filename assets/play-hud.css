@@ -1,0 +1,125 @@
+/* Field HUD 17. One instrument group per purpose; game input stays intact.
+   A dark high-contrast glass face remains readable against snow and sand. */
+:root{
+ --hud-dark:linear-gradient(130deg,rgba(14,33,50,.96),rgba(7,21,34,.92));
+ --hud-border:1px solid rgba(181,218,238,.44);
+ --hud-shadow:0 3px 13px #00112458,inset 0 1px #ffffff19;
+ --hud-top:calc(clamp(9px,2.5dvh,20px) + env(safe-area-inset-top,0px));
+ --hud-left:calc(clamp(12px,2.2vw,34px) + env(safe-area-inset-left,0px));
+ --hud-ice:#b6eaff;
+}
+body.game-active #vitals{
+ left:var(--hud-left)!important;top:var(--hud-top)!important;
+ transform:none!important;width:clamp(158px,19vw,208px)!important;height:47px!important;
+ grid-template-columns:34px minmax(32px,1fr) 13px auto;
+ grid-template-rows:20px 6px;gap:4px 6px;padding:5px 8px 5px 5px!important;
+ background:var(--hud-dark)!important;border:var(--hud-border)!important;border-radius:10px!important;
+ box-shadow:var(--hud-shadow)!important;
+}
+body.game-active #vitals #hudName{font-size:12px;line-height:18px;letter-spacing:.01em}
+body.game-active #vitals #lifeValue{font-size:11px;white-space:nowrap}
+body.game-active #vitals i{height:5px!important}
+body.game-active #hudPortrait{border-radius:7px;border-color:#edcc86}
+body.game-active #weaponTray{
+ left:var(--hud-left)!important;top:calc(var(--hud-top) + 55px)!important;
+ gap:6px;max-width:min(43vw,220px);
+}
+body.game-active #weaponTray button{
+ width:42px;height:42px;min-width:42px;box-shadow:var(--hud-shadow)!important;
+ border-radius:12px!important;background:var(--hud-dark)!important;border:var(--hud-border)!important
+}
+body.game-active #weaponTray button.weapon-swap{width:auto;min-width:0;max-width:120px;padding:3px 9px;gap:4px}
+body.game-active #weaponTray .weapon-swap span{font-size:10px}
+body.game-active #top{top:var(--hud-top)!important}
+body.game-active #top .menu-toggle{border-radius:13px!important;background:var(--hud-dark)!important;box-shadow:var(--hud-shadow)!important}
+body.game-active #islandStatus{
+ top:calc(var(--hud-top) + 36px)!important;max-width:min(43vw,360px)!important;
+ background:var(--hud-dark)!important;border:var(--hud-border)!important;border-radius:9px!important;
+ padding:6px 10px!important;font-size:clamp(11px,1.5vw,13px)!important;
+}
+body.game-active #islandStatus .island-site span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.game-active #islandStatus .island-site{min-width:0}
+body.game-active #hud[data-notice=true]{top:calc(var(--hud-top) + 72px)!important;max-width:39vw;min-width:0;font-size:11px}
+body.game-active #survivalHotbar{border-radius:10px!important;gap:5px;padding:5px;background:var(--hud-dark)!important;box-shadow:var(--hud-shadow)!important}
+body.game-active #survivalHotbar button{border-radius:7px!important}
+body.game-active #act button,body.game-active #stanceKey{
+ background:var(--hud-dark)!important;border:var(--hud-border)!important;box-shadow:var(--hud-shadow)!important;
+ border-radius:50%!important
+}
+body.game-active #act button.on{background:linear-gradient(135deg,#1b847c,#0b3c51)!important;border-color:#9ef1e0!important}
+body.game-active #motionWheel{background:var(--hud-dark)!important;box-shadow:var(--hud-shadow);border-color:#d8c18b!important}
+body.game-active #contextActions{
+ max-width:min(36vw,215px);gap:6px;max-height:calc(var(--key)*2 + 8px);
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:none;
+}
+body.game-active #contextActions:empty{display:none}
+body.game-active #contextActions>button{
+ --diameter:clamp(44px,8dvh,57px);
+ min-height:var(--diameter)!important;width:var(--diameter)!important;height:var(--diameter)!important;
+ padding:4px!important;border-radius:13px!important;
+ background:var(--hud-dark)!important;border:var(--hud-border)!important;font-size:10px!important;
+ box-shadow:var(--hud-shadow)!important
+}
+/* Snow uses a stable compact left-side row rather than the action thumb cluster. */
+#snowToolbar{
+ position:fixed;left:var(--hud-left);top:calc(var(--hud-top) + 106px);z-index:21;
+ display:flex;flex-direction:column;gap:5px;width:max-content;max-width:43vw;
+ padding:6px 7px;border-radius:11px;background:var(--hud-dark);
+ color:#effaff;border:var(--hud-border);box-shadow:var(--hud-shadow);
+ font:700 11px/1.25 system-ui,sans-serif;pointer-events:auto;touch-action:manipulation;
+ box-sizing:border-box;user-select:none;-webkit-user-select:none
+}
+body:not(.game-active) #snowToolbar,#snowToolbar[hidden],body:has(#gameMenu.open) #snowToolbar,body:has(#survivalUI.sv-open) #snowToolbar{display:none!important}
+.snow-toolbar-title{display:flex;align-items:center;justify-content:space-between;gap:7px;color:var(--hud-ice);white-space:nowrap}
+.snow-title{font-size:10px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.snow-stock{flex:none;font:800 12px/1 system-ui;letter-spacing:.03em;font-variant-numeric:tabular-nums;color:#fff;padding:3px 6px;border:1px solid #a3dbed52;background:#c9f4ff13;border-radius:6px}
+#snowToolbar[data-road=true] .snow-title{color:#ffe0a0}
+.snow-toolbar-actions{display:flex;gap:4px}
+#snowToolbar button{
+ position:static!important;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:3px;width:clamp(44px,6vw,51px);height:44px;min-width:44px;min-height:44px;padding:3px 4px;
+ font:750 10px/1.1 system-ui;white-space:nowrap;color:#effaff;border:1px solid #bedde550;
+ border-radius:7px;background:linear-gradient(130deg,#41687977,#213c51aa);
+ touch-action:manipulation;pointer-events:auto;
+}
+#snowToolbar button svg{width:19px;height:19px;stroke:var(--hud-ice);fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#snowToolbar button[data-action=throw]:enabled{background:linear-gradient(145deg,#317991,#174f64);border-color:#a8edff}
+#snowToolbar button[data-action=build]:enabled{border-color:#d4b978;color:#ffe2a4}
+#snowToolbar button[data-action=build]:enabled svg{stroke:#ffe2a4}
+#snowToolbar button:disabled{opacity:.43;filter:saturate(.48)}
+#snowToolbar button:active:enabled{background:#427d91;transform:scale(.94)}
+#snowToolbar button[hidden]{display:none!important}
+#snowToolbar button:focus-visible{outline:2px solid #c9f7ff;outline-offset:-3px}
+@media (orientation:landscape) and (max-height:520px){
+ :root{--key:clamp(44px,11.8dvh,55px);--gutter:clamp(5px,1.6dvh,8px);--step:calc(var(--key) + var(--gutter));--pad-x:calc(clamp(13px,2.5vw,28px) + env(safe-area-inset-right,0px));--pad-y:calc(clamp(12px,3.1dvh,25px) + env(safe-area-inset-bottom,0px))}
+ body.game-active #vitals{width:clamp(151px,20vw,183px)!important;height:43px!important;grid-template-columns:30px minmax(26px,1fr) 12px auto;gap:3px 4px}
+ body.game-active #weaponTray{top:calc(var(--hud-top) + 49px)!important}
+ body.game-active #weaponTray button{height:38px;min-width:38px;width:38px}
+ body.game-active #weaponTray button.weapon-swap{width:auto}
+ body.game-active #act,body.game-active #act.ride-ready,body.game-active #act:not(.ride-ready){gap:var(--gutter)!important}
+ body.game-active #joy{left:var(--hud-left)!important;bottom:var(--pad-y)!important;width:clamp(76px,26dvh,108px)!important;height:clamp(76px,26dvh,108px)!important}
+ body.game-active #motionWheel{width:var(--key)!important;height:var(--key)!important}
+ #snowToolbar{top:calc(var(--hud-top) + 94px);gap:3px;padding:5px}
+ #snowToolbar button{height:44px;width:44px}
+ body.game-active #contextActions{bottom:calc(var(--pad-y) + 2*var(--step) + 2px)}
+ body.game-active #survivalHotbar{bottom:var(--pad-y)!important;max-width:calc(100vw - var(--hud-left) - 126px - var(--pad-x) - 3*var(--step) - 16px)}
+ body.game-active #questTrack{top:calc(var(--hud-top) + 177px)!important;max-width:27vw}
+}
+@media (orientation:landscape) and (max-height:330px){
+ #snowToolbar{top:calc(var(--hud-top) + 87px);padding:4px;gap:2px}
+ .snow-toolbar-title{gap:3px}.snow-title{font-size:9px}
+ body.game-active #vitals{height:39px!important}
+ body.game-active #weaponTray{top:calc(var(--hud-top) + 44px)!important}
+ body.game-active #weaponTray button{height:35px;min-width:35px;width:35px}
+ body.game-active #questTrack{display:none!important}
+}
+@media (orientation:portrait) and (max-width:600px){
+ #snowToolbar{top:calc(var(--hud-top) + 103px);max-width:52vw}
+ body.game-active #vitals{width:151px!important}
+}
+body.game-active #cv{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important}
+body.game-active:has(#snowToolbar:not([hidden])) #questTrack{top:calc(var(--hud-top) + 188px)!important}
+#snowToolbar{left:var(--snow-left,var(--hud-left));top:var(--snow-top,calc(var(--hud-top) + 106px))}
+@media (orientation:landscape) and (max-height:520px){#snowToolbar{top:var(--snow-top,calc(var(--hud-top) + 94px))}}
+@media (orientation:landscape) and (max-height:330px){#snowToolbar{top:var(--snow-top,calc(var(--hud-top) + 87px))}}
+@media (orientation:portrait) and (max-width:600px){#snowToolbar{top:var(--snow-top,calc(var(--hud-top) + 103px))}}

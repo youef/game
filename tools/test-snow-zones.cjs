@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 global.window=global;const root=path.resolve(__dirname,'..'),T=require(path.join(root,'vendor/three.min.js'));
-require(path.join(root,'assets/snow-play.js'));const F=FrontierSnowPlay,w=fs.readFileSync(path.join(root,'world.html'),'utf8');
+require(path.join(root,'assets/snow-play.js'));require(path.join(root,'assets/gathering-landmark.js'));const F=FrontierSnowPlay,w=fs.readFileSync(path.join(root,'world.html'),'utf8');
 const cut=(a,b,start=0)=>{const i=w.indexOf(a,start),j=w.indexOf(b,i+1);assert(i>=0&&j>i,a);return w.slice(i,j)};
 const network=new Function('THREE',`
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,hAt=()=>5;
@@ -32,6 +32,17 @@ test('special road/dock/trail footprint rejects objects even when their centres 
  assert(!F.roadSafe(0,5,F.SNOWMAN_RADIUS,far,city,clock,strip));
  assert(F.roadSafe(0,8,F.SNOWMAN_RADIUS,far,city,clock,strip));
 });
+test('Pearl Tower real ring, feeder, curbs and approach are reserved independently of road grid',()=>{
+ const site={x:100,z:100,ring:{x:180,z:100},road:{x:260,z:140}};
+ const clearance=(x,z)=>gatheringSnowClearance(site,x,z);
+ const n=(p,r)=>F.roadSafe(p.x,p.z,r,clearance,CITY,clockRing);
+ for(let d=0;d<=20.5;d+=.5)for(let i=0;i<36;i++){const a=i*Math.PI/18;assert(!n({x:180+Math.cos(a)*d,z:100+Math.sin(a)*d},F.PILE_RADIUS));}
+ for(let k=0;k<=20;k++){const f=k/20,x=180+80*f,z=100+40*f;for(let side=-9;side<=9;side+=1)assert(!n({x:x-side*.4472,z:z+side*.8944},F.SNOWMAN_RADIUS))}
+ for(let x=100;x<=180;x+=2)assert(!n({x,z:100},F.PILE_RADIUS));
+ assert(n({x:130,z:137},F.SNOWMAN_RADIUS));
+ const test=F.layoutSites(180,100,()=>5,n);
+ for(const p of [...test.men,...test.balls])assert(clearance(p.x,p.z)>2.35+F.PILE_RADIUS);
+});
 test('real-map sampling of every road, junction and urban block has no overlapping snow objects',()=>{
  const locations=[];for(const R of roads)for(let i=0;i<R.length;i+=Math.max(1,Math.floor(R.length/12)))locations.push(R[i]);
  locations.push(...junctionPads);for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)locations.push({x:CITY.x+48*i,z:CITY.z+48*j});
@@ -61,7 +72,7 @@ test('stable spots, paired side piles, impossible cells and reservations',()=>{
 test('real game uses same safety path for decorative props, ground collection and remote build',()=>{
  const snow=fs.readFileSync(path.join(root,'assets/snow-play.js'),'utf8'),i=w.indexOf('window.snowPlay=window.FrontierSnowPlay.create');
  const block=w.slice(i,w.indexOf('worldMP.bindGame',i));
- for(const key of ['roadClearance,CITY,clockRing','landmarkPavement','portDeckHeight','trailAt','lostIsland.pathDist','cityDoors.some','seatPoints.some','frontierSurvival.structures','resolveV','Math.abs(y2-y)'])assert(block.includes(key),key);
+ for(const key of ['snowDistrictClearance,CITY,clockRing','landmarkPavement','portDeckHeight','trailAt','lostIsland.pathDist','cityDoors.some','seatPoints.some','frontierSurvival.structures','resolveV','Math.abs(y2-y)'])assert(block.includes(key),key);
  assert(snow.includes("open(v.to,SNOWMAN_RADIUS,'snowman')"));assert(snow.includes("open(p,SNOWMAN_RADIUS,'snowman')"));assert(snow.includes('!gatherAllowed(true)'));
 });
 console.log(n+' road-safe snow placement checks passed')

@@ -68,6 +68,16 @@
   balls.sort((a,b)=>horizontal(a,{x,z})-horizontal(b,{x,z}));
   return {men,balls:balls.slice(0,24)};
  }
+ function toolbarPlacement(view,vitals,tray,joy,panel){
+  const gap=7,left=vitals.left,top=Math.max(vitals.bottom,tray?.bottom??0)+gap;
+  const bottom=joy?.top??view.height-8;
+  if(top+panel.height<=bottom-gap)return {left,top};
+  // Very short landscape: move alongside the inventory rather than
+  // overlapping it or the joystick, while leaving the right thumb free.
+  const side=Math.max(vitals.right,tray?.right??0)+gap,high=vitals.bottom+gap;
+  if(side+panel.width<=view.width*.64&&high+panel.height<=view.height-8)return {left:side,top:high};
+  return {left,top:Math.max(vitals.bottom+gap,Math.min(top,bottom-panel.height-gap))};
+ }
  function arc(a,b,t){const u=clamp(t,0,1),lift=.65+Math.min(1.9,dist(a,b)*.13);return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u+4*lift*u*(1-u),z:a.z+(b.z-a.z)*u}}
  function validPacket(v,p){
   if(!v||!p||!Number.isSafeInteger(v.seq)||v.seq<1||!finite(v.from)||!finite(v.to)||!finite(p)||p.hp<=0||p.vehicle||p.ride||p.swim!=null)return false;
@@ -166,8 +176,42 @@
   const particles=[],sculptures=[],available=[],picked=new Map(),animations=new Map(),npcAnimations=new Map();
   let inventory=0,lastCollect=-Infinity,lastThrow=-Infinity,lastBuild=-Infinity,seq=0,snowed=false,lastGrid='',localAnim=null,pending=null,now=0,near=null,active=false;
   const label=(ar,en)=>window.GameI18n?.t(ar,en)??ar;
-  const ui=(id,fn)=>{const b=document.createElement('button');b.id=id;b.type='button';b.hidden=true;b.dataset.noI18n='';b.onclick=fn;window.addContextAction(b);return b};
-  const gather=ui('snowCollect',collect),throwButton=ui('snowThrow',throwBall),build=ui('snowBuild',buildSnowman);
+  // One compact dedicated winter instrument, deliberately separate from
+  // the movement/context dock. Keep three stable touch targets and one count.
+  const toolbar=document.createElement('section');toolbar.id='snowToolbar';toolbar.hidden=true;toolbar.dataset.noI18n='';toolbar.setAttribute('aria-label','Snow play');
+  const title=document.createElement('div');title.className='snow-toolbar-title';
+  const titleText=document.createElement('span');titleText.className='snow-title';
+  const stock=document.createElement('b');stock.className='snow-stock';stock.dir='ltr';stock.setAttribute('aria-live','polite');
+  title.append(titleText,stock);
+  const row=document.createElement('div');row.className='snow-toolbar-actions';
+  const icons={
+   collect:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-1-.8-4M20 13l-4 1 .8 4M4 13l4 1-.8 4M20 11l-4-1 .8-4"/>',
+   throw:'<circle cx="15.2" cy="9.1" r="5.3"/><path d="M2 15h8M3 19h5M2 11h5"/>',
+   build:'<circle cx="12" cy="6" r="3"/><circle cx="12" cy="15.4" r="6.1"/><path d="M9 2h6m-7 7 8 1m-5 4h2m-2 3h2M6.4 13l-3-3m14.2 3 3-3"/>'
+  };
+  const ui=(id,kind,fn)=>{
+   const b=document.createElement('button');b.id=id;b.type='button';b.hidden=true;b.dataset.noI18n='';b.dataset.action=kind;b.onclick=fn;
+   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[kind]+'</svg>';
+   const l=document.createElement('span');b.append(l);b.snowLabel=l;row.append(b);return b;
+  };
+  const gather=ui('snowCollect','collect',collect),throwButton=ui('snowThrow','throw',throwBall),build=ui('snowBuild','build',buildSnowman);
+  toolbar.append(title,row);document.body.append(toolbar);
+  let lastLayout=-Infinity;
+  function layoutToolbar(){
+   if(now-lastLayout<200||!document.getElementById||!toolbar.getBoundingClientRect)return;
+   lastLayout=now;
+   const read=id=>{const r=document.getElementById(id)?.getBoundingClientRect();return r&&r.width&&r.height?r:null};
+   const vitals=read('vitals'),tray=read('weaponTray'),joy=read('joy'),panel=toolbar.getBoundingClientRect();
+   if(!vitals||!panel.width)return;
+   const p=toolbarPlacement({width:window.innerWidth,height:window.innerHeight},vitals,tray,joy,panel);
+   toolbar.style.setProperty('--snow-left',Math.round(p.left)+'px');toolbar.style.setProperty('--snow-top',Math.round(p.top)+'px');
+  }
+
+  function control(b,labelText,description,key){
+   text(b.snowLabel,labelText);
+   const tooltip=description+(window.frontierMobile?'':' ['+key+']');
+   if(b.title!==tooltip){b.title=tooltip;b.setAttribute('aria-label',description)}
+  }
   function text(b,s){if(b.textContent!==s)b.textContent=s}
   function notify(ar,en){c.msg(label(ar,en))}
   function position(x,z){const y=c.ground(x,z);return {x,y,z}}
@@ -282,10 +326,21 @@
    snowed=snow;near=null;let d=2.25;
    for(const p of available){const n=Math.hypot(p.x-c.S.x,p.z-c.S.z);if(n<d&&Math.abs(p.y-c.S.y)<.8){near=p;d=n}}
    for(let i=sculptures.length-1;i>=0;i--){const q=sculptures[i];if(now>q.expires||(!q.checked||now-q.checked>2200)&&(!open(q,SNOWMAN_RADIUS,'snowman')||Math.abs(c.ground(q.x,q.z)-q.y)>.25)){q.g.visible=false;sculptures.splice(i,1)}else if(!q.checked||now-q.checked>2200)q.checked=now}
-   gather.hidden=!active||!gatherAllowed();gather.disabled=inventory>=CAP||!!pending;
-   throwButton.hidden=!active;throwButton.disabled=inventory<=0||!!pending;
-   build.hidden=!active||inventory<COST;build.disabled=!!pending;
-   if(active){text(gather,label((near?'❄️ اجمع ٣':'❄️ اجمع')+' · '+inventory+'/'+CAP+' [U]',(near?'❄️ Gather 3':'❄️ Gather')+' · '+inventory+'/'+CAP+' [U]'));text(throwButton,label('⚪ ارمِ · '+inventory+' [T]','⚪ Throw · '+inventory+' [T]'));text(build,label('☃️ رجل ثلج [K]','☃️ Snowman [K]'))}
+   const offRoad=active&&gatherAllowed();
+   toolbar.hidden=!active;
+   gather.hidden=throwButton.hidden=build.hidden=!active;
+   gather.disabled=!offRoad||inventory>=CAP||!!pending;
+   throwButton.disabled=inventory<=0||!!pending;
+   build.disabled=inventory<COST||!!pending;
+   if(active){
+    toolbar.dir=window.GameI18n?.get?.()==='en'?'ltr':'rtl';
+    toolbar.dataset.road=String(!offRoad);
+    text(titleText,offRoad?label('اللعب بالثلج','Snow play'):label('ابتعد عن الطريق','Leave the road'));
+    text(stock,inventory+'/'+CAP);
+    control(gather,near?label('جمع +٣','Gather +3'):label('جمع','Gather'),offRoad?label('جمع كرات الثلج','Collect snowballs'):label('ابتعد عن الطريق للجمع','Leave the road to gather'),'U');
+    control(throwButton,label('رمي','Throw'),label('رمي كرة ثلج دون ضرر','Throw a harmless snowball'),'T');
+    control(build,label('رجل ثلج','Snowman'),label('بناء رجل ثلج · ٤ كرات','Build a snowman · 4 balls'),'K');layoutToolbar();
+   }
    for(const b of balls){if(!b.g.visible)continue;b.age+=dt;const p=arc(b.from,b.to,b.age/b.duration);b.g.position.set(p.x,p.y,p.z);if(b.age>=b.duration){b.g.visible=false;hit(b)}}
    let i=0;for(let k=particles.length-1;k>=0;k--){const p=particles[k];p.age+=dt;if(p.age>=p.life){particles.splice(k,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=6*dt;dummy.position.set(p.x,p.y,p.z);dummy.scale.setScalar(p.r*(1-p.age/p.life));dummy.updateMatrix();bursts.setMatrixAt(i++,dummy.matrix)}
    bursts.count=i;bursts.instanceMatrix.needsUpdate=true;
@@ -303,5 +358,5 @@
   });
   return {step,receive,peerPose,clearRemote,collect,throwBall,buildSnowman,get inventory(){return inventory},root};
  }
- window.FrontierSnowPlay={create,urbanClearance,roadSafe,layoutSites,SNOWMAN_RADIUS,PILE_RADIUS,arc,flight,validPacket,selectTarget,pose,CAP,COST,RANGE,THROW_MS,BUILD_MS};
+ window.FrontierSnowPlay={create,urbanClearance,roadSafe,layoutSites,toolbarPlacement,SNOWMAN_RADIUS,PILE_RADIUS,arc,flight,validPacket,selectTarget,pose,CAP,COST,RANGE,THROW_MS,BUILD_MS};
 })();

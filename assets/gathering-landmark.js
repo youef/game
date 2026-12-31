@@ -9,6 +9,18 @@
   const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
   return Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
  }
+ // The winter system must use the district's actual geometry, not the
+ // generic road grid. Reserve the complete ring (including its island),
+ // feeder/sidewalks, central approach and the tower's main circulation hub.
+ window.gatheringSnowClearance=function(site,x,z){
+  if(!site?.ring||!site.road)return Infinity;
+  return Math.min(
+   Math.hypot(x-site.ring.x,z-site.ring.z)-(OUTER+2),
+   segmentDistance(x,z,site.ring,site.road)-(ENTRY+ENTRY_WALK+2),
+   segmentDistance(x,z,site,site.ring)-6,
+   Math.hypot(x-site.x,z-site.z)-23
+  );
+ };
  window.findGatheringSite=function({hAt,roadInfo,isW,sea,roads}){
   const points=[];
   roads.forEach((road,ri)=>{

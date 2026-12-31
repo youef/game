@@ -6,17 +6,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>مغامرة البر</title>
 <style>
-html,body{margin:0;overflow:hidden;background:#091827;overscroll-behavior:none}
-iframe{position:fixed;left:0;top:0;width:100%;height:100%;border:0;transform-origin:0 0}
-/* A landscape viewport keeps responsive styles, WebGL and touch coordinates aligned. */
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091827;overscroll-behavior:none}
+iframe{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;border:0;transform-origin:0 0;display:block}
 @media (orientation:portrait) and (any-pointer:coarse){
- iframe{
-  top:env(safe-area-inset-top,0px);
-  width:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
-  width:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
-  height:100vw;
-  transform:translateX(100vw) rotate(90deg);
- }
+ iframe{width:100vh;width:100dvh;height:100vw;transform:translateX(100vw) rotate(90deg)}
 }
 </style>
 <body>
@@ -25,9 +18,30 @@ const world=document.createElement('iframe');
 world.title=document.title;
 world.allow='fullscreen; autoplay; clipboard-write';
 const source=new URL('./world.html'+location.search+location.hash,location.href);
-source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14','snowplay15','snowzones16'].filter(Boolean).join('-'));
+source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14','snowplay15','snowzones16','snowhud17'].filter(Boolean).join('-'));
 world.src=source.href;
 document.body.append(world);
+// Fill the actual visible viewport during Safari toolbar/orientation
+// transitions. Do not subtract the safe area from the rendered world;
+// the controls themselves use safe-area spacing.
+function viewportLayout(w,h,coarse){
+ const rotate=coarse&&h>w;
+ return {width:rotate?h:w,height:rotate?w:h,transform:rotate?'translateX('+w+'px) rotate(90deg)':'none'};
+}
+function syncViewport(){
+ const v=window.visualViewport;
+ const w=Math.round(v?.width||innerWidth),h=Math.round(v?.height||innerHeight);
+ if(w<1||h<1)return;
+ const layout=viewportLayout(w,h,matchMedia('(any-pointer:coarse)').matches);
+ Object.assign(world.style,{width:layout.width+'px',height:layout.height+'px',transform:layout.transform});
+}
+let viewportFrame=0;
+function scheduleViewport(){cancelAnimationFrame(viewportFrame);viewportFrame=requestAnimationFrame(syncViewport)}
+addEventListener('resize',scheduleViewport,{passive:true});
+addEventListener('orientationchange',scheduleViewport,{passive:true});
+window.visualViewport?.addEventListener('resize',scheduleViewport,{passive:true});
+syncViewport();
+
 const invite=new URL(location.href);
 if(invite.searchParams.has('room')){
  invite.searchParams.delete('room');
