@@ -113,15 +113,22 @@
   }
   // Tall swept vertical stabilizer in Lufthansa navy.
   const tail=new T.Shape();tail.moveTo(-16.6,4.9);tail.lineTo(-19.8,12.45);tail.lineTo(-22,12.45);tail.lineTo(-21.1,5.1);tail.closePath();
-  const fin=mesh(new T.ExtrudeGeometry(tail,{depth:.3,bevelEnabled:true,bevelSize:.08,bevelThickness:.06,bevelSegments:1}),navy,-.15,0,0);fin.rotation.y=-Math.PI/2;
+  const fin=mesh(new T.ExtrudeGeometry(tail,{depth:.3,bevelEnabled:true,bevelSize:.08,bevelThickness:.06,bevelSegments:1}),navy,.15,0,0);fin.rotation.y=-Math.PI/2;
   // Window rows are placed on the cylindrical body; count and exit spacing match the long cabin silhouette.
   const windows=new T.InstancedMesh(new T.BoxGeometry(.045,.24,.30),glass,88),matrix=new T.Matrix4();let wi=0;
   for(const side of [-1,1])for(let i=0;i<44;i++){const z=-14.6+i*.69;if(Math.abs(z+9.1)<.4||Math.abs(z-9.2)<.4)continue;matrix.makeTranslation(side*1.97,4.68,z);windows.setMatrixAt(wi++,matrix)}
   windows.count=wi;windows.instanceMatrix.needsUpdate=true;windows.frustumCulled=false;g.add(windows);
   for(const side of [-1,1]){
    for(const z of [-15,-8.8,8.8,15.3]){const door=box(.055,1.27,.71,wing,side*1.91,4.24,z);box(.06,1.17,.61,white,side*1.949,4.24,z);box(.07,.19,.26,glass,side*1.99,4.6,z)}
-   const w=box(.055,.57,1.48,glass,side*1.58,4.99,18.3);w.rotation.y=side*.32;
-   const nose=box(.62,.52,.04,glass,side*.47,5.07,19.25);nose.rotation.y=side*.25;nose.rotation.x=-.42;
+   function cockpitPane(points){
+    const vertices=[];for(const [z,y] of points){const radius=z<19.1?1.96+(z-17.1)*(1.7-1.96)/2:1.7+(z-19.1)*(1.25-1.7)/1.7;
+     vertices.push(side*(Math.sqrt(Math.max(.04,radius*radius-(y-4.2)**2))+.025),y,z)}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();glass.side=T.DoubleSide;mesh(geo,glass);
+   }
+   cockpitPane([[17.55,4.72],[18.5,4.76],[18.48,5.28],[17.65,5.24]]);
+   cockpitPane([[18.58,4.76],[19.35,4.72],[19.28,5.19],[18.57,5.28]]);
+   cockpitPane([[19.43,4.72],[20.1,4.61],[19.99,5.02],[19.37,5.18]]);
+
   }
   const gear=new T.Group();g.add(gear);
   for(const [x,z] of [[0,15.8],[-2.45,-2.4],[2.45,-2.4]]){
@@ -149,7 +156,7 @@
    for(const side of [-1,1]){
     decal(1050,126,(ctx,w,h)=>{ctx.font='800 80px Arial';ctx.fillStyle='#091d42';ctx.textBaseline='middle';ctx.fillText('Lufthansa',4,52);ctx.fillStyle='#af8a22';ctx.font='bold 35px Arial';ctx.fillText('100 YEARS  •  1926 – 2026',6,106);},side*2.035,5.03,8.4,side);
     decal(1190,128,(ctx)=>{ctx.fillStyle='#0b214b';ctx.font='700 34px Arial';ctx.fillText('MADE BY MANY. REMEMBERED BY ALL.',12,40);for(let i=0;i<7;i++){const x=15+i*164;ctx.strokeStyle='#caa84c';ctx.lineWidth=4;ctx.strokeRect(x,53,144,65);ctx.fillStyle=['#254a76','#bc984e','#6a92b2'][i%3];ctx.beginPath();ctx.arc(x+34,85,14,0,7);ctx.fill();ctx.fillRect(x+56,80,65,9);ctx.fillRect(x+56,97,43,6)}},side*2.04,4.19,-5.7,side);
-    decal(250,150,(ctx)=>{ctx.font='bold 97px Arial';ctx.fillStyle='#fff';ctx.fillText('100',8,95);ctx.font='bold 29px Arial';ctx.fillText('1926 / 2026',7,137)},side*.36,9.65,-19.65,side);
+    decal(250,150,(ctx)=>{ctx.font='bold 97px Arial';ctx.fillStyle='#fff';ctx.fillText('100',8,95);ctx.font='bold 29px Arial';ctx.fillText('1926 / 2026',7,137)},side*.28,9.65,-20.0,side);
    }
   }
   gear.name='landing-gear';g.userData.worldModelId='a321neo';return g;
@@ -161,9 +168,9 @@
   const mesh=(geo,mat,x,y,z)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.receiveShadow=true;root.add(o);return o};
   const box=(w,h,d,mat,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),mat,x,y,z);
   const pad=(x,z,w,d,mat,y=groundHeight)=>box(w,.08,d,mat,x,y-.04,z);
-  pad(X,Z,RW+9,MAXZ-MINZ+8,shoulder,groundHeight-.02);pad(X,Z,RW,MAXZ-MINZ,asphalt);
-  pad(-783,-550,72,122,concrete);pad(-753,-590,47,480,asphalt);pad(-747,END,68,17,asphalt);
-  pad(-827,-510,22,20,asphalt);pad(-805,-510,28,22,concrete);
+  pad(X,Z,RW+9,MAXZ-MINZ+8,shoulder,groundHeight-.02);pad(X,Z,RW,MAXZ-MINZ,asphalt,groundHeight+.024);
+  pad(-783,-550,72,122,concrete,groundHeight+.004);pad(-753,-590,47,480,asphalt,groundHeight+.012);pad(-747,END,68,17,asphalt,groundHeight+.018);
+  pad(-827,-510,22,20,asphalt,groundHeight+.01);pad(-805,-510,28,22,concrete,groundHeight+.014);
   // Painted centerline, edge stripes, threshold bars, distance markers, and taxi guidance.
   for(let z=MINZ+43;z<MAXZ-34;z+=22)pad(X,z,.48,11,white,groundHeight+.045);
   for(const a of [-1,1])pad(X+a*(RW/2-1),Z,.43,MAXZ-MINZ-5,white,groundHeight+.045);
