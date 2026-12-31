@@ -36,4 +36,9 @@ test('real walk(): traverse ramp and bridge, sprint sideways, jump rail, reach a
 test('real walk(): character remains grounded under the elevated crossing',()=>{
  const t=simulate(-775,D.z-6,base);t.run(110,0,1);assert(t.S.z>D.z+3);assert(Math.abs(t.S.y-base)<.01)
 });
+test('real walk(): sprint and jump against the fictional public rail without crossing it',()=>{
+ const t=simulate(-846,-545,base);t.run(80,1,0,true);assert(t.S.x<-838.0);
+ t.S.grounded=false;t.S.vy=5;t.loc.launch=true;t.run(90,1,0,true);assert(t.S.x<-838.0);
+ const entry=simulate(-846,-510,base);entry.run(65,1,0,true);assert(entry.S.x>-837.2);
+});
 console.log(n+' bridge collision and real locomotion checks passed');

@@ -19,6 +19,7 @@
  const buildings=[{x:-809,z:-550,w:29,d:57},{x:-811,z:-625,w:15,d:13}];
  function surface(x,z,y){return Terminal?.surface(x,z,y)??groundHeight}
  function onBridge(x,z,y){return !!Terminal?.onBridge(x,z,y)}
+ function protectFence(p,r,from){return !!Terminal?.protectFence(p,r,from)}
  function protectBridge(p,r,from){return !!Terminal?.protect(p,r,from)}
  function cameraClip(tx,tz,ex,ez,y){return Terminal?.cameraClip(tx,tz,ex,ez,y)??1}
  function collide(p,rad,from){if(Terminal)return Terminal.collide(p,rad,from);for(const b of buildings){const dx=p.x-b.x,dz=p.z-b.z,ax=b.w/2+rad-Math.abs(dx),az=b.d/2+rad-Math.abs(dz);if(ax>0&&az>0){if(ax<az)p.x+=dx<0?-ax:ax;else p.z+=dz<0?-az:az}}}
@@ -181,7 +182,7 @@
   for(const o of g.children.slice(hideStart))if(o!==gear&&!o.position.equals(new T.Vector3(0,9.55,-20.0)))o.userData.innerHide=true;
   gear.name='landing-gear';g.userData.worldModelId='a321neo';return g;
  }
- function build(T,scene,doc,residents=null){
+ function build(T,scene,doc,residents=null,vehicleProvider=null){
   const root=new T.Group();root.name='Arar International Airport';scene.add(root);
   const m=(c,rough=1,extra={})=>new T.MeshStandardMaterial({color:c,roughness:rough,...extra});
   const asphalt=m(0x303941,.86),concrete=m(0xa1a7a9,.91),shoulder=m(0x747d7c),white=m(0xf5f6ef),yellow=m(0xe7b84e),roof=m(0xd8dfe1,.42),glass=m(0x597a8d,.18,{metalness:.45}),pillar=m(0xc1c9cf),dark=m(0x223a4c),warm=m(0xf7d299,.42,{emissive:0xffb956,emissiveIntensity:.45});
@@ -204,7 +205,7 @@
   const taxiLights=new T.InstancedMesh(new T.CylinderGeometry(.105,.15,.16,8),m(0x448dff,.4,{emissive:0x245dff,emissiveIntensity:1.2}),70);j=0;
   for(const x of [-776,-732])for(let z=MINZ+20;z<MAXZ-12;z+=17){mat.makeTranslation(x,groundHeight+.09,z);taxiLights.setMatrixAt(j++,mat)}taxiLights.count=j;taxiLights.frustumCulled=false;root.add(taxiLights);
   // Terminal, glazing divisions, weather canopy, service pier and control tower.
-  if(Terminal)Terminal.build(T,root,doc,residents);else box(29,8.5,57,roof,-809,Y+4.25,-550);
+  if(Terminal)Terminal.build(T,root,doc,residents,vehicleProvider);else box(29,8.5,57,roof,-809,Y+4.25,-550);
   box(11,13,10,pillar,-811,Y+6.5,-625);box(15,4.5,13,dark,-811,Y+15.0,-625);box(14.3,3.1,12.4,glass,-811,Y+15.2,-625);box(16,.65,14,roof,-811,Y+17.7,-625);box(.2,4,.2,metalLike(),-811,Y+20,-625);
   function metalLike(){return m(0x87929f,.4,{metalness:.65})}
   const red=m(0xc63838,.45,{emissive:0xd91228,emissiveIntensity:1.9});mesh(new T.SphereGeometry(.36,12,8),red,-811,Y+22,-625);
@@ -227,7 +228,7 @@
  }
  function create(c){
   const {T,scene,S,player,cam,ground,clear,msg,ready}=c,doc=document;
-  const airport=build(T,scene,doc,c.residents),plane=geometry(T,true,doc);scene.add(plane);
+  const airport=build(T,scene,doc,c.residents,c.vehicleProvider),plane=geometry(T,true,doc);scene.add(plane);
   const interiors=Interior?.create(T,scene,doc,c.residents),clouds=Interior?.clouds(T,scene,doc);
   let st=gateFresh(),active=false,boarding=false,walkX=-1.25,walkZ=15.25,walkYaw=0,walkTilt=0,lastWalkTime=0,view=0,lastPhase='',key=Object.create(null),held=Object.create(null),lastView=-1,lookPan=0,lookTilt=0,drag=null,normalFov=cam.fov,boardingPass=false,lastBoardAction='none';
   const gear=plane.getObjectByName('landing-gear');
@@ -329,5 +330,5 @@
 
   return {airport,plane,update,camera,enter,leave,get active(){return active},get boarding(){return boarding},get state(){return st}};
  }
- window.FrontierAirport={site,grade,contains,runway,signed,surface,collide,onBridge,protectBridge,cameraClip,fresh,gateFresh,step,geometry,build,create,boardingAction,groundHeight,MAX_ALT};
+ window.FrontierAirport={site,grade,contains,runway,signed,surface,collide,onBridge,protectBridge,protectFence,cameraClip,fresh,gateFresh,step,geometry,build,create,boardingAction,groundHeight,MAX_ALT};
 })();

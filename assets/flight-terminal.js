@@ -15,6 +15,33 @@
  function onBridge(x,z,y){
   const h=surface(x,z,y);return h!==null&&(!Number.isFinite(y)||y<h+3.4);
  }
+ // Render and collision are sourced from the exact same fictional public rail segments.
+ const FENCES=[[-837.6,-586,-837.6,-516],[-837.6,-504,-837.6,-431.5],[-837.6,-431.5,-773.5,-431.5],[-773.5,-431.5,-773.5,-500],[-837.6,-586,-824,-586]];
+ function protectFence(p,r,from=null){
+  if(!FENCES.some(([a,b,c,d])=>Math.max(p.x,from?.x??p.x)>=Math.min(a,c)-r-.2&&Math.min(p.x,from?.x??p.x)<=Math.max(a,c)+r+.2&&Math.max(p.z,from?.z??p.z)>=Math.min(b,d)-r-.2&&Math.min(p.z,from?.z??p.z)<=Math.max(b,d)+r+.2))return false;
+  const margin=Math.max(.03,r)+.075,ox=from?.x??p.x,oz=from?.z??p.z,dx=p.x-ox,dz=p.z-oz;let first=1,hit=false;
+  // Swept circle versus each axis-aligned rail, so a running/jumping avatar or fast car cannot tunnel through it.
+  for(const [a,b,c,d] of FENCES){
+   const loX=Math.min(a,c)-margin,hiX=Math.max(a,c)+margin,loZ=Math.min(b,d)-margin,hiZ=Math.max(b,d)+margin;
+   const inside=(x,z)=>x>loX&&x<hiX&&z>loZ&&z<hiZ;
+   if(!from||inside(ox,oz)){
+    if(inside(p.x,p.z)){const gaps=[p.x-loX,hiX-p.x,p.z-loZ,hiZ-p.z],i=gaps.indexOf(Math.min(...gaps));
+     if(i===0)p.x=loX-.002;else if(i===1)p.x=hiX+.002;else if(i===2)p.z=loZ-.002;else p.z=hiZ+.002;hit=true}
+    // A spawn overlapping a rail may leave on its original side, never pass to the opposite side.
+    else if(from&&a===c&&(ox-a)*(p.x-a)<0&&oz>=loZ&&oz<=hiZ){p.x=ox<=a?loX-.002:hiX+.002;hit=true}
+    else if(from&&b===d&&(oz-b)*(p.z-b)<0&&ox>=loX&&ox<=hiX){p.z=oz<=b?loZ-.002:hiZ+.002;hit=true}
+    continue
+   }
+   let enter=0,exit=1,valid=true;
+   for(const [o,v,lo,hi] of [[ox,dx,loX,hiX],[oz,dz,loZ,hiZ]]){
+    if(Math.abs(v)<1e-9){if(o<=lo||o>=hi){valid=false;break}}
+    else{const t1=(lo-o)/v,t2=(hi-o)/v;enter=Math.max(enter,Math.min(t1,t2));exit=Math.min(exit,Math.max(t1,t2));if(enter>exit){valid=false;break}}
+   }
+   if(valid&&enter>=0&&enter<=exit&&enter<first){first=enter;hit=true}
+  }
+  if(first<1){const t=Math.max(0,first-.003/Math.max(.003,Math.hypot(dx,dz)));p.x=ox+dx*t;p.z=oz+dz*t}
+  return hit;
+ }
  const walls=[
   [-809,-578.5,29,.24],[-809,-521.5,29,.24],
   [-823.5,-565.75,.24,25.5],[-823.5,-541,.24,12],[-823.5,-525.5,.24,7],
@@ -27,7 +54,7 @@
  ];
  for(const z of [-577,-565,-552,-539,-525])for(const x of [-829.7,-820,-798])walls.push([x,z,.84,.84]);
  for(const z of [-537,-545,-555])for(const x of [-800,-804])walls.push([x,z-.02,3.05,.69]);
- for(let row=0;row<3;row++)for(let i=0;i<9;i++)if((i+row*3)%5!==1)walls.push([-812.1+i*2.8,-476+row*13.3,2.03,4.22]);
+ for(let row=0;row<3;row++)for(let i=0;i<9;i++)if((i+row*3)%5!==1)walls.push([-812.1+i*2.8,-476+row*13.3,2.38,5.18]);
  walls.push([-812,-501,12.6,1.15],[-827,-488,3.4,3.4],[-816,-525,4.65,1.17]);
  function protect(p,r,from=null){
   const safeHalf=Math.max(.35,BRIDGE.half-r-.085),end=BRIDGE.end-r-.06;
@@ -43,12 +70,12 @@
   return x!==p.x||z!==p.z;
  }
  function collide(p,r,from=null){
-  let hit=false;
+  let hit=protectFence(p,r,from);
   for(const [x,z,w,d] of walls){
    const dx=p.x-x,dz=p.z-z,a=w/2+r-Math.abs(dx),b=d/2+r-Math.abs(dz);
    if(a>0&&b>0){if(a<b)p.x+=dx<0?-a:a;else p.z+=dz<0?-b:b;hit=true}
   }
-  return protect(p,r,from)||hit;
+  return protectFence(p,r,from)||protect(p,r,from)||hit;
  }
  function cameraClip(tx,tz,ex,ez,y){
   if(!onBridge(tx,tz,y))return 1;
@@ -75,7 +102,7 @@
   return true;
  }
  const instances=new WeakMap();
- function build(T,parent,doc,residents=null){
+ function build(T,parent,doc,residents=null,vehicleProvider=null){
   const g=new T.Group();g.name='Terminal and boarding gate A1';parent.add(g);
   const m=(c,r=.6,e=0)=>new T.MeshStandardMaterial({color:c,roughness:r,emissive:e});
   const pearl=new T.MeshStandardMaterial({color:0xe1e5e4,roughness:.29,metalness:.32}),floor=m(0xcdd5d6,.28),blue=m(0x17374e),glass=new T.MeshPhysicalMaterial({color:0x338ace,transparent:true,opacity:.30,roughness:.10,metalness:.17,clearcoat:1,clearcoatRoughness:.07,depthWrite:false,side:T.DoubleSide}),grey=m(0x728691),chrome=new T.MeshStandardMaterial({color:0xbac6ce,roughness:.27,metalness:.75}),wood=m(0xb2a18c),navy=new T.MeshPhysicalMaterial({color:0x183f77,roughness:.39,clearcoat:.33,clearcoatRoughness:.38}),lit=new T.MeshBasicMaterial({color:0xfff5db});
@@ -96,7 +123,8 @@
   const b=(...a)=>box(g,...a);
   const groups=new Map(),vec=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3(),M=new T.Matrix4(),up=new T.Vector3(0,1,0);
   const unitBox=new T.BoxGeometry(1,1,1),unitCyl=new T.CylinderGeometry(.5,.5,1,12);
-  function instance(geo,mat,x,y,z,sx,sy,sz,rot=null){let by=groups.get(geo);if(!by)groups.set(geo,by=new Map());let list=by.get(mat);if(!list)by.set(mat,list=[]);vec.set(x,y,z);scale.set(sx,sy,sz);M.compose(vec,rot||q.identity(),scale);list.push(M.clone())}
+  let slotCapture=null;
+  function instance(geo,mat,x,y,z,sx,sy,sz,rot=null){let by=groups.get(geo);if(!by)groups.set(geo,by=new Map());let list=by.get(mat);if(!list)by.set(mat,list=[]);vec.set(x,y,z);scale.set(sx,sy,sz);M.compose(vec,rot||q.identity(),scale);const idx=list.length;list.push(M.clone());if(slotCapture)slotCapture.push({list,idx})}
   const ib=(w,h,d,mat,x,y,z,rot=null)=>instance(unitBox,mat,x,y,z,w,h,d,rot);
   const ic=(w,h,mat,x,y,z)=>instance(unitCyl,mat,x,y,z,w,h,w);
   function beam(a,c,diam,mat){const v=new T.Vector3().subVectors(c,a),mid=new T.Vector3().addVectors(a,c).multiplyScalar(.5);instance(unitCyl,mat,mid.x,mid.y,mid.z,diam,v.length(),diam,new T.Quaternion().setFromUnitVectors(up,v.normalize()))}
@@ -243,19 +271,28 @@
    for(let i=0;i<9;i++)ib(2.8,.012,.065,white,-812.1+i*2.8,BASE+.035,z-2.65);
    if(row<2)for(let i=0;i<6;i++)ib(2.3,.012,.08,white,-812+i*5,BASE+.035,z+6.5)
   }
+  const parking=[],parkKinds=['gmc','nissan','corolla','hilux','blazer','corvette','porsche'];
   const carGeo=rounded(1.87,.66,4.05,.19),cabGeo=rounded(1.64,.56,1.96,.14),glassCar=new T.MeshPhysicalMaterial({color:0x2c4a63,metalness:.5,roughness:.18,clearcoat:1}),tyreGeo=new T.CylinderGeometry(.35,.35,.19,14),rimGeo=new T.CylinderGeometry(.2,.2,.205,12);
   const carMats=[0xd6d9d7,0x243d56,0x7b8183,0xe5c39c,0x792e34].map(c=>new T.MeshPhysicalMaterial({color:c,roughness:.26,metalness:.42,clearcoat:1,clearcoatRoughness:.16}));
   const frontLight=m(0xf9f3d4,.26),redLight=m(0xb6212b,.22);
   for(let row=0;row<3;row++)for(let i=0;i<9;i++){
    if((i+row*3)%5===1)continue;const x=-812.1+i*2.8,z=-476+row*13.3,mat=carMats[(i*3+row)%carMats.length],dir=row%2===0?1:-1;
-   instance(carGeo,mat,x,BASE+.63,z,1,1,1);instance(cabGeo,glassCar,x,BASE+1.17,z-dir*.18,1,1,1);
-   ib(1.61,.055,1.82,mat,x,BASE+1.47,z-dir*.18);
+   const slot={x,z,dir,id:parkKinds[parking.length%parkKinds.length],tokens:[],model:null,shown:false};parking.push(slot);slotCapture=slot.tokens;
+   // Lightweight, distinct silhouettes remain visible while detailed models load or are far away.
+   const suv=['gmc','nissan','blazer'].includes(slot.id),pickup=slot.id==='hilux',sport=['porsche','corvette'].includes(slot.id);
+   const width=suv||pickup?1.12:sport?1.06:1,length=suv||pickup?1.22:sport?1.06:1,bodyH=suv||pickup?1.24:sport?.69:1;
+   const cabH=suv||pickup?1.42:sport?.67:1,cabL=pickup?.76:suv?1.28:sport?.86:1;
+   const bodyY=BASE+.36+.33*bodyH,cabY=bodyY+.33*bodyH+.28*cabH,cabZ=z+(pickup?.83:-.18)*dir;
+   instance(carGeo,mat,x,bodyY,z,width,bodyH,length);
+   instance(cabGeo,glassCar,x,cabY,cabZ,width,cabH,cabL);
+   ib(1.61*width,.055,1.82*cabL,mat,x,cabY+.30*cabH,cabZ);
+   if(pickup){ib(1.60,.13,1.42,dark,x,bodyY+.35,z-dir*1.27);for(const side of [-1,1])ib(.11,.26,1.45,mat,x+side*.86,bodyY+.43,z-dir*1.27)}
    for(const side of [-1,1]){
-    for(const dz of [-1.25,1.26]){const rot=new T.Quaternion().setFromAxisAngle(v(0,0,1),Math.PI/2);instance(tyreGeo,rubber,x+side*.89,BASE+.35,z+dz,1,1,1,rot);instance(rimGeo,chrome,x+side*.995,BASE+.35,z+dz,1,1,1,rot)}
-    ib(.38,.15,.06,frontLight,x+side*.63,BASE+.76,z+2.03*dir);ib(.38,.13,.06,redLight,x+side*.63,BASE+.74,z-2.03*dir);
-    ib(.16,.12,.24,mat,x+side*.98,BASE+1.14,z+dir*.56);
+    for(const dz of [-1.25,1.26]){const rot=new T.Quaternion().setFromAxisAngle(v(0,0,1),Math.PI/2),wh=suv||pickup?1.12:sport?.94:1;instance(tyreGeo,rubber,x+side*.89*width,BASE+.35*wh,z+dz*length,wh,1,wh,rot);instance(rimGeo,chrome,x+side*.995*width,BASE+.35*wh,z+dz*length,wh,1,wh,rot)}
+    ib(.38,.15,.06,frontLight,x+side*.63*width,bodyY+.13,z+2.03*length*dir);ib(.38,.13,.06,redLight,x+side*.63*width,bodyY+.11,z-2.03*length*dir);
+    ib(.16,.12,.24,mat,x+side*.98*width,cabY-.05,cabZ+dir*.56*cabL);
    }
-   ib(1.64,.1,.15,dark,x,BASE+.40,z+2.02*dir);
+   ib(1.64*width,.1,.15,dark,x,BASE+.40,z+2.02*length*dir);slotCapture=null;
   }
   // Plant beds, native desert landscaping, decorative barriers and parking lamps.
   const globeGeo=new T.SphereGeometry(1,12,8),frondGeo=new T.SphereGeometry(1,10,5);
@@ -279,12 +316,11 @@
   const fenceColor=m(0x71828a,.42),fenceTop=m(0x9aabb1,.30);
   function railing(x1,z1,x2,z2){
    const len=Math.hypot(x2-x1,z2-z1),n=Math.ceil(len/1.35),dx=(x2-x1)/n,dz=(z2-z1)/n;
-   for(let j=0;j<=n;j++)ib(.08,1.12,.08,fenceColor,x1+j*dx,BASE+.56,z1+j*dz);
-   for(let j=0;j<n;j++)for(const k of [.18,.38,.60,.82])ib(.035,.81,.035,fenceColor,x1+(j+k)*dx,BASE+.53,z1+(j+k)*dz);
-   for(const h of [.12,1.04])beam(v(x1,BASE+h,z1),v(x2,BASE+h,z2),.07,fenceTop)
+   for(let j=0;j<=n;j++)ib(.10,2.35,.10,fenceColor,x1+j*dx,BASE+1.175,z1+j*dz);
+   for(let j=0;j<n;j++)for(const k of [.18,.38,.60,.82])ib(.045,2.02,.045,fenceColor,x1+(j+k)*dx,BASE+1.13,z1+(j+k)*dz);
+   for(const h of [.14,1.16,2.23])beam(v(x1,BASE+h,z1),v(x2,BASE+h,z2),.07,fenceTop)
   }
-  railing(-837.6,-586,-837.6,-516);railing(-837.6,-504,-837.6,-431.5);railing(-837.6,-431.5,-773.5,-431.5);
-  railing(-773.5,-431.5,-773.5,-500);railing(-837.6,-586,-824,-586);
+  for(const segment of FENCES)railing(...segment);
   // The single public entrance is framed by an original welcoming gateway, not a checkpoint.
   for(const z of [-515.8,-504.2]){ic(.46,3.8,pearl,-837.1,BASE+1.9,z);ic(.70,.22,chrome,-837.1,BASE+.11,z)}
   b(1.0,.35,12.1,fascia,-837.1,BASE+3.95,-510);
@@ -301,7 +337,7 @@
    const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;const im=mesh(g,new T.PlaneGeometry(12.05,2.22),new T.MeshBasicMaterial({map:tex}),-812,BASE+1.43,-500.61);im.name='Airport bilingual name plaque';
   }
   // Batch static elements for mobile. Transparent panes are intentionally kept in a distinct material.
-  for(const [geo,by] of groups)for(const [mat,list] of by){const o=new T.InstancedMesh(geo,mat,list.length);for(let i=0;i<list.length;i++)o.setMatrixAt(i,list[i]);o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.name='Terminal detail batch';g.add(o)}
+  for(const [geo,by] of groups)for(const [mat,list] of by){const o=new T.InstancedMesh(geo,mat,list.length);for(let i=0;i<list.length;i++)o.setMatrixAt(i,list[i]);o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.name='Terminal detail batch';list.batch=o;g.add(o)}
 
   // Reuse the actual fully rigged game characters, not primitive mannequin meshes.
   const people=[],bagColors=[0x263b55,0x834c3f,0x687b79,0xcec2a9,0x34343f,0x915d49];
@@ -344,10 +380,27 @@
   const arr=[[gate.doorX,gate.doorZ+.65],[-792,gate.doorZ+.65],[-806,gate.doorZ+.65],[-811,-562],[-813,-544],[-811,-532],[-824,-532],[-835,-532]];
   const depWait=dep.slice(0,4),arrHall=arr.slice(3);
   function route(points){const dist=[0];for(let i=1;i<points.length;i++)dist.push(dist.at(-1)+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));return {points,dist,end:dist.at(-1)}}
-  instances.set(parent,{g,people,residents,dep:route(dep),arr:route(arr),depWait:route(depWait),arrHall:route(arrHall),elapsed:0,wasGate:null});return g;
+  instances.set(parent,{g,people,residents,parking,vehicleProvider,T,parkChanged:-Infinity,dep:route(dep),arr:route(arr),depWait:route(depWait),arrHall:route(arrHall),elapsed:0,wasGate:null});return g;
+ }
+ function updateParking(a,time,viewer){
+  if(!a.vehicleProvider||!viewer||time-a.parkChanged<.45)return;a.parkChanged=time;
+  const T=a.T,keep=new Set(a.parking.filter(s=>Math.hypot(s.x-viewer.x,s.z-viewer.z)<(s.shown?120:105)&&a.vehicleProvider(s.id)).sort((p,q)=>Math.hypot(p.x-viewer.x,p.z-viewer.z)-Math.hypot(q.x-viewer.x,q.z-viewer.z)).slice(0,window.frontierMobile?8:16));
+  const hidden=new T.Matrix4().makeScale(.00001,.00001,.00001);
+  for(const s of a.parking){
+   if(keep.has(s)&&!s.model){
+    const proto=a.vehicleProvider(s.id);if(!proto)continue;
+    const holder=new T.Group(),model=proto.clone(true);holder.add(model);model.position.set(0,0,0);model.rotation.set(0,0,0);
+    const b=new T.Box3().setFromObject(holder),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());
+    if(b.isEmpty()||!Number.isFinite(size.x)||size.x<.1||size.z<.1)continue;
+    model.position.set(-center.x,-b.min.y,-center.z);const fit=Math.min(1,2.24/size.x,5.02/size.z);
+    holder.scale.setScalar(fit);holder.position.set(s.x,BASE+.005,s.z);holder.rotation.y=s.dir>0?0:Math.PI;holder.name='Airport parked '+s.id;holder.userData.parkedModelId=s.id;holder.traverse(o=>{if(o.isMesh)o.castShadow=!window.frontierMobile});a.g.add(holder);s.model=holder;
+   }
+   const shown=keep.has(s)&&!!s.model;if(s.model)s.model.visible=shown;if(shown===s.shown)continue;s.shown=shown;
+   for(const {list,idx} of s.tokens){list.batch.setMatrixAt(idx,shown?hidden:list[idx]);list.batch.instanceMatrix.needsUpdate=true}
+  }
  }
  function update(parent,dt,atGate,time,viewer=null){
-  const a=instances.get(parent);if(!a)return;
+  const a=instances.get(parent);if(!a)return;updateParking(a,time,viewer);
   if(a.wasGate!==atGate){a.elapsed=0;a.wasGate=atGate}
   a.elapsed+=dt;
   const candidates=[];
@@ -373,5 +426,5 @@
   }
  }
 
- window.FrontierTerminal={gate,BRIDGE,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
+ window.FrontierTerminal={gate,BRIDGE,FENCES,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
 })();

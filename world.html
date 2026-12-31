@@ -128,8 +128,8 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <link rel="stylesheet" href="./assets/garage.css?v=hilux20">
 <link rel="stylesheet" href="./assets/hud-icons.css?v=icons21">
 <script src="./assets/flight-interior.js?v=cabin27"></script>
-<script src="./assets/flight-terminal.js?v=terminal28"></script>
-<script src="./assets/airport.js?v=terminal28"></script>
+<script src="./assets/flight-terminal.js?v=parking29"></script>
+<script src="./assets/airport.js?v=parking29"></script>
 <link rel="stylesheet" href="./assets/airport.css?v=passenger25">
 </head><body>
 <canvas id="cv"></canvas>
@@ -1912,7 +1912,7 @@ function aiStep(dt){
   // Ease toward the centre for the turnaround instead of jumping across lanes.
   const offset=(rd.kind==='highway'?7.8:rd.kind==='urban'?3.9:2.7)*sst(0,12,nearEnd);
   const oldX=V.x,oldZ=V.z;
-  V.x=p.x-fz/len*offset;V.z=p.z+fx/len*offset;V.th=Math.atan2(fx,fz);place(V.g,V.x,V.z,V.th);
+  V.x=p.x-fz/len*offset;V.z=p.z+fx/len*offset;V.th=Math.atan2(fx,fz);if(AIRPORT.protectFence(V,vRad(V)+Math.max(...vOff(V).map(Math.abs)),{x:oldX,z:oldZ})){V.x=oldX;V.z=oldZ;a.d=-a.d;a.speed=0;}place(V.g,V.x,V.z,V.th);
   if(dt>0&&!S.car&&!S.dead)combat.car(V,V.x,V.g.position.y,V.z,V.th,Math.min(a.speed,Math.hypot(V.x-oldX,V.z-oldZ)/dt),V.big);
  }
 }
@@ -1966,7 +1966,7 @@ function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z;const road=roadInfo(V.x,V.z),on
   }
   h=resolveV(tmp,vRad(V),V)||h;if(h){V.x+=tmp.x-ox;V.z+=tmp.z-oz;V.vx*=.6;V.vz*=.6}});
  // Keep collision corrections from pushing the vehicle through a barrier.
- {const x=V.x,z=V.z;V.x=oldX;V.z=oldZ;[V.x,V.z]=collideRoadRail(V,x,z)}
+ {const x=V.x,z=V.z;V.x=oldX;V.z=oldZ;[V.x,V.z]=collideRoadRail(V,x,z);if(AIRPORT.protectFence(V,vRad(V)+Math.max(...vOff(V).map(Math.abs)),{x:oldX,z:oldZ})){V.vx=0;V.vz=0}}
  if(!V.wheels&&(Math.abs(vr)>3.2||(hb&&sp>6))&&Math.random()<.9)[1.1,-1.1].forEach(k=>emitSmoke(V.x-s2*1.8+c2*k,surfaceAt(V.x,V.z)+.3,V.z-c2*1.8-s2*k,V.vx*-.1,V.vz*-.1));
  place(V.g,V.x,V.z,V.th);if(V.wheels){
   const follow=1-Math.exp(-9*dt);
@@ -2790,7 +2790,7 @@ const sheep=[];SITES.camps.forEach((c,ci)=>{const n=14+(ci*5)%7;for(let i=0;i<n;
 const sheepM=new THREE.InstancedMesh(mergeG(sl),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),Math.max(1,sheep.length));sheepM.castShadow=sheepM.receiveShadow=true;sheepM.frustumCulled=false;scene.add(sheepM);
 sheep.forEach((s,i)=>{const b=rnd(i,0,707),t=b<.15?[.7,.55,.42]:b<.25?[.5,.45,.4]:[.95+.1*b,.95+.1*b,.95+.1*b];sheepM.setColorAt(i,col.setRGB(...t))});
 const turn=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*Math.min(1,k),EU=new THREE.Euler(0,0,0,'YXZ'),QQ=new THREE.Quaternion(),SM=new THREE.Matrix4(),SP=new THREE.Vector3(),SS=new THREE.Vector3(),sp2={x:0,z:0};
-function walkAgent(n,v,dt,rad){sp2.x=n.x+Math.sin(n.h)*v*dt;sp2.z=n.z+Math.cos(n.h)*v*dt;resolve(sp2,rad);resolveV(sp2,rad,null);if(Math.hypot(sp2.x-CITY.x,sp2.z-CITY.z)<150||isW(sp2.x,sp2.z)||Math.abs(sp2.x)>HALF-12||Math.abs(sp2.z)>HALF-12){n.h+=2.6;n.t=Math.min(n.t,1.2);return false}n.x=sp2.x;n.z=sp2.z;return true}
+function walkAgent(n,v,dt,rad){sp2.x=n.x+Math.sin(n.h)*v*dt;sp2.z=n.z+Math.cos(n.h)*v*dt;resolve(sp2,rad,n);resolveV(sp2,rad,null);AIRPORT.protectFence(sp2,rad,n);if(Math.hypot(sp2.x-CITY.x,sp2.z-CITY.z)<150||isW(sp2.x,sp2.z)||Math.abs(sp2.x)>HALF-12||Math.abs(sp2.z)>HALF-12){n.h+=2.6;n.t=Math.min(n.t,1.2);return false}n.x=sp2.x;n.z=sp2.z;return true}
 function sheepStep(dt,tm){sheep.forEach((s,i)=>{s.t-=dt;const pd=Math.hypot(s.x-S.x,s.z-S.z);let v=0;
  if(pd<10&&!S.over&&!S.car){s.h=turn(s.h,Math.atan2(s.x-S.x,s.z-S.z),dt*5);v=3.4;s.st=1}
  else{if(s.t<=0){if(s.st===0){s.st=1;s.t=3+Math.random()*5;const far=Math.hypot(s.x-s.cx,s.z-s.cz)>85;s.h=far?Math.atan2(s.cx-s.x,s.cz-s.z)+(Math.random()-.5):Math.random()*6.28}else{s.st=0;s.t=4+Math.random()*7}}if(s.st===1)v=.9}
@@ -3480,7 +3480,7 @@ function walk(dt,f,r,tm){
  if(!mv&&Math.hypot(locomotion.vx,locomotion.vz)<.025)locomotion.vx=locomotion.vz=0;
  S.x=lostIsland.worldX(S.x+locomotion.vx*dt);S.z=clamp(S.z+locomotion.vz*dt,-HALF+4,HALF-4);
  if(window.landmarkLift?.roof)window.landmarkLift.resolveDeck(S,.45);
- else if(!S.over){window.encounters?.collide();tmp.x=S.x;tmp.z=S.z;const from={x:oldX,z:oldZ,y:S.y};resolve(tmp,.45,from);resolveV(tmp,.45,null);window.frontierSurvival?.collide(tmp,.45);window.islandHunt?.collide(tmp);AIRPORT.protectBridge(tmp,.45,from);S.x=tmp.x;S.z=tmp.z}
+ else if(!S.over){window.encounters?.collide();tmp.x=S.x;tmp.z=S.z;const from={x:oldX,z:oldZ,y:S.y};resolve(tmp,.45,from);resolveV(tmp,.45,null);window.frontierSurvival?.collide(tmp,.45);window.islandHunt?.collide(tmp);AIRPORT.protectBridge(tmp,.45,from);AIRPORT.protectFence(tmp,.45,from);S.x=tmp.x;S.z=tmp.z}
  // Low training gate has clearance only for sliding or crawling.
  if(Math.abs(S.x-635)<1.78&&Math.abs(S.z+180)<.48&&!moves?.sliding&&expedition.speed!==.82&&S.y<surfaceAt(S.x,S.z)+1.5){
   S.z=-180+(oldZ>=-180?.49:-.49);locomotion.vz=0;
@@ -3499,6 +3499,7 @@ function walk(dt,f,r,tm){
   if(speed>1.2&&Math.random()<Math.min(.95,dt*24))emitMountainDust(S.x-mountainSlide.vx*.16,surfaceAt(S.x,S.z)+.08,S.z-mountainSlide.vz*.16,mountainSlide.vx,mountainSlide.vz,Math.min(2,speed/5));
   if(speed>3.2)spawnMountainRock(dx,dz,speed);
  }else if(!steep||!wasGrounded){mountainSlide.active=false;mountainSlide.vx*=Math.exp(-dt*5);mountainSlide.vz*=Math.exp(-dt*5)}
+ if(!S.over&&AIRPORT.protectFence(S,.45,{x:oldX,z:oldZ})){locomotion.vx=0;locomotion.vz=0;mountainSlide.vx=0;mountainSlide.vz=0}
  stepMountainDust(dt);stepMountainRocks(dt,tm);
  const lift=window.landmarkLift;
  if(lift?.roof&&!lift.riding&&Math.hypot(S.x-lift.x,S.z-lift.z)>=20){
@@ -4338,7 +4339,7 @@ window.snowPlay=window.FrontierSnowPlay.create({
   return items;
  }
 });
-flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,walkInput:()=>({x:J.x,y:J.y}),ground:surfaceAt,clear:clearInput,msg,icon:key=>window.HudIcons.svg(key),weather:()=>({light:A.L,cover:A.cl}),ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!window.landmarkLift?.riding&&!expedition.busy&&!gear.open&&!window.encounters?.carrying});
+flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,vehicleProvider:id=>worldVehicleModels.get(id),walkInput:()=>({x:J.x,y:J.y}),ground:surfaceAt,clear:clearInput,msg,icon:key=>window.HudIcons.svg(key),weather:()=>({light:A.L,cover:A.cl}),ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!window.landmarkLift?.riding&&!expedition.busy&&!gear.open&&!window.encounters?.carrying});
  const aircraftPrototype=flight.plane.clone(true);aircraftPrototype.position.set(0,0,0);aircraftPrototype.rotation.set(0,0,0);aircraftPrototype.visible=true;worldVehicleModels.set('a321neo',aircraftPrototype);
  worldMP.bindGame(worldGame);
 requestAnimationFrame(frame);scheduleDistantDetails();}
