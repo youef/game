@@ -106,7 +106,7 @@ window.createResidents=function(pose){
     u.rotate('Forearm'+k,.79,0,-.34*sign);
    }
   }
-  F.clothMotion(a,t,speed,breeze,g.rotation.y);
+  F.clothMotion(a,t,u.carriedPose?0:speed,u.carriedPose?0:breeze,g.rotation.y,0,0,null,u.carriedPose||0);
   const blink=(t+phase)%4.2;
   F.expression(a,blink<.2?Math.sin(blink*15.7):0,0);
  }

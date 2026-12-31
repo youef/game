@@ -1,5 +1,5 @@
 // Keep the same scene node through contact, combat, carrying and recovery.
-window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,residents,ground,pose,ready,character}){
+window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,residents,ground,pose,rig,ready,character}){
  const active=new Map(),contacts=new WeakSet(),pick=a=>a[Math.floor(Math.random()*a.length)];
  let reply=null,held=null,time=0,speakAt=0;
  function* people(){
@@ -64,7 +64,7 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   if(a.basic){g.remove(a.basic);FrontierCrew.release(a.basic)}
   if(g.userData.actor)g.userData.actor.visible=true;
   g.userData.sit=a.sit;g.position.copy(a.home);g.rotation.set(0,a.yaw,0,'XYZ');
-  g.userData.encounter=g.userData.replaced=false;n.health=undefined;n.down=n.engaged=n.changed=false;active.delete(n);
+  g.userData.carriedPose=0;g.userData.encounter=g.userData.replaced=false;n.health=undefined;n.down=n.engaged=n.changed=false;active.delete(n);
  }
  function nearest(){
   let target=null,r=2.3;
@@ -135,6 +135,8 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   apology.style.display=reply?'flex':'none';
   for(const [n,a] of active){
    const g=n.g,p=g.position,u=g.userData;
+   const ramp=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+   u.carriedPose=n===held?ramp((time-a.lift.at)/.55):a.release?1-ramp((time-a.release.at)/.45):0;
    if(n!==held&&time>a.until){restore(n,a);continue}
    if(!n.role)residents.animate(g,!n.down&&dist(p)>1.5&&dist(p)<4&&!n.fixed?1.65:0,t,0,0,0);
    if(n.role&&u.rotate){
@@ -156,9 +158,15 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
      p.copy(a.lift.p).lerp(target,amount);g.quaternion.copy(a.lift.q).slerp(rotation,amount);
      window.motionPose('carry',(name,x,y,z)=>pose(name,x,y,z,amount),t);
      const victimPose=a.rotateBasic||u.rotate;
-     if(victimPose)window.motionPose('carried',victimPose,t);
+     if(victimPose)window.motionBlendPose('downed','carried',amount,victimPose,t);
+     const actor=a.basic||u.actor||g;
+     if(amount>.6&&rig)window.motionCarrySupport(rig,actor,yaw,ease((amount-.6)/.4));
+     if((a.basic||n.role&&u.actor)&&actor)window.FrontierCrew.clothMotion(actor,t,0,0,0,0,0,null,u.carriedPose);
+
     }else{
-     const victimPose=a.rotateBasic||u.rotate;if(victimPose)window.motionPose('downed',victimPose,t);
+     const victimPose=a.rotateBasic||u.rotate;
+     if(victimPose)window.motionBlendPose('downed','carried',u.carriedPose,victimPose,t);
+     if((a.basic||n.role&&u.actor))window.FrontierCrew.clothMotion(a.basic||u.actor,t,0,0,0,0,0,null,u.carriedPose);
      const f=Math.min(1,(time-a.hurt)*3.2);
      const target=a.floor.clone();target.y+=.22*f;
      if(a.release){

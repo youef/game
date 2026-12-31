@@ -753,18 +753,23 @@
  // Keep shared skin buffers immutable. Only the dyed material owns the lift.
  function hemControl(mat){
   if(mat.userData.hemLift)return mat.userData.hemLift;
-  const lift=mat.userData.hemLift={value:0},seat=mat.userData.hemSeat={value:0},support=mat.userData.hemSupport={value:new window.THREE.Vector4(0,0,0,0)},edge=mat.userData.hemEdge={value:new window.THREE.Vector2(.13,.13)},prior=mat.onBeforeCompile,key=mat.customProgramCacheKey();
-  mat.customProgramCacheKey=()=>key+'|raised-hem-seated-v3';
+  const lift=mat.userData.hemLift={value:0},seat=mat.userData.hemSeat={value:0},carry=mat.userData.hemCarry={value:0},support=mat.userData.hemSupport={value:new window.THREE.Vector4(0,0,0,0)},edge=mat.userData.hemEdge={value:new window.THREE.Vector2(.13,.13)},prior=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+  mat.customProgramCacheKey=()=>key+'|raised-hem-seated-carry-v4';
   mat.onBeforeCompile=function(sh,r){
-   prior.call(this,sh,r);sh.uniforms.hemLift=lift;sh.uniforms.hemSeat=seat;sh.uniforms.hemSupport=support;sh.uniforms.hemEdge=edge;
-   sh.vertexShader='uniform float hemLift; uniform float hemSeat; uniform vec4 hemSupport; uniform vec2 hemEdge;\n'+sh.vertexShader.replace('#include <morphtarget_vertex>',`
+   prior.call(this,sh,r);sh.uniforms.hemLift=lift;sh.uniforms.hemSeat=seat;sh.uniforms.hemCarry=carry;sh.uniforms.hemSupport=support;sh.uniforms.hemEdge=edge;
+   sh.vertexShader='uniform float hemLift; uniform float hemSeat; uniform float hemCarry; uniform vec4 hemSupport; uniform vec2 hemEdge;\n'+sh.vertexShader.replace('#include <morphtarget_vertex>',`
     #include <morphtarget_vertex>
     float skirtWeight=1.-smoothstep(.18,.89,position.y);
     transformed.y+=hemLift*skirtWeight*(.09+.14*smoothstep(-.18,.18,position.z)+.05*smoothstep(0.,.22,-position.x));
     // Raise the hanging hem further at the front; taper the flare rather
     // than widening the skirt as the knees bend.
     transformed.y+=hemSeat*skirtWeight*(.22+.15*smoothstep(-.17,.16,position.z));
-    transformed.x*=1.-hemSeat*skirtWeight*.055;`).replace('#include <skinning_vertex>',`
+    transformed.x*=1.-hemSeat*skirtWeight*.055;
+    // A horizontal thobe hangs nearer the relaxed legs instead of forming
+    // a stiff fan. The garment stays full coverage.
+    transformed.x*=1.-hemCarry*skirtWeight*.17;
+    transformed.z*=1.-hemCarry*skirtWeight*.11;
+    transformed.y+=hemCarry*skirtWeight*.085;`).replace('#include <skinning_vertex>',`
     #include <skinning_vertex>
     // The bones have now deformed the thobe. Rest the skirt on the seat
     // top behind the measured curb edge, and keep the front above ground.
@@ -779,7 +784,7 @@
   };
   mat.needsUpdate=true;return lift;
  }
- function clothMotion(root,time,speed=0,breeze=0,yaw=0,grade=0,seated=0,contact=null){
+ function clothMotion(root,time,speed=0,breeze=0,yaw=0,grade=0,seated=0,contact=null,carried=0){
   const actor=actors.get(root);
   if(actor?.thobe){
    const lift=hemControl(actor.pieces.top0.material);
@@ -787,6 +792,8 @@
    lift.value+=(target-lift.value)*(1-Math.exp(-12*Math.min(.12,Math.abs(time-(actor.hemTime??time-.033)))));
    const seat=actor.pieces.top0.material.userData.hemSeat;
    if(seat)seat.value+=(clamp(seated)-seat.value)*(1-Math.exp(-15*Math.min(.12,Math.abs(time-(actor.hemTime??time-.033)))));
+   const carry=actor.pieces.top0.material.userData.hemCarry;
+   if(carry)carry.value+=(clamp(carried)-carry.value)*(1-Math.exp(-14*Math.min(.12,Math.abs(time-(actor.hemTime??time-.033)))));
    const support=actor.pieces.top0.material.userData.hemSupport,edge=actor.pieces.top0.material.userData.hemEdge;
    if(support){
     if(contact&&seated>0){support.value.set(contact.leftFloor,contact.rightFloor,contact.top,contact.curb?2:1);

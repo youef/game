@@ -240,6 +240,15 @@ window.createWorldMultiplayer=function(){
       if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving,now-(p.swingAt??-Infinity),p.seq,t.swim,t.pace,t.gesture,t.upper);
     }
     const local=game.snapshot(),remoteVehicles=new Map();
+    // Both bodies have now been animated at their interpolated locations.
+    // Match wrists to the partner's actual torso/knees for observers too.
+    for(const [key,p] of peers){
+      const t=p.target;if(t?.gesture!=='carry'||!t.partner||!p.body)continue;
+      const other=peers.get(t.partner),victim=t.partner===id?game.carryRig?.():other?.body;
+      const target=t.partner===id?local:other?.target;
+      if(victim&&target?.gesture==='carried'&&target.partner===key)
+        window.motionCarrySupport?.(p.body,victim,p.root.rotation.y,1);
+    }
     for(const [key,p] of peers){
       const ref=p.target?.vehicleRef;
       p.root.visible=true;

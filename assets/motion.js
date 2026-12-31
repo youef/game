@@ -118,10 +118,61 @@ window.motionPlantFeet=function(root,ground,kind,blend=1,time=0){
  }
  return contacts;
 };
+window.motionCarryPitch=-1.43;
 // Shared cradle anchor: head on the carrier's left, chest facing upward, not behind the neck.
 window.motionCarryAnchor=(x,y,z,yaw,scale=1,t=0)=>{
- const side=-.82*scale,front=.50,up=1.055+.012*Math.sin(t*7);
- return {x:x+side*Math.cos(yaw)+front*Math.sin(yaw),y:y+up,z:z-side*Math.sin(yaw)+front*Math.cos(yaw),yaw:yaw-Math.PI/2,pitch:-1.48};
+ const side=-.78*scale,front=.43,up=1.015+.008*Math.sin(t*5);
+ return {x:x+side*Math.cos(yaw)+front*Math.sin(yaw),y:y+up,z:z-side*Math.sin(yaw)+front*Math.cos(yaw),yaw:yaw-Math.PI/2,pitch:window.motionCarryPitch};
+};
+// Match both carrier wrists to the actual casualty skeleton. Arm lengths
+// remain constant; elbow poles point down and out, so hands never reach
+// over the shoulder or through the victim's chest.
+window.motionCarrySupport=function(carrier,victim,yaw,amount=1){
+ const T=window.THREE,V=T.Vector3,Q=T.Quaternion;
+ const get=(root,name)=>root?.getObjectByName(name)||root?.getObjectByName(name.replace('.','_'));
+ const body=get(victim,'Body'),head=get(victim,'Head'),knees=['L','R'].map(side=>get(victim,'Shin.'+side));
+ if(!body||!head||knees.some(k=>!k)||!carrier)return [];
+ carrier.updateWorldMatrix(true,false);victim.updateWorldMatrix(true,false);
+ const origin=carrier.getWorldPosition(new V()),forward=new V(Math.sin(yaw),0,Math.cos(yaw)),right=new V(Math.cos(yaw),0,-Math.sin(yaw));
+ const bodyPosition=body.getWorldPosition(new V());
+ if(origin.distanceTo(bodyPosition)>2.3)return [];
+ const scale=victim.getWorldScale(new V()).y||1;
+ const targets=[
+  bodyPosition.clone().lerp(head.getWorldPosition(new V()),.48).add(new V(0,-.135*scale,0)).addScaledVector(forward,-.018),
+  knees[0].getWorldPosition(new V()).lerp(knees[1].getWorldPosition(new V()),.5).add(new V(0,-.115*scale,0)).addScaledVector(forward,-.018)
+ ];
+ function aim(bone,child,target){
+  bone.parent.updateWorldMatrix(true,false);
+  const desired=bone.parent.worldToLocal(target.clone()).sub(bone.position).normalize(),current=child.position.clone().applyQuaternion(bone.quaternion).normalize();
+  if(desired.lengthSq()>.01&&current.lengthSq()>.01){bone.quaternion.premultiply(new Q().setFromUnitVectors(current,desired));bone.updateWorldMatrix(true,true)}
+ }
+ const result=[],weight=Math.max(0,Math.min(1,amount));
+ for(let i=0;i<2;i++){
+  const side=i===0?'L':'R',s=i===0?1:-1,[arm,fore,hand]=['Arm.','Forearm.','Hand.'].map(n=>get(carrier,n+side));
+  if(!arm||!fore||!hand){result.push(null);continue}
+  const start=arm.getWorldPosition(new V()),l1=fore.getWorldPosition(new V()).distanceTo(start),l2=hand.getWorldPosition(new V()).distanceTo(fore.getWorldPosition(new V()));
+  const direction=targets[i].clone().sub(start),raw=direction.length();
+  if(raw<.03){result.push(null);continue}
+  direction.divideScalar(raw);const d=Math.min(l1+l2-.012,Math.max(Math.abs(l1-l2)+.022,raw)),wrist=start.clone().addScaledVector(direction,d);
+  const along=(l1*l1-l2*l2+d*d)/(2*d),height=Math.sqrt(Math.max(0,l1*l1-along*along));
+  const pole=new V(0,-1,0).addScaledVector(right,s*.42);pole.addScaledVector(direction,-pole.dot(direction)).normalize();
+  const elbow=start.clone().addScaledVector(direction,along).addScaledVector(pole,height);
+  const old=[arm.quaternion.clone(),fore.quaternion.clone(),hand.quaternion.clone()];
+  aim(arm,fore,elbow);aim(fore,hand,wrist);
+  // Palm plane is horizontal under the casualty; fingers point away from
+  // the carrier. This also prevents the upturned wrist in the old pose.
+  const palm=new T.Matrix4().makeBasis(right.clone().negate(),forward,new V(0,1,0));
+  hand.quaternion.copy(hand.parent.getWorldQuaternion(new Q()).invert().multiply(new Q().setFromRotationMatrix(palm)));
+  const solved=[arm.quaternion.clone(),fore.quaternion.clone(),hand.quaternion.clone()];
+  for(let j=0;j<3;j++)[arm,fore,hand][j].quaternion.copy(old[j]).slerp(solved[j],weight);
+  arm.updateWorldMatrix(true,true);
+  result.push({target:targets[i],wrist:hand.getWorldPosition(new V()),error:hand.getWorldPosition(new V()).distanceTo(targets[i])});
+ }
+ return result;
+};
+window.motionBlendPose=function(from,to,amount,pose,t){
+ const a={},b={};window.motionPose(from,(n,x,y,z)=>a[n]=[x,y,z],t);window.motionPose(to,(n,x,y,z)=>b[n]=[x,y,z],t);
+ for(const n of new Set([...Object.keys(a),...Object.keys(b)])){const p=a[n]||[0,0,0],q=b[n]||[0,0,0];pose(n,...p.map((v,i)=>v+(q[i]-v)*amount))}
 };
 window.motionPose=function(kind,pose,t){
  const wave=Math.sin(8*t),breath=Math.sin(2.3*t);
@@ -150,7 +201,7 @@ window.motionPose=function(kind,pose,t){
  // A bent-elbow cradle at waist/chest height. The opposite character rests on
  // the left forearm at the back and the right forearm near the knees.
  if(kind==='carry'){
-  pose('Body',.06,0,0);pose('Head',.09,0,0);
+  pose('Body',.045,0,0);pose('Head',.06,0,0);
   for(const side of [1,-1]){
    const key=side>0?'.L':'.R';
    pose('Arm'+key,.62,side*.27,side*.14);
@@ -169,12 +220,15 @@ window.motionPose=function(kind,pose,t){
   return;
  }
  if(kind==='carried'){
-  pose('Root',0,0,0);pose('Body',.08,0,0);pose('Head',-.07,0,.03);
+  pose('Root',0,0,0);pose('Body',.14,0,0);pose('Head',.20,-.12,.035);
   for(const side of [1,-1]){
    const key=side>0?'.L':'.R';
-   pose('Thigh'+key,.24,0,side*.055);
-   pose('Shin'+key,-.72,0,0);pose('Foot'+key,.16,0,0);
-   pose('Arm'+key,.53,0,side*.13);pose('Forearm'+key,.90,0,-side*.30);pose('Hand'+key,-.13,0,0);
+   pose('Thigh'+key,.48+(side>0?.025:-.025),0,side*.045);
+   pose('Shin'+key,-1.02,0,0);pose('Foot'+key,.30,0,0);
+   // Rest the forearms across the abdomen, rather than reaching upward.
+   pose('Arm'+key,side>0?.07:.08,side*.30,side*.01);
+   pose('Forearm'+key,side>0?1.84:1.52,side*(side>0?.28:.36),-side*.80);
+   pose('Hand'+key,-.12,side*.08,-side*.06);
   }
   return;
  }
@@ -395,7 +449,7 @@ window.createMotion=function(c){
    window.motionPlantFeet(rig,c.ground,action,blend,t);upper();
    return;
   }
-  if(action==='carried'){rig.rotation.x=-1.48;rig.position.set(0,0,0)}
+  if(action==='carried'){rig.rotation.x=window.motionCarryPitch;rig.position.set(0,0,0)}
   if(action==='slide'){
    rig.position.y=-.63;pose('Body',-.47,0,0);
    for(const s of ['L','R']){pose('Thigh.'+s,s==='L'?1.52:2,0,0);pose('Shin.'+s,s==='L'?-.14:-1,0,0)}
@@ -411,9 +465,13 @@ window.createMotion=function(c){
   }
   const weight=gesture===action?Math.min(1,poseTime*5,left*5):1;
   if(action)window.motionPose(action,(name,x,y,z)=>pose(name,x,y,z,weight),t);
+  if(action==='carry'&&request?.accepted&&request.lead){
+   const peer=new Map(mp.targets()).get(request.id);
+   if(peer?.target?.gesture==='carried'&&peer.root)window.motionCarrySupport(rig,peer.root,S.fa,1);
+  }
  }
  return {before,after,cancel,select,show,toggleSeat,
-  get sitting(){return !!seat},get seatBlend(){return seat?blend:0},get posing(){return !!(seat||action||gesture||slide||request?.accepted)},
+  get sitting(){return !!seat},get seatBlend(){return seat?blend:0},get carried(){return action==='carried'},get posing(){return !!(seat||action||gesture||slide||request?.accepted)},
   packet:()=>({gesture:action,upper:seat?gesture:'',invite:request?.k||'',partner:request?.id||''}),
   ui(){const ok=c.ready();btn.style.display=ok?'block':'none';if(ok)sitUI();else{sit.style.display='none';show(false);cancel()}},
   sprint(touch=false){const t=performance.now();if(t-last<330&&rest<=0){boost=.85;if(touch)S.run=true;last=-1000;return true}last=t},
