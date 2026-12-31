@@ -21,8 +21,14 @@
   // The gate opening now lines up with the bridge's center, not the edge.
   [-794.5,(-578.5+BRIDGE.z-BRIDGE.half)/2,.24,BRIDGE.z-BRIDGE.half+578.5],
   [-794.5,(BRIDGE.z+BRIDGE.half-521.5)/2,.24,-521.5-(BRIDGE.z+BRIDGE.half)],
-  [-811,-625,14,13]
+  [-811,-625,14,13],
+  // Fictional public furniture and independent pavilion, not real-site coordinates.
+  [-826,-470,13,12],[-817,-565,2.5,3.3],[-817,-568.6,2.5,3.3],[-817,-572.2,2.5,3.3],[-817,-575.8,2.5,3.3]
  ];
+ for(const z of [-577,-565,-552,-539,-525])for(const x of [-829.7,-820,-798])walls.push([x,z,.84,.84]);
+ for(const z of [-537,-545,-555])for(const x of [-800,-804])walls.push([x,z-.02,3.05,.69]);
+ for(let row=0;row<3;row++)for(let i=0;i<9;i++)if((i+row*3)%5!==1)walls.push([-812.1+i*2.8,-476+row*13.3,2.03,4.22]);
+ walls.push([-812,-501,12.6,1.15],[-827,-488,3.4,3.4],[-816,-525,4.65,1.17]);
  function protect(p,r,from=null){
   const safeHalf=Math.max(.35,BRIDGE.half-r-.085),end=BRIDGE.end-r-.06;
   const before=from&&onBridge(from.x,from.z,from.y),entered=onBridge(p.x,p.z,from?.y);
@@ -72,57 +78,231 @@
  function build(T,parent,doc,residents=null){
   const g=new T.Group();g.name='Terminal and boarding gate A1';parent.add(g);
   const m=(c,r=.6,e=0)=>new T.MeshStandardMaterial({color:c,roughness:r,emissive:e});
-  const pearl=m(0xd8dfe0),floor=m(0xbec5c7,.52),blue=m(0x17374e),glass=new T.MeshStandardMaterial({color:0x9bc6dd,transparent:true,opacity:.20,roughness:.18,depthWrite:false,side:T.DoubleSide}),grey=m(0x728691),chrome=m(0xa9bdc9,.34),wood=m(0xac9677),navy=m(0x263c59,.86),lit=new T.MeshBasicMaterial({color:0xf0f8ff});
+  const pearl=new T.MeshStandardMaterial({color:0xe1e5e4,roughness:.29,metalness:.32}),floor=m(0xcdd5d6,.28),blue=m(0x17374e),glass=new T.MeshPhysicalMaterial({color:0x338ace,transparent:true,opacity:.30,roughness:.10,metalness:.17,clearcoat:1,clearcoatRoughness:.07,depthWrite:false,side:T.DoubleSide}),grey=m(0x728691),chrome=new T.MeshStandardMaterial({color:0xbac6ce,roughness:.27,metalness:.75}),wood=m(0xb2a18c),navy=new T.MeshPhysicalMaterial({color:0x183f77,roughness:.39,clearcoat:.33,clearcoatRoughness:.38}),lit=new T.MeshBasicMaterial({color:0xfff5db});
+  const stone=m(0xb2b8b5,.52),rubber=m(0x222c32,.91),fascia=new T.MeshStandardMaterial({color:0xbeb8ac,metalness:.66,roughness:.31}),soffit=m(0xc2cbd0,.59),dark=m(0x202b33,.34),white=m(0xf3f5ef,.36),gold=m(0xf2c441,.6);
+  floor.emissive.setHex(0x839298);floor.emissiveIntensity=.095;soffit.emissive.setHex(0x7c8990);soffit.emissiveIntensity=.10;
+  // A compact procedural stone tile; subtle veins, polished finish and narrow joints.
   if(doc){
-   const tile=doc.createElement('canvas');tile.width=tile.height=128;const ctx=tile.getContext('2d');
-   ctx.fillStyle='#dce0df';ctx.fillRect(0,0,128,128);ctx.fillStyle='#c3cbcc';ctx.fillRect(0,0,2,128);ctx.fillRect(0,0,128,2);
-   ctx.fillStyle='#f1f4f3';ctx.fillRect(2,2,124,1);ctx.fillRect(2,2,1,124);
-   const map=new T.CanvasTexture(tile);map.encoding=T.sRGBEncoding;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(16,30);floor.map=map;
+   const tile=doc.createElement('canvas');tile.width=tile.height=256;const ctx=tile.getContext('2d');
+   ctx.fillStyle='#d6dcdd';ctx.fillRect(0,0,256,256);
+   let seed=85;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+   for(let i=0;i<2200;i++){const v=rand(),x=rand()*256,y=rand()*256;ctx.fillStyle=v>.5?'rgba(255,255,255,.075)':'rgba(83,108,119,.042)';ctx.fillRect(x,y,1+rand()*16,1+rand()*4)}
+   for(let i=0;i<9;i++){ctx.beginPath();ctx.moveTo(-10,rand()*256);ctx.bezierCurveTo(95,rand()*256,165,rand()*256,270,rand()*256);ctx.strokeStyle='rgba(87,113,126,.055)';ctx.lineWidth=1+rand()*2;ctx.stroke()}
+   ctx.fillStyle='#a9b1b4';ctx.fillRect(0,0,256,2);ctx.fillRect(0,0,2,256);ctx.fillStyle='#f1f4f3';ctx.fillRect(2,2,252,1);ctx.fillRect(2,2,1,252);
+   const map=new T.CanvasTexture(tile);map.encoding=T.sRGBEncoding;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(24,45);floor.map=map;
   }
   const mesh=(p,geo,mat,x,y,z)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.receiveShadow=true;p.add(o);return o};
   const box=(p,w,h,d,mat,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),mat,x,y,z);
   const b=(...a)=>box(g,...a);
-  b(29,.09,57,floor,-809,BASE-.045,-550);
-  b(30,.6,59,blue,-809,BASE+9.5,-550);
-  // Transparent shell, real west entrance and east gate opening.
-  for(let i=0;i<7;i++){const [x,z,w,d]=walls[i];b(w,7.8,d,glass,x,BASE+3.9,z)}
-  for(const z of [-578.5,-521.5])for(let x=-823;x<=-795;x+=4)b(.32,8.9,.32,chrome,x,BASE+4.45,z);
-  for(const x of [-823.5,-794.5])for(let z=-578;z<=-522;z+=4.4){
-   if(x===-823.5&&(Math.abs(z+550)<4||Math.abs(z+532)<4))continue;if(x===-794.5&&Math.abs(z-gate.doorZ)<3)continue;b(.30,9,.30,chrome,x,BASE+4.5,z);
+  const groups=new Map(),vec=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3(),M=new T.Matrix4(),up=new T.Vector3(0,1,0);
+  const unitBox=new T.BoxGeometry(1,1,1),unitCyl=new T.CylinderGeometry(.5,.5,1,12);
+  function instance(geo,mat,x,y,z,sx,sy,sz,rot=null){let by=groups.get(geo);if(!by)groups.set(geo,by=new Map());let list=by.get(mat);if(!list)by.set(mat,list=[]);vec.set(x,y,z);scale.set(sx,sy,sz);M.compose(vec,rot||q.identity(),scale);list.push(M.clone())}
+  const ib=(w,h,d,mat,x,y,z,rot=null)=>instance(unitBox,mat,x,y,z,w,h,d,rot);
+  const ic=(w,h,mat,x,y,z)=>instance(unitCyl,mat,x,y,z,w,h,w);
+  function beam(a,c,diam,mat){const v=new T.Vector3().subVectors(c,a),mid=new T.Vector3().addVectors(a,c).multiplyScalar(.5);instance(unitCyl,mat,mid.x,mid.y,mid.z,diam,v.length(),diam,new T.Quaternion().setFromUnitVectors(up,v.normalize()))}
+  const v=(x,y,z)=>new T.Vector3(x,y,z);
+  function rounded(w,h,d,r){const s=new T.Shape(),x=w/2,y=h/2;r=Math.min(r,w/2-.005,h/2-.005);
+   s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
+   const geo=new T.ExtrudeGeometry(s,{depth:Math.max(.005,d-.035),bevelEnabled:true,bevelThickness:.0175,bevelSize:.0175,bevelSegments:2,curveSegments:5});geo.translate(0,0,-(d-.035)/2);return geo}
+  // Sweeping roof shell: superellipse outline, gently vaulted metal surface, underside, and raised skylight.
+  const cx=-809,cz=-550,rx=24,rz=35.5,N=72,R=12;
+  function roofPoint(t,r=1,offset=0){const c=Math.cos(t),s=Math.sin(t),a=Math.sign(c)*Math.pow(Math.abs(c),1/3),d=Math.sign(s)*Math.pow(Math.abs(s),1/3);
+   return v(cx+rx*r*a,BASE+9.3+2.35*(1-r*r)+.48*(1-a*a)*r+offset,cz+rz*r*d)}
+  function roofShell(offset,mat,name,reverse=false){const vertices=[],indices=[],uv=[];
+   for(let k=0;k<=R;k++)for(let i=0;i<=N;i++){const p=roofPoint(i/N*Math.PI*2,k/R,offset);vertices.push(...p.toArray());uv.push((p.x-cx)/48+.5,(p.z-cz)/71+.5)}
+   for(let k=0;k<R;k++)for(let i=0;i<N;i++){const a=k*(N+1)+i,b=a+N+1;indices.push(...(reverse?[a,b,a+1,a+1,b,b+1]:[a,a+1,b,a+1,b+1,b]))}
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();mat.side=T.DoubleSide;const o=mesh(g,geo,mat,0,0,0);o.name=name;return o}
+  roofShell(.36,fascia,'Vaulted aluminium roof');roofShell(-.37,soffit,'Continuous curved canopy soffit',true);
+  const edge=[],ix=[];for(let i=0;i<=N;i++){for(const offset of [-.37,.36])edge.push(...roofPoint(i/N*Math.PI*2,1,offset).toArray());if(i<N){const a=i*2;ix.push(a,a+1,a+2,a+2,a+1,a+3)}}
+  const border=new T.BufferGeometry();border.setAttribute('position',new T.Float32BufferAttribute(edge,3));border.setIndex(ix);border.computeVertexNormals();mesh(g,border,pearl,0,0,0).name='Sweeping silver fascia';
+  for(let i=0;i<N;i++){const a=i/N*Math.PI*2,c=(i+1)/N*Math.PI*2;beam(roofPoint(a,1,.37),roofPoint(c,1,.37),.12,chrome);if(i%3===0)beam(roofPoint(a,1,-.42),roofPoint(a,1,.4),.045,chrome)}
+  const skyMat=new T.MeshPhysicalMaterial({color:0x254963,metalness:.48,roughness:.18,clearcoat:1});const skylight=mesh(g,new T.SphereGeometry(1,40,12,0,Math.PI*2,0,Math.PI/2),skyMat,cx,BASE+11.65,cz);skylight.scale.set(7.8,1.3,15.5);skylight.name='Raised elliptical skylight';
+  for(let j=-6;j<=6;j++){const z=cz+j*2.1,w=7.8*Math.sqrt(Math.max(.01,1-(j*2.1/15.5)**2));beam(v(cx-w,BASE+11.78,z),v(cx+w,BASE+12.10,z),.07,chrome)}
+  b(29,.09,57,floor,cx,BASE-.045,cz).name='Polished terminal stone floor';
+  // Render the same collision wall segments as framed individual glass panes. Doors remain genuinely open.
+  for(let i=0;i<7;i++){
+   const [x,z,w,d]=walls[i],alongX=w>d,L=alongX?w:d,span=Math.max(1,Math.ceil(L/3.6)),step=L/span;
+   for(let j=0;j<span;j++){const a=-L/2+(j+.5)*step,px=x+(alongX?a:0),pz=z+(alongX?0:a);
+    ib(alongX?step-.043:.15,7.75,alongX?.15:step-.043,glass,px,BASE+3.92,pz);
+    ib(alongX?.10:.23,8.9,alongX?.23:.10,chrome,x+(alongX?a-step/2:0),BASE+4.45,z+(alongX?0:a-step/2));
+   }
+   for(const h of [.35,2.9,5.45,7.85])ib(alongX?L:.23,.105,alongX?.23:L,chrome,x,BASE+h,z);
   }
-  // West canopy, arrival doors and unmistakable departure signage.
-  b(9,.35,15,pearl,-826.2,BASE+4.3,-550);b(9,.35,12,pearl,-826.2,BASE+4.3,-532);
-  for(const z of [-538,-526])b(.33,4.3,.33,chrome,-829.8,BASE+2.1,z);
-  for(const z of [-557,-543])b(.45,4.3,.45,chrome,-829.8,BASE+2.1,z);
-  b(.25,4.2,7,glass,-823.55,BASE+2.1,-557.0);b(.25,4.2,7,glass,-823.55,BASE+2.1,-543.0);
-  // Check-in counters on one side of the concourse.
-  for(let j=0;j<4;j++){const z=-565-j*3.6;b(2.2,1.04,3.45,wood,-817,BASE+.52,z);b(2.3,.12,3.52,pearl,-817,BASE+1.1,z);b(.35,.55,.95,blue,-817.44,BASE+1.50,z);b(.11,.41,.77,lit,-817.21,BASE+1.52,z)}
-  for(const z of [-537,-545,-555])for(const x of [-800,-804]){b(2.7,.15,.57,navy,x,BASE+.45,z);b(2.7,.64,.12,navy,x,BASE+.78,z-.29);for(const u of [-1,1])b(.12,.45,.10,chrome,x+u*1.18,BASE+.22,z)}
-  for(let z=-574;z<-523;z+=7)b(19,.045,.09,lit,-809,BASE+8.85,z);
-  b(17,.05,.23,blue,-813.8,BASE+.01,-550);b(17,.05,.23,m(0x238879),-813.8,BASE+.01,-532);
+  // White cylindrical columns with branched supports, exposed trusses and recessed light fittings.
+  for(const z of [-577,-565,-552,-539,-525]){
+   const x=-829.7;ic(.84,7.15,white,x,BASE+3.58,z);ic(.91,.65,chrome,x,BASE+.325,z);
+   for(const dz of [-2.2,2.2])for(const dx of [-1.7,1.7])beam(v(x,BASE+6.95,z),v(x+dx,BASE+9.15,z+dz),.13,chrome);
+   for(const xx of [-820,-798]){ic(.68,8.5,white,xx,BASE+4.25,z);ic(.77,.82,chrome,xx,BASE+.41,z);
+    for(const dz of [-1.9,1.9])beam(v(xx,BASE+7.7,z),v(xx+(xx<-809?1.6:-1.6),BASE+9.15,z+dz),.10,chrome)}
+   beam(v(-820,BASE+9.0,z),v(-798,BASE+9.0,z),.17,pearl);beam(v(-820,BASE+9.0,z),v(-809,BASE+10.7,z),.14,pearl);beam(v(-798,BASE+9.0,z),v(-809,BASE+10.7,z),.14,pearl);
+  }
+  for(let z=-577;z<-523;z+=3.3){for(const x of [-830.8,-816,-809,-802])ic(.30,.045,lit,x,BASE+8.94,z)}
+  // Entrance portals flank open centre lanes; slatted floor mats and metal surrounds.
+  for(const z of [-550,-532]){
+   b(.26,.20,8.6,chrome,-823.5,BASE+4.05,z);
+   for(const side of [-1,1]){b(.32,4.12,.26,pearl,-823.5,BASE+2.06,z+side*3.75);b(.20,3.65,1.15,glass,-823.50,BASE+1.825,z+side*3.05)}
+   b(2.8,.025,4.5,rubber,-824.6,BASE+.014,z);
+   for(let j=0;j<15;j++)ib(2.7,.018,.026,chrome,-824.6,BASE+.026,z-2.1+j*.30);
+  }
+  // Rounded check-in desks; toe kick, brushed trim, display, queue posts.
+  const deskBody=rounded(2.2,1.1,3.1,.16),deskTop=rounded(2.30,.16,3.35,.07),deskSkirt=rounded(2.05,.16,2.95,.06);
+  for(let j=0;j<4;j++){const z=-565-j*3.6;
+   instance(deskBody,wood,-817,BASE+.57,z,1,1,1);instance(deskTop,pearl,-817,BASE+1.16,z,1,1,1);instance(deskSkirt,chrome,-817,BASE+.10,z,1,1,1);
+   ib(.12,.52,1.05,dark,-817.15,BASE+1.50,z);ib(.035,.43,.91,blue,-817.075,BASE+1.51,z);
+   ib(.20,.08,1.0,chrome,-817.15,BASE+1.27,z);
+  }
+  for(let z=-576;z<=-563;z+=3.25){ic(.30,.06,chrome,-814.9,BASE+.03,z);ic(.055,.94,chrome,-814.9,BASE+.49,z);ic(.085,.12,grey,-814.9,BASE+.97,z);if(z<-565)ib(.06,.115,3.25,navy,-814.9,BASE+.91,z+1.625)}
+  // Shaped individual upholstered chairs; correct cushion height and open passenger legroom.
+  const cushionGeo=rounded(.76,.15,.60,.065),backGeo=rounded(.76,.63,.11,.095),armGeo=rounded(.12,.11,.46,.045);
+  for(const z of [-537,-545,-555])for(const x of [-800,-804]){
+   for(let j=-1;j<=1;j++){const sx=x+j*.89;instance(cushionGeo,navy,sx,BASE+.45,z,1,1,1);instance(backGeo,navy,sx,BASE+.79,z-.285,1,1,1,new T.Quaternion().setFromAxisAngle(v(1,0,0),-.12));
+    instance(armGeo,chrome,sx-.43,BASE+.68,z,1,1,1);ib(.055,.26,.055,chrome,sx-.43,BASE+.53,z+.14)}
+   instance(armGeo,chrome,x+1.32,BASE+.68,z,1,1,1);
+   ib(2.95,.13,.12,chrome,x,BASE+.27,z-.12);
+   for(const side of [-1,1]){beam(v(x+side*1.09,BASE+.24,z-.1),v(x+side*1.15,BASE+.045,z+.25),.085,chrome);beam(v(x+side*1.09,BASE+.24,z-.1),v(x+side*1.15,BASE+.045,z-.30),.085,chrome)}
+  }
+  // Overhead signs and finish strips; clear aisle routing remains unchanged.
+  b(17,.021,.23,blue,-813.8,BASE+.014,-550);b(17,.021,.23,m(0x238879),-813.8,BASE+.014,-532);
   // Sloped access ramp inside the concourse, then the level telescoping boarding bridge.
   const len=BRIDGE.join-BRIDGE.start,dy=DECK-BASE;
   const ramp=b(Math.hypot(len,dy),.12,4.2,floor,(BRIDGE.start+BRIDGE.join)/2,BASE+dy/2-.06,gate.doorZ);ramp.rotation.z=Math.atan2(dy,len);
   const bridgeW=BRIDGE.end-BRIDGE.join;
   b(bridgeW,.16,4.2,floor,(BRIDGE.join+BRIDGE.end)/2,DECK-.08,gate.doorZ);
-  b(bridgeW,.24,4.5,blue,(BRIDGE.join+BRIDGE.end)/2,DECK+2.75,gate.doorZ);
+  b(bridgeW,.24,4.5,fascia,(BRIDGE.join+BRIDGE.end)/2,DECK+2.75,gate.doorZ);
   for(const side of [-1,1]){
    const rail=b(Math.hypot(len,dy),.13,.10,chrome,(BRIDGE.start+BRIDGE.join)/2,BASE+dy/2+.98,BRIDGE.z+side*BRIDGE.half);rail.rotation.z=Math.atan2(dy,len);
    for(let x=BRIDGE.start;x<=BRIDGE.join;x+=2)b(.10,1.05,.10,chrome,x,level(x)+.525,BRIDGE.z+side*BRIDGE.half);
    b(bridgeW,2.57,.12,glass,(BRIDGE.join+BRIDGE.end)/2,DECK+1.3,gate.doorZ+side*2.1);
+   for(const h of [.17,1.08,2.56])ib(bridgeW,.085,.09,chrome,(BRIDGE.join+BRIDGE.end)/2,DECK+h,gate.doorZ+side*2.1);
+   for(let x=-793;x<-761;x+=6.2)beam(v(x,DECK+.15,BRIDGE.z+side*2.12),v(x+3.1,DECK+2.52,BRIDGE.z+side*2.12),.075,chrome);
    for(let x=-793;x<-758;x+=3.1)b(.13,2.75,.13,chrome,x,DECK+1.37,gate.doorZ+side*2.1);
   }
   for(const x of [-790,-772])for(const z of [gate.doorZ-1.4,gate.doorZ+1.4])b(.32,dy,.32,chrome,x,BASE+dy/2,z);
+  for(let x=-792;x<-759;x+=3.4)ib(1.6,.035,.16,lit,x,DECK+2.60,BRIDGE.z);
   // Gate podium and apron markings.
   b(1.4,1.2,1,blue,-798,DECK+.6,gate.doorZ-1.7);
   if(doc){
    function label(t,x,y,z,w,h,rot=0){const c=doc.createElement('canvas');c.width=768;c.height=144;const ctx=c.getContext('2d');ctx.fillStyle='#102f4d';ctx.fillRect(0,0,768,144);ctx.fillStyle='#ffdf8b';ctx.font='bold 50px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,384,72);const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;const o=mesh(g,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}),x,y,z);o.rotation.y=rot}
-   label('مطار عرعر الدولي  |  ARAR INTERNATIONAL',-829.5,BASE+5.2,-541,21,2.0,-Math.PI/2);
-   label('المغادرة · DEPARTURES',-829.5,BASE+3.8,-550,11,1.45,-Math.PI/2);
-   label('الوصول والخروج · ARRIVALS / EXIT',-829.5,BASE+3.8,-532,12,1.45,-Math.PI/2);
+   label('مطار عرعر الدولي  |  ARAR INTERNATIONAL',-823.75,BASE+6.6,-541,24,1.45,-Math.PI/2);
+   label('المغادرة · DEPARTURES',-823.78,BASE+4.55,-550,7.4,1.1,-Math.PI/2);
+   label('الوصول والخروج · ARRIVALS / EXIT',-823.78,BASE+4.55,-532,7.4,1.1,-Math.PI/2);
    label('تسجيل الركاب  •  CHECK-IN',-817,BASE+3.5,-570,12,1.45,Math.PI/2);
    label('A1   ✈   بوابة الركاب',-798,DECK+2.42,gate.doorZ,6.0,1.0,-Math.PI/2);
   }
+  // A suspended public information display and bright ceiling bands.
+  for(const z of [-558,-541]){ib(8.5,.10,.55,pearl,-809,BASE+8.18,z);ib(8.2,.045,.37,lit,-809,BASE+8.10,z)}
+  b(7.2,1.72,.18,dark,-811,BASE+4.95,-561).name='Public departure information';
+  for(const x of [-813.5,-808.5])beam(v(x,BASE+5.85,-561),v(x,BASE+8.72,-561),.07,chrome);
+  if(doc){
+   const c=doc.createElement('canvas');c.width=1024;c.height=256;const a=c.getContext('2d');
+   a.fillStyle='#102e4c';a.fillRect(0,0,1024,256);a.fillStyle='#f3d585';a.font='bold 34px Arial';a.textAlign='center';a.fillText('المغادرة  •  DEPARTURES',512,44);
+   const rows=[['SV 251','RIYADH','A1','BOARDING'],['SV 178','JEDDAH','A2','ON TIME'],['SV 512','DAMMAM','A3','ON TIME']];
+   rows.forEach((r,i)=>{a.fillStyle=i%2?'#204664':'#173953';a.fillRect(16,61+i*61,992,57);a.font='bold 29px Arial';a.fillStyle='#e9f1f5';r.forEach((t,j)=>{a.textAlign='left';a.fillText(t,[38,245,610,745][j],99+i*61)})});
+   const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;const m1=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide});mesh(g,new T.PlaneGeometry(7.08,1.60),m1,-811,BASE+4.95,-560.89);
+  }
+  // Departure café and waiting area, original geometry unrelated to any real layout.
+  const cafe=m(0x315348,.52),counter=rounded(4.5,1.08,1.05,.16),table=rounded(.88,.08,.88,.10);
+  instance(counter,cafe,-816,BASE+.55,-525.0,1,1,1);instance(rounded(4.65,.13,1.17,.07),pearl,-816,BASE+1.14,-525.0,1,1,1);
+  for(const x of [-814,-818]){instance(table,wood,x,BASE+.79,-529.1,1,1,1);ic(.10,.72,chrome,x,BASE+.37,-529.1);ic(.46,.07,chrome,x,BASE+.035,-529.1)}
+  for(const x of [-814.9,-817.1]){ic(.36,.09,navy,x,BASE+.47,-529.9);ic(.09,.43,chrome,x,BASE+.22,-529.9);ic(.30,.065,chrome,x,BASE+.04,-529.9)}
+  // Low-height greenery adds scale and softer corners without blocking doors.
+  const planter=m(0x65726d,.43),foliage=m(0x547c4b,.84),plantGeo=new T.SphereGeometry(1,12,7);
+  for(const [x,z] of [[-821.8,-561],[-820.5,-524],[-796.1,-541]]){ic(.65,.52,planter,x,BASE+.26,z);ic(.09,.75,wood,x,BASE+.78,z);for(let j=0;j<5;j++){const k=j*Math.PI*2/5;instance(plantGeo,foliage,x+Math.cos(k)*.24,BASE+1.08,z+Math.sin(k)*.24,.32,.39,.28)}}
+
+  // Original public forecourt. No real-world airport operational map is reconstructed.
+  const road=m(0x343d43,.89),pavement=m(0xb8b8b0,.62),plantSoil=m(0xc1ad8b,.96),leaf=m(0x4e7248,.84),leaf2=m(0x77965e,.78),trunk=m(0x89775a,.95);
+  const lotX=-801,lotZ=-462;
+  function roundedPad(x,z,w,d,r,mat,y=BASE+.012){
+   const s=new T.Shape();s.moveTo(-w/2+r,-d/2);s.lineTo(w/2-r,-d/2);s.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);
+   s.lineTo(w/2,d/2-r);s.quadraticCurveTo(w/2,d/2,w/2-r,d/2);s.lineTo(-w/2+r,d/2);s.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);s.lineTo(-w/2,-d/2+r);s.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);
+   const o=mesh(g,new T.ShapeGeometry(s,8),mat,x,y,z);o.rotation.x=-Math.PI/2;return o;
+  }
+  function ribbon(points,w,mat,y=BASE+.028){
+   const curve=new T.CatmullRomCurve3(points.map(p=>v(p[0],y,p[1])),false,'centripetal');const n=Math.max(20,Math.ceil(curve.getLength()/1.5)),verts=[],index=[];
+   for(let i=0;i<=n;i++){const p=curve.getPoint(i/n),t=curve.getTangent(i/n),dx=t.z*w/2,dz=-t.x*w/2;verts.push(p.x+dx,y,p.z+dz,p.x-dx,y,p.z-dz);if(i<n){const k=2*i;index.push(k,k+1,k+2,k+1,k+3,k+2)}}
+   const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setIndex(index);geom.computeVertexNormals();mat.side=T.DoubleSide;return mesh(g,geom,mat,0,0,0);
+  }
+  // The existing game road ends at the left-hand junction; street and plaza meet it at grade.
+  ribbon([[-838,-510],[-833.6,-510],[-832.7,-520],[-833.2,-540],[-833.4,-560],[-833.2,-578]],7.35,road).name='Public terminal drop-off drive';
+  ribbon([[-834,-510],[-832,-496],[-832,-485],[-825,-484],[-819,-484]],7.0,road).name='Public car park approach';
+  ribbon([[-832,-485],[-832,-458],[-826,-443],[-815,-439],[-795,-439],[-780,-443],[-778,-459],[-781,-477],[-795,-484],[-819,-484]],5.4,road).name='Original continuous parking loop';
+  roundedPad(-827,-550,7.9,65,2.0,pavement,BASE+.033).name='Pedestrian frontage';
+  roundedPad(lotX,lotZ,42,42,5,road,BASE+.021).name='Rounded public parking court';
+  const ring=mesh(g,new T.RingGeometry(2.5,6.5,48),road,-827,BASE+.039,-488);ring.rotation.x=-Math.PI/2;ring.name='Fictional public roundabout';
+  roundedPad(-827,-488,4.5,4.5,2.2,plantSoil,BASE+.052);
+  for(let i=0;i<24;i++){const a=i*Math.PI/12;const rot=new T.Quaternion().setFromAxisAngle(up,-a);ib(.24,.13,.57,i%2?gold:rubber,-827+2.39*Math.cos(a),BASE+.09,-488+2.39*Math.sin(a),rot)}
+  ic(.23,3.8,chrome,-822.9,BASE+1.9,-490.5);b(4.8,1.6,.16,blue,-822.9,BASE+3.9,-490.5);
+  if(doc){const c=doc.createElement('canvas');c.width=768;c.height=256;const ct=c.getContext('2d');ct.fillStyle='#165d47';ct.fillRect(0,0,768,256);ct.fillStyle='#fff';ct.textAlign='center';ct.font='bold 46px Arial';ct.fillText('المدينة  •  CITY',384,68);ct.font='bold 35px Arial';ct.fillText('← المطار   AIRPORT',384,157);ct.strokeStyle='#fff';ct.lineWidth=5;ct.strokeRect(8,8,752,240);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;mesh(g,new T.PlaneGeometry(4.7,1.5),new T.MeshBasicMaterial({map:t,side:T.DoubleSide}),-822.9,BASE+3.9,-490.4)}
+  // Alternating curb units and dashed directional markings, instanced rather than separate draw calls.
+  for(let z=-579;z<=-519;z+=1.35)ib(.28,.11,1.30,(Math.round((z+579)/1.35)%2)?gold:rubber,-830.5,BASE+.08,z);
+  for(let z=-574;z<=-524;z+=5)ib(.11,.012,2.6,white,-834.1,BASE+.043,z);
+  for(const z of [-550,-532])for(let j=0;j<7;j++)ib(6.2,.012,.25,white,-833.45,BASE+.052,z-2.1+j*.70);
+  for(let row=0;row<3;row++){
+   const z=-476+row*13.3;
+   for(let i=0;i<=9;i++)ib(.065,.012,5.3,white,-813.5+i*2.8,BASE+.035,z);
+   for(let i=0;i<9;i++)ib(2.8,.012,.065,white,-812.1+i*2.8,BASE+.035,z-2.65);
+   if(row<2)for(let i=0;i<6;i++)ib(2.3,.012,.08,white,-812+i*5,BASE+.035,z+6.5)
+  }
+  const carGeo=rounded(1.87,.66,4.05,.19),cabGeo=rounded(1.64,.56,1.96,.14),glassCar=new T.MeshPhysicalMaterial({color:0x2c4a63,metalness:.5,roughness:.18,clearcoat:1}),tyreGeo=new T.CylinderGeometry(.35,.35,.19,14),rimGeo=new T.CylinderGeometry(.2,.2,.205,12);
+  const carMats=[0xd6d9d7,0x243d56,0x7b8183,0xe5c39c,0x792e34].map(c=>new T.MeshPhysicalMaterial({color:c,roughness:.26,metalness:.42,clearcoat:1,clearcoatRoughness:.16}));
+  const frontLight=m(0xf9f3d4,.26),redLight=m(0xb6212b,.22);
+  for(let row=0;row<3;row++)for(let i=0;i<9;i++){
+   if((i+row*3)%5===1)continue;const x=-812.1+i*2.8,z=-476+row*13.3,mat=carMats[(i*3+row)%carMats.length],dir=row%2===0?1:-1;
+   instance(carGeo,mat,x,BASE+.63,z,1,1,1);instance(cabGeo,glassCar,x,BASE+1.17,z-dir*.18,1,1,1);
+   ib(1.61,.055,1.82,mat,x,BASE+1.47,z-dir*.18);
+   for(const side of [-1,1]){
+    for(const dz of [-1.25,1.26]){const rot=new T.Quaternion().setFromAxisAngle(v(0,0,1),Math.PI/2);instance(tyreGeo,rubber,x+side*.89,BASE+.35,z+dz,1,1,1,rot);instance(rimGeo,chrome,x+side*.995,BASE+.35,z+dz,1,1,1,rot)}
+    ib(.38,.15,.06,frontLight,x+side*.63,BASE+.76,z+2.03*dir);ib(.38,.13,.06,redLight,x+side*.63,BASE+.74,z-2.03*dir);
+    ib(.16,.12,.24,mat,x+side*.98,BASE+1.14,z+dir*.56);
+   }
+   ib(1.64,.1,.15,dark,x,BASE+.40,z+2.02*dir);
+  }
+  // Plant beds, native desert landscaping, decorative barriers and parking lamps.
+  const globeGeo=new T.SphereGeometry(1,12,8),frondGeo=new T.SphereGeometry(1,10,5);
+  function shrub(x,z,k){instance(globeGeo,k%2?leaf:leaf2,x,BASE+.35,z,.51,.35,.48)}
+  function palm(x,z,h=4.7){ic(.24,h,trunk,x,BASE+h/2,z);ic(.33,.48,trunk,x,BASE+h-.20,z);
+   for(let k=0;k<8;k++){const a=k*Math.PI/4;const rot=new T.Quaternion().setFromAxisAngle(up,-a);instance(frondGeo,k%2?leaf:leaf2,x+Math.cos(a)*.82,BASE+h+.18,z+Math.sin(a)*.82,1.40,.13,.32,rot)}}
+  for(const z of [-576,-562,-541,-520]){roundedPad(-827.3,z,2.3,3.8,.7,plantSoil,BASE+.047);palm(-827.3,z,5.0);for(const dz of [-1.35,1.35])shrub(-827.3,z+dz,1)}
+  for(let j=0;j<7;j++){const x=-814+j*4.3;roundedPad(x,-438,3.1,2.4,.65,plantSoil);shrub(x-.65,-438,j);shrub(x+.65,-438,j+1)}
+  for(const [x,z] of [[-820,-477],[-820,-454],[-783,-477],[-783,-454],[-829,-503],[-831,-581]]){
+   ic(.22,6.6,chrome,x,BASE+3.3,z);ic(.41,.24,grey,x,BASE+.12,z);ib(1.6,.16,.28,chrome,x,BASE+6.55,z);ib(.62,.035,.28,lit,x-.43,BASE+6.45,z);ib(.62,.035,.28,lit,x+.43,BASE+6.45,z)
+  }
+  // Side pavilion is an original convenience structure with curved canopy and textured metal/glass.
+  b(13,.20,12,stone,-826,BASE+.10,-470);
+  b(13,3.7,12,pearl,-826,BASE+1.9,-470).name='Commercial pavilion';
+  b(14.6,.28,13.8,fascia,-826,BASE+4.02,-470);
+  const pavilionRoof=mesh(g,new T.SphereGeometry(1,24,8,0,Math.PI*2,0,Math.PI/2),fascia,-826,BASE+4.08,-470);pavilionRoof.scale.set(7.1,1.45,6.8);
+  for(let k=0;k<4;k++){ib(2.6,2.3,.08,glass,-830+k*2.6,BASE+1.88,-463.96);ib(.085,2.45,.15,chrome,-831.3+k*2.6,BASE+1.88,-463.90)}
+  for(const x of [-832,-820])ic(.30,3.8,chrome,x,BASE+1.9,-463);
+  // Original public-facing pedestrian rail, interrupted at the game-road entrance and
+  // explicitly independent of real-world airport security arrangements.
+  const fenceColor=m(0x71828a,.42),fenceTop=m(0x9aabb1,.30);
+  function railing(x1,z1,x2,z2){
+   const len=Math.hypot(x2-x1,z2-z1),n=Math.ceil(len/1.35),dx=(x2-x1)/n,dz=(z2-z1)/n;
+   for(let j=0;j<=n;j++)ib(.08,1.12,.08,fenceColor,x1+j*dx,BASE+.56,z1+j*dz);
+   for(let j=0;j<n;j++)for(const k of [.18,.38,.60,.82])ib(.035,.81,.035,fenceColor,x1+(j+k)*dx,BASE+.53,z1+(j+k)*dz);
+   for(const h of [.12,1.04])beam(v(x1,BASE+h,z1),v(x2,BASE+h,z2),.07,fenceTop)
+  }
+  railing(-837.6,-586,-837.6,-516);railing(-837.6,-504,-837.6,-431.5);railing(-837.6,-431.5,-773.5,-431.5);
+  railing(-773.5,-431.5,-773.5,-500);railing(-837.6,-586,-824,-586);
+  // The single public entrance is framed by an original welcoming gateway, not a checkpoint.
+  for(const z of [-515.8,-504.2]){ic(.46,3.8,pearl,-837.1,BASE+1.9,z);ic(.70,.22,chrome,-837.1,BASE+.11,z)}
+  b(1.0,.35,12.1,fascia,-837.1,BASE+3.95,-510);
+  if(doc){
+   const c=doc.createElement('canvas');c.width=768;c.height=120;const a=c.getContext('2d');a.fillStyle='#274258';a.fillRect(0,0,768,120);a.textAlign='center';a.fillStyle='#fff';a.font='bold 42px Arial';a.fillText('أهلاً بكم  •  WELCOME',384,74);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const o=mesh(g,new T.PlaneGeometry(9.2,.85),new T.MeshBasicMaterial({map:t,side:T.DoubleSide}),-837.67,BASE+3.52,-510);o.rotation.y=-Math.PI/2;
+  }
+  const signStone=m(0x202a32,.27);
+  b(12.6,.28,1.15,pearl,-812,BASE+.14,-501).name='Airport name monument plinth';
+  b(12.3,2.3,.75,signStone,-812,BASE+1.43,-501).name='Bilingual public name monument';
+  if(doc){
+   const c=doc.createElement('canvas');c.width=1024;c.height=210;const ct=c.getContext('2d');ct.fillStyle='#283238';ct.fillRect(0,0,1024,210);
+   for(let i=0;i<12;i++){ct.strokeStyle='rgba(205,214,211,.12)';ct.beginPath();ct.moveTo(i*91,-5);ct.lineTo(i*91+45,100);ct.lineTo(i*91+20,220);ct.stroke()}
+   ct.textAlign='center';ct.textBaseline='middle';ct.fillStyle='#eae3d4';ct.font='bold 58px Arial';ct.fillText('مطار عرعر الدولي',512,64);ct.font='bold 33px Arial';ct.fillText('ARAR INTERNATIONAL AIRPORT',512,150);
+   const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;const im=mesh(g,new T.PlaneGeometry(12.05,2.22),new T.MeshBasicMaterial({map:tex}),-812,BASE+1.43,-500.61);im.name='Airport bilingual name plaque';
+  }
+  // Batch static elements for mobile. Transparent panes are intentionally kept in a distinct material.
+  for(const [geo,by] of groups)for(const [mat,list] of by){const o=new T.InstancedMesh(geo,mat,list.length);for(let i=0;i<list.length;i++)o.setMatrixAt(i,list[i]);o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.name='Terminal detail batch';g.add(o)}
+
   // Reuse the actual fully rigged game characters, not primitive mannequin meshes.
   const people=[],bagColors=[0x263b55,0x834c3f,0x687b79,0xcec2a9,0x34343f,0x915d49];
   const colors=['#f7f2e6','#c5b293','#465469','#324e42','#725b48','#7195ac','#382b4a','#d5d7d9'];
@@ -155,6 +335,11 @@
    const luggage=suitcase(p,i+16);luggage.g.position.set(.69,0,.38);luggage.g.visible=false;
    people.push({p,luggage,seated:true,phase:i*.83,pace:0,loaded:false});
   }
+  if(residents)for(let i=0;i<2;i++){
+   const p=residents.create('man',654+i*17,{top:'long',shirt:'#263e54',bottom:'cargo',pants:'#283541',headwear:'off',outer:'off',scarf:'off'});
+   p.name='Airport welcome attendant '+(i+1);p.position.set(-820.1,BASE,-546.0+i*8.5);p.rotation.y=-Math.PI/2;g.add(p);
+   people.push({p,luggage:{g:{visible:false},wheels:[]},stationary:true,phase:i*.73,pace:0,loaded:false});
+  }
   const dep=[[-835,-550],[-821,-550],[-813,-550],[-810,-559],[-806,gate.doorZ-.65],[-792,gate.doorZ-.65],[gate.doorX,gate.doorZ-.65]];
   const arr=[[gate.doorX,gate.doorZ+.65],[-792,gate.doorZ+.65],[-806,gate.doorZ+.65],[-811,-562],[-813,-544],[-811,-532],[-824,-532],[-835,-532]];
   const depWait=dep.slice(0,4),arrHall=arr.slice(3);
@@ -167,7 +352,7 @@
   a.elapsed+=dt;
   const candidates=[];
   for(const q of a.people){
-   if(q.seated){const {x,y,z}=q.p.position;q.distance=viewer?Math.hypot(x-viewer.x,z-viewer.z,y-viewer.y):0;if(q.distance<70)candidates.push(q);continue}
+   if(q.seated||q.stationary){const {x,y,z}=q.p.position;q.distance=viewer?Math.hypot(x-viewer.x,z-viewer.z,y-viewer.y):0;if(q.distance<70)candidates.push(q);continue}
    const route=q.arrival?(atGate?a.arr:a.arrHall):(atGate?a.dep:a.depWait);
    const clock=(a.elapsed+120-q.delay)%120,walk=clock<route.end/q.pace,progress=Math.min(route.end,clock*q.pace);
    if(!walk){q.p.visible=false;continue}
