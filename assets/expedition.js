@@ -42,6 +42,26 @@ window.createExpedition=function(ctx){
  }
  const poseKey=control('انحناء','right:calc(var(--pad-x,22px) + var(--step,77px) * 2);bottom:var(--pad-y,28px);width:var(--key,60px);padding:0;font-size:11px;border-radius:50%;height:var(--key,60px)',cycle);
  poseKey.id='stanceKey';
+ let seated=0,restMix=0,restPose=0,hold=0,held=false;
+ let change=1,previousPose=null;
+ const restAngles=new Map();
+ const restNames=['وقوف','جلوس','تربّع','جلسة جانبية','استلقاء'];
+ function rest(){
+  if(!active()||!S.grounded||trip||glide||roll||m.wet)return;
+  stance=lean=0;
+  if(seated&&restMix>0){previousPose=new Map(restAngles);change=0}
+  else change=1;
+  seated=(seated+1)%restNames.length;
+  moveReset();msg(restNames[seated]);
+ }
+ poseKey.title='اضغط مطولاً للجلسات · J';
+ poseKey.onpointerdown=e=>{
+  e.stopPropagation();held=false;clearTimeout(hold);
+  poseKey.setPointerCapture?.(e.pointerId);
+  hold=setTimeout(()=>{held=true;rest()},460);
+ };
+ poseKey.onpointerup=poseKey.onpointercancel=poseKey.onlostpointercapture=()=>clearTimeout(hold);
+ poseKey.onclick=()=>{if(!held)cycle();held=false};
  const action=control('استكشاف','bottom:calc(max(10px, 199px - 32vw) + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);border-color:#edc879;color:#ffe09c',act);
  window.addContextAction?.(action);
  const meter=document.createElement('div'),airFill=document.createElement('div');
@@ -74,6 +94,7 @@ window.createExpedition=function(ctx){
  // Keep the surface shader variant on the first dive.
  const seaFog=new T.Fog(0x126174,1.5,32);
  function cycle(){
+  if(seated){rest();return}
   if(active()&&S.grounded&&!trip&&!glide&&!roll&&!m.wet)stance=(stance+1)%3;
  }
  function light(){
@@ -86,7 +107,7 @@ window.createExpedition=function(ctx){
  }
  function reset(){
   if(room){scene.add(player);room=null}
-  upright();moveReset();trip=null;glide=roll=lean=stance=depth=0;air=30;dive=false;
+  upright();moveReset();seated=restMix=0;clearTimeout(hold);trip=null;glide=roll=lean=stance=depth=0;air=30;dive=false;
   shade.visible=false;
  }
  function position(x,y,z,angle=S.fa){
@@ -117,16 +138,57 @@ window.createExpedition=function(ctx){
   msg(p===tower?'حصلت على بدلة طيران نادرة · انطلق من قمة جبل':'حصلت على '+prize);
  }
  // Choose a clear landing on the opposite side, away from perpendicular walls.
- function barrier(){
-  for(const a of walls){
-   const side=a.w<a.d,dx=S.x-a.x,dz=S.z-a.z;
+ function barrier(origin=S,choices=walls){
+  for(const a of choices){
+   const side=a.w<a.d,dx=origin.x-a.x,dz=origin.z-a.z;
    if(Math.abs(side?dz:dx)>((side?a.d:a.w)/2-.33)||Math.abs(side?dx:dz)>1.55)continue;
    const step=-Math.sign(side?dx:dz)*1.36;
-   const x=side?a.x+step:S.x,z=side?S.z:a.z+step;
+   const x=side?a.x+step:origin.x,z=side?origin.z:a.z+step;
    if(walls.some(b=>Math.abs(x-b.x)<b.w/2+.52&&Math.abs(z-b.z)<b.d/2+.52))continue;
    if(ctx.OB.some(([u,v,r])=>Math.hypot(x-u,z-v)<r+.53))continue;
-   return {x,z,h:a.h,angle:Math.atan2(x-S.x,z-S.z)};
+   return {wall:a,x,z,h:a.h,angle:Math.atan2(x-origin.x,z-origin.z)};
   }
+ }
+ function cross(a){
+  const hanging=trip?.hang;
+  reset();
+  trip={...a,age:0,sx:S.x,sy:S.y,sz:S.z,span:hanging?.87:a.h>1.6?1.26:.76,
+   floor:surface(a.x,a.z)};
+  S.grounded=false;
+ }
+ function grab(a,transfer=false){
+  const {wall:w,angle}=a;
+  const floor=surface(w.x,w.z),side=w.w<w.d;
+  const x=side?w.x-Math.sin(angle)*(w.w/2+.40):a.x;
+  const z=side?a.z:w.z-Math.cos(angle)*(w.d/2+.40);
+  moveReset();stance=lean=0;
+  trip={target:a,sx:S.x,sy:S.y,sz:S.z,x,z,y:floor+w.h-1.70,angle,age:0,
+   span:transfer?Math.hypot(x-S.x,z-S.z)/7:.42,transfer};
+  S.grounded=false;
+ }
+ function wallJump(){
+  if(!active()||room||roll||glide||m.wet)return false;
+  if(seated){seated=0;return true}
+  if(trip){
+   if(!trip.hang)return false;
+   // Search across the open courtyard for an opposing parallel ledge.
+   const from=trip.target.wall,side=from.w<from.d;
+   let best=null,range=7.5;
+   for(const w of walls){
+    if(w===from||w.h<1.8||(w.w<w.d)!==side)continue;
+    const delta=side?w.x-S.x:w.z-S.z;
+    if(delta*(side?Math.sin(S.fa):Math.cos(S.fa))>=0||Math.abs(delta)>=range)continue;
+    const origin=side?{x:w.x-Math.sign(delta),z:S.z}:{x:S.x,z:w.z-Math.sign(delta)};
+    const next=barrier(origin,[w]);
+    if(next){best=next;range=Math.abs(delta)}
+   }
+   if(best)grab(best,true);else cross(trip.target);
+   return true;
+  }
+  const a=barrier();
+  if(!a||Math.cos(a.angle-S.fa)<.35||Math.abs(S.y-surface(a.x,a.z))>1.15)return false;
+  if(a.h>1.82)grab(a);else if(S.grounded)cross(a);else return false;
+  return true;
  }
  function offer(){
   if(room){
@@ -136,6 +198,7 @@ window.createExpedition=function(ctx){
    return;
   }
   if(glide)return;
+  if(trip?.hang)return ['تسلّق للأعلى',()=>cross(trip.target)];
   if(trip)return trip.line?['إفلات الحبل',()=>{trip=null;fix()}]:null;
   if(m.wet){
    if(ready(ship)&&distance(ship.cx,ship.cz)<2.9&&Math.abs(S.y-ship.y)<2.3)return ['كنز السفينة',()=>claim(ship)];
@@ -151,9 +214,7 @@ window.createExpedition=function(ctx){
   }
   for(const p of chests)if(p!==ship&&ready(p)&&distance(p.cx,p.cz)<2.55)return [p===crash?'تفتيش الحطام':'فتح كنز القرية',()=>claim(p)];
   const a=barrier();
-  if(a)return [a.h>1.6?'تسلّق الجدار':'تخطّي الحاجز',()=>{
-   reset();trip={...a,age:0,sx:S.x,sy:S.y,sz:S.z,span:a.h>1.6?1.26:.76};S.grounded=false;
-  }];
+  if(a)return [a.h>1.6?'تسلّق الجدار':'تخطّي الحاجز',()=>cross(a)];
   if(suit&&peaks.some(p=>near(p,7)))return ['طيران شراعي',()=>{
    reset();suit=false;save();S.grounded=false;glide=.001;S.fa=S.face=S.yaw+Math.PI;
    msg('وجّه البدلة بعصا الحركة · الهبوط تلقائي');
@@ -168,7 +229,11 @@ window.createExpedition=function(ctx){
  function act(){if(active())offer()?.[1]()}
  function move(dt,f,r){
   upright();
-  if(!S.grounded||m.wet||S.over)stance=0;
+  if(!S.grounded||m.wet||S.over)stance=seated=restMix=0;
+  if(seated){
+   if(Math.hypot(f,r)>.12)seated=0;
+   else return true;
+  }
   const mag=Math.max(1,Math.hypot(f,r)),sn=Math.sin(S.yaw),cs=Math.cos(S.yaw);
   const dx=(cs*r-sn*f)/mag,dz=(-sn*r-cs*f)/mag;
   if(room){
@@ -182,12 +247,25 @@ window.createExpedition=function(ctx){
   }
   if(trip){
    const a=trip,u=Math.min(1,(a.age+=dt)/a.span);
+   if(a.target){
+    if(a.hang){
+     if(a.age>a.span+.25&&dx*Math.sin(a.angle)+dz*Math.cos(a.angle)<-.6){trip=null;S.vy=0}
+     return true;
+    }
+    const k=u*u*(3-2*u);
+    position(a.sx+(a.x-a.sx)*k,a.sy+(a.y-a.sy)*k+(a.transfer?1.22:.18)*Math.sin(Math.PI*u),
+     a.sz+(a.z-a.sz)*k,a.angle);
+    if(u>=1){a.hang=true;msg('قفز للجدار المقابل إن وجد · ارجع للإفلات')}
+    return true;
+   }
    if(a.line){
     const d=a.down?8+168*u:176-168*u,v=a.line.at(d),b=a.line.at(d+(a.down?1:-1));
     position(v.x-.42,v.y+.15,v.z,Math.atan2(b.x-v.x,b.z-v.z));
    }else{
-    const t=clamp((u-.18)/.64,0,1),k=t*t*(3-2*t);
-    position(a.sx+(a.x-a.sx)*k,a.sy+(a.h+.15)*Math.sin(Math.PI*u)**.66,a.sz+(a.z-a.sz)*k,a.angle);
+    const t=clamp((u-.28)/.44,0,1),k=t*t*(3-2*t);
+    const peak=a.floor+a.h+.24,base=u<.5?a.sy:a.floor;
+    const rise=Math.min(1,Math.min(u,1-u)/.41);
+    position(a.sx+(a.x-a.sx)*k,base+(peak-base)*rise*(2-rise),a.sz+(a.z-a.sz)*k,a.angle);
    }
    if(u>=1){trip=null;fix();position(S.x,S.y,S.z);m.land=.65}
    return true;
@@ -215,6 +293,38 @@ window.createExpedition=function(ctx){
  function landed(v){if(v>9.4&&!m.wet){roll=.68;stance=0}}
  function speed(){return stance===2?.82:stance===1?1.42:0}
  function poseStep(dt,t){
+  if(trip||roll||glide||m.wet||stance)restMix=0;
+  if(seated)restPose=seated;
+  restMix=clamp(restMix+dt*(seated?3.2:-4.5),0,1);
+  if(restMix){
+   const mix=restMix*restMix*(3-2*restMix);
+   change=Math.min(1,change+dt*3);
+   const fade=change*change*(3-2*change);
+   function transition(name,x,y,z){
+    const from=previousPose?.get(name);
+    const angles=[x,y,z];
+    if(from&&fade<1)for(let i=0;i<3;i++)angles[i]=from[i]+(angles[i]-from[i])*fade;
+    restAngles.set(name,angles);
+    return angles;
+   }
+   const sitBone=(bone,x,y,z)=>pose(bone,...transition(bone,x,y,z),mix);
+   adjusted=true;
+   const back=restPose===4,crossed=restPose===2,side=restPose===3;
+   const angle=transition('tilt',back?-1.54:0,0,0)[0]*mix,breath=.015*Math.sin(t*2.6);
+   rig.rotation.x=angle;
+   rig.position.set(0,.84-mix*(back?.62:.66)-.84*Math.cos(angle),-.84*Math.sin(angle));
+   sitBone('Body',back?breath:side?-.15:.08+breath,side?.22:0,side?.19:0);
+   sitBone('Head',back?.13:-.06,.07*Math.sin(t*.72),0);
+   for(const [name,s] of [['L',1],['R',-1]]){
+    const bent=side&&s>0;
+    sitBone('Thigh.'+name,back?.03:crossed?1.51:bent?2.13:1.48,0,s*(crossed?.89:.12));
+    sitBone('Shin.'+name,back?-.09:crossed?-.32:bent?-1.42:-.13,0,crossed?-s*1.95:0);
+    sitBone('Foot.'+name,back?.18:.12,0,0);
+    sitBone('Arm.'+name,back?.08:side&&s<0?-.52:.42,0,s*(back?.35:.21));
+    sitBone('Forearm.'+name,back?.17:side&&s<0?.15:.92,0,-s*.18);
+   }
+   return;
+  }
   lean+=(stance-lean)*(1-Math.exp(-(stance>lean?10:8)*dt));
   if(lean<.01)lean=0;
   if(!lean&&!trip&&!glide&&!roll&&!m.wet)return;
@@ -226,7 +336,7 @@ window.createExpedition=function(ctx){
   }
   const prone=clamp(lean-1,0,1),crouch=Math.min(lean,2-lean),swim=m.wet;
   const spin=roll?1-roll/.68:0,tuck=Math.sin(Math.PI*spin);
-  const angle=roll?2*Math.PI*spin:glide?1.38:swim?1.05+Math.min(depth,.46):trip?trip.line?.27:.55:1.5*prone;
+  const angle=roll?2*Math.PI*spin:glide?1.38:swim?1.05+Math.min(depth,.46):trip?trip.line?.27:trip.target ? .06 : .55:1.5*prone;
   const lowWalk=crouch&&!trip&&!roll&&!glide&&!swim;
   const phase=m.phase||0,pace=clamp(m.speed/1.42,0,1);
   const shift=lowWalk?Math.sin(phase)*pace*crouch:0;
@@ -250,6 +360,12 @@ window.createExpedition=function(ctx){
     elbow=.78-.15*step;
    }
    if(trip){hip=.87+.53*wave;knee=1.21+.4*wave;reach=2.1-.47*wave;elbow=.64}
+   if(trip&&!trip.line){
+    const u=Math.min(1,trip.age/trip.span);
+    const tuck=trip.target ? .55 : Math.sin(Math.PI*u);
+    hip=.35+tuck*(1.18+s*.35);knee=.48+tuck*(1.38+s*.24);
+    reach=trip.target?2.24:1.12+.75*Math.cos(Math.PI*u);elbow=trip.target ? .28 : .52;spread=.24;
+   }
    if(roll){hip=1.89*tuck;knee=2.22*tuck;reach=2.15*tuck;elbow=1.18*tuck}
    if(swim){hip=.27*wave;knee=.25+.19*wave;reach=1.57+1.28*wave;elbow=.39;spread=.56}
    if(glide){hip=0;knee=.16;reach=0;elbow=.05;spread=1.09}
@@ -262,7 +378,7 @@ window.createExpedition=function(ctx){
  function tick(dt,t){
   if(!m.wet){depth=0;dive=false;air=30}
   if(S.car||window.landmarkLift?.riding||ctx.passenger()||S.over){
-   upright();roll=stance=lean=0;
+   upright();roll=stance=lean=seated=restMix=0;
   }
   if(t-lastCheck>.2){
    lastCheck=t;world.update();
@@ -271,7 +387,7 @@ window.createExpedition=function(ctx){
   }
   const enabled=active(),option=enabled&&offer();
   hidden(poseKey,!enabled||!!trip||!!glide||m.wet||!S.grounded);
-  const next=['انحناء','زحف','وقوف'][stance];
+  const next=seated?restNames[(seated+1)%restNames.length]:['انحناء','زحف','وقوف'][stance];
   if(poseKey.dataset.label!==next){
    poseKey.innerHTML=(window.fieldIcon?.(['crouch','crawl','stand'][stance])||'')+next;
    poseKey.dataset.label=next;
@@ -287,10 +403,11 @@ window.createExpedition=function(ctx){
    meter.setAttribute('aria-valuenow',Math.round(100*air/30));
   }
   shade.visible=!!(S.grounded&&!S.dead&&!S.over&&!S.car&&!m.wet&&!trip&&!glide&&!blocked());
-  shade.scale.z=1+Math.max(0,lean-1);
+  shade.scale.z=1+Math.max(0,lean-1)+restMix*(restPose===4?1.2:.4);
  }
  function guide(grid){
   grid.append(card(lamp?'إطفاء الكشّاف':'تشغيل الكشّاف','L للكشّاف · C للانحناء والزحف · X للتفاعل','target',()=>{close();light()},lamp));
+  grid.append(card('جلسات واستلقاء','اضغط مطولاً على الانحناء أو J ثم اضغط للتبديل · تحرّك للوقوف','pin',()=>{close();rest()}));
   for(const p of [...gates,...chests,tower,...lines]){
    if(!Number.isFinite(p.x))continue;
    const hint=p===ship?'اغطس عند العوامة البرتقالية':p===tower?(suit?'البدلة جاهزة عند القمم':'اصعد بالمصعد واقترب من العلم'):p.type==='cave'?'يتطلب كشّافًا':p===crash?'يتغيّر موقعه كل ٢٠ دقيقة':p.from?'اصعد من المرساة البرتقالية':'تتبّعه على الخريطة';
@@ -308,7 +425,7 @@ window.createExpedition=function(ctx){
  }
  function render(R){
   const underwater=m.wet&&depth>.46&&!S.dead&&!S.car;
-  const eye=first(),height=lean>1?1.12-.74*(lean-1):1.57-.45*lean;
+  const eye=first(),height=seated?(seated===4?.34:.91):lean>1?1.12-.74*(lean-1):1.57-.45*lean;
   if(room||underwater){
    const dy=underwater?.86:height-.25,sn=Math.sin(S.yaw),cs=Math.cos(S.yaw);
    player.visible=!eye;
@@ -324,7 +441,7 @@ window.createExpedition=function(ctx){
     cam.position.set(x,underwater?Math.min(-.16,Math.max(hAt(x,z)+.34,y)):clamp(y,room.y+.46,room.y+4.6),z);
     cam.lookAt(S.x,S.y+dy,S.z);
    }
-  }else if(eye&&lean)cam.position.y=S.y+height;
+  }else if(eye&&(lean||seated))cam.position.y=S.y+height;
   if(room||lamp&&active()){
    const beam=room?room.beam:head;
    beam.intensity=lamp?5.8:0;
@@ -341,9 +458,9 @@ window.createExpedition=function(ctx){
    cam.far=far;cam.updateProjectionMatrix();
    scene.fog=fog;scene.background=background;sky.visible=sv;water.visible=wv}
  }
- return {tick,poseStep,move,render,guide,draw,cycle,act,light,waterY,landed,reset,walls,
+ return {tick,poseStep,move,render,guide,draw,cycle,rest,wallJump,act,light,waterY,landed,reset,walls,
   get swimDepth(){return depth},
   get busy(){return !!(trip||room||glide)},get room(){return !!room},get speed(){return speed()},
-  get lowerCamera(){return Math.min(lean,1)*.27+Math.max(0,lean-1)*.39},
-  get special(){return !!(trip||glide||room||lean||roll||m.wet)}};
+  get lowerCamera(){return seated?(seated===4?1.14:.66):Math.min(lean,1)*.27+Math.max(0,lean-1)*.39},
+  get special(){return !!(trip||glide||room||seated||lean||roll||m.wet)}};
 };

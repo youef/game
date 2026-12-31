@@ -197,6 +197,40 @@ for(const p of crew.profiles){
 }
 for(const [x,z,r] of expeditionSites)assert(!isW(x,z)&&roadClearance(x,z)>r);
 console.log(hz,'terrain & rig OK');
+function localJoint(name){
+ player.updateMatrixWorld(true);
+ return player.worldToLocal(rigBones[name].getWorldPosition(new THREE.Vector3()));
+}
+// Verify heading against actual displacement on a winding trail and on a steep face.
+for(const offset of [0,46]){
+ const peak=peaks[0];
+ tp(trailX(peak,96)+offset,peak.z+96);
+ let checked=0;
+ for(let i=0;i<2*hz;i++){
+  const x=S.x,z=S.z;
+  S.yaw=.55*Math.sin(i/hz*2);
+  step(1/hz,1);
+  if(Math.hypot(S.x-x,S.z-z)>.12/hz){
+   assert(Math.cos(Math.atan2(S.x-x,S.z-z)-S.face)>.999);
+   checked++;
+  }
+ }
+ assert(checked>hz);
+}
+tp(630,-160);
+for(let i=1;i<=4;i++){ex.rest();step(.55);assert(ex.special);
+ for(const leg of ['L','R'])assert(localJoint('Foot.'+leg).y>.05);
+ if(i===4)assert(localJoint('Head').y<.4);
+}
+step(.6,1);assert(!ex.special);
+tp(631.4,-180);S.fa=S.face=Math.PI/2;jump();step(.62);label('تسلّق');
+for(const side of ['L','R']){
+ const hand=localJoint('Hand.'+side);
+ assert(Math.abs(hand.z-.40)<.12&&Math.abs(hand.y-1.70)<.1);
+}
+jump();step(.85);assert(S.x<629&&ex.busy);ex.act();step(1.15);assert(S.x<627&&S.grounded&&!ex.busy);
+tp(631.4,-180);S.fa=S.face=Math.PI/2;jump();step(.5);step(.7,0,-1);assert(!ex.busy&&S.grounded);
+tp(634,-156);S.fa=S.face=Math.PI;jump();step(1);assert(!ex.busy&&S.z<-157);
 tp(630,-159);ex.cycle();step(.5,1);assert.equal(ex.speed,1.42);ex.cycle();step(.5,1);assert.equal(ex.speed,.82);assert(armSpread()>.06);ex.cycle();step(.6);
 tp(630,-169);label('كنز القرية');ex.act();assert(ready().taken['قرية السراب']);step(.1);assert(action.style.display==='none');
 tp(634,-156);label('تخطّي');ex.act();step(1);assert(!ex.busy&&S.z<-157);

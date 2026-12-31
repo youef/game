@@ -2,6 +2,9 @@
 // DOM node so changing language repeatedly never translates a translation.
 (function(){
  const arabicToEnglish={
+  'جلسات واستلقاء':'Sit and recline','اضغط مطولاً على الانحناء أو J ثم اضغط للتبديل · تحرّك للوقوف':'Hold crouch or press J, tap to switch, move to stand',
+  'جلوس':'Sit','تربّع':'Cross legs','جلسة جانبية':'Side sit','استلقاء':'Lie down','تسلّق للأعلى':'Pull up',
+  'قفز للجدار المقابل إن وجد · ارجع للإفلات':'Jump to an opposite wall if available · Move back to drop',
   'مخططات الأراضي':'Land plans','استعراض القطع والطرق':'Browse plots and roads',
   'الشخصيات':'Explorers','شاشة البداية':'Lobby','الإعدادات':'Settings','مغامرة البر':'Desert Frontier',
   'جودة الرسوم':'Graphics','الخامات والظلال ومعدل الإطارات':'Materials, shadows and frame rate',

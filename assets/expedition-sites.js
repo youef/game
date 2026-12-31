@@ -97,6 +97,8 @@ window.createExpeditionSites=function({T,scene,S,peaks,trailX,hAt,sites,OB}){
  }
  box(village.g,wood,0,2.44,-5,3.2,.23,.25);
  treasure(village,0,-5);
+ // Open-ended parallel training walls north of the village cache.
+ for(const k of [-1,1])wall(village,k*2.35,-15,.5,10,k<0?2.28:2.6,sand);
  const base=site('قاعدة الرادار',sites[1][0],sites[1][1]);
  base.type='base';gates.push(base);
  box(base.g,iron,0,.06,0,4,.14,3);

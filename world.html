@@ -82,9 +82,9 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 </style><script src="./assets/world-effects.js?v=street1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=walk3"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/pedestrians.js?v=prom1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
-<script src="./assets/world-quality.js?v=recover1"></script><script src="./assets/expedition-sites.js?v=detail12"></script>
+<script src="./assets/world-quality.js?v=recover1"></script><script src="./assets/expedition-sites.js?v=motion1"></script>
 <script src="./assets/context-actions.js?v=1"></script>
-<script src="./assets/expedition.js?v=field21"></script>
+<script src="./assets/expedition.js?v=motion1"></script>
 <script src="./assets/field-grips.js?v=finishes1"></script>
 <script src="./assets/patrol.js?v=posts3"></script><script src="./assets/arsenal.js?v=touch4"></script>
 <style>
@@ -110,7 +110,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1"></script>
-<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=grips1"></script><script src="./assets/world-multiplayer.js?v=saudi1"></script><script src="./assets/english-ui.js?v=arar1"></script><script src="./assets/frontier-crew.js?v=drape1"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=grips1"></script><script src="./assets/world-multiplayer.js?v=saudi1"></script><script src="./assets/english-ui.js?v=motion1"></script><script src="./assets/frontier-crew.js?v=drape1"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=finishes1"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <script src="./assets/residents.js?v=families1"></script>
@@ -1738,7 +1738,7 @@ function evaluateHeroPose(m,t,dt,grounded,running,wet,vy,sliding,pose){
  m.land=Math.max(0,m.land-dt*3.7);
  const stride=w*(1-swim)*(1-slide*.8),impact=Math.sin(Math.PI*m.land)*Math.sqrt(m.land),rise=clamp(vy/7,0,1),grade=m.grade||0;
  // Stance travels backward by the distance covered on the ground.
- const reach=lerp(.34,.49,run),stance=lerp(.56,.30,run);
+ const reach=lerp(.34,.49,run)*(1-.24*Math.abs(grade)),stance=lerp(.56,.30,run);
  const cadence=Math.min(3.25,m.speed*stance/(2*reach));
  m.phase=(m.phase+dt*(wet?5.4:grounded?cadence*Math.PI*2:0))%(Math.PI*2);
  const ph=m.phase,breath=Math.sin(t*2.5),twist=Math.cos(ph)*stride,fall=clamp(-vy/7,0,1);
@@ -1758,7 +1758,7 @@ function evaluateHeroPose(m,t,dt,grounded,running,wet,vy,sliding,pose){
   const z=reach*(swing?2*f*f*(3-2*f)-1:1-2*f);
   // Two-link solution in the sagittal plane using the rig's thigh and shin lengths.
   const upper=.416,lower=.365;
-  const down=Math.sqrt((upper+lower-.006)**2-z*z)-lift*lerp(.115,.34,run)-heel*.035;
+  const down=Math.sqrt((upper+lower-.006)**2-z*z)-lift*(lerp(.115,.34,run)+.15*Math.max(0,grade))-heel*.035;
   const dist=clamp(Math.hypot(down,z),.05,upper+lower-.001);
   const bend=Math.acos(clamp((dist*dist-upper**2-lower**2)/(2*upper*lower),-1,1));
   const hip=Math.atan2(z,down)+Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend));
@@ -2920,8 +2920,8 @@ addEventListener('keydown',e=>{
   return;
  }
  if(menuOpen||S.paused)return;
- if(['KeyC','KeyX','KeyL'].includes(e.code)){
-  if(!e.repeat)expedition?.[{KeyC:'cycle',KeyX:'act',KeyL:'light'}[e.code]]();
+ if(['KeyC','KeyX','KeyL','KeyJ'].includes(e.code)){
+  if(!e.repeat)expedition?.[{KeyJ:'rest',KeyC:'cycle',KeyX:'act',KeyL:'light'}[e.code]]();
   return;
  }
  if(e.code==='KeyV'&&!e.repeat){switchView();return}
@@ -2935,6 +2935,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')locomotion.jumpHeld=false});
 function jump(){
+ if(!menuOpen&&expedition?.wallJump())return;
  if(expedition?.busy||S.dead||S.towerFall||window.landmarkLift?.riding)return;
  if(S.car||aboard||worldMP?.isRiding()||S.paused||menuOpen)return;
  if(S.grounded||locomotion.coyote>0){locomotion.launch=true;S.vy=locomotion.speed>4?8.7:7.65;S.grounded=false;locomotion.coyote=0;locomotion.jumpBuffer=0}
@@ -3309,7 +3310,7 @@ function walk(dt,f,r,tm){
   const speed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
   if(speed>12){mountainSlide.vx*=12/speed;mountainSlide.vz*=12/speed}
   S.x=clamp(S.x+mountainSlide.vx*dt,-HALF+4,HALF-4);S.z=clamp(S.z+mountainSlide.vz*dt,-HALF+4,HALF-4);
-  S.face=Math.atan2(mountainSlide.vx,mountainSlide.vz);mv=true;
+  mv=true;
   if(speed>1.2&&Math.random()<Math.min(.95,dt*24))emitMountainDust(S.x-mountainSlide.vx*.16,surfaceAt(S.x,S.z)+.08,S.z-mountainSlide.vz*.16,mountainSlide.vx,mountainSlide.vz,Math.min(2,speed/5));
   if(speed>3.2)spawnMountainRock(dx,dz,speed);
  }else if(!steep||!wasGrounded){mountainSlide.active=false;mountainSlide.vx*=Math.exp(-dt*5);mountainSlide.vz*=Math.exp(-dt*5)}
@@ -3328,20 +3329,24 @@ function walk(dt,f,r,tm){
   else {const gravity=locomotion.launch?(S.vy>0?(locomotion.jumpHeld?17:30):22):18;S.y+=S.vy*dt-.5*gravity*dt*dt;S.vy-=gravity*dt;if(S.y<=gy){locomotion.launch=false;S.y=gy;S.vy=0;S.grounded=true;if(S.towerFall){S.towerFall=false;if(lift&&lift.top-gy>12){playerDeath();return}}if(!wasGrounded)expedition.landed(-impactVelocity);if(!wasGrounded&&impactVelocity<-2)locomotion.land=clamp(-impactVelocity/7,.25,1)}else S.grounded=false}
   if(S.grounded&&locomotion.jumpBuffer>0)jump();
  }
+ // Face resolved travel, including corner deflection and the downhill component.
+ const travelX=S.x-oldX,travelZ=S.z-oldZ;
+ if((mv||mountainSlide.active)&&Math.hypot(travelX,travelZ)>.12*dt&&!wet)
+  S.face=Math.atan2(travelX,travelZ);
  let da=Math.atan2(Math.sin(S.face-S.fa),Math.cos(S.face-S.fa));
- S.fa+=da*(1-Math.exp(-dt*(running?11:15)));locomotion.turn=damp(locomotion.turn,clamp(da,-1,1),12,dt);
+ S.fa+=da*(1-Math.exp(-dt*(running?19:22)));locomotion.turn=damp(locomotion.turn,clamp(da,-1,1),12,dt);
  locomotion.speed=damp(locomotion.speed,Math.min(12,Math.hypot(S.x-oldX,S.z-oldZ)/Math.max(.001,dt)),14,dt);
  player.position.set(S.x,S.y,S.z);
  let pitch=0,roll=0;if(!wet&&S.grounded&&!onCityPaving(S.x,S.z)&&!lift?.roof&&!window.frontierSurvival?.onDeck(S.x,S.z,S.y)){const fx=Math.sin(S.fa),fz=Math.cos(S.fa),rx=Math.cos(S.fa),rz=-Math.sin(S.fa),step=.7;
   const front=surfaceAt(S.x+fx*step,S.z+fz*step),back=surfaceAt(S.x-fx*step,S.z-fz*step),left=surfaceAt(S.x-rx*step,S.z-rz*step),right=surfaceAt(S.x+rx*step,S.z+rz*step);
-  pitch=clamp(-Math.atan((front-back)/(step*2)),-.5,.5);roll=clamp(Math.atan((left-right)/(step*2)),-.32,.32)}
+  pitch=clamp(-.32*Math.atan((front-back)/(step*2)),-.18,.18);roll=clamp(.18*Math.atan((right-left)/(step*2)),-.085,.085)}
  const slideSpeed=Math.hypot(mountainSlide.vx,mountainSlide.vz);
  if(mountainSlide.active&&slideSpeed>3.8)mountainTumble=lerp(mountainTumble,Math.min(1,slideSpeed/10),Math.min(1,dt*4));
  else mountainTumble=lerp(mountainTumble,0,Math.min(1,dt*2.4));
  mountainTumblePhase+=dt*(5+slideSpeed*1.6)*mountainTumble;
  player.position.y=S.y-mountainTumble*.12;
  if(window.arsenal?.armed)S.face=S.fa=S.yaw+Math.PI;
- player.rotation.set(damp(player.rotation.x,pitch+Math.sin(mountainTumblePhase)*mountainTumble*.72,12,dt),S.fa+Math.sin(mountainTumblePhase)*mountainTumble*.24,damp(player.rotation.z,roll+Math.cos(mountainTumblePhase*.8)*mountainTumble*.92,12,dt));
+ player.rotation.set(damp(player.rotation.x,pitch+Math.sin(mountainTumblePhase)*mountainTumble*.72,12,dt),S.fa+Math.sin(mountainTumblePhase)*mountainTumble*.24,damp(player.rotation.z,roll+Math.cos(mountainTumblePhase*.8)*mountainTumble*.36,12,dt),'YXZ');
  characterMoving=locomotion.speed>.25;characterRunning=running}
 // Beach seating and shade on the sandy shore.
 const beachPole=new THREE.CylinderGeometry(.035,.045,2.4,8);
