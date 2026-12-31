@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 global.window=global;const root=path.resolve(__dirname,'..'),T=require(path.join(root,'vendor/three.min.js'));
-require(path.join(root,'assets/snow-play.js'));require(path.join(root,'assets/gathering-landmark.js'));const F=FrontierSnowPlay,w=fs.readFileSync(path.join(root,'world.html'),'utf8');
+require(path.join(root,'assets/airport.js'));require(path.join(root,'assets/snow-play.js'));require(path.join(root,'assets/gathering-landmark.js'));const F=FrontierSnowPlay,w=fs.readFileSync(path.join(root,'world.html'),'utf8');
 const cut=(a,b,start=0)=>{const i=w.indexOf(a,start),j=w.indexOf(b,i+1);assert(i>=0&&j>i,a);return w.slice(i,j)};
 const network=new Function('THREE',`
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,hAt=()=>5;
@@ -15,8 +15,9 @@ const network=new Function('THREE',`
 `)(T);
 const {roads,CITY,clockRing,cityLane,roadClearance,roadWidth,junctionPads}=network;
 let n=0;function test(name,f){f();console.log('PASS '+name);n++}
-const special=(x,z)=>false,roadSafe=(p,r)=>F.roadSafe(p.x,p.z,r,roadClearance,CITY,clockRing,special);
-test('actual world road network has all routes and rounded intersections',()=>{assert.equal(roads.length,13);assert(junctionPads.length>=10);for(const R of roads)for(const p of [R[0],R[Math.floor(R.length/2)],R.at(-1)])assert(roadClearance(p.x,p.z)<=0)});
+const special=(x,z)=>false,clearanceWithAirport=(x,z)=>Math.min(roadClearance(x,z),FrontierAirport.signed(x,z)),roadSafe=(p,r)=>F.roadSafe(p.x,p.z,r,clearanceWithAirport,CITY,clockRing,special);
+test('actual world road network has all routes and rounded intersections',()=>{assert.equal(roads.length,14);assert(junctionPads.length>=10);for(const R of roads)for(const p of [R[0],R[Math.floor(R.length/2)],R.at(-1)])assert(roadClearance(p.x,p.z)<=0)});
+test('Airport access joins the existing highway and all runways remain clear of roads and snow objects',()=>{const spur=roads.at(-1);assert.equal(spur[0].x,-965);assert.equal(spur[0].z,-510);assert.equal(spur.at(-1).x,-838);assert.equal(spur.at(-1).z,-510);for(const R of roads)for(const p of R)assert(!FrontierAirport.runway(p.x,p.z,12));for(let z=-850;z<=-330;z+=10)for(let x=-838;x<=-640;x+=10)assert(!roadSafe({x,z},F.SNOWMAN_RADIUS))});
 test('city grid, clock junction, road edges and road pads rejected at full footprint',()=>{
  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
   const x=CITY.x+i*48,z=CITY.z+j*48;

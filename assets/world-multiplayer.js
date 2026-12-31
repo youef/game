@@ -108,7 +108,7 @@ window.createWorldMultiplayer=function(){
     }
     const character=game.characters.includes(v.character)?v.character:game.characters[0];
     const kind=game.vehicleIds.includes(v.vehicle)?v.vehicle:'';
-    const riding=typeof v.ride==='string'&&v.ride!==v.id&&v.ride.length<=80&&game.vehicleIds.includes(v.rideModel)?v.ride:'';
+    const riding=typeof v.ride==='string'&&v.ride!==v.id&&v.ride.length<=80&&game.vehicleIds.includes(v.rideModel)&&v.rideModel!=='a321neo'?v.ride:'';
     const rideModel=riding?v.rideModel:'';
     const hp=Number.isInteger(v.hp)&&v.hp>=0&&v.hp<=100?v.hp:100;
     const label=(typeof v.name==='string'?v.name.slice(0,20):'لاعب')+' · ♥ '+hp;
@@ -132,18 +132,18 @@ window.createWorldMultiplayer=function(){
         if(peers.get(v.id)!==p||version!==p.version){body?.releaseActor?.();return}
         if(!body){p.appearance=null;return}
         body.setKit?.(p.kit);p.body=body;p.root.add(body);
-        if(kind&&!riding){
+        if(kind&&!riding&&kind!=='a321neo'){
           const occupant=await game.seatedAvatar(character,kind,0,skin);
           if(peers.get(v.id)!==p||version!==p.version){occupant?.releaseActor?.();return}
           occupant.setKit?.(p.kit);p.occupant=occupant;p.root.add(occupant);
         }
       }).catch(()=>{if(version===p.version)p.appearance=null});
     }
-    p.tag.position.set(kind ? .8 : riding ? -.8 : 0,kind||riding?2.35:2.08,0);
+    p.tag.position.set(kind ? .8 : riding ? -.8 : 0,kind==='a321neo'?13.3:kind||riding?2.35:2.08,0);
     const vehicleRef=kind&&typeof v.vehicleRef==='string'&&v.vehicleRef.length<=100?v.vehicleRef:'';
     p.root.visible=hp>0;
     const now=performance.now(),prior=p.target,elapsed=now-p.last;
-    if(kind&&prior?.vehicle===kind&&prior.vehicleRef===vehicleRef&&elapsed>30&&elapsed<500){
+    if(kind&&kind!=='a321neo'&&prior?.vehicle===kind&&prior.vehicleRef===vehicleRef&&elapsed>30&&elapsed<500){
       const speed=Math.hypot(v.x-prior.x,v.z-prior.z)*1000/elapsed;
       if(speed<55)game.combat.car(p,v.x,v.y,v.z,v.yaw,speed,kind==='gmc');
     }
@@ -160,13 +160,13 @@ window.createWorldMultiplayer=function(){
      {hand:v.scarfPose.hand,phase:Math.max(0,Math.min(1,v.scarfPose.phase))}:null;
     p.target={hp,hunt:v.hunt,scarfPose,upper:['wave','salute','stretch','yawn','scarf'].includes(v.upper)?v.upper:'',gesture:typeof v.gesture==='string'?v.gesture.slice(0,12):'',
       partner:typeof v.partner==='string'?v.partner.slice(0,80):'',invite:['shake','carry','hug'].includes(v.invite)?v.invite:'',
-      damageable:v.damageable===true&&hp>0,x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving,pace,swim:!kind&&!riding&&Number.isFinite(v.swim)&&v.swim>=0?Math.min(100,v.swim):null,vehicle:kind,vehicleRef,ride:riding,rideModel};p.last=performance.now();
+      damageable:v.damageable===true&&hp>0,x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving,pace,swim:!kind&&!riding&&Number.isFinite(v.swim)&&v.swim>=0?Math.min(100,v.swim):null,vehicle:kind,vehicleRef,flightPitch:kind==='a321neo'&&Number.isFinite(v.flightPitch)?Math.max(-.4,Math.min(.4,v.flightPitch)):0,flightBank:kind==='a321neo'&&Number.isFinite(v.flightBank)?Math.max(-.55,Math.min(.55,v.flightBank)):0,flightGear:v.flightGear!==false,ride:riding,rideModel};p.last=performance.now();
   }
   function nearestDriver(){
     if(!game||ride||!game.canRide())return null;
     const me=game.snapshot();let best=null,dist=5.5;
     for(const [key,p] of peers){
-      if(!p.target?.vehicle||p.target.vehicle==='trail-bike'||p.target.ride||!p.body)continue;
+      if(!p.target?.vehicle||p.target.vehicle==='trail-bike'||p.target.vehicle==='a321neo'||p.target.ride||!p.body)continue;
       const d=Math.hypot(me.x-p.root.position.x,me.z-p.root.position.z);
       if(d<dist){dist=d;best={key,p}}
     }
@@ -250,7 +250,9 @@ window.createWorldMultiplayer=function(){
       const t=p.target,r=p.root;
       if(Math.hypot(r.position.x-t.x,r.position.y-t.y,r.position.z-t.z)>25)r.position.set(t.x,t.y,t.z);
       else {r.position.x+=(t.x-r.position.x)*blend;r.position.y+=(t.y-r.position.y)*blend;r.position.z+=(t.z-r.position.z)*blend}
-      r.rotation.y+=Math.atan2(Math.sin(t.yaw-r.rotation.y),Math.cos(t.yaw-r.rotation.y))*blend;
+      r.rotation.order='YXZ';r.rotation.y+=Math.atan2(Math.sin(t.yaw-r.rotation.y),Math.cos(t.yaw-r.rotation.y))*blend;
+      r.rotation.x+=(t.flightPitch-r.rotation.x)*blend;r.rotation.z+=(t.flightBank-r.rotation.z)*blend;
+      if(t.vehicle==='a321neo'){const gear=p.body?.getObjectByName('landing-gear');if(gear)gear.visible=t.flightGear}
       if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving,now-(p.swingAt??-Infinity),p.seq,t.swim,t.pace,t.gesture,t.upper,t.scarfPose);
       if(!t.vehicle&&!t.ride&&t.swim==null&&t.hp>0&&!t.gesture&&!t.upper&&p.body?.snowPose)window.snowPlay?.peerPose(k,p.body.snowPose);
     }
