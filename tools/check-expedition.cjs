@@ -230,12 +230,20 @@ for(const side of ['L','R']){
 }
 jump();step(.85);assert(S.x<629&&ex.busy);ex.act();step(1.15);assert(S.x<627&&S.grounded&&!ex.busy);
 tp(631.4,-180);S.fa=S.face=Math.PI/2;jump();step(.5);step(.7,0,-1);assert(!ex.busy&&S.grounded);
-tp(634,-156);S.fa=S.face=Math.PI;jump();step(1);assert(!ex.busy&&S.z<-157);
+tp(634,-156);S.fa=S.face=Math.PI;jump();step(.38);
+const palm=rigBones['Hand.R'].getWorldPosition(new THREE.Vector3());
+assert(Math.abs(palm.z+157)<.08&&Math.abs(palm.y-hAt(634,-157)-1.17)<.1,'Vault contact '+palm.toArray());
+step(.62);assert(!ex.busy&&S.z<-157);
 tp(630,-159);ex.cycle();step(.5,1);assert.equal(ex.speed,1.42);ex.cycle();step(.5,1);assert.equal(ex.speed,.82);assert(armSpread()>.06);ex.cycle();step(.6);
 tp(630,-169);label('كنز القرية');ex.act();assert(ready().taken['قرية السراب']);step(.1);assert(action.style.display==='none');
 tp(634,-156);label('تخطّي');ex.act();step(1);assert(!ex.busy&&S.z<-157);
 tp(643,-168);label('تسلّق');ex.act();step(1.45);assert(!ex.busy&&S.z<-169);
-console.log(hz,'village, crawl and mantle OK');
+tp(625,-180);locomotion.jumpHeld=true;jump();step(.84,1);assert(ex.busy&&S.y>hAt(625,-181)+1.7);jump();step(1);assert(!ex.busy&&S.grounded);
+tp(625,-186);S.fa=S.face=Math.PI;jump();step(.7);label('تسلّق');
+step(.6,0,1);assert(S.x<624.3);ex.act();step(1);assert(S.z<-187&&S.grounded);
+tp(635,-178);step(1.4,1);assert(S.z>-180);
+moves={before:()=>false,sliding:true};S.face=S.fa=Math.PI;step(.4);assert(S.z<-180.5);moves=null;
+console.log(hz,'village, crawl, slide, shimmy, pipe and mantle OK');
 function interior(name){
  ex.act();assert(ex.room);step(4,1);label('فتح');ex.act();assert(ready().taken[name]);step(5,-1);label('الخروج');ex.act();assert(!ex.room&&player.parent===scene);step(.1);
 }
@@ -269,7 +277,8 @@ try{
 const run=chunk('const player=new THREE.Group()','// ======== vehicles')+'\n'+chunk('function unstick()','function tp(')+chunk('function jump(){',"$('bj').onpointerdown")+chunk('function walk(dt,f,r,tm){','// Beach seating')+"\neffects={eyes:()=>false,bindWind:()=>{}};\n"+chunk('gear=window.createSummitGear','const combat=window.createCombat(');
 async function checkWorld(){
  const before=`
-const scene=new THREE.Scene(),initialCharacter='rakan',nearestVeh=()=>null,mountainSlide={active:false,vx:0,vz:0},S={x:0,y:0,z:0,grounded:true,vy:0,face:0,fa:0,yaw:0,pitch:.25},keys={},worldMP=null,aboard=null,menuOpen=false,resolveV=()=>{},tmp={},stepMountainDust=()=>{},stepMountainRocks=()=>{},emitMountainDust=()=>{},spawnMountainRock=()=>{};
+const poles=[{x:625,z:-181,y:hAt(625,-181),height:3.1}];
+const scene=new THREE.Scene(),initialCharacter='rakan',nearestVeh=()=>null,mountainSlide={active:false,vx:0,vz:0},S={x:0,y:0,z:0,grounded:true,vy:0,face:0,fa:0,yaw:0,pitch:.25},keys={},militaryBase={guards:[]},NPS=[],pedestrians={paths:[]},worldMP={targets:()=>[],isRiding:()=>false},aboard=null,menuOpen=false,resolveV=()=>{},tmp={},stepMountainDust=()=>{},stepMountainRocks=()=>{},emitMountainDust=()=>{},spawnMountainRock=()=>{};
 let lastSummit=null,mountainTumble=0,mountainTumblePhase=0;
 const cam=new THREE.PerspectiveCamera(),water=new THREE.Group(),sky=new THREE.Group(),head=new THREE.SpotLight(),log=[],msg=x=>log.push(x),clearInput=()=>{},renderMenu=()=>{},menuCard=(title,note,icon,cb)=>({title,note,icon,cb}),setOver=()=>{},playerDeath=()=>{S.dead=true};
 localStorage.removeItem=k=>delete db[k];for(const k of Object.keys(db))delete db[k];

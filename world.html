@@ -82,9 +82,9 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 </style><script src="./assets/world-effects.js?v=street1"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=roads3"></script><script src="./assets/city-services.js?v=bike22"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=walk3"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/pedestrians.js?v=prom1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
-<script src="./assets/world-quality.js?v=recover1"></script><script src="./assets/expedition-sites.js?v=motion1"></script>
+<script src="./assets/world-quality.js?v=recover1"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
 <script src="./assets/context-actions.js?v=1"></script>
-<script src="./assets/expedition.js?v=motion1"></script>
+<script src="./assets/motion.js?v=motion2"></script><script src="./assets/expedition.js?v=motion2"></script>
 <script src="./assets/field-grips.js?v=finishes1"></script>
 <script src="./assets/patrol.js?v=posts3"></script><script src="./assets/arsenal.js?v=touch4"></script>
 <style>
@@ -110,7 +110,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1"></script>
-<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=grips1"></script><script src="./assets/world-multiplayer.js?v=saudi1"></script><script src="./assets/english-ui.js?v=motion1"></script><script src="./assets/frontier-crew.js?v=drape1"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=grips1"></script><script src="./assets/world-multiplayer.js?v=motion2"></script><script src="./assets/english-ui.js?v=motion2"></script><script src="./assets/frontier-crew.js?v=motion2"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=finishes1"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <script src="./assets/residents.js?v=families1"></script>
@@ -650,6 +650,7 @@ function mergeG(list){const P=[],N3=[],C=[];list.forEach(({g,m,c})=>{g=g.index?g
 const mx4=(x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(sx,sy,sz));
 const wool=(sd,rad=1)=>{const g=new THREE.IcosahedronGeometry(rad,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.12*Math.sin(x*9+sd)*Math.cos(z*8+y*5);p.setXYZ(i,x*k,y*k,z*k)}return g};
 let expeditionWalls=[];
+const seatPoints=[],poles=[{x:625,z:-181,y:hAt(625,-181),height:3.1}];
 const OB=[];function resolve(p,rad){let hit=false;
  for(const b of expeditionWalls){
   const dx=p.x-b.x,dz=p.z-b.z,x=b.w*.5+rad-Math.abs(dx),z=b.d*.5+rad-Math.abs(dz);
@@ -1027,6 +1028,7 @@ water.geometry.dispose();water.geometry=new THREE.PlaneGeometry(20000,20000,2,2)
  function palm(x,z,id){
   if(!decorClear(x,z,3.5))return;
   const y=hAt(x,z),h=5.3+rnd(id,0,1910)*2.1;
+  poles.push({x,z,y,height:h-1.4});
   dummy.position.set(x,y+h/2,z);dummy.rotation.set(0,0,.035*Math.sin(id));
   dummy.scale.set(1,h,1);dummy.updateMatrix();trunkMatrices.push(dummy.matrix.clone());
   const top=y+h;
@@ -1061,6 +1063,7 @@ water.geometry.dispose();water.geometry=new THREE.PlaneGeometry(20000,20000,2,2)
    part.position.y=2.55;part.castShadow=true;g.add(part);
   }
   for(const side of [-1,1]){
+   seatPoints.push({x:x+side*1.05*Math.cos(angle)+1.24*Math.sin(angle),z:z-side*1.05*Math.sin(angle)+1.24*Math.cos(angle),angle,y:g.position.y+.465});
    const chair=new THREE.Mesh(boxGeo,cream);chair.scale.set(.75,.13,1.9);chair.position.set(side*1.05,.4,.55);g.add(chair);
    const back=new THREE.Mesh(boxGeo,teal);back.scale.set(.75,.12,.75);back.rotation.x=.5;
    back.position.set(side*1.05,.61,-.32);g.add(back);
@@ -1627,7 +1630,7 @@ const acL=[],pmL=[];
   pmL.push({g,m:mx4(px,py,0,1,1,1,0,a,0).multiply(mx4(0,0,0,1,1,1,-.05-.15*(f%3),0,0)),c:f%2?[.18,.36,.08]:[.22,.42,.1]})}}
 const natMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide});
 TT.push({parts:[{g:mergeG(acL),m:natMat,mat:new THREE.Matrix4()}],cr:.4,radius:4.7,list:[]},{parts:[{g:mergeG(pmL),m:natMat,mat:new THREE.Matrix4()}],cr:.3,radius:5,list:[]});
-const addT=(t,x,z,s)=>{if(!decorClear(x,z,TT[t].radius*s*1.3)||nightLighting.nearPole(x,z,TT[t].radius*s*1.3))return;const r=n=>rnd(Math.round(x*3),Math.round(z*3),900+n);TT[t].list.push([x,z,s,r(1)*6.28,.9+.25*r(2),.85+.35*r(3),.9+.25*r(4),(r(5)-.5)*.1,(r(6)-.5)*.1,.8+.3*r(7)])};
+const addT=(t,x,z,s)=>{if(!decorClear(x,z,TT[t].radius*s*1.3)||nightLighting.nearPole(x,z,TT[t].radius*s*1.3))return;const r=n=>rnd(Math.round(x*3),Math.round(z*3),900+n);if(t!==3)poles.push({x,z,y:hAt(x,z),height:(t===5?1.8:t===6?3:3.6)*s});TT[t].list.push([x,z,s,r(1)*6.28,.9+.25*r(2),.85+.35*r(3),.9+.25*r(4),(r(5)-.5)*.1,(r(6)-.5)*.1,.8+.3*r(7)])};
 for(let j=0;j<58;j++)for(let i=0;i<58;i++){const x=-CORE+i*22+rnd(i,j,21)*22,z=-CORE+j*22+rnd(i,j,22)*22,k=mi(x,z),de=MK[k]/255,rk=MK[k+1]/255,du=MK[k+2]/255,cl=vnz(x*.011,z*.011),p=(de>.4?.5:.03)*(1-rk)*(1-du)*(.15+1.8*sst(.42,.72,cl));
  if(rnd(i,j,23)<p&&free(x,z,6,-8)){const r=rnd(i,j,24),t=r<.3?5:r<.45?2:r<.57?1:r<.66?0:r<.74?4:3;addT(t,x,z,t===5?1+.5*rnd(i,j,25):.8+.5*rnd(i,j,25))}}
 for(let i=0;i<110;i++){const a=rnd(i,0,821)*6.28,rr=1.03+.3*rnd(i,1,822),x=SEA.x+Math.cos(a)*SEA.rx*rr,z=SEA.z+Math.sin(a)*SEA.rz*rr;if(!isW(x,z)&&free(x,z,6,-8))addT(6,x,z,.8+.5*rnd(i,2,823))}
@@ -1664,10 +1667,10 @@ function rebuildGrass(cx,cz){gCx=cx;gCz=cz;const st=.78,i0=Math.floor((cx-GR)/st
  grass.count=n;grass.instanceMatrix.needsUpdate=true;grass.instanceColor.needsUpdate=true}
 // ---- character
 const player=new THREE.Group();player.rotation.order='YXZ';scene.add(player);
-let gear=null,effects=null,expedition=null;
+let moves=null,gear=null,effects=null,expedition=null;
 let rig=null,modelRoot=null,cs=null,rigBones={},modelBaseY=0,currentCharacter=initialCharacter,characterMoving=false,characterRunning=false;
-const locomotion={vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,grade:0,focus:0};
-function resetLocomotion(){Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,grade:0,focus:0});characterMoving=characterRunning=false}
+const locomotion={vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0};
+function resetLocomotion(){Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0});characterMoving=characterRunning=false}
 const wardrobe=window.FrontierWardrobe;
 let outfit,appearance,lookPatch;
 async function applyOutfit(){
@@ -1746,7 +1749,7 @@ function evaluateHeroPose(m,t,dt,grounded,running,wet,vy,sliding,pose){
  const balance=Math.sin(ph+.17)*stride*(1-.48*run);
  const compression=Math.sin(2*ph+.35)*stride;
  pose('Root',0,-twist*(.075+.035*run),-.042*balance);
- pose('Body',.012*breath+.06*stride+.20*run+.023*compression+.31*grade+.12*air+.20*swim+.19*impact,twist*(.18+.055*run),m.turn*.10+.068*balance);
+ pose('Body',.012*breath+.06*stride+.20*run+.023*compression+.31*grade+.12*air+.20*swim+.19*impact-.18*(m.brake||0),twist*(.18+.055*run),m.turn*.10+.068*balance);
  pose('Head',-.055*stride-.14*run-.017*compression-.12*air+grade*.28-.23*swim-.11*impact,-twist*.09-m.turn*.18+(m.focus||0),-m.turn*.08-.025*balance);
  for(const side of ['L','R']){
   const sign=side==='L'?1:-1,u=(ph/(2*Math.PI)+(sign<0?.5:0))%1;
@@ -1775,10 +1778,24 @@ function evaluateHeroPose(m,t,dt,grounded,running,wet,vy,sliding,pose){
  }
  return {height:-.026*stride+.026*Math.cos(ph*2)*stride-.07*impact-.05*slide,tilt:swim*.27};
 }
+const footCorrections=[];
 function animateCharacter(t,moving,running,grounded,dt){
+ for(const [bone,angle] of footCorrections)bone.rotateX(-angle);
+ footCorrections.length=0;
  if(!rig)return;
  // Watch a nearby vehicle when stopped, then return attention to the path.
- const nearby=!moving&&grounded&&!S.over?nearestVeh():null;
+ let nearby=grounded&&!running&&!S.over?nearestVeh():null;
+ if(moves&&grounded&&!running&&!S.over){
+  let best=nearby?Math.hypot(nearby.x-S.x,nearby.z-S.z):8;
+  const see=p=>{
+   const dx=p.x-S.x,dz=p.z-S.z,d=Math.hypot(dx,dz);
+   if(d<best&&d>.45&&dx*Math.sin(S.fa)+dz*Math.cos(S.fa)>.18*d){best=d;nearby=p}
+  };
+  for(const n of NPS)if(n.k!=='dog')see(n.g.position);
+  for(const p of pedestrians.paths)if(p.g)see(p.g.position);
+  for(const [,p] of worldMP.targets())if(p.target)see(p.target);
+  for(const guard of militaryBase.guards)if(guard.g.visible)see(guard.g.position);
+ }
  let look=0;
  if(nearby){const delta=Math.atan2(nearby.x-S.x,nearby.z-S.z)-S.fa;if(Math.cos(delta)>.2)look=clamp(Math.sin(delta)*.5,-.42,.42)}
  locomotion.focus=damp(locomotion.focus,look,5,dt);
@@ -1789,15 +1806,30 @@ function animateCharacter(t,moving,running,grounded,dt){
  if(grounded&&!expedition?.special&&soleContacts.length&&!S.over&&locomotion.slide<.35){
   // Plant the lower heel/toe against the actual terrain; no whole-model box scans per frame.
   const onDeck=window.frontierSurvival?.onDeck(S.x,S.z,S.y);
-  let clearance=Infinity;
+  let clearance=Infinity;const feet=[Infinity,Infinity];
   for(const c of soleContacts){
    c.bone.updateWorldMatrix(true,false);soleWorld.copy(c.point).applyMatrix4(c.bone.matrixWorld);
    const ground=surfaceAt(soleWorld.x,soleWorld.z);
    if(onDeck){clearance=Math.min(clearance,soleWorld.y-S.y);continue}
    const support=window.frontierSurvival?.surface(soleWorld.x,soleWorld.z,S.y,ground)??ground;
-   clearance=Math.min(clearance,soleWorld.y-Math.min(support,S.y+.08));
+   const gap=soleWorld.y-Math.min(support,S.y+.22);
+   const i=c.bone===soleContacts[0].bone?0:1;
+   feet[i]=Math.min(feet[i],gap);clearance=Math.min(clearance,gap);
   }
-  modelRoot.position.y-=clamp(clearance,-.18,.18)*.94;
+  // Lower the pelvis toward the lower support and solve each leg independently.
+  if(!onDeck&&locomotion.speed<5&&feet.every(Number.isFinite)){
+   const shift=clamp(Math.max(...feet),-.19,.11);
+   modelRoot.position.y-=shift;
+   for(const [i,side] of ['L','R'].entries()){
+    const phase=(locomotion.phase/(2*Math.PI)+i*.5)%1;
+    if(locomotion.speed>.3&&phase>.56)continue;
+    const lift=clamp(shift-feet[i],0,.22);
+    const bend=Math.acos(clamp(1-lift/.78,0,1));
+    for(const [bone,angle] of [['Thigh',bend],['Shin',-2*bend],['Foot',bend]]){
+     const joint=rigBones[bone+'.'+side];joint.rotateX(angle);footCorrections.push([joint,angle]);
+    }
+   }
+  }else modelRoot.position.y-=clamp(clearance,-.18,.18)*.94;
  }
 }
 await setupCharacter();
@@ -2736,7 +2768,7 @@ const wb=document.createElement('button');wb.textContent=PRE.clear.n;wb.onclick=
 const bf=document.createElement('button');bf.id='bf';bf.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:5;padding:10px 18px;font-size:15px;border-radius:14px;border:0;background:#e8761a;color:#fff';window.addContextAction(bf);
 let nearF=null;bf.onclick=()=>{if(!nearF)return;if(!nearF.on&&TGT.rain>.5){msg('المطر يمنع إشعال النار');return}nearF.on=!nearF.on;msg(nearF.on?'تم إشعال النار 🔥':'تم إطفاء النار')};
 function unstick(){resetLocomotion();for(let i=0;i<4;i++){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.5);resolveV(tmp,.5,null);S.x=tmp.x;S.z=tmp.z}S.y=surfaceAt(S.x,S.z);S.vy=0;S.grounded=true}
-function tp(x,z){if(window.patrol?.locked||S.dead||S.towerFall)return;expedition?.reset();S.towerFall=false;window.landmarkLift?.reset();if(worldMP?.isRiding())worldMP.exitRide();exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false);
+function tp(x,z){if(window.patrol?.locked||S.dead||S.towerFall)return;moves?.cancel();expedition?.reset();S.towerFall=false;window.landmarkLift?.reset();if(worldMP?.isRiding())worldMP.exitRide();exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false);
  const peak=trailAt(x,z);
  if(peak){
   const top=z-peak.z<14;
@@ -2920,6 +2952,8 @@ addEventListener('keydown',e=>{
   return;
  }
  if(menuOpen||S.paused)return;
+ if(e.code==='KeyY'&&!e.repeat){moves?.show(true);return}
+ if(e.code.startsWith('Shift')&&!e.repeat)moves?.sprint();
  if(['KeyC','KeyX','KeyL','KeyJ'].includes(e.code)){
   if(!e.repeat)expedition?.[{KeyJ:'rest',KeyC:'cycle',KeyX:'act',KeyL:'light'}[e.code]]();
   return;
@@ -2935,6 +2969,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')locomotion.jumpHeld=false});
 function jump(){
+ if(moves?.jump()){locomotion.jumpHeld=false;return}
  if(!menuOpen&&expedition?.wallJump())return;
  if(expedition?.busy||S.dead||S.towerFall||window.landmarkLift?.riding)return;
  if(S.car||aboard||worldMP?.isRiding()||S.paused||menuOpen)return;
@@ -2946,7 +2981,7 @@ function captureControl(e){
 }
 $('bj').onpointerdown=e=>{e.preventDefault();e.stopPropagation();captureControl(e);if(S.car)S.brake=true;else{locomotion.jumpHeld=true;jump()}};
 $('bj').onpointerup=$('bj').onpointercancel=$('bj').onlostpointercapture=()=>{S.brake=false;locomotion.jumpHeld=false};
-const br=$('br');br.onpointerdown=e=>{e.preventDefault();e.stopPropagation();S.run=!S.run;br.classList.toggle('on',S.run)};
+const br=$('br');br.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(!moves?.sprint(true))S.run=!S.run;br.classList.toggle('on',S.run)};
 const joy=$('joy'),knob=$('knob');let J={x:0,y:0},jid=null,lid=null,lx=0,ly=0;
 function jmove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const l=Math.hypot(dx,dy),m=Math.max(1,(Math.min(r.width,r.height)-knob.offsetWidth)/2-2);if(l>m){dx*=m/l;dy*=m/l}knob.style.transform=`translate(${dx}px,${dy}px)`;J={x:dx/m,y:-dy/m}}
 joy.addEventListener('pointerdown',e=>{e.preventDefault();if(jid!==null)return;jid=e.pointerId;captureControl(e);jmove(e);e.stopPropagation()});joy.addEventListener('pointermove',e=>{if(e.pointerId===jid){e.preventDefault();jmove(e)}});
@@ -3276,6 +3311,8 @@ function towerFallPose(dt){
 let lastSummit=null;
 function walk(dt,f,r,tm){
  if(window.patrol?.locked)return;
+ if(moves?.before(dt,f,r)){characterMoving=characterRunning=false;return}
+ if(moves?.sliding){f=-Math.cos(S.fa-S.yaw);r=Math.sin(S.fa-S.yaw)}
  if(expedition.move(dt,f,r)){characterMoving=locomotion.speed>.1;characterRunning=false;return}
  if(S.towerFall&&gear?.fly(dt,f,r,window.landmarkLift)){
   resetLocomotion();characterMoving=characterRunning=false;
@@ -3293,13 +3330,20 @@ function walk(dt,f,r,tm){
  const onDeck=wasGrounded&&window.frontierSurvival?.onDeck(S.x,S.z,S.y);
  const ahead=mv&&wasGrounded&&!onDeck&&!inW&&!S.over&&!onCityPaving(S.x,S.z)?surfaceAt(S.x+dx*.85,S.z+dz*.85)-S.y:0;
  locomotion.grade=damp(locomotion.grade,clamp(ahead,-.45,.45),8,dt);
- const sp=(inW?2.65:expedition.speed||(running?(gear?.boosted?11.5:9.6):1.95))*mag*(S.over?6:1)*(1-Math.max(0,locomotion.grade)*.42);
- const response=inW?6:wasGrounded?(mv?(running?8:14):18):(mv?3.4:.66);
+ const wind=clamp(((effects?.localBreeze||0)-.55)*.31,0,.35)*Math.max(0,-dx-.31*dz);
+ const sp=moves?.sliding?7.6:(1-wind)*(moves?.factor??1)*(inW?2.65:expedition.speed||(running?(gear?.boosted?11.5:9.6):1.95))*mag*(S.over?6:1)*(1-Math.max(0,locomotion.grade)*.42);
+ // Ease out a run, planting the stride before idle rather than coasting sideways.
+ locomotion.brake=damp(locomotion.brake||0,!mv&&wasGrounded&&locomotion.speed>2.5?1:0,15,dt);
+ const response=inW?6:wasGrounded?(mv?(running?8:14):locomotion.speed>2.5?7:15):(mv?3.4:.66);
  locomotion.vx=damp(locomotion.vx,dx*sp,response,dt);locomotion.vz=damp(locomotion.vz,dz*sp,response,dt);
  if(!mv&&Math.hypot(locomotion.vx,locomotion.vz)<.025)locomotion.vx=locomotion.vz=0;
  S.x=clamp(S.x+locomotion.vx*dt,-HALF+4,HALF-4);S.z=clamp(S.z+locomotion.vz*dt,-HALF+4,HALF-4);
  if(window.landmarkLift?.roof)window.landmarkLift.resolveDeck(S,.45);
  else if(!S.over){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.45);resolveV(tmp,.45,null);window.frontierSurvival?.collide(tmp,.45);S.x=tmp.x;S.z=tmp.z}
+ // Low training gate has clearance only for sliding or crawling.
+ if(Math.abs(S.x-635)<1.78&&Math.abs(S.z+180)<.48&&!moves?.sliding&&expedition.speed!==.82&&S.y<surfaceAt(S.x,S.z)+1.5){
+  S.z=-180+(oldZ>=-180?.49:-.49);locomotion.vz=0;
+ }
  // Gravity-driven slide on steep slopes: the character accelerates downhill and throws up loose soil.
  const sample=1.35,gx=(surfaceAt(S.x+sample,S.z)-surfaceAt(S.x-sample,S.z))/(2*sample),gz=(surfaceAt(S.x,S.z+sample)-surfaceAt(S.x,S.z-sample))/(2*sample);
  const slope=Math.hypot(gx,gz),steep=!onDeck&&!window.landmarkLift?.roof&&!inW&&slope>.48&&!trailAt(S.x,S.z);
@@ -3367,6 +3411,7 @@ for(let k=0;k<18;k++){
  shade.position.y=2.4;group.add(shade);
  for(const side of [-1,1]){
   const cx=side*.95,cz=.6;
+  seatPoints.push({x:x+cx,z:z+1.2,y:hAt(x+cx,z+cz)+.285,angle:0});
   const chair=new THREE.Mesh(beachChair,mat(.78,.73,.57));chair.position.set(cx,hAt(x+cx,z+cz)-y+.22,cz);group.add(chair);
  }
  group.position.set(x,y,z);scene.add(group);
@@ -3379,6 +3424,7 @@ function islandMesh(g,m,x,y,z,parent=islandGroup){
  const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o
 }
 function palm(x,z,n){
+ poles.push({x,z,y:hAt(x,z),height:3.25});
  const y=hAt(x,z),p=new THREE.Group();p.position.set(x,y,z);islandGroup.add(p);
  p.rotation.y=n*2.4;
  for(let k=0;k<6;k++){
@@ -3627,9 +3673,10 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  }
  }else expedition.poseStep(dt,tm)}}
  if(S.car)seatDriver();
+ moves?.after(tm);
  pedestrians.step(dt,tm,S,effects?.breeze||0);
  if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d);atmStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt);atmStep(dt)}}
- expedition.tick(dt,tm);gear.tick(tm,dt);combat.tick(dt);window.frontierSurvival?.tick(dt);
+ moves?.ui();expedition.tick(dt,tm);gear.tick(tm,dt);combat.tick(dt);window.frontierSurvival?.tick(dt);
  const contextDock=document.getElementById('contextActions');if(contextDock)contextDock.hidden=!window.frontierPlaying||S.paused||S.dead||S.over||menuOpen;
  if(S.car&&lid===null&&!S.over){const d=Math.atan2(Math.sin(S.car.th+Math.PI-S.yaw),Math.cos(S.car.th+Math.PI-S.yaw));S.yaw+=d*Math.min(1,dt*2)}
  if(!S.paused&&Math.hypot(S.x-gCx,S.z-gCz)>6)rebuildGrass(S.x,S.z);
@@ -3684,7 +3731,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  hud.textContent=msgT>0?msgS:aboard?`🚤 ${(Math.abs(aboard.speed)*3.6).toFixed(0)} كم/س`:S.car?`🚙 ${(Math.hypot(S.car.vx,S.car.vz)*3.6).toFixed(0)} كم/س` : '';
  effects?.step(dt);
  streetFinish.update(A,tm,cam.position);
- window.FrontierCrew.clothMotion(cs,tm,S.car||aboard?0:locomotion.speed,S.car||locomotion.wet?0:effects?.localBreeze,player.rotation.y);
+ window.FrontierCrew.clothMotion(cs,tm,S.car||aboard?0:locomotion.speed,S.car||locomotion.wet?0:effects?.localBreeze,player.rotation.y,locomotion.grade);
  wu.uEye.value.copy(cam.position);RU.uCam.value.copy(cam.position);
  if(window.landmarkLift?.riding){
   const l=window.landmarkLift,view=Math.atan2(S.x-l.x,S.z-l.z)+.52;
@@ -3804,7 +3851,7 @@ gear=window.createSummitGear({THREE,scene,S,player,avatar:cs,pose:poseBone,peaks
  safe:(x,z)=>!isW(x,z)&&!inCityGate({x,z})&&!inLandmark(x,z,3)&&roadClearance(x,z)>4,
  blocked:()=>expedition?.busy||menuOpen||aboard||worldMP?.isRiding()||window.landmarkLift?.riding,msg,card:menuCard,refresh:renderMenu});
 expedition=window.createExpedition({
- T:THREE,scene,S,player,rig,pose:poseBone,peaks,trailX,hAt,OB,sites:expeditionSites,surface:surfaceAt,
+ poles:typeof poles==="undefined"?[]:poles,slide:()=>moves?.slide(),T:THREE,scene,S,player,rig,pose:poseBone,peaks,trailX,hAt,OB,sites:expeditionSites,surface:surfaceAt,
  moveReset:resetLocomotion,locomotion,clearInput,blocked:()=>!!(menuOpen||aboard||worldMP?.isRiding()),
  cam,card:menuCard,close:()=>setMenuOpen(false),map:()=>{miniVisible=true;mini.style.display='block'},
  gear,msg,head,water,sky,first:()=>effects.eyes(),fix:unstick,limit:HALF-5,passenger:()=>!!(aboard||worldMP?.isRiding())
@@ -3852,7 +3899,7 @@ const worldGame={combat,
  },
  scene,quality:worldQuality,characters:CHARACTER_OPTIONS.map(c=>c.id),
  characterName:id=>CHARACTER_OPTIONS.find(c=>c.id===id)?.name||'لاعب',
- snapshot:()=>{const v=S.car,g=v?v.g:player;return {hp:combat.hp,damageable:combat.vulnerable(),x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,character:currentCharacter,outfit,look:lookPatch,kit:gear.kit,vehicle:v?v.modelId:'',vehicleRef:v?v.worldId:'',paint:v?.paintId||'sand',moving:!v&&characterMoving,pace:Math.round(locomotion.speed*10)/10,swim:!v&&!aboard&&locomotion.wet?Math.round(expedition.swimDepth*100)/100:null}},
+ snapshot:()=>{const v=S.car,g=v?v.g:player;return {...moves?.packet(),hp:combat.hp,damageable:combat.vulnerable(),x:g.position.x,y:g.position.y,z:g.position.z,yaw:g.rotation.y,character:currentCharacter,outfit,look:lookPatch,kit:gear.kit,vehicle:v?v.modelId:'',vehicleRef:v?v.worldId:'',paint:v?.paintId||'sand',moving:!v&&characterMoving,pace:Math.round(locomotion.speed*10)/10,swim:!v&&!aboard&&locomotion.wet?Math.round(expedition.swimDepth*100)/100:null}},
  vehicleIds:['gmc','nissan','blazer','corvette','porsche','kodiak'],
  vehicle:(kind,paint)=>{const g=worldVehicleModels.get(kind)?.clone(true);if(g&&photoDisplays&&kind!=='trail-bike')photoDisplays.decorate(g);if(g&&paint!=='sand')cityServices.paintVehicle({g},paint);return g||null},
  syncVehicles:remotes=>{
@@ -3887,7 +3934,7 @@ const worldGame={combat,
   const remoteMotion={speed:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,phase:0};
   let previousTime=0;
   const blinkOffset=Math.random()*4;
-  holder.worldAnimate=(time,moving,age,seq,swim=null,pace=1.95)=>{
+  holder.worldAnimate=(time,moving,age,seq,swim=null,pace=1.95,gesture)=>{
    const dt=previousTime?clamp(time-previousTime,0,.1):1/30;previousTime=time;
    remoteMotion.speed=damp(remoteMotion.speed,moving?pace:0,10,dt);
    window.FrontierCrew.clothMotion(copy,time,remoteMotion.speed,swim!==null?0:effects?.breeze,holder.parent?.rotation.y);
@@ -3904,7 +3951,9 @@ const worldGame={combat,
    if(age<510)window.heroStrike((name,x,y,z,weight)=>{const p=poses[name];if(p){euler.set(x,y,z);rotation.setFromEuler(euler).premultiply(p.rest);p.bone.quaternion.slerp(rotation,weight)}},age,seq);
    const blink=(time+blinkOffset)%4.7;
    window.FrontierCrew.expression(copy,blink<.17?Math.sin(blink*Math.PI/.17)**2:0,0);
-   holder.position.y=state.height;
+   window.motionPose?.(gesture,poseRemote,time);
+   holder.position.y=gesture==='seat'?-.87:state.height;
+   if(gesture==='carried'){holder.rotation.x=1.54;holder.position.z=-.84}
   };
   holder.worldSeat=(passenger=false)=>{
    window.FrontierCrew.clothMotion(copy,0);
@@ -4022,6 +4071,29 @@ window.startSurvival({pose:poseBone,motion:locomotion,canCarry:()=>!locomotion.w
 }).then(mode=>{window.frontierSurvival=mode}).catch(error=>{console.error(error);msg('تعذّر تحميل عِدّة البقاء. أعد تحميل اللعبة')});
 const patrol=window.patrol=window.createPatrol({T:THREE,scene,player,S,base:militaryBase,combat,ground:surfaceAt,cam,clearInput,exitCar,msg,load:loadGLBFile,pose:poseBone});
 window.startArsenal({T:THREE,scene,S,cam,visible:()=>player.visible,bones:rigBones,pose:poseBone,guards:militaryBase.guards,sites:weaponSites,ground:surfaceAt,msg,network:worldMP,combat,canLoot:()=>window.frontierPlaying&&!menuOpen&&!S.dead&&!S.car&&!S.paused&&!aboard&&!S.over&&!worldMP.isRiding()&&!document.querySelector('#survivalUI.sv-open'),active:()=>!document.getElementById('strike').hidden&&window.frontierPlaying&&!menuOpen&&!S.dead&&!S.car&&!S.paused}).then(a=>window.arsenal=a).catch(console.error);
+function parked(v){return !v.ai&&!v.remoteBusy&&v.modelId!=='trail-bike'&&Math.hypot(v.vx,v.vz)<.3}
+function nearbySeat(){
+ let best=null,range=2.6;
+ const check=p=>{const d=Math.hypot(S.x-p.x,S.z-p.z);if(d<range&&Math.abs(S.y-p.y)<2){range=d;best=p}};
+ for(const chair of seatPoints)check(chair);
+ for(const v of VEH)if(parked(v)){
+  const front=v.big?1.85:1.58;
+  check({x:v.x+Math.sin(v.th)*front,z:v.z+Math.cos(v.th)*front,y:v.g.position.y+(v.big?1.4:1.05),angle:v.th,vehicle:v});
+ }
+ for(let i=0;i<24;i++){
+  const angle=i*Math.PI/12;
+  for(let d=.2;d<2.4;d+=.18){
+   const x=S.x+d*Math.sin(angle),z=S.z+d*Math.cos(angle);
+   const inside=(x,z)=>Number.isFinite(walkHeight(x,z))||onCityPaving(x,z)&&cityBlockHeight(x,z)>.3;
+   if(inside(x,z)&&!inside(x+.42*Math.sin(angle),z+.42*Math.cos(angle)))check({x,z,y:surfaceAt(x,z),angle});
+  }
+ }
+ return best;
+}
+moves=window.createMotion({S,m:locomotion,mp:worldMP,msg,ex:expedition,player,rig,pose:poseBone,reset:resetLocomotion,
+ clear:clearInput,seat:nearbySeat,parked,ground:surfaceAt,hp:()=>combat.hp,wind:()=>effects?.localBreeze||0,
+ robe:()=>appearance?.top==='thobe',covered:()=>['shemagh','ghutra'].includes(appearance?.headwear),
+ ready:()=>window.frontierPlaying&&!S.dead&&!S.car&&!S.paused&&!S.over&&!S.towerFall&&!aboard&&!menuOpen&&!worldMP.isRiding()&&!window.patrol?.locked&&!window.landmarkLift?.riding});
 worldMP.bindGame(worldGame);
 requestAnimationFrame(frame);scheduleDistantDetails();}
 

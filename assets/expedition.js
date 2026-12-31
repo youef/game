@@ -94,6 +94,7 @@ window.createExpedition=function(ctx){
  // Keep the surface shader variant on the first dive.
  const seaFog=new T.Fog(0x126174,1.5,32);
  function cycle(){
+  if(active()&&!stance&&!seated&&!trip&&S.grounded&&ctx.slide?.())return;
   if(seated){rest();return}
   if(active()&&S.grounded&&!trip&&!glide&&!roll&&!m.wet)stance=(stance+1)%3;
  }
@@ -168,6 +169,7 @@ window.createExpedition=function(ctx){
  }
  function wallJump(){
   if(!active()||room||roll||glide||m.wet)return false;
+  if(trip?.pole){trip=null;S.vy=3;return true}
   if(seated){seated=0;return true}
   if(trip){
    if(!trip.hang)return false;
@@ -198,6 +200,7 @@ window.createExpedition=function(ctx){
    return;
   }
   if(glide)return;
+  if(trip?.pole)return ['إفلات',()=>{trip=null;S.vy=0}];
   if(trip?.hang)return ['تسلّق للأعلى',()=>cross(trip.target)];
   if(trip)return trip.line?['إفلات الحبل',()=>{trip=null;fix()}]:null;
   if(m.wet){
@@ -245,11 +248,31 @@ window.createExpedition=function(ctx){
    if(!room.chest.visible||Math.hypot(x-p.x,z-p.z+6.4)>.96)position(x,y,z,facing);
    return true;
   }
+  if(!trip&&!room&&!glide&&!roll&&!m.wet&&m.jumpHeld){
+   const pole=ctx.poles?.find(p=>distance(p.x,p.z)<1.45&&S.y<p.y+p.height);
+   if(pole){
+    const angle=Math.atan2(pole.x-S.x,pole.z-S.z);
+    moveReset();S.grounded=false;
+    trip={pole,angle,age:0,span:1};
+    position(pole.x-.44*Math.sin(angle),Math.max(S.y,pole.y+.25),pole.z-.44*Math.cos(angle),angle);
+    msg('حرّك للأمام للصعود وللخلف للنزول · قفز للإفلات');
+   }else if(!S.grounded&&S.vy<3&&S.vy>-6)wallJump();
+  }
   if(trip){
    const a=trip,u=Math.min(1,(a.age+=dt)/a.span);
+   if(a.pole){
+    const p=a.pole,y=clamp(S.y+f*dt*2.35,p.y,p.y+p.height);
+    position(S.x,y,S.z,a.angle);
+    if(y<=p.y){trip=null;fix()}
+    return true;
+   }
    if(a.target){
     if(a.hang){
-     if(a.age>a.span+.25&&dx*Math.sin(a.angle)+dz*Math.cos(a.angle)<-.6){trip=null;S.vy=0}
+     const w=a.target.wall,side=w.w<w.d,key=side?'z':'x',extent=(side?w.d:w.w)/2-.5;
+     const next=clamp(S[key]+r*dt*1.65*(side?-Math.sign(Math.sin(a.angle)):Math.sign(Math.cos(a.angle))),w[key]-extent,w[key]+extent);
+     const origin={x:S.x,z:S.z,[key]:next},goal=barrier(origin,[w]);
+     if(goal){a.target=goal;position(origin.x,S.y,origin.z,a.angle)}
+     if(a.age>a.span+.25&&(f<-.65||dx*Math.sin(a.angle)+dz*Math.cos(a.angle)<-.6)){trip=null;S.vy=0}
      return true;
     }
     const k=u*u*(3-2*u);
@@ -360,11 +383,17 @@ window.createExpedition=function(ctx){
     elbow=.78-.15*step;
    }
    if(trip){hip=.87+.53*wave;knee=1.21+.4*wave;reach=2.1-.47*wave;elbow=.64}
-   if(trip&&!trip.line){
+   if(trip?.pole){hip=.75+.48*wave;knee=1.1+.42*wave;reach=2.12-.5*wave;elbow=.68;spread=.08}
+   else if(trip&&!trip.line){
     const u=Math.min(1,trip.age/trip.span);
     const tuck=trip.target ? .55 : Math.sin(Math.PI*u);
     hip=.35+tuck*(1.18+s*.35);knee=.48+tuck*(1.38+s*.24);
     reach=trip.target?2.24:1.12+.75*Math.cos(Math.PI*u);elbow=trip.target ? .28 : .52;spread=.24;
+    if(!trip.target&&trip.h<=1.82){
+     const plant=Math.sin(Math.PI*u);
+     reach=s<0?.35-.68*plant:1.12;spread=s<0?.12:.86;elbow=s<0?.16:.58;
+     pose('Body',.42,0,-.42*plant,1);
+    }
    }
    if(roll){hip=1.89*tuck;knee=2.22*tuck;reach=2.15*tuck;elbow=1.18*tuck}
    if(swim){hip=.27*wave;knee=.25+.19*wave;reach=1.57+1.28*wave;elbow=.39;spread=.56}
@@ -372,6 +401,19 @@ window.createExpedition=function(ctx){
    pose('Thigh.'+name,hip,0,s*(glide?.16:.07),weight);
    pose('Shin.'+name,-knee,0,0,weight);pose('Foot.'+name,knee-hip,0,0,weight);
    pose('Arm.'+name,reach,0,s*spread,weight);pose('Forearm.'+name,elbow,0,0,weight);
+  }
+  // During the support phase keep the right palm fixed on the cap, even on a sloped approach.
+  if(trip?.wall&&trip.h<=1.82){
+   const u=trip.age/trip.span,contact=clamp((.26-Math.abs(u-.5))/.15,0,1);
+   const palm=rig.getObjectByName('Hand.R');
+   if(palm&&contact>0){
+    const w=trip.wall,k=contact*contact*(3-2*contact);
+    const hand=player.worldToLocal(palm.getWorldPosition(new T.Vector3()));
+    const along=(w.x-S.x)*Math.sin(S.fa)+(w.z-S.z)*Math.cos(S.fa);
+    rig.position.y+=k*(trip.floor+trip.h+.05-S.y-hand.y);
+    rig.position.z+=k*(along-hand.z);
+    rig.position.x+=k*.19;
+   }
   }
   roll=Math.max(0,roll-dt);
  }

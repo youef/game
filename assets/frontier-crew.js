@@ -750,7 +750,28 @@
  }
  // The rig follows the pose. These three Blender shapes only displace loose
  // fabric. Keep weights per actor even when the GLB buffers are shared.
- function clothMotion(root,time,speed=0,breeze=0,yaw=0){
+ // Keep shared skin buffers immutable. Only the dyed material owns the lift.
+ function hemControl(mat){
+  if(mat.userData.hemLift)return mat.userData.hemLift;
+  const lift=mat.userData.hemLift={value:0},prior=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+  mat.customProgramCacheKey=()=>key+'|raised-hem';
+  mat.onBeforeCompile=function(sh,r){
+   prior.call(this,sh,r);sh.uniforms.hemLift=lift;
+   sh.vertexShader='uniform float hemLift;\n'+sh.vertexShader.replace('#include <morphtarget_vertex>',`
+    #include <morphtarget_vertex>
+    float skirtWeight=1.-smoothstep(.18,.89,position.y);
+    transformed.y+=hemLift*skirtWeight*(.09+.14*smoothstep(-.18,.18,position.z)+.05*smoothstep(0.,.22,-position.x));`);
+  };
+  mat.needsUpdate=true;return lift;
+ }
+ function clothMotion(root,time,speed=0,breeze=0,yaw=0,grade=0){
+  const actor=actors.get(root);
+  if(actor?.thobe){
+   const lift=hemControl(actor.pieces.top0.material);
+   const target=clamp(Math.max((speed-3)/4,grade*6));
+   lift.value+=(target-lift.value)*(1-Math.exp(-12*Math.min(.12,Math.abs(time-(actor.hemTime??time-.033)))));
+   actor.hemTime=time;
+  }
   const cloth=actors.get(root)?.cloth;
   if(!cloth?.length)return;
   const travel=clamp(speed/8),wind=clamp(breeze*.72);

@@ -60,6 +60,8 @@ async function test(){
   F.clothMotion(actor,1,0,.25);
   const calm=part(actor,'Shemagh').morphTargetInfluences.slice();
   F.clothMotion(actor,1,8,1.3);
+  F.clothMotion(actor,1.1,8,1.3);assert(part(actor,'top0').material.userData.hemLift.value>.5);
+  F.clothMotion(actor,1,8,1.3);
   for(const name of ['top0','Shemagh','Selvedge']){
    const item=part(actor,name);
    assert.equal(item.geometry,part(peer,name).geometry);

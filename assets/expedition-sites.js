@@ -99,6 +99,14 @@ window.createExpeditionSites=function({T,scene,S,peaks,trailX,hAt,sites,OB}){
  treasure(village,0,-5);
  // Open-ended parallel training walls north of the village cache.
  for(const k of [-1,1])wall(village,k*2.35,-15,.5,10,k<0?2.28:2.6,sand);
+ // West of the training lane: pipe and slatted fence. East: slide gate.
+ part(village.g,drumGeo,iron,-5,2.25,-16,.15,4.5,.15);
+ for(let j=0;j<8;j++)part(village.g,drumGeo,gold,-5,.35+j*.55,-16,.18,.06,.18);
+ for(let j=0;j<=14;j++)box(village.g,wood,-7+j*.28,1.08,-22,.24,2.16,.16);
+ for(const y of [.45,1.83])box(village.g,iron,-5,y,-22,4.3,.12,.25);
+ walls.push({x:village.x-5,z:village.z-22,w:4.3,d:.25,h:2.16});
+ for(const k of [-1,1])box(village.g,iron,5+k*1.65,.75,-15,.18,1.5,.2);
+ for(let j=0;j<11;j++)box(village.g,j%2?dark:gold,3.5+j*.3,1.23,-15,.3,.38,.24);
  const base=site('قاعدة الرادار',sites[1][0],sites[1][1]);
  base.type='base';gates.push(base);
  box(base.g,iron,0,.06,0,4,.14,3);
