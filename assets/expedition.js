@@ -501,6 +501,7 @@ window.createExpedition=function(ctx){
    scene.fog=fog;scene.background=background;sky.visible=sv;water.visible=wv}
  }
  return {tick,poseStep,move,render,guide,draw,cycle,rest,wallJump,act,light,waterY,landed,reset,walls,
+  get resting(){return seated>0},stand(){seated=restMix=0;upright()},
   get swimDepth(){return depth},
   get busy(){return !!(trip||room||glide)},get room(){return !!room},get speed(){return speed()},
   get lowerCamera(){return seated?(seated===4?1.14:.66):Math.min(lean,1)*.27+Math.max(0,lean-1)*.39},

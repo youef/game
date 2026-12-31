@@ -68,7 +68,7 @@
   return dist(p,site)<PLAZA+3+m||dist(p,site.ring)<OUTER+5+m||
    segmentDistance(x,z,site,site.ring)<8+m||segmentDistance(x,z,site.ring,site.road)<23+m;
  };
- window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,roads,hAt,surfaceAt,isW,roadInfo,roadFinish,OB,tp,POI,S,nightLighting,clearInput,canLift}){
+ window.installGatheringLandmark=function({THREE:T,scene,loadGLBFile,site,seatPoints=[],roads,hAt,surfaceAt,isW,roadInfo,roadFinish,OB,tp,POI,S,nightLighting,clearInput,canLift}){
   if(!site)return;
   const {x,z,ring,ringY,ringDist,angle,seaAngle,plazaY:y,lo,road}=site;
   const ux=Math.cos(angle),uz=Math.sin(angle),group=new T.Group();
@@ -130,6 +130,7 @@
    box(stone,px,.76,pz,3.4,.5,3.4,a);box(green,px,1.04,pz,2.8,.15,2.8,a);
    treeSites.push([px,1.12,pz]);
    const bx=Math.cos(a+.09)*44,bz=Math.sin(a+.09)*44;
+   for(const k of [-.87,0,.87])seatPoints.push({x:x+bx-k*Math.sin(a),z:z+bz+k*Math.cos(a),y:y+1.055,angle:-Math.PI/2-a,label:'مقعد الساحة'});
    box(dark,bx,.72,bz,.5,.4,2.9,a);
    for(let j=-2;j<=2;j++)box(wood,bx+Math.cos(a)*j*.14,.98,bz+Math.sin(a)*j*.14,.11,.15,2.9,a);
    box(glow,Math.cos(a)*51,.98,Math.sin(a)*51,.22,.8,.22,a);

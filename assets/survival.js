@@ -836,7 +836,18 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   else refreshSites();
  }
  if(cloud)cloud.bind(syncWorld,legacy);
- return {swingTool,get carrying(){return !!held?.visible},poolAt,shareBuild,receiveBuild,removeBuild,camera:design.camera,tick(dt){
+ // Use live records so visitors, rotations and removed furnishings stay in sync.
+ const seatLayout={loungeChair:[.578,.045,[0]],armchair:[.531,.16,[0]],diwan:[.531,.16,[-.68,0,.68]],sadu:[.22,.06,[-.44,.44]]};
+ function nearSeats(check){
+  for(const {p,m} of structures()){
+   const layout=seatLayout[p.kind];
+   if(!layout||!m.parent||Math.hypot(S.x-p.x,S.z-p.z)>4)continue;
+   const [height,front,slots]=layout,angle=p.r*Math.PI/2,s=Math.sin(angle),c=Math.cos(angle);
+   for(const dx of slots)check({x:p.x+c*dx+s*front,z:p.z-s*dx+c*front,y:p.y+height,angle,
+    label:window.diyar[p.kind].ar,low:p.kind==='sadu',anchor:m});
+  }
+ }
+ return {nearSeats,swingTool,get carrying(){return !!held?.visible},poolAt,shareBuild,receiveBuild,removeBuild,camera:design.camera,tick(dt){
   ui.hidden=!active();hotbar.hidden=ui.hidden||panel;updateInteraction();
   if(held)held.visible=!ui.hidden&&canCarry()&&!window.arsenal?.armed;
   if(ui.hidden)return;

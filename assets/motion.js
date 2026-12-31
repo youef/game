@@ -1,13 +1,31 @@
 // Pose vocabulary shared by the local rig and multiplayer replicas.
 window.motionPose=function(kind,pose,t){
- const wave=Math.sin(8*t);
+ const wave=Math.sin(8*t),breath=Math.sin(2.3*t);
+ if(kind==='wave'){pose('Head',-.08,-.14,-.07);pose('Body',.03,-.11,.04)}
+ if(kind==='stretch'){pose('Head',-.22,0,0);pose('Body',-.14+.04*breath,0,.08*breath)}
+ if(kind==='scarf')pose('Head',.15,.08*breath,0);
+ if(kind==='salute')pose('Head',-.08,0,0);
+ if(['seat','curb','diwan'].includes(kind)){
+  const low=kind==='diwan',curb=kind==='curb';
+  pose('Root',0,0,0);pose('Body',.085+.021*breath,0,.013*breath);pose('Head',-.06,.12*Math.sin(.9*t),0);
+  for(const s of [1,-1]){
+   const key=s>0?'.L':'.R';
+   pose('Thigh'+key,low?1.52:1.56,0,s*(low?.89:.105));
+   pose('Shin'+key,low?-.32:curb?-.82:-1.54,0,low?-s*1.95:0);
+   pose('Foot'+key,low?.19:curb?-.7:0,0,0);
+   pose('Arm'+key,.36+.02*breath,0,s*.12);
+   pose('Forearm'+key,.86,0,-s*.31);
+   pose('Hand'+key,-.1,0,0);
+  }
+  return;
+ }
  if(kind==='yawn')pose('Head',-.32,0,.09);
  if(kind==='hug'||kind==='carry')pose('Body',.15,0,0);
  for(const side of ['L','R']){
   const s=side==='L'?1:-1;
   let arm,elbow,spread=.15;
   switch(kind){
-   case 'wave':if(s>0)continue;arm=1.87;elbow=.94;spread=.58+.33*wave;break;
+   case 'wave':if(s>0)continue;arm=1.97;elbow=.98;spread=.68+.16*wave;pose('Hand.R',.08,0,.42*wave);break;
    case 'salute':if(s>0)continue;arm=1.18;elbow=1.84;spread=.36;break;
    case 'pockets':arm=-.26;elbow=.75;spread=.09;break;
    case 'scarf':arm=1.64+.12*wave;elbow=1.57;spread=.25;break;
@@ -17,7 +35,7 @@ window.motionPose=function(kind,pose,t){
    case 'hug':arm=1.62+.19*s;elbow=1.08;spread=.53;break;
    case 'carry':arm=1.35;elbow=1.35;spread=.44;break;
    case 'carried':arm=.26;elbow=.34;pose('Shin.'+side,-1,0,0);break;
-   case 'seat':arm=.44;elbow=.83;pose('Thigh.'+side,1.53,0,0);pose('Shin.'+side,-1.5,0,0);break;
+
    default:return;
   }
   pose('Arm.'+side,arm,0,s*spread);
@@ -35,15 +53,15 @@ window.createMotion=function(c){
  'واجه الحاجز واقفز للتخطي. عند الجدار أمسك القفز، حرّك يميناً ويساراً، واقفز للمقابل أو ارجع للإفلات.',
  'قرية السراب • شمال الصندوق جداران، غربهما ماسورة وسور وشرقهما ممر انزلاق. أمسك القفز قرب الماسورة أو جذع الشجرة وحرّك للأمام أو الخلف.',
  'للثوب والشماغ • اركض أو اصعد درجة لرفع الطرف، وانتظر لتعديل الغطاء أو للتمدد والتثاؤب.',
- 'اختر جلوس قريب بجانب حافة رصيف أو كرسي شاطئ أو مقدمة سيارة متوقفة. للحركات الأرضية اضغط مطولاً على الانحناء أو J، وحرّك للوقوف.',
+ 'اقترب من كرسي أو مسند مجلس أو رصيف أو كبوت واضغط جلوس أو N. اضغط قيام للمغادرة. للحركات الأرضية اضغط مطولاً على الانحناء أو J، وحرّك للوقوف.',
  'للتفاعل اقترب من لاعب ضمن ٣ أمتار واختارا نفس الحركة. للحمل يلزم مصاب صحته ٥٠ أو أقل. إنهاء أو قفز للإفلات.'
  ];
  const btn=document.createElement('button'),panel=document.createElement('div');
  btn.id='motionWheel';btn.textContent='✥';btn.title='الحركات · Y';btn.setAttribute('aria-label',btn.title);
  btn.style.cssText='position:fixed;right:calc(var(--pad-x,22px) + var(--step,77px));bottom:calc(var(--pad-y,28px) + var(--step,77px));z-index:10;border-radius:50%;width:44px;height:44px;color:#ffda88;background:#102337dd;border:1px solid #ffe7ab;font-size:24px;display:none';
- panel.dir='rtl';panel.style.cssText='position:fixed;inset:0;z-index:120;background:#061626cf;color:white;display:none;align-items:center;justify-content:center;touch-action:none';
+ panel.dir='rtl';panel.style.cssText='position:fixed;inset:0;z-index:120;background:#061626cf;color:white;display:none;align-items:center;justify-content:center;touch-action:pan-y';
  const wheel=document.createElement('div'),help=document.createElement('div');
- wheel.style.cssText='position:relative;width:min(93vh,95vw,420px);aspect-ratio:1';
+ wheel.style.cssText='position:relative;width:min(94vw,135vh,560px);height:min(92vh,430px);border-radius:50%;background:radial-gradient(ellipse,#162c3eaa 48%,#dbb96a55 49%,#0c2234aa 51%,#14273688 64%,transparent 65%)';
  help.style.cssText='width:min(83vw,570px);max-height:76vh;overflow:auto;touch-action:pan-y;line-height:1.7;padding:18px;background:#132738;border-radius:18px';
  panel.append(wheel,help);document.body.append(btn,panel);
  function show(open){
@@ -60,7 +78,8 @@ window.createMotion=function(c){
  const items=Object.keys(names);
  items.forEach((key,i)=>{
   const b=button(names[key],()=>{show(false);select(key)}),a=i*Math.PI*2/items.length;
-  b.style.cssText+=';position:absolute;width:24%;transform:translate(-50%,-50%);left:'+(50+38*Math.sin(a))+'%;top:'+(50-41*Math.cos(a))+'%';
+  b.dataset.motion=key;
+  b.style.cssText+=';position:absolute;width:21%;transform:translate(-50%,-50%);left:'+(50+39*Math.sin(a))+'%;top:'+(50-41*Math.cos(a))+'%';
   wheel.append(b);
  });
  const info=button('دليل الحركات',()=>{wheel.hidden=true;help.hidden=false});
@@ -69,21 +88,50 @@ window.createMotion=function(c){
  panel.onclick=e=>{if(e.target===panel||e.target===wheel)show(false)};
  for(const el of [panel,btn])el.onpointerdown=e=>e.stopPropagation();
  btn.onclick=()=>show(true);
+ const sit=button('جلوس',toggleSeat);
+ sit.id='sitNearby';sit.style.display='none';
+ sit.onpointerdown=e=>e.stopPropagation();
+ window.addContextAction?.(sit);
+ let probe=0,origin=null,blend=0,poseTime=0,rising=false;
+ function toggleSeat(){
+  if(!seat)return select('seat');
+  rising=true;gesture='';left=0;
+ }
+ function sitUI(){
+  if(seat){sit.style.display='flex';if(sit.textContent!=='قيام')sit.textContent='قيام';return}
+  if(!S.grounded||ex.special||m.wet||request){sit.style.display='none';probe=0;return}
+  const now=performance.now();if(now<probe)return;
+  probe=now+170;
+  const near=c.seat();
+  sit.style.display=near?'flex':'none';
+  if(near)sit.textContent='جلوس · '+(near.label||'كرسي الشاطئ');
+ }
  function cancel(){
   if(action==='slide')rig.position.set(0,0,0);
-  if(seat||action==='carried'||(request?.accepted&&request.k==='carry'&&!request.lead)){rig.position.set(0,0,0);rig.rotation.x=0;S.y=c.ground(S.x,S.z);S.grounded=true}
+  if(seat&&origin){
+   Object.assign(S,origin);player.position.set(S.x,S.y,S.z);player.rotation.set(0,S.fa,0);
+   rig.position.set(0,0,0);rig.rotation.x=0;origin=null;probe=blend=0;rising=false;
+  }else if(action==='carried'||(request?.accepted&&request.k==='carry'&&!request.lead)){rig.position.set(0,0,0);rig.rotation.x=0;S.y=c.ground(S.x,S.z);S.grounded=true}
   request=seat=null;gesture=action='';left=slide=boost=0;
  }
  function select(k){
+  if((seat||ex.resting)&&['wave','salute','stretch','yawn','scarf'].includes(k)){
+   if(k==='scarf'&&!c.covered())return msg('ارتدِ الشماغ أو الغترة أولاً');
+   gesture=k;left=2.8;return;
+  }
+  if(ex.resting&&k==='floor'){ex.rest();return}
+  if(ex.resting)ex.stand();
   cancel();
   if(k==='stop')return;
   if(!c.ready()||!S.grounded||m.wet)return msg('قف على اليابسة أولاً');
   if(k==='floor')return ex.rest();
   if(ex.special)return msg('قف أولاً');
+  idle=poseTime=0;
   if(k==='seat'){
    seat=c.seat();
-   if(!seat)return msg('اقترب من رصيف أو كرسي شاطئ أو كبوت متوقف');
-   reset();return;
+   if(!seat)return msg('اقترب من كرسي أو مجلس أو رصيف أو كبوت متوقف');
+   origin={x:S.x,y:S.y,z:S.z,fa:S.fa,face:S.face};
+   c.clear();reset();return;
   }
   if(['shake','hug','carry'].includes(k)){
    let limit=3;
@@ -134,14 +182,25 @@ window.createMotion=function(c){
   return true;
  }
  function before(dt,f,r){
-  if(action==='seat'||action==='carried'||action==='slide'){rig.position.set(0,0,0);rig.rotation.x=0}
+  if(seat||action==='carried'||action==='slide'){rig.position.set(0,0,0);rig.rotation.x=0}
   action='';boost=Math.max(0,boost-dt);slide=Math.max(0,slide-dt);
+  left=Math.max(0,left-dt);if(!left)gesture='';
+  if(ex.resting&&c.ready()&&!m.wet&&!seat)return false;
   if(!c.ready()||m.wet||ex.special){cancel();idle=0;return false}
   if(!S.grounded){cancel();idle=0;return false}
-  if(Math.hypot(f,r)>.16&&seat)cancel();
+  if(rising){
+   poseTime=Math.max(0,poseTime-dt*1.25);
+   if(!poseTime){cancel();return false}
+  }else poseTime=seat?Math.min(.45,poseTime+dt):poseTime+dt;
+  if(seat&&(Math.hypot(f,r)>.16||seat.anchor&&!seat.anchor.parent))cancel();
   if(seat){
    if(seat.vehicle&&(!c.parked(seat.vehicle)||Math.hypot(seat.vehicle.x-seat.x,seat.vehicle.z-seat.z)>3)){cancel();return false}
-   action='seat';Object.assign(S,{x:seat.x,z:seat.z,y:seat.y,fa:seat.angle,face:seat.angle});
+   action=seat.low?'diwan':seat.curb?'curb':'seat';
+   const u=Math.min(1,poseTime/.45);
+   blend=u*u*(3-2*u);
+   const yaw=seat.angle-origin.fa;
+   S.fa=S.face=origin.fa+Math.atan2(Math.sin(yaw),Math.cos(yaw))*blend;
+   for(const k of ['x','y','z'])S[k]=origin[k]+(seat[k]-origin[k])*blend;
   }
   if(seat||social()){
    player.position.set(S.x,S.y,S.z);player.rotation.set(0,S.fa,0);return true;
@@ -153,22 +212,31 @@ window.createMotion=function(c){
   rest=Math.max(0,rest-dt);cool-=dt;stumble=Math.max(0,stumble-dt);
   if(run&&m.grade<-.25&&cool<=0){stumble=.38;cool=3}
   idle=m.speed<.15?idle+dt:0;
-  if(idle>9){selectIdle();idle=0}
-  left-=dt;if(left<=0)gesture='';
+  if(idle>9&&!request&&!gesture&&!window.arsenal?.equipped){selectIdle();idle=poseTime=0}
+
   return false;
  }
  let count=0;
  function selectIdle(){gesture=[c.covered()?'scarf':'pockets','stretch','yawn'][count++%3];left=2.5}
  function after(t){
-  if(!c.ready()||ex.special||m.wet)return;
-  if(action==='seat')rig.position.y=-.87;
+  if(!c.ready()||m.wet)return;
+  const upper=()=>{
+   if(gesture)window.motionPose(gesture,(name,x,y,z)=>pose(name,x,y,z,Math.min(1,(2.8-left)*5,left*5)),t);
+  };
+  if(ex.resting){upper();return}
+  if(ex.special)return;
+  if(seat){
+   rig.position.y=-.805*blend;
+   window.motionPose(action,(name,x,y,z)=>pose(name,x,y,z,blend),t);upper();
+   return;
+  }
   if(action==='carried'){rig.rotation.x=1.54;rig.position.z=-.84}
   if(action==='slide'){
    rig.position.y=-.63;pose('Body',-.47,0,0);
    for(const s of ['L','R']){pose('Thigh.'+s,s==='L'?1.52:2,0,0);pose('Shin.'+s,s==='L'?-.14:-1,0,0)}
    return;
   }
-  if(!action&&S.grounded&&!window.arsenal?.armed){
+  if(!action&&S.grounded&&(gesture||!window.arsenal?.armed)){
    action=gesture;
    const fatigue=rest>0?.47+.075*Math.sin(t*6):0,trip=.42*Math.sin(Math.PI*stumble/.38);
    const wind=Math.max(0,c.wind()-.62)*Math.min(1,m.speed/2);
@@ -176,10 +244,13 @@ window.createMotion=function(c){
    if(trip)for(const s of ['L','R'])pose('Arm.'+s,.42,0,(s==='L'?1:-1)*.94);
    if(c.robe()&&(m.speed>5||m.grade>.07))pose('Arm.R',.26,0,.16);
   }
-  window.motionPose(action,pose,t);
+  const weight=gesture===action?Math.min(1,poseTime*5,left*5):1;
+  if(action)window.motionPose(action,(name,x,y,z)=>pose(name,x,y,z,weight),t);
  }
- return {before,after,cancel,select,show,packet:()=>({gesture:action,invite:request?.k||'',partner:request?.id||''}),
-  ui(){const ok=c.ready();btn.style.display=ok?'block':'none';if(!ok){show(false);cancel()}},
+ return {before,after,cancel,select,show,toggleSeat,
+  get sitting(){return !!seat},get posing(){return !!(seat||action||gesture||slide||request?.accepted)},
+  packet:()=>({gesture:action,upper:seat?gesture:'',invite:request?.k||'',partner:request?.id||''}),
+  ui(){const ok=c.ready();btn.style.display=ok?'block':'none';if(ok)sitUI();else{sit.style.display='none';show(false);cancel()}},
   sprint(touch=false){const t=performance.now();if(t-last<330&&rest<=0){boost=.85;if(touch)S.run=true;last=-1000;return true}last=t},
   slide(){if(m.speed<4||m.wet||slide)return false;slide=.76;boost=0;return true},
   jump(){if(seat||request||slide){cancel();return true}return false},

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),T=require('../vendor/three.min.js');
 global.window=global;
-const el=()=>({style:{},append(){},setAttribute(){}});
+const el=()=>({dataset:{},style:{},append(){},setAttribute(){}});
 global.document={createElement:el,body:el()};
 require('../assets/motion.js');
 function client(id,x,hp){
@@ -24,8 +24,13 @@ for(const k of ['hug','shake','carry']){
  assert.equal(b.moves.packet().invite,'');assert.equal(b.S.y,0);
 }
 const a=client('c',0,100);
-a.moves.select('seat');a.step();assert.equal(a.S.y,.35);
+a.moves.select('seat');for(let i=0;i<10;i++)a.step();assert.equal(a.S.y,.35);
+a.moves.select('wave');a.step();assert.equal(a.moves.packet().upper,'wave');assert.equal(a.moves.packet().gesture,'seat');
 a.moves.jump();assert.equal(a.S.y,0);
+a.moves.toggleSeat();for(let i=0;i<12;i++)a.step();
+a.moves.toggleSeat();a.step();assert(a.S.y>0&&a.S.y<.35);
+for(let i=0;i<9;i++)a.step();
+assert.equal(a.S.x,0);assert.equal(a.S.y,0);assert(!a.moves.sitting);
 a.moves.sprint();a.moves.sprint();assert(a.moves.factor>1);
 a.m.speed=8;assert(a.moves.slide());a.step();assert(a.moves.sliding);
 for(let i=0;i<205;i++)a.step();
