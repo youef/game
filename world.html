@@ -86,7 +86,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=recover2"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
 <script src="./assets/context-actions.js?v=1"></script>
-<script src="./assets/motion.js?v=cradlepro2"></script><script src="./assets/expedition.js?v=seat4"></script>
+<script src="./assets/motion.js?v=drape5"></script><script src="./assets/expedition.js?v=seat4"></script>
 <script src="./assets/field-grips.js?v=finishes1"></script>
 <script src="./assets/patrol.js?v=meet1"></script><script src="./assets/arsenal.js?v=meet1"></script>
 <style>
@@ -112,7 +112,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1"></script>
-<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=cradlepro2"></script><script src="./assets/english-ui.js?v=motion2"></script><script src="./assets/frontier-crew.js?v=cradlepro2"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=cradlepro2"></script><script src="./assets/english-ui.js?v=motion2"></script><script src="./assets/frontier-crew.js?v=drape5"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=meet1"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <script src="./assets/residents.js?v=cradlepro2"></script>
@@ -4011,7 +4011,7 @@ const worldGame={combat,
    if(upper)window.motionPose?.(upper,poseRemote,time);
    holder.position.y=window.motionIsSeat?.(gesture)?window.motionSeatOffset(gesture):gesture==='carried'?0:state.height;
    if(gesture==='carried'){holder.rotation.x=window.motionCarryPitch;holder.position.z=0}
-   if(window.motionIsSeat?.(gesture))window.motionPlantFeet?.(holder,surfaceAt,gesture,1,time);
+   if(window.motionIsSeat?.(gesture))window.motionPlantFeet?.(holder,surfaceAt,gesture,1,time,!upper);
   };
   holder.worldSeat=(passenger=false)=>{
    window.FrontierCrew.clothMotion(copy,0);

@@ -21,7 +21,7 @@ window.motionSeatKind=(seat,ground)=>{
 // on the seat; two-bone inverse kinematics adapts the thigh and shin instead
 // of moving the whole character up/down to fit an assumed curb height.
 const seatRigCache=new WeakMap();
-window.motionPlantFeet=function(root,ground,kind,blend=1,time=0){
+window.motionPlantFeet=function(root,ground,kind,blend=1,time=0,restHands=true){
  if(!window.motionIsSeat(kind)||kind==='diwan'||kind==='seatVehicle'||blend<.6){root.userData.seatCloth=null;return []}
  const T=window.THREE,V=T.Vector3,Q=T.Quaternion;
  let cache=seatRigCache.get(root);
@@ -115,6 +115,38 @@ window.motionPlantFeet=function(root,ground,kind,blend=1,time=0){
   for(let j=0;j<3;j++)cache.legs[i][j].quaternion.copy(initial[j]).slerp(solved[j],weight);
   thigh.updateWorldMatrix(true,true);
   contacts.push(Math.abs(raw-distance)<.012);
+ }
+ // Provide cloth with the actual local-space hip, knees and ankles,
+ // after foot planting. The skirt can now follow a continuous bend rather
+ // than being clamped flat on the top of the sidewalk.
+ if(root.userData.seatCloth){
+  const average=index=>root.worldToLocal(cache.legs[0][index].getWorldPosition(new V()).lerp(cache.legs[1][index].getWorldPosition(new V()),.5)).toArray();
+  Object.assign(root.userData.seatCloth,{hip:average(0),knee:average(1),ankle:average(2)});
+ }
+ if(restHands&&weight>.01){
+  for(let i=0;i<2;i++){
+   const side=i===0?'L':'R',sign=i===0?1:-1,leg=cache.legs[i];
+   const arm=root.getObjectByName('Arm.'+side),fore=root.getObjectByName('Forearm.'+side),hand=root.getObjectByName('Hand.'+side);
+   if(!arm||!fore||!hand)continue;
+   const hip=leg[0].getWorldPosition(new V()),knee=leg[1].getWorldPosition(new V()),tangent=knee.clone().sub(hip).normalize();
+   const normal=tangent.clone().cross(right).normalize();
+   if(normal.y<0)normal.negate();
+   const target=hip.clone().lerp(knee,.78).addScaledVector(normal,.125*scale).addScaledVector(right,-sign*.012*scale);
+   const shoulder=arm.getWorldPosition(new V()),elbow=fore.getWorldPosition(new V()),wrist=hand.getWorldPosition(new V());
+   const l1=shoulder.distanceTo(elbow),l2=elbow.distanceTo(wrist),dir=target.clone().sub(shoulder),raw=dir.length();
+   if(raw<.04)continue;dir.divideScalar(raw);
+   const d=Math.min(l1+l2-.012,Math.max(Math.abs(l1-l2)+.022,raw));
+   const along=(l1*l1-l2*l2+d*d)/(2*d),height=Math.sqrt(Math.max(0,l1*l1-along*along));
+   const pole=new V(0,-1,0).addScaledVector(right,sign*.45);pole.addScaledVector(dir,-pole.dot(dir));if(pole.lengthSq()<.001)continue;pole.normalize();
+   const old=[arm.quaternion.clone(),fore.quaternion.clone(),hand.quaternion.clone()];
+   aim(arm,fore,shoulder.clone().addScaledVector(dir,along).addScaledVector(pole,height));aim(fore,hand,shoulder.clone().addScaledVector(dir,d));
+   const palmNormal=normal.clone().negate(),across=tangent.clone().cross(palmNormal).normalize();
+   const palm=new T.Matrix4().makeBasis(across,tangent,palmNormal);
+   hand.quaternion.copy(hand.parent.getWorldQuaternion(new Q()).invert().multiply(new Q().setFromRotationMatrix(palm)));
+   const solved=[arm.quaternion.clone(),fore.quaternion.clone(),hand.quaternion.clone()];
+   for(let j=0;j<3;j++)[arm,fore,hand][j].quaternion.copy(old[j]).slerp(solved[j],weight);
+   arm.updateWorldMatrix(true,true);
+  }
  }
  return contacts;
 };
