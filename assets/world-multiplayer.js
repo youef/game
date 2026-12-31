@@ -71,9 +71,10 @@ window.createWorldMultiplayer=function(){
   function remove(k){const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
   function clear(){strike=null;window.snowPlay?.clearRemote();if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());count=1}
   function switchRoom(r){
+    if(room!==r)game?.saveCheckpoint?.();
     if(room!==r&&window.FrontierLand?.online){write('world-room',r);location.reload();return}
     if(room===r&&connection==='متصل')return;
-    room=r;write('world-room',r);connect();
+    room=r;write('world-room',r);connect();game?.roomChanged?.();
   }
   function tagFor(label){
     const T=window.THREE,c=document.createElement('canvas');c.width=384;c.height=80;
@@ -322,6 +323,6 @@ window.createWorldMultiplayer=function(){
     channel.send({type:'broadcast',event:'snowplay',payload:{...v,id}}).catch(()=>{});
     return true;
   }
-  return {id,shot,snowEvent,targets:()=>peers.entries(),bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step,punch,tryEnter,exitRide,isRiding:()=>!!ride};
+  return {id,room:()=>room,shot,snowEvent,targets:()=>peers.entries(),bindGame:g=>{game=g;panel.replaceChildren();draw();buildLobby();window.finishGameLoading?.()},step,punch,tryEnter,exitRide,isRiding:()=>!!ride};
 
 };
