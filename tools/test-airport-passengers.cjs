@@ -22,8 +22,13 @@ async function ready(g,seed){for(let i=0;i<80&&!g.userData.motion;i++){residents
  // Far players release skinning resources. The scene does not keep unseen airport rigs alive.
  B.update(airport,.1,true,50,{x:0,y:4.26,z:0});assert.equal(npc.userData.actor,null);assert(!npc.visible);
  console.log('PASS actual passenger routing, suitcase and mobile-distance release');
- for(const z of [-550,-532])for(let x=-833;x<-818;x+=.25){const p={x,z};B.collide(p,.35);assert(Math.abs(x-p.x)<.01&&Math.abs(z-p.z)<.01)}
+ for(const z of [-550,-532]){for(let j=0;j<8;j++)B.update(airport,.1,true,60+j*.1,{x:-825,y:4.26,z});for(let x=-833;x<-818;x+=.25){const p={x,z};B.collide(p,.35);assert(Math.abs(x-p.x)<.01&&Math.abs(z-p.z)<.01)}}
  console.log('PASS independent departure entrance and arrival exit have open collision paths');
+ const staff=airport.getObjectByName('Fictional airport civil security 1');assert(staff);
+ for(let i=0;i<90&&!staff.userData.motion;i++){B.update(airport,.1,true,80+i*.1,{x:-815,y:4.26,z:-543});await sleep(20)}
+ assert(staff.userData.motion&&staff.userData.actor.getObjectByName('frontier-skin')?.isSkinnedMesh);assert.equal(staff.userData.clothing.top,'long');assert.equal(staff.userData.clothing.bottom,'cargo');B.update(airport,.1,true,95,{x:-815,y:4.26,z:-543});assert(staff.userData.actor.getObjectByName('Airport staff name badge'));
+ console.log('PASS fictional civil security attendants reuse the actual explorer rig and shared uniform system');
+
  const interior=FrontierFlightInterior.create(T,scene,null,residents);assert(interior.seats.length>=4);assert(interior.seats.every(p=>p.userData.sit));console.log('PASS actual character rigs allocated for seated cabin passengers');
  const w=fs.readFileSync(path.join(root,'world.html'),'utf8'),flight=fs.readFileSync(path.join(root,'assets/airport.js'),'utf8');
  assert(w.includes('مطار عرعر الدولي'));assert(w.includes('Arar International Airport'));assert(w.includes('walkInput:()=>({x:J.x,y:J.y})'));assert(flight.includes('boarding-active'));assert(flight.includes('takePilotSeat'));assert(flight.includes('walkZ>=16.2'));console.log('PASS game entry point includes renamed airport, actual residents and walk-to-captain mode');

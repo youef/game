@@ -4,14 +4,14 @@
  */
 (function(){
  const cycle=Object.freeze(['clear','clouds','snow','blizzard','mist','rain','sunset','night','nightRain','nightSnow','dawn','dust']);
- const SLOT=300000,DAY=86400000,TRANSITION=18000;
+ const SLOT=900000,DAY=86400000,TRANSITION=18000;
  const mod=(n,m)=>((n%m)+m)%m,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
  const snow=id=>['snow','blizzard','nightSnow'].includes(id);
  const rain=id=>id==='rain'||id==='nightRain';
  const hash=n=>{let x=Math.imul(n|0,0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)/4294967296};
  // Integral of the smoothstep ramp, so snow drift never jumps between
- // slots. Full cycle repeats every UTC hour; the day clock keeps shader
+ // slots. Full cycle repeats every three UTC hours; the day clock keeps shader
  // numbers small and avoids losing floating-point timing precision.
  const storm=id=>id==='blizzard'?1:0;
  const rampIntegral=u=>u*u*u-.5*u*u*u*u;
@@ -33,7 +33,7 @@
   // thunder envelope are functions of UTC, not per-client random timers.
   let lightning=null;
   if(rain(current)){
-   const segment=Math.floor(elapsed/15000),seed=slot*20+segment;
+   const segment=Math.floor(elapsed/15000),seed=slot*Math.ceil(SLOT/15000)+segment;
    const at=segment*15000+3800+hash(seed)*4100,age=(elapsed-at)/1000;
    if(age>=0&&age<2.1){lightning={id:seed,flash:Math.max(0,.55-age*2.9),thunder:age>=1.1&&age<1.8,angle:hash(seed+4242)*Math.PI*2,distance:165+hash(seed+31337)*115}}
   }

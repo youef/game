@@ -2,6 +2,46 @@
 (function(){
  const BASE=4.26,DECK=7.56,gate={x:-755.8,z:-588,doorX:-758.2,doorZ:-572.7,entryX:-832,entryZ:-550,exitX:-832,exitZ:-532};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
+ const ROOF={x:-809,z:-550,rx:24,rz:35.5};
+ function terminalRoofHeight(dx,dz){
+  const x=dx/ROOF.rx,z=dz/ROOF.rz,r=Math.pow(Math.abs(x)**6+Math.abs(z)**6,1/6);if(r>1)return null;
+  return BASE+9.3+2.35*(1-r*r)+.48*(1-(r>0?x/r:0)**2)*r+.36;
+ }
+ function weatherShelters(){return [
+  {x:ROOF.x,z:ROOF.z,w:ROOF.rx,d:ROOF.rz,base:BASE,h:12,weatherHalfExtents:true,heightAt:terminalRoofHeight},
+  {x:-776.1,z:gate.doorZ,w:17.9,d:2.26,base:DECK,h:2.87,weatherHalfExtents:true},
+  {x:-826,z:-470,w:7.3,d:6.9,base:BASE,h:4.3,weatherHalfExtents:true}
+ ]}
+ function sheltered(x,y,z){
+  for(const b of weatherShelters()){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx)>b.w||Math.abs(dz)>b.d)continue;const top=b.heightAt?b.heightAt(dx,dz):b.base+b.h;if(top!==null&&y<top-.22)return true}
+  return false;
+ }
+ const DOORS=[{x:-823.5,z:-550},{x:-823.5,z:-532}];let activeDoors=null;
+ function doorCollision(p,r,from=null){
+  if(!activeDoors)return false;let hit=false;
+  for(const d of activeDoors){
+   // Large vehicle colliders cannot enter these pedestrian doors.
+   const open=r>.9?0:d.open,offset=1.43+2.85*open;
+   for(const side of [-1,1]){
+    const center=d.z+side*offset,lo=center-1.43-r,hi=center+1.43+r,margin=.11+r;
+    if(from&&Math.abs(from.x-d.x)>margin&&Math.sign(from.x-d.x)*(p.x-d.x)<margin){
+     const edge=d.x+Math.sign(from.x-d.x)*margin,den=p.x-from.x,t=Math.abs(den)>.0001?(edge-from.x)/den:-1;
+     if(t>=0&&t<=1){const z=from.z+(p.z-from.z)*t;if(z>lo&&z<hi){p.x=edge+Math.sign(from.x-d.x)*.003;hit=true}}
+    }
+    if(Math.abs(p.x-d.x)<margin&&p.z>lo&&p.z<hi){const sideX=from&&Math.abs(from.x-d.x)>.001?Math.sign(from.x-d.x):p.x<d.x?-1:1;p.x=d.x+sideX*(margin+.003);hit=true}
+   }
+  }return hit;
+ }
+ function updateDoors(a,dt,viewer,others=[]){
+  activeDoors=a.doors;for(const d of a.doors){
+   const near=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&!p.car&&Math.abs(p.x-d.x)<4.65&&Math.abs(p.z-d.z)<4.05&&Math.abs((p.y??BASE)-BASE)<2.4;
+   const detected=near(viewer)||others.some(near)||!!a.residents&&a.people.some(q=>q.p.visible&&q.loaded&&near(q.p.position));
+   if(detected)d.hold=1.45;else d.hold=Math.max(0,d.hold-dt);
+   const target=d.hold>0?1:0;d.open=clamp(d.open+(target?3.8:-2.4)*dt,0,1);
+   const offset=1.43+2.85*d.open;for(const {leaf,side} of d.leaves)leaf.position.z=d.z+side*offset;
+   if(d.sensor)d.sensor.material.color.set(d.open>.8?0x72f6b7:target?0xffd58a:0xa7c5de)
+  }
+ }
  // The deck, ramp, visible bridge and collision corridor share exactly the same geometry.
  const BRIDGE={start:-806,join:-794,end:gate.doorX,half:2.10,z:gate.doorZ};
  const level=x=>BASE+(DECK-BASE)*clamp((x-BRIDGE.start)/(BRIDGE.join-BRIDGE.start),0,1);
@@ -70,12 +110,12 @@
   return x!==p.x||z!==p.z;
  }
  function collide(p,r,from=null){
-  let hit=protectFence(p,r,from);
+  let hit=protectFence(p,r,from)||doorCollision(p,r,from);
   for(const [x,z,w,d] of walls){
    const dx=p.x-x,dz=p.z-z,a=w/2+r-Math.abs(dx),b=d/2+r-Math.abs(dz);
    if(a>0&&b>0){if(a<b)p.x+=dx<0?-a:a;else p.z+=dz<0?-b:b;hit=true}
   }
-  return protectFence(p,r,from)||protect(p,r,from)||hit;
+  return protectFence(p,r,from)||doorCollision(p,r,from)||protect(p,r,from)||hit;
  }
  function cameraClip(tx,tz,ex,ez,y){
   if(!onBridge(tx,tz,y))return 1;
@@ -107,7 +147,7 @@
   const m=(c,r=.6,e=0)=>new T.MeshStandardMaterial({color:c,roughness:r,emissive:e});
   const pearl=new T.MeshStandardMaterial({color:0xe1e5e4,roughness:.29,metalness:.32}),floor=m(0xcdd5d6,.28),blue=m(0x17374e),glass=new T.MeshPhysicalMaterial({color:0x338ace,transparent:true,opacity:.30,roughness:.10,metalness:.17,clearcoat:1,clearcoatRoughness:.07,depthWrite:false,side:T.DoubleSide}),grey=m(0x728691),chrome=new T.MeshStandardMaterial({color:0xbac6ce,roughness:.27,metalness:.75}),wood=m(0xb2a18c),navy=new T.MeshPhysicalMaterial({color:0x183f77,roughness:.39,clearcoat:.33,clearcoatRoughness:.38}),lit=new T.MeshBasicMaterial({color:0xfff5db});
   const stone=m(0xb2b8b5,.52),rubber=m(0x222c32,.91),fascia=new T.MeshStandardMaterial({color:0xbeb8ac,metalness:.66,roughness:.31}),soffit=m(0xc2cbd0,.59),dark=m(0x202b33,.34),white=m(0xf3f5ef,.36),gold=m(0xf2c441,.6);
-  floor.emissive.setHex(0x839298);floor.emissiveIntensity=.095;soffit.emissive.setHex(0x7c8990);soffit.emissiveIntensity=.10;
+  floor.userData.noSnow=true;floor.emissive.setHex(0x839298);floor.emissiveIntensity=.095;soffit.emissive.setHex(0x7c8990);soffit.emissiveIntensity=.10;
   // A compact procedural stone tile; subtle veins, polished finish and narrow joints.
   if(doc){
    const tile=doc.createElement('canvas');tile.width=tile.height=256;const ctx=tile.getContext('2d');
@@ -172,6 +212,22 @@
    b(2.8,.025,4.5,rubber,-824.6,BASE+.014,z);
    for(let j=0;j<15;j++)ib(2.7,.018,.026,chrome,-824.6,BASE+.026,z-2.1+j*.30);
   }
+  // Two generic glass sliding entrances, driven by pedestrian proximity in both directions.
+  const doors=DOORS.map(d=>({...d,open:0,hold:0,leaves:[],sensor:null}));
+  for(const d of doors){
+   const x=d.x,z=d.z;
+   b(.31,.15,6.2,chrome,x,BASE+3.76,z);b(.25,.085,6.1,metalLikeDoor(),x,BASE+.043,z);
+   const signal=new T.MeshBasicMaterial({color:0xa7c5de});d.sensor=b(.18,.08,.42,signal,x-.20,BASE+3.72,z);
+   for(const side of [-1,1]){
+    const leaf=new T.Group();leaf.name='Automatic sliding glass door';leaf.position.set(x,BASE,z+side*1.43);g.add(leaf);
+    box(leaf,.09,3.53,2.78,glass,0,1.81,0);
+    for(const dz of [-1.40,1.40])box(leaf,.13,3.62,.085,chrome,0,1.83,dz);
+    for(const y of [.07,3.59])box(leaf,.13,.075,2.85,chrome,0,y,0);
+    box(leaf,.145,.065,2.78,chrome,0,1.11,0);box(leaf,.15,.32,.06,dark,-.02,1.37,-side*1.27);
+    leaf.userData.noSnow=true;d.leaves.push({leaf,side});
+   }
+  }
+  function metalLikeDoor(){return chrome}
   // Rounded check-in desks; toe kick, brushed trim, display, queue posts.
   const deskBody=rounded(2.2,1.1,3.1,.16),deskTop=rounded(2.30,.16,3.35,.07),deskSkirt=rounded(2.05,.16,2.95,.06);
   for(let j=0;j<4;j++){const z=-565-j*3.6;
@@ -398,11 +454,16 @@
    p.name=i===4?'A1 boarding-pass agent':'Check-in agent '+(i+1);p.position.set(i===4?-809.8:-818.7,BASE,i===4?-567.8:-565-i*3.6);p.rotation.y=Math.PI/2;p.userData.flightGesture='welcome';g.add(p);
    people.push({p,luggage:{g:{visible:false},wheels:[]},stationary:true,staff:true,phase:i*.73,pace:0,loaded:false});
   }
+  if(residents)for(let i=0;i<3;i++){
+   const p=residents.create('man',852+i*7,{top:'long',shirt:i%2?'#526150':'#3c4c46',bottom:'cargo',pants:'#394640',headwear:'off',outer:'off',scarf:'off',shoes:'#202426',hair:'fade',fabric:'cotton'});
+   p.name='Fictional airport civil security '+(i+1);p.position.set(-815+(i%2)*3,BASE,-543-i*2.8);p.rotation.y=i%2?-Math.PI/2:Math.PI/2;g.add(p);
+   people.push({p,luggage:{g:{visible:false},wheels:[]},stationary:true,staff:true,phase:i*.85,pace:0,loaded:false});
+  }
   const dep=[[-835,-550],[-821,-550],[-813,-550],[-814.0,-565],[-813.3,-566.4],[-808.6,-567.2],[-806,gate.doorZ-.65],[-792,gate.doorZ-.65],[gate.doorX,gate.doorZ-.65]];
   const arr=[[gate.doorX,gate.doorZ+.65],[-792,gate.doorZ+.65],[-806,gate.doorZ+.65],[-811,-562],[-813,-544],[-811,-532],[-824,-532],[-835,-532]];
   const depWait=dep.slice(0,5),arrHall=arr.slice(3);
   function route(points){const dist=[0];for(let i=1;i<points.length;i++)dist.push(dist.at(-1)+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));return {points,dist,end:dist.at(-1)}}
-  instances.set(parent,{g,people,residents,bridgeDoors,parking,vehicleProvider,T,ticketGeo,ticketMat,badgeGeo,badgeMat:gold,parkChanged:-Infinity,dep:route(dep),arr:route(arr),depWait:route(depWait),arrHall:route(arrHall),elapsed:0,wasGate:null});return g;
+  instances.set(parent,{g,people,residents,doors,bridgeDoors,parking,vehicleProvider,T,ticketGeo,ticketMat,badgeGeo,badgeMat:gold,parkChanged:-Infinity,dep:route(dep),arr:route(arr),depWait:route(depWait),arrHall:route(arrHall),elapsed:0,wasGate:null});return g;
  }
  function updateParking(a,time,viewer){
   if(!a.vehicleProvider||!viewer||time-a.parkChanged<.45)return;a.parkChanged=time;
@@ -421,8 +482,8 @@
    for(const {list,idx} of s.tokens){list.batch.setMatrixAt(idx,shown?hidden:list[idx]);list.batch.instanceMatrix.needsUpdate=true}
   }
  }
- function update(parent,dt,atGate,time,viewer=null,openProgress=null){
-  const a=instances.get(parent);if(!a)return;updateParking(a,time,viewer);const opening=clamp(openProgress??(atGate?1:0),0,1);for(const {leaf,side} of a.bridgeDoors)leaf.position.z=BRIDGE.z+side*(.30+.66*opening);
+ function update(parent,dt,atGate,time,viewer=null,openProgress=null,others=[]){
+  const a=instances.get(parent);if(!a)return;updateDoors(a,dt,viewer,others);updateParking(a,time,viewer);const opening=clamp(openProgress??(atGate?1:0),0,1);for(const {leaf,side} of a.bridgeDoors)leaf.position.z=BRIDGE.z+side*(.30+.66*opening);
   if(a.wasGate!==atGate){a.elapsed=0;a.wasGate=atGate}
   a.elapsed+=dt;
   const candidates=[];
@@ -456,5 +517,5 @@
   const o=q.p.position;if(Math.abs((from.y??BASE)-o.y)>1.1)continue;const dx=p.x-from.x,dz=p.z-from.z,ox=from.x-o.x,oz=from.z-o.z,rr=r+.23,C=ox*ox+oz*oz-rr*rr,A=dx*dx+dz*dz;
   if(C<0){if(Math.hypot(p.x-o.x,p.z-o.z)<Math.hypot(ox,oz)){p.x=from.x;p.z=from.z;hit=true}continue}if(A<1e-9)continue;const B=ox*dx+oz*dz,D=B*B-A*C;if(D<0)continue;const t=(-B-Math.sqrt(D))/A;if(t>=0&&t<=1){const k=Math.max(0,t-.01);p.x=from.x+dx*k;p.z=from.z+dz*k;hit=true}
  }return hit}
- window.FrontierTerminal={gate,BRIDGE,peopleCollision,FENCES,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
+ window.FrontierTerminal={gate,BRIDGE,ROOF,weatherShelters,sheltered,DOORS,doorCollision,peopleCollision,FENCES,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
 })();

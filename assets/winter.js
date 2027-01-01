@@ -12,7 +12,7 @@
   function update(S,buildings,parts){
    origin.set(Math.floor(S.x/16)*16-56,Math.floor(S.y/8)*8-20,Math.floor(S.z/16)*16-56);
    bytes.fill(0);
-   function paint(x,z,w,d,top,yaw=0){
+   function paint(x,z,w,d,top,yaw=0,heightAt=null){
     const u=(x-origin.x)*2,v=(z-origin.z)*2,r=Math.hypot(w,d);
     if(u+r<0||u-r>=size||v+r<0||v-r>=size)return;
     const h=Math.min(255,Math.floor((top-origin.y)*4));
@@ -22,11 +22,13 @@
      for(let i=Math.max(0,Math.floor(u-r));i<Math.min(size,u+r);i++){
       const dx=i+.5-u,dz=j+.5-v;
       if(Math.abs(dx*c-dz*s)>w||Math.abs(dx*s+dz*c)>d)continue;
-      const k=4*(j*size+i);bytes[k]=Math.max(bytes[k],h);
+      const ceil=heightAt?heightAt((dx*c-dz*s)/2,(dx*s+dz*c)/2):top;
+      if(ceil===null||!Number.isFinite(ceil))continue;const nh=heightAt?Math.min(255,Math.floor((ceil-origin.y)*4)):h;if(nh<1)continue;
+      const k=4*(j*size+i);bytes[k]=Math.max(bytes[k],nh);
      }
     }
    }
-   for(const b of buildings)paint(b.x,b.z,b.w,b.d,b.base+(b.h??4.5),b.yaw);
+   for(const b of buildings)paint(b.x,b.z,b.weatherHalfExtents?b.w*2:b.w,b.weatherHalfExtents?b.d*2:b.d,b.base+(b.h??4.5),b.yaw,b.heightAt);
    if(parts)for(const {p} of parts)if(p.kind==='roof')paint(p.x,p.z,4,4,p.y);
    map.needsUpdate=true;
   }
@@ -212,7 +214,7 @@
    seen.add(m);bindSurface(m,shared);
   }
   function visit(o){
-   if(!o.isMesh||o.isSkinnedMesh||o.userData.noSnow)return;
+   if(!o.isMesh||o.isSkinnedMesh||o.userData.noSnow)return;for(let p=o.parent;p;p=p.parent)if(p.userData?.noSnow)return;
    if(Array.isArray(o.material))o.material.forEach(patch);else patch(o.material);
   }
   // Bind the initial world before the first render, and catch streamed districts

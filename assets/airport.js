@@ -20,6 +20,8 @@
  function surface(x,z,y){return Terminal?.surface(x,z,y)??groundHeight}
  function onBridge(x,z,y){return !!Terminal?.onBridge(x,z,y)}
  function protectFence(p,r,from){return !!Terminal?.protectFence(p,r,from)}
+ function sheltered(x,y,z){return !!Terminal?.sheltered(x,y,z)}
+ function weatherShelters(){return Terminal?.weatherShelters()||[]}
  function protectBridge(p,r,from){return !!Terminal?.protect(p,r,from)}
  function cameraClip(tx,tz,ex,ez,y){return Terminal?.cameraClip(tx,tz,ex,ez,y)??1}
  function collide(p,rad,from){if(Terminal)return Terminal.collide(p,rad,from);for(const b of buildings){const dx=p.x-b.x,dz=p.z-b.z,ax=b.w/2+rad-Math.abs(dx),az=b.d/2+rad-Math.abs(dz);if(ax>0&&az>0){if(ax<az)p.x+=dx<0?-ax:ax;else p.z+=dz<0?-az:az}}}
@@ -324,7 +326,7 @@
    if(boardAction!==lastBoardAction){lastBoardAction=boardAction;board.title=boardAction==='collect'?'استلام بطاقة صعود اللعبة':boardAction==='needPass'?'تحتاج بطاقة صعود من كاونتر التسجيل':boardAction==='verify'?'تأكيد بطاقة الرحلة عند البوابة':boardAction==='needVerify'?'تحتاج تأكيد بطاقة الرحلة':'ركوب الطائرة';board.setAttribute('aria-label',board.title);
     board.innerHTML=boardAction==='collect'||boardAction==='needPass'||boardAction==='verify'||boardAction==='needVerify'?(c.icon('key')||c.icon('door-enter')||c.icon('plane')):(c.icon('plane')||c.icon('door-enter'))}
    airport.visible=active||Math.hypot(S.x-X,S.z-Z)<900;plane.visible=active||Math.hypot(S.x-st.x,S.z-st.z)<850;
-   Terminal?.update(airport,dt,st.atGate&&!st.taxi,performance.now()/1000,S,st.doorProgress);
+   Terminal?.update(airport,dt,st.atGate&&!st.taxi,performance.now()/1000,S,st.doorProgress,c.doorPeople?.()||[]);
    if(!active)return false;
    if(S.dead||!window.frontierPlaying){st=gateFresh();boardingPass=false;gateVerified=false;pose();leave(true);return false}
    chatBtn.hidden=!boarding||!!cinematic;
@@ -371,7 +373,7 @@
    player.visible=false;return true;
   }
 
-  return {airport,plane,update,camera,enter,leave,collidePeople:(p,r,from)=>Terminal?.peopleCollision?.(airport,p,r,from),get active(){return active},get boarding(){return boarding},get walking(){return boarding&&!cinematic},get walkSpeed(){return walkSpeed},get walkYaw(){return walkYaw},get state(){return st}};
+  return {airport,plane,update,camera,enter,leave,collidePeople:(p,r,from)=>Terminal?.peopleCollision?.(airport,p,r,from),get active(){return active},get boarding(){return boarding},get interiorView(){return active&&(boarding||view>0)},get walking(){return boarding&&!cinematic},get walkSpeed(){return walkSpeed},get walkYaw(){return walkYaw},get state(){return st}};
  }
- window.FrontierAirport={site,grade,contains,runway,signed,surface,collide,onBridge,protectBridge,protectFence,cameraClip,fresh,gateFresh,step,geometry,build,create,boardingAction,boardingScene,groundHeight,MAX_ALT};
+ window.FrontierAirport={site,grade,contains,runway,signed,surface,collide,onBridge,protectBridge,protectFence,sheltered,weatherShelters,cameraClip,fresh,gateFresh,step,geometry,build,create,boardingAction,boardingScene,groundHeight,MAX_ALT};
 })();

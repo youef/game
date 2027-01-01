@@ -3,7 +3,7 @@
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
  const modes=['منظور خارجي','قمرة القيادة','شباك اليسار','شباك اليمين','قمرة واسعة مع مساعد الطيار'];
  function create(T,scene,doc,residents=null){
-  const root=new T.Group(),deck=new T.Group(),cabin=new T.Group();root.name='Aircraft interiors';root.add(deck,cabin);scene.add(root);root.visible=false;
+  const root=new T.Group(),deck=new T.Group(),cabin=new T.Group();root.name='Aircraft interiors';root.userData.noSnow=true;root.add(deck,cabin);scene.add(root);root.visible=false;
   const mat=(c,r=.74,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
   const graphite=mat(0x202b33,.47,.08),dark=mat(0x10171d,.46,.09),shell=mat(0xcbd1d1,.52),trim=mat(0x697a82,.34,.28),fabric=mat(0x183443,.68,.01),headrest=mat(0x244451,.68),carpet=mat(0x222d37,.92),metal=mat(0xa0adb4,.29,.65),warm=mat(0xe3dfd4,.52),glass=new T.MeshPhysicalMaterial({color:0xb9e7ff,transparent:true,opacity:.10,roughness:.12,metalness:.02,clearcoat:1,clearcoatRoughness:.12,depthWrite:false,side:T.DoubleSide});
   const seam=mat(0xa2a696,.52),piping=mat(0x1c6e65,.40),plastic=mat(0x38474e,.47,.10);

@@ -40,7 +40,7 @@
    </div>
    <div class="wx-global">
     <span class="wx-globe" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></svg></span>
-    <div><strong>${t('طقس واحد لكل اللاعبين','One climate for all players')}</strong><small>${t('دورة تلقائية · ٥ دقائق · جميع الغرف','Automatic · 5 min · all rooms')}</small></div>
+    <div><strong>${t('طقس واحد لكل اللاعبين','One climate for all players')}</strong><small>${t('دورة تلقائية · ١٥ دقيقة · جميع الغرف','Automatic · 15 min · all rooms')}</small></div>
     <span class="wx-sync"></span>
    </div>
    <div class="wx-schedule-head">${t('توقعات العالم','World forecast')}</div>
@@ -49,7 +49,7 @@
   const timer=panel.querySelector('.wx-next strong'),upcoming=panel.querySelector('.wx-next small');
   const now=panel.querySelector('.wx-now'),fill=panel.querySelector('.wx-progress i'),list=panel.querySelector('.wx-list'),sync=panel.querySelector('.wx-sync');
   let prior=-Infinity;
-  const timeText=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+  const timeText=seconds=>{const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60,s=seconds%60;return (h?String(h)+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')};
   function update(){
    const state=forecast.state(),{current,next,remaining,progress,index,slot}=state;
    if(prior!==slot){
@@ -69,7 +69,7 @@
    sync.textContent=forecast.synchronized?t('متزامن','Synced'):t('توقيت مؤقت','Temporary time');
    sync.dataset.synced=String(forecast.synchronized);
    for(const card of list.children){const j=Number(card.dataset.offset),small=card.querySelector('small');
-    small.textContent=j===0?t('الآن','Now'):j===1?timeText(remaining):timeText(remaining+(j-1)*300);
+    small.textContent=j===0?t('الآن','Now'):j===1?timeText(remaining):timeText(remaining+(j-1)*window.FrontierClimate.SLOT/1000);
    }
   }
   panel.querySelector('.wx-back').onclick=back;

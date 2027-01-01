@@ -7,14 +7,14 @@ const colorKeys=['sc','hs','hg','fc','top','hor'],newAtmos=()=>Object.fromEntrie
 let n=0;async function test(name,f){await f();console.log('PASS '+name);n++}
 const start=Date.UTC(2027,0,1,0,0,0);
 (async()=>{
-await test('12-profile global UTC cycle and exact 5-minute boundaries',()=>{
- for(let i=0;i<24;i++){const a=C.sample(start+i*C.SLOT),b=C.sample(start+i*C.SLOT+299999);assert.equal(a.current,C.cycle[i%12]);assert.equal(a.remaining,300);assert.equal(b.current,a.current);assert.equal(b.remaining,1);assert.equal(C.sample(start+(i+1)*C.SLOT).current,a.next)}
- assert.equal(C.sample(start+3600000).current,'clear');
+await test('12-profile global UTC cycle and exact 15-minute boundaries',()=>{
+ for(let i=0;i<24;i++){const a=C.sample(start+i*C.SLOT),b=C.sample(start+i*C.SLOT+C.SLOT-1);assert.equal(a.current,C.cycle[i%12]);assert.equal(a.remaining,900);assert.equal(b.current,a.current);assert.equal(b.remaining,1);assert.equal(C.sample(start+(i+1)*C.SLOT).current,a.next)}
+ assert.equal(C.sample(start+12*C.SLOT).current,'clear');
 });
 await test('two clients joining at different times and refresh rates see identical environment',()=>{
  const a=newAtmos(),b=newAtmos();
  for(let i=0;i<1500;i++)C.apply(a,profiles,C.sample(start+i*203));
- const at=start+17*60000+12345,wx=C.sample(at);
+ const at=start+3*C.SLOT+2*60000+12345,wx=C.sample(at);
  C.apply(a,profiles,wx);C.apply(b,profiles,C.sample(at));
  for(const key of Object.keys(a)){if(a[key]?.isColor)assert.deepEqual(a[key].toArray(),b[key].toArray());else assert.equal(a[key],b[key])}
  assert.equal(wx.current,'blizzard');assert.equal(a.cover,1);assert(a.blizzard>.99);assert(a.y>0);
@@ -57,7 +57,7 @@ await test('server HTTP Date corrects past/future device clock skew across rooms
 });
 await test('offline fallback follows wall time, failed sync retains offset, invalid headers rejected',async()=>{
  let local=start+90000,fail=false;
- const clock=C.createClock({wall:()=>local,url:'https://example.com/index.html',request:async()=>({ok:!fail,headers:{get:n=>n==='date'?new Date(local+300000).toUTCString():null}})});
+ const clock=C.createClock({wall:()=>local,url:'https://example.com/index.html',request:async()=>({ok:!fail,headers:{get:n=>n==='date'?new Date(local+C.SLOT).toUTCString():null}})});
  assert.equal(clock.state().current,'clear');assert(await clock.refresh());assert.equal(clock.state().current,'clouds');
  const before=clock.now();fail=true;local+=120000;assert.equal(await clock.refresh(),false);assert.equal(clock.now(),before+120000);
  assert.equal(C.estimate('garbage',0,0,30),null);assert.equal(C.estimate(new Date(start).toUTCString(),999,0,30),null);assert.equal(C.estimate(new Date(start).toUTCString(),0,0,8000),null);
@@ -82,7 +82,7 @@ await test('global weather panel and world have no local manual override or acti
  assert(w.includes('advanceWeather();atmStep();'));assert(w.includes('weatherState.seconds;'));assert(w.includes('sharedWeather:()=>weatherState'));
  assert(w.includes('window.frontierSurvival?.structures,weatherState'));assert(w.indexOf('assets/shared-climate.js')<w.indexOf('assets/winter.js'));
  assert(!panel.includes('setMinutes'));assert(!panel.includes('choose(id)'));assert(panel.includes('forecast.synchronized'));assert(panel.includes('forecast.state()'));
- assert(effect.includes('climate?.lightning'));assert(effect.includes('lastThunder!==pulse.id'));assert(winter.includes('climate?.drift'));assert(winter.includes('A.cover??=0'));assert(index.includes("'sharedwx18'"));
+ assert(effect.includes('climate?.lightning'));assert(effect.includes('lastThunder!==pulse.id'));assert(winter.includes('climate?.drift'));assert(winter.includes('A.cover??=0'));assert(index.includes("'climate15'"));assert(C.SLOT===900000);assert(panel.includes('FrontierClimate.SLOT/1000'));assert(w.includes('كل 15 دقيقة'));
 });
 console.log(n+' shared world climate checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -81,7 +81,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/shared-climate.js?v=sharedwx18"></script><script src="./assets/winter.js?v=sharedwx18"></script><script src="./assets/snow-play.js?v=icons21"></script><script src="./assets/world-effects.js?v=sharedwx18"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=hilux20"></script><script src="./assets/city-services.js?v=hilux20"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17"></script>
+</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/shared-climate.js?v=climate15"></script><script src="./assets/winter.js?v=airport33"></script><script src="./assets/snow-play.js?v=icons21"></script><script src="./assets/world-effects.js?v=sharedwx18"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=hilux20"></script><script src="./assets/city-services.js?v=hilux20"></script><script src="./assets/harbor.js"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=meet1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=recover2"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
@@ -118,7 +118,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <script src="./assets/residents.js?v=cabin32"></script>
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
 <link rel="stylesheet" href="./assets/weather-panel.css?v=sharedwx18">
-<script src="./assets/weather-panel.js?v=sharedwx18"></script>
+<script src="./assets/weather-panel.js?v=climate15"></script>
 <link rel="stylesheet" href="./assets/diyar.css?v=diyar1">
 <link rel="stylesheet" href="./assets/frontier-land.css?v=land1">
 <script src="./vendor/tabler-hud-icons.js?v=3.31.0-airport22"></script>
@@ -127,9 +127,9 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <link rel="stylesheet" href="./assets/play-hud.css?v=snowhud17">
 <link rel="stylesheet" href="./assets/garage.css?v=hilux20">
 <link rel="stylesheet" href="./assets/hud-icons.css?v=icons21">
-<script src="./assets/flight-interior.js?v=cabin32"></script>
-<script src="./assets/flight-terminal.js?v=cabin32"></script>
-<script src="./assets/airport.js?v=cabin32"></script>
+<script src="./assets/flight-interior.js?v=airport33"></script>
+<script src="./assets/flight-terminal.js?v=airport33"></script>
+<script src="./assets/airport.js?v=airport33"></script>
 <link rel="stylesheet" href="./assets/airport.css?v=cabin32">
 </head><body>
 <canvas id="cv"></canvas>
@@ -2858,7 +2858,7 @@ const ob=document.createElement('button');ob.textContent='نظرة علوية';o
 const bd=$('bd');
 const forecast=weatherClock;
 let weatherPanel=null,weatherUiSecond=-1;
-const forecastLabel=()=>window.GameI18n.t('موحّد عالميًا · كل 5 دقائق','Global · every 5 minutes');
+const forecastLabel=()=>window.GameI18n.t('موحّد عالميًا · كل 15 دقيقة','Global · every 15 minutes');
 function advanceWeather(){
  const state=weatherClock.state(),changed=state.slot!==weatherState.slot;
  weatherState=state;TGT=PRE[state.current];
@@ -3818,7 +3818,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
   sun.position.set(S.x+SUN.x*130,S.y+SUN.y*130,S.z+SUN.z*130);sun.target.position.set(S.x,S.y,S.z);
   SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=weatherState.seconds;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
   lantern.intensity=0;head.intensity=0;nightLighting.step(S.x,S.z,A.lamp,false);
-  streetFinish.update(A,tm,cam.position);streamWorld();winter.step(dt,S,cam,cv.height,SKYU.uTier.value,false,window.frontierSurvival?.structures,weatherState);
+  streetFinish.update(A,tm,cam.position);streamWorld();rainM.visible=A.rain>.03&&!flight.interiorView;winter.step(dt,S,cam,cv.height,SKYU.uTier.value,flight.interiorView,window.frontierSurvival?.structures,weatherState);
   expedition.render(R);return;
  }
  window.landmarkLift?.step(dt,tm);
@@ -3964,6 +3964,7 @@ window.installFreeModels({registerVehicle:(id,label,proto)=>{worldVehicleModels.
 desertQuests=window.createDesertQuests({THREE,scene,S,PS,CITY,HALF,hAt,isW,roadDist:roadClearance,nearSite,OB,rnd,msg,POI,menuCard,menuOpen:()=>menuOpen,aboard:()=>!!aboard,refreshMenu:()=>renderMenu(),earn:n=>cityServices.earn(n),balance:()=>cityServices.balance()});
 nightLighting.finish();
 function surfaceKind(x,z){
+ if(AIRPORT.sheltered(x,S.y+.15,z))return 'stone';
  if(x>HALF)return lostIsland.deckHeight(x,z)!==null?"wood":isW(x,z)?"water":lostIsland.height(x,z)>8?"stone":"sand";
  if(window.landmarkLift?.roof)return 'stone';
  if(portDeckHeight(x,z)!==null)return 'wood';
@@ -3974,9 +3975,9 @@ function surfaceKind(x,z){
     hAt(x,z)>16||trailAt(x,z)||clearance<2.5)return 'stone';
  return 'sand';
 }
-const winter=window.FrontierWinter.create(THREE,scene,A,shelters,window.frontierMobile,CITY,nightLighting,HALF);
+const winter=window.FrontierWinter.create(THREE,scene,A,[...shelters,...AIRPORT.weatherShelters()],window.frontierMobile,CITY,nightLighting,HALF);
 function indoors(){
- return expedition?.room||window.landmarkLift?.riding||
+ return AIRPORT.sheltered(S.x,S.y+.6,S.z)||flight?.interiorView||expedition?.room||window.landmarkLift?.riding||
   (A.cover>.001&&winter.inside(S.x,S.y+.6,S.z))||
   shelters.some(b=>{
    const x=S.x-b.x,z=S.z-b.z;
@@ -4394,7 +4395,7 @@ window.snowPlay=window.FrontierSnowPlay.create({
   return items;
  }
 });
-flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,animateBoarding:(t,moving,dt,floor)=>{locomotion.speed=moving?.65:0;locomotion.wet=false;animateCharacter(t,moving,false,true,dt,floor)},cabinPeers:()=>[...worldMP.targets()].filter(([,p])=>p.target?.cabin==='gate-a1'&&p.target.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),vehicleProvider:id=>worldVehicleModels.get(id),walkInput:()=>({x:J.x,y:J.y}),ground:surfaceAt,clear:clearInput,msg,icon:key=>window.HudIcons.svg(key),weather:()=>({light:A.L,cover:A.cl}),ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!window.landmarkLift?.riding&&!expedition.busy&&!gear.open&&!window.encounters?.carrying});
+flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,animateBoarding:(t,moving,dt,floor)=>{locomotion.speed=moving?.65:0;locomotion.wet=false;animateCharacter(t,moving,false,true,dt,floor)},doorPeople:()=>[...worldMP.targets()].filter(([,p])=>!p.target?.vehicle&&!p.target?.ride&&p.target?.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),cabinPeers:()=>[...worldMP.targets()].filter(([,p])=>p.target?.cabin==='gate-a1'&&p.target.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),vehicleProvider:id=>worldVehicleModels.get(id),walkInput:()=>({x:J.x,y:J.y}),ground:surfaceAt,clear:clearInput,msg,icon:key=>window.HudIcons.svg(key),weather:()=>({light:A.L,cover:A.cl}),ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!window.landmarkLift?.riding&&!expedition.busy&&!gear.open&&!window.encounters?.carrying});
  const aircraftPrototype=flight.plane.clone(true);aircraftPrototype.position.set(0,0,0);aircraftPrototype.rotation.set(0,0,0);aircraftPrototype.visible=true;worldVehicleModels.set('a321neo',aircraftPrototype);
  createCheckpoint();
  worldMP.bindGame(worldGame);
