@@ -24,21 +24,22 @@ function role(id,m,o){const n=nameOf(m),on=o.name||'';if(/wheel|tyre|tire/i.test
 }
 const states=new WeakMap();
 function atlasMaterial(T,m,p,kind){
- const n=m.clone(),hex=new T.Color(p.color||'#ffffff'),amount=p.color?1:0,tint=p.tint/100,base=m.onBeforeCompile;
+ const n=m.isMeshLambertMaterial?toStandard(T,m):m.clone(),hex=new T.Color(p.color||'#ffffff').convertSRGBToLinear(),amount=p.color?1:0,tint=p.tint/100,base=m.onBeforeCompile;
  n.onBeforeCompile=function(s,r){if(base)base.call(this,s,r);s.uniforms.garagePaint={value:hex};s.uniforms.garageAmount={value:amount};s.uniforms.garageTint={value:tint};s.fragmentShader='uniform vec3 garagePaint; uniform float garageAmount; uniform float garageTint;\n'+s.fragmentShader;
  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n#ifdef USE_MAP\n'+
  'float gHi=max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b); float gLo=min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b); float gMask='+ (kind==='atlas-hilux'?'(1.0-smoothstep(0.018,0.045,gHi))*step(0.003,gLo)*(1.0-smoothstep(0.003,0.018,gHi-gLo))*(1.0-step(0.78,vUv.y))':kind==='atlas-kodiak'?'smoothstep(0.025,0.12,diffuseColor.r-max(diffuseColor.g,diffuseColor.b))*smoothstep(0.025,0.11,diffuseColor.r)':'smoothstep(0.25,0.56,gLo)*(1.0-smoothstep(0.10,0.27,gHi-gLo))')+'; diffuseColor.rgb=mix(diffuseColor.rgb,garagePaint*mix(0.76,1.0,gHi),gMask*garageAmount);'+(kind==='atlas-nissan'?' diffuseColor.rgb*=1.0-garageTint*0.7*(1.0-smoothstep(0.012,0.07,gHi));':'')+'\n#endif\n');
  };
  n.customProgramCacheKey=()=> 'garage-atlas-v1-'+kind;return n;
 }
-function paint(T,m,p,kind){let n=kind.startsWith('atlas')?atlasMaterial(T,m,p,kind):m.clone();
+function toStandard(T,m){const n=new T.MeshStandardMaterial({color:m.color,map:m.map,transparent:m.transparent,opacity:m.opacity,side:m.side,alphaTest:m.alphaTest,vertexColors:m.vertexColors,emissive:m.emissive,roughness:.46,metalness:.08});n.name=m.name;return n}
+function paint(T,m,p,kind){let n=kind.startsWith('atlas')?atlasMaterial(T,m,p,kind):m.isMeshLambertMaterial&&kind!=='glass'?toStandard(T,m):m.clone();
  if(kind==='glass'){if(!p.tint)return null;n.color?.multiplyScalar(1-p.tint*.009);if(n.transparent)n.opacity=Math.min(.98,n.opacity+(1-n.opacity)*p.tint*.012);return n}
- if(p.color&&!kind.startsWith('atlas')){n.color?.set(p.color);if(n.map){n.map=null}}
- if(p.color){n.roughness=p.finish==='matte'?.79:p.finish==='metallic'?.29:.23;n.metalness=p.finish==='metallic'?.64:.12;if('clearcoat'in n)n.clearcoat=p.finish==='matte'?0:.85}
+ if(p.color&&!kind.startsWith('atlas')){n.color?.set(p.color).convertSRGBToLinear();if(n.map){n.map=null}}
+ if(p.color||p.finish!=='gloss'){n.roughness=p.finish==='matte'?.79:p.finish==='metallic'?.29:.23;n.metalness=p.finish==='metallic'?.64:.12;if('clearcoat'in n)n.clearcoat=p.finish==='matte'?0:.85}
  return n;
 }
 function section(T,root,id){
- const st={materials:[],decals:[],modified:[],chassis:null,front:0,rear:0};
+ const st={materials:[],decals:[],modified:[],chassis:null,front:0,rear:0,decalAnchors:new Map(),decalSignature:'',appearanceSignature:''};
  if(id!=='trail-bike'){
  const pivots=root.children.filter(o=>o.userData.frontierWheel);
  if(pivots.length>=4){const children=root.children.filter(o=>!o.userData.frontierWheel);st.chassis=new T.Group();st.chassis.name='Garage cosmetic chassis';root.add(st.chassis);for(const o of children)st.chassis.add(o);const f=pivots.filter(o=>o.userData.frontierWheel.front),r=pivots.filter(o=>!o.userData.frontierWheel.front);st.front=f.reduce((a,o)=>a+o.position.z,0)/f.length;st.rear=r.reduce((a,o)=>a+o.position.z,0)/r.length}
@@ -48,35 +49,40 @@ function section(T,root,id){
 }
 function decal(T,holder,st,root,id,text,which){
  if(!text||typeof document==='undefined'||id==='trail-bike')return;
- // Sample the visible body with rays, selecting glass whenever actually available.
- root.updateMatrixWorld(true);const inverse=root.matrixWorld.clone().invert(),bounds=new T.Box3().setFromObject(root),center=root.getWorldPosition(new T.Vector3()),local=new T.Box3();
- for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])local.expandByPoint(new T.Vector3(x,y,z).applyMatrix4(inverse));
- const w=local.max.x-local.min.x,h=local.max.y-local.min.y,d=local.max.z-local.min.z;
- if(!(w>.3&&h>.3&&d>.5))return;
- const meshes=[];holder.traverse(o=>{if(o.isMesh&&!o.userData.garageDecal)meshes.push(o)});
- const side=which==='sideText',dir=side?new T.Vector3(-1,0,0):new T.Vector3(0,0,which==='frontText'?-1:1),ray=new T.Raycaster();
- const forward=dir.clone().transformDirection(root.matrixWorld),normalMatrix=new T.Matrix3();let hit;
- for(const y of (side?[.56,.48,.64]:[.77,.70,.83,.64,.88])){
- const pos=side?new T.Vector3(local.max.x+2,local.min.y+h*y,local.min.z+d*.50):new T.Vector3(0,local.min.y+h*y,which==='frontText'?local.max.z+2:local.min.z-2);
- ray.set(pos.applyMatrix4(root.matrixWorld),forward);const hits=ray.intersectObjects(meshes,false);const glazing=hits.find(k=>role(id,Array.isArray(k.object.material)?k.object.material[k.face.materialIndex]:k.object.material,k.object)==='glass');hit=side?hits[0]:glazing||hits[0];if(hit)break}
- if(!hit)return;
- const normal=hit.face.normal.clone().applyMatrix3(normalMatrix.getNormalMatrix(hit.object.matrixWorld)).normalize();if(normal.dot(forward)>0)normal.negate();
+ let anchor=st.decalAnchors.get(which);
+ if(!anchor){
+  root.updateMatrixWorld(true);
+  const inverse=root.matrixWorld.clone().invert(),local=new T.Box3(),meshes=[];
+  holder.traverse(o=>{if(!o.isMesh||o.userData.garageDecal)return;meshes.push(o);if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();if(o.geometry.boundingBox)local.union(o.geometry.boundingBox.clone().applyMatrix4(inverse.clone().multiply(o.matrixWorld)))});
+  const w=local.max.x-local.min.x,h=local.max.y-local.min.y,d=local.max.z-local.min.z;
+  if(!(w>.3&&h>.3&&d>.5))return;
+  const side=which==='sideText',dir=side?new T.Vector3(-1,0,0):new T.Vector3(0,0,which==='frontText'?-1:1),ray=new T.Raycaster();
+  const forward=dir.clone().transformDirection(root.matrixWorld),normalMatrix=new T.Matrix3();let hit;
+  for(const y of (side?[.56,.48,.64]:[.77,.70,.83,.64,.88])){
+   const pos=side?new T.Vector3(local.max.x+2,local.min.y+h*y,local.min.z+d*.50):new T.Vector3(0,local.min.y+h*y,which==='frontText'?local.max.z+2:local.min.z-2);
+   ray.set(pos.applyMatrix4(root.matrixWorld),forward);const hits=ray.intersectObjects(meshes,false);const glazing=hits.find(k=>role(id,Array.isArray(k.object.material)?k.object.material[k.face.materialIndex]:k.object.material,k.object)==='glass');hit=side?hits[0]:glazing||hits[0];if(hit)break
+  }
+  if(!hit)return;
+  const normal=hit.face.normal.clone().applyMatrix3(normalMatrix.getNormalMatrix(hit.object.matrixWorld)).normalize();if(normal.dot(forward)>0)normal.negate();
+  const n=normal.clone().transformDirection(holder.matrixWorld.clone().invert()),up=new T.Vector3(0,1,0),x=new T.Vector3().crossVectors(up,n).normalize(),yaxis=new T.Vector3().crossVectors(n,x).normalize();if(x.lengthSq()<.01)return;
+  const width=Math.min(side?d*.28:w*.69,1.25);
+  anchor={width,height:width*.195,position:holder.worldToLocal(hit.point.clone().addScaledVector(normal,.017)),rotation:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,yaxis,n))};
+  st.decalAnchors.set(which,anchor);
+ }
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=100;const ctx=canvas.getContext('2d');if(!ctx)return;ctx.font='bold 62px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle='#101923';ctx.lineWidth=5;ctx.fillStyle='#fff';ctx.strokeText(text,256,50,488);ctx.fillText(text,256,50,488);
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace||'srgb';if('encoding'in tex&&T.sRGBEncoding)tex.encoding=T.sRGBEncoding;
  const material=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,side:T.DoubleSide});
- const width=Math.min(side?d*.28:w*.69,1.25),height=width*.195;
- const mesh=new T.Mesh(new T.PlaneGeometry(width,height),material);mesh.userData.garageDecal=true;mesh.renderOrder=5;mesh.position.copy(holder.worldToLocal(hit.point.clone().addScaledVector(normal,.017)));
- const n=normal.clone().transformDirection(holder.matrixWorld.clone().invert());const up=new T.Vector3(0,1,0);const x=new T.Vector3().crossVectors(up,n).normalize(),yaxis=new T.Vector3().crossVectors(n,x).normalize();if(x.lengthSq()<.01){mesh.geometry.dispose();material.dispose();tex.dispose();return}
- mesh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,yaxis,n));holder.add(mesh);st.decals.push(mesh);
+ const mesh=new T.Mesh(new T.PlaneGeometry(anchor.width,anchor.height),material);mesh.userData.garageDecal=true;mesh.renderOrder=5;mesh.position.copy(anchor.position);mesh.quaternion.copy(anchor.rotation);holder.add(mesh);st.decals.push(mesh);
 }
+
 function apply(T,root,id,raw){
  if(!root||!ids.includes(id))return null;const p=sanitize(raw,id),signature=JSON.stringify(p);const st=states.get(root)||section(T,root,id);if(st.signature===signature)return p;st.signature=signature;
- for(const m of st.modified)m.dispose();st.modified=[];
- for(const {o,original,mats} of st.materials){const updated=mats.map(m=>{const kind=role(id,m,o);if(!kind||(kind==='glass'?!p.tint:kind==='atlas-nissan'?!p.color&&!p.tint:!p.color))return m;const n=paint(T,m,p,kind);if(!n)return m;st.modified.push(n);return n});o.material=Array.isArray(original)?updated:updated[0]}
- for(const mesh of st.decals){mesh.removeFromParent();mesh.geometry.dispose();mesh.material.map.dispose();mesh.material.dispose()}st.decals=[];
+ const appearanceSignature=JSON.stringify([p.color,p.finish,p.tint]);if(st.appearanceSignature!==appearanceSignature){st.appearanceSignature=appearanceSignature;for(const m of st.modified)m.dispose();st.modified=[];
+ for(const {o,original,mats} of st.materials){const updated=mats.map(m=>{const kind=role(id,m,o);if(!kind||(kind==='glass'?!p.tint:kind==='atlas-nissan'?!p.color&&!p.tint&&p.finish==='gloss':!p.color&&p.finish==='gloss'))return m;const n=paint(T,m,p,kind);if(!n)return m;st.modified.push(n);return n});o.material=Array.isArray(original)?updated:updated[0]}}
+ const decalSignature=JSON.stringify([p.frontText,p.rearText,p.sideText]);
  const holder=st.chassis||root;
  if(st.chassis){const f=p.front/100,r=p.rear/100,span=st.front-st.rear||2;st.chassis.rotation.x=-Math.atan2(f-r,span);st.chassis.position.y=(r*st.front-f*st.rear)/span}
- for(const which of ['frontText','rearText','sideText'])decal(T,holder,st,root,id,p[which],which);
+ if(st.decalSignature!==decalSignature){for(const mesh of st.decals){mesh.parent?.remove(mesh);mesh.geometry.dispose();mesh.material.map.dispose();mesh.material.dispose()}st.decals=[];st.decalSignature=decalSignature;for(const which of ['frontText','rearText','sideText'])decal(T,holder,st,root,id,p[which],which)}
  return p;
 }
 const catalog=()=>new Map([
@@ -85,41 +91,70 @@ const catalog=()=>new Map([
  g.FrontierVehicleGarage={ids,catalog,register:id=>{if(typeof id==='string'&&/^[a-z0-9-]{1,32}$/.test(id)&&!ids.includes(id))ids.push(id)},defaults,sanitize,createStorage,apply,role};
 })(typeof window!=='undefined'?window:globalThis);
 (function(g){
+'use strict';
 const G=g.FrontierVehicleGarage;
 G.render=function(body,api){
  const {catalog,store,S={},summon,applySaved=()=>{},pregame=false}=api,en=g.GameI18n?.get?.()==='en',tr=(a,b)=>en?b:a;
- const wrap=document.createElement('section');wrap.className='vg-panel';wrap.dir=en?'ltr':'rtl';body.append(wrap);
+ const wrap=document.createElement('section');wrap.className='vg-panel vg-studio';wrap.dir=en?'ltr':'rtl';body.append(wrap);
  const put=(parent,tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;parent.append(x);return x};
- const head=put(wrap,'div','vg-header');put(head,'span','vg-kicker','✦ CUSTOM STUDIO');put(head,'h2','',tr('كراج السيارات','Vehicle Garage'));put(head,'p','',pregame?tr('جهّز مركبتك قبل اللعب. تُطبق التعديلات المحفوظة عند استدعائها داخل العالم.','Customize now. Your saved tuning is applied when you summon the vehicle in the world.'):tr('تعديل المظهر · حفظ مستقل لكل مركبة','Cosmetic tuning · saved independently for each vehicle'));
- const carbar=put(wrap,'div','vg-select');const select=put(carbar,'select','');select.setAttribute('aria-label',tr('اختر مركبة','Choose vehicle'));
- for(const [id,[label,,english]] of catalog){const op=put(select,'option','',tr(label,english));op.value=id}
- select.value=catalog.has(S.car?.modelId)?S.car.modelId:(api.selected||'gmc');
- const hero=put(wrap,'div','vg-hero');const img=put(hero,'img','');img.alt='';const meter=put(hero,'div','vg-meter');const colorSwatch=put(meter,'span','vg-swatch');const summary=put(meter,'span','');
- if(pregame)put(hero,'small','vg-preview-label',tr('صورة المركبة الأصلية · اختيار اللون في الأسفل','Original vehicle preview · choose color below'));
- const form=put(wrap,'div','vg-form');const actions=put(wrap,'div','vg-actions');const status=put(wrap,'p','vg-status','');status.setAttribute('role','status');let p,id;
- function button(parent,label,fn,cls=''){const b=put(parent,'button',cls,label);b.type='button';b.onclick=fn;return b}
- const savedMessage=()=>store.persisted===false?tr('التخزين غير متاح؛ لم تُحفظ التعديلات بشكل دائم','Storage unavailable; changes were not saved permanently'):pregame?tr('حُفظت للمركبة · ستظهر عند استدعائها داخل اللعب','Saved · applied when you summon this vehicle in the game'):tr('تم الحفظ للمركبة','Saved for this vehicle');
- const save=button(actions,tr('✓ حفظ التعديلات','✓ Save tuning'),()=>{p=store.save(id,p)||p;applySaved(id);status.textContent=savedMessage()},'vg-primary');
- if(!pregame)button(actions,tr('↗ حفظ واستدعاء','↗ Save & summon'),()=>{p=store.save(id,p)||p;applySaved(id);if(!summon(id))status.textContent=tr('تم الحفظ، لم يتم الاستدعاء','Saved; summon unavailable')});
- button(actions,tr('↺ استعادة المصنع','↺ Factory reset'),()=>{store.reset(id);applySaved(id);show();status.textContent=store.persisted===false?savedMessage():tr('استعيد مظهر المصنع','Factory appearance restored')});
- function row(text){return put(form,'fieldset','vg-group',undefined)}
- function group(label){const f=row();put(f,'legend','',label);return f}
- function update(){colorSwatch.style.background=p.color||'#b5c1c6';summary.textContent=(p.color||tr('لون المصنع','Factory color'))+' · '+(p.finish==='matte'?tr('مطفي','Matte'):p.finish==='metallic'?tr('معدني','Metallic'):tr('لامع','Gloss'))}
- function slider(parent,label,k,min,max,unit){const l=put(parent,'label','vg-range');const top=put(l,'span','vg-range-label');put(top,'span','',label);const out=put(top,'output','',p[k]+unit);const input=put(l,'input','');input.type='range';input.min=min;input.max=max;input.step=1;input.value=p[k];input.oninput=()=>{p[k]=+input.value;out.textContent=p[k]+unit};return {input,out}}
- function show(){id=select.value;api.onSelect?.(id);p=store.get(id);img.src='./assets/showroom/'+id+'.webp?v=hilux20';img.alt=catalog.get(id)?.[0]||id;form.replaceChildren();status.textContent='';
- const paint=group(tr('لون الهيكل والخامة','Body paint & finish'));const colors=put(paint,'div','vg-palette');
- for(const c of ['#f5f5f4','#171c23','#a9b6bf','#b71d37','#175b9b','#23674f','#d5a448','#d0bd98']){const b=button(colors,'',()=>{p.color=c;picker.value=c;update()});b.style.background=c;b.setAttribute('aria-label',c)}
- const picker=put(colors,'input','vg-color');picker.type='color';picker.value=p.color||'#b5c1c6';picker.setAttribute('aria-label',tr('لون مخصص','Custom color'));picker.oninput=()=>{p.color=picker.value;update()};
- button(paint,tr('لون المصنع','Factory color'),()=>{p.color='';update()});
- const finishes=put(paint,'div','vg-finishes');
- for(const [v,label] of [['gloss',tr('لامع','Gloss')],['matte',tr('مطفي','Matte')],['metallic',tr('معدني','Metallic')]]){const b=button(finishes,label,()=>{p.finish=v;for(const el of finishes.children)el.setAttribute('aria-pressed',String(el===b));update()});b.setAttribute('aria-pressed',String(v===p.finish))}
- if(id!=='trail-bike'){
- const tint=group(tr('تظليل النوافذ','Window tint'));slider(tint,tr('درجة التظليل','Tint level'),'tint',0,80,'%');
- const susp=group(tr('ارتفاع الهيكل عن الأرض','Cosmetic ride height'));const f=slider(susp,tr('المقدمة','Front'),'front',-12,15,' cm'),r=slider(susp,tr('المؤخرة','Rear'),'rear',-12,15,' cm');button(susp,tr('موازنة الارتفاع','Balance ride height'),()=>{const h=Math.round((p.front+p.rear)/2);p.front=p.rear=h;f.input.value=r.input.value=h;f.out.textContent=r.out.textContent=h+' cm'});
- const text=group(tr('ملصقات الزجاج والهيكل','Glass & body lettering'));for(const [k,label] of [['frontText',tr('الزجاج الأمامي','Front windshield')],['rearText',tr('الزجاج الخلفي','Rear windshield')],['sideText',tr('جانب الهيكل','Body side')]]){const l=put(text,'label','vg-letter',label);const input=put(l,'input','');input.type='text';input.maxLength=22;input.value=p[k];input.placeholder=tr('اكتب حتى ٢٢ حرفًا','Up to 22 characters');input.oninput=()=>{p[k]=input.value}}}
- else put(form,'p','vg-note',tr('تعديل لون وخامة إطار الدراجة. لا توجد نوافذ أو نظام ارتفاع مستقل لهذه الدراجة.','Customize the bicycle frame; no windows or adjustable ride height on this bike.'));
- update();
+ const button=(parent,label,fn,cls='')=>{const b=put(parent,'button',cls,label);b.type='button';b.onclick=fn;return b};
+ const glyphs={cube:'M3 7l9-5 9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10',paint:'M12 2c-1 5-7 9-7 13a7 7 0 0 0 14 0c0-4-6-8-7-13z',glass:'M3 5h18l-2 14H5zm4 3h4',susp:'M3 17h18M5 12h14M7 7h10M12 3v4m0 10v4',text:'M5 6h14M12 6v13m-4 0h8',reset:'M3 12a9 9 0 1 1 3 6M3 5v7h7',orbit:'M12 3a9 9 0 1 1-9 9M4 5v6h6'};
+ function icon(k){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',glyphs[k]);s.append(p);return s}
+ let id=catalog.has(S.car?.modelId)?S.car.modelId:catalog.has(api.selected)?api.selected:'gmc',p=store.get(id),preview=null,active='paint';
+ const head=put(wrap,'div','vg-header');const heading=put(head,'div','vg-head-main');put(heading,'span','vg-kicker','DESERT FRONTIER • CUSTOM STUDIO');put(heading,'h2','',tr('كراج السيارات','Vehicle Garage'));const badge=put(head,'span','vg-header-badge');badge.append(icon('cube'));put(badge,'span','',catalog.size+' '+tr('مركبات','vehicles'));
+ const layout=put(wrap,'div','vg-layout'),view=put(layout,'section','vg-view'),controls=put(layout,'section','vg-controls');
+ const hero=put(view,'div','vg-hero');const surface=put(hero,'div','vg-preview');const img=put(surface,'img','vg-preview-img');img.alt='';
+ const overlay=put(hero,'div','vg-hero-over');const vehicleName=put(overlay,'h3','');const vehicleSub=put(overlay,'small','');const live=put(hero,'span','vg-live-badge',tr('تجهيز النموذج','Loading model'));live.setAttribute('role','status');
+ const camera=put(hero,'div','vg-camera');const viewButtons=[];
+ for(const [key,label] of [['three',tr('٣/٤','3/4')],['front',tr('أمامي','Front')],['side',tr('جانبي','Side')],['rear',tr('خلفي','Rear')]]){const b=button(camera,label,()=>{preview?.view(key);for(const x of viewButtons)x.setAttribute('aria-pressed',String(x===b))});b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(key==='three'));viewButtons.push(b)}
+ button(camera,'−',()=>preview?.zoom(.13)).setAttribute('aria-label',tr('تصغير','Zoom out'));button(camera,'+',()=>preview?.zoom(-.13)).setAttribute('aria-label',tr('تكبير','Zoom in'));
+ const details=put(view,'div','vg-details');const drag=put(details,'span','vg-drag');drag.append(icon('orbit'));put(drag,'span','',tr('اسحب لتدوير الكاميرا','Drag to orbit'));const meter=put(details,'span','vg-meter');const chip=put(meter,'span','vg-swatch');const summary=put(meter,'span','');
+ const railTitle=put(view,'div','vg-rail-title');put(railTitle,'strong','',tr('اختيار المركبة','Choose vehicle'));put(railTitle,'small','',tr('اسحب لعرض الجميع','Swipe for all'));
+ const rail=put(view,'div','vg-rail');rail.setAttribute('role','group');rail.setAttribute('aria-label',tr('اختيار المركبة','Choose vehicle'));
+ const cards=new Map();
+ for(const [key,[label,,english]] of catalog){const card=button(rail,'',()=>switchCar(key),'vg-car-card');card.dataset.vehicle=key;card.setAttribute('aria-label',tr(label,english));const thumb=put(card,'img','');thumb.src='./assets/showroom/'+key+'.webp?v=hilux20';thumb.alt='';thumb.loading='lazy';thumb.decoding='async';put(card,'span','',tr(label,english));cards.set(key,card)}
+ const controlHead=put(controls,'div','vg-control-head');put(controlHead,'strong','',tr('تخصيص المركبة','Customize vehicle'));const saveHint=put(controlHead,'small','',pregame?tr('الحفظ للاستخدام داخل العالم','Save for use in the world'):tr('تعديل المظهر فقط','Cosmetic changes only'));
+ const nav=put(controls,'div','vg-nav');nav.setAttribute('role','group');nav.setAttribute('aria-label',tr('أقسام التعديل','Tuning categories'));const tabs=new Map();
+ for(const [key,label] of [['paint',tr('الطلاء','Paint')],['glass',tr('الزجاج','Glass')],['susp',tr('الارتفاع','Height')],['text',tr('الكتابة','Decals')]]){const b=button(nav,'',()=>{active=key;renderForm()});b.append(icon(key));put(b,'span','',label);tabs.set(key,b)}
+ const form=put(controls,'div','vg-form');const status=put(controls,'p','vg-status','');status.setAttribute('role','status');
+ const actions=put(controls,'div','vg-actions');
+ const savedMessage=()=>store.persisted===false?tr('لم يُحفظ بشكل دائم؛ التخزين غير متاح','Storage unavailable; not saved permanently'):pregame?tr('محفوظ · يُطبّق عند الاستدعاء داخل اللعب','Saved · applied on summon in the game'):tr('تم الحفظ للمركبة','Saved for this vehicle');
+ const save=button(actions,pregame?tr('✓ حفظ التعديلات','✓ Save tuning'):tr('✓ حفظ','✓ Save'),()=>{p=store.save(id,p)||p;applySaved(id);status.textContent=savedMessage();update()},'vg-primary');
+ if(api.close)button(actions,tr('العودة','Return'),()=>{preview?.dispose();api.close()});
+ if(!pregame)button(actions,tr('↗ حفظ واستدعاء','↗ Save & summon'),()=>{p=store.save(id,p)||p;applySaved(id);if(!summon(id))status.textContent=tr('حُفظت التعديلات، الاستدعاء غير متاح الآن','Saved; summon unavailable')},'vg-summon');
+ const reset=button(actions,'',()=>{store.reset(id);p=store.get(id);applySaved(id);renderForm();update();status.textContent=store.persisted===false?savedMessage():tr('استعيد مظهر المصنع','Factory appearance restored')},'vg-reset');reset.append(icon('reset'));reset.setAttribute('aria-label',tr('استعادة المصنع','Factory reset'));reset.title=tr('استعادة المصنع','Factory reset');
+ function update(){chip.style.background=p.color||'#a9b8c4';summary.textContent=(p.color||tr('لون المصنع','Factory'))+' · '+(p.finish==='matte'?tr('مطفي','Matte'):p.finish==='metallic'?tr('معدني','Metallic'):tr('لامع','Gloss'));preview?.update(p)}
+ function slider(parent,label,key,min,max,unit,aria){const l=put(parent,'label','vg-range');const top=put(l,'span','vg-range-label');put(top,'span','',label);const out=put(top,'output','',p[key]+unit);const input=put(l,'input','');input.type='range';input.min=min;input.max=max;input.step=1;input.value=p[key];input.setAttribute('aria-label',aria||label);input.oninput=()=>{p[key]=+input.value;out.textContent=p[key]+unit;update()};return {input,out}}
+ function group(label,note){const f=put(form,'fieldset','vg-group');put(f,'legend','',label);if(note)put(f,'small','vg-note',note);return f}
+ function renderForm(){form.replaceChildren();if(id==='trail-bike'&&active!=='paint')active='paint';for(const [key,b] of tabs){b.disabled=id==='trail-bike'&&key!=='paint';b.setAttribute('aria-pressed',String(active===key))}
+  if(active==='paint'){
+   const paint=group(tr('لون الهيكل','Body paint'),tr('اختر لوناً أو أنشئ لونك الخاص','Choose a preset or your own color'));
+   const colors=put(paint,'div','vg-palette'),swatches=[];
+   const selectColor=c=>{p.color=c;picker.value=c||'#b5c1c6';for(const b of swatches)b.setAttribute('aria-pressed',String(b.dataset.color===c));update()};
+   for(const [c,label] of [['#f5f5f4',tr('أبيض','White')],['#171c23',tr('أسود','Black')],['#a9b6bf',tr('فضي','Silver')],['#b71d37',tr('أحمر','Red')],['#175b9b',tr('أزرق','Blue')],['#23674f',tr('أخضر','Green')],['#d5a448',tr('ذهبي','Gold')],['#d0bd98',tr('رملي','Sand')]]){const b=button(colors,'',()=>selectColor(c));b.dataset.color=c;b.style.background=c;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(p.color===c));swatches.push(b)}
+   const custom=put(paint,'label','vg-custom');put(custom,'span','',tr('لون مخصص','Custom color'));const picker=put(custom,'input','vg-color');picker.type='color';picker.value=p.color||'#b5c1c6';picker.setAttribute('aria-label',tr('لون مخصص','Custom color'));picker.oninput=()=>selectColor(picker.value);
+   button(paint,tr('لون المصنع','Factory color'),()=>selectColor(''),'vg-secondary');
+   const finish=group(tr('خامة الطلاء','Paint finish')),finishes=put(finish,'div','vg-finishes');
+   for(const [v,label] of [['gloss',tr('لامع','Gloss')],['matte',tr('مطفي','Matte')],['metallic',tr('معدني','Metallic')]]){const b=button(finishes,'',()=>{p.finish=v;for(const e of finishes.children)e.setAttribute('aria-pressed',String(e===b));update()});const sample=put(b,'i','vg-finish-sample '+v);put(b,'span','',label);b.setAttribute('aria-pressed',String(v===p.finish))}
+  }else if(active==='glass'){
+   const gr=group(tr('تظليل النوافذ','Window tint'),tr('درجة التظليل داخل اللعبة','In-game tint level'));
+   const sg=slider(gr,tr('درجة التظليل','Tint level'),'tint',0,80,'%');
+   const presets=put(gr,'div','vg-segments');for(const [n,l] of [[0,tr('صافي','Clear')],[30,tr('خفيف','Light')],[55,tr('متوسط','Medium')],[80,tr('داكن','Dark')]])button(presets,l,()=>{p.tint=n;sg.input.value=n;sg.out.textContent=n+'%';update()});
+  }else if(active==='susp'){
+   const gr=group(tr('ارتفاع الهيكل','Ride height'),tr('تعديل بصري دون تغيير القيادة والتصادم','Visual only; driving and collision unchanged'));
+   const f=slider(gr,tr('المقدمة','Front'),'front',-12,15,' cm'),r=slider(gr,tr('المؤخرة','Rear'),'rear',-12,15,' cm');
+   const presets=put(gr,'div','vg-segments');const set=(a,b)=>{p.front=a;p.rear=b;f.input.value=a;r.input.value=b;f.out.textContent=a+' cm';r.out.textContent=b+' cm';update()};
+   button(presets,tr('منخفض','Low'),()=>set(-10,-10));button(presets,tr('قياسي','Stock'),()=>set(0,0));button(presets,tr('مرتفع','Raised'),()=>set(12,12));button(gr,tr('موازنة الارتفاع','Balance ride height'),()=>{const h=Math.round((p.front+p.rear)/2);set(h,h)},'vg-secondary');
+  }else{
+   const gr=group(tr('كتابات الهيكل والزجاج','Body & glass decals'),tr('حتى ٢٢ حرفاً لكل موضع','Up to 22 characters per position'));
+   for(const [key,label] of [['frontText',tr('الزجاج الأمامي','Front windshield')],['rearText',tr('الزجاج الخلفي','Rear windshield')],['sideText',tr('جانب الهيكل','Body side')]]){const l=put(gr,'label','vg-letter',label);const input=put(l,'input','');input.type='text';input.maxLength=22;input.value=p[key];input.placeholder=tr('اكتب هنا','Type here');input.oninput=()=>{p[key]=input.value;update()}}
+  }
  }
- select.onchange=show;show();
+ function notify(state){hero.dataset.state=state;img.hidden=state==='ready';live.textContent=state==='ready'?tr('معاينة 3D مباشرة','LIVE 3D'):state==='loading'?tr('جارٍ تحميل المجسم','LOADING MODEL'):tr('صورة المجسم · المعاينة غير متاحة','MODEL IMAGE · 3D UNAVAILABLE')}
+ function switchCar(key){if(!catalog.has(key))return;id=key;api.onSelect?.(id);p=store.get(id);const [label,proto,english]=catalog.get(id);vehicleName.textContent=tr(label,english);vehicleSub.textContent=en?tr('',label):english;img.src='./assets/showroom/'+id+'.webp?v=hilux20';img.alt=tr(label,english);for(const [k,b] of cards)b.setAttribute('aria-pressed',String(k===key));status.textContent='';for(const [i,b] of viewButtons.entries())b.setAttribute('aria-pressed',String(i===0));renderForm();update();hero.dataset.state='loading';img.hidden=false;if(preview)preview.show(id,p,proto);else notify('fallback')}
+ // The preview is initialized when this panel actually opens, never when the lobby first loads.
+ if(g.FrontierGaragePreview)preview=g.FrontierGaragePreview.create(surface,notify);
+ else notify('fallback');
+ switchCar(id);
 }
 })(typeof window!=='undefined'?window:globalThis);

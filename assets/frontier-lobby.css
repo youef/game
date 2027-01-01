@@ -431,15 +431,13 @@ html:has(#frontierLobby:not([hidden])),body:has(#frontierLobby:not([hidden])){to
 #frontierLobby:not(.editing) .df-launch{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.92fr) minmax(0,1.2fr);grid-template-areas:"account server garage play" "status status status play"}
 #frontierLobby:not(.editing) #flGarage{grid-area:garage;display:flex;justify-content:center;align-items:center;min-width:0;gap:7px;min-height:var(--df-control);padding:5px 9px;border:1px solid #eec76e75;border-radius:9px;background:linear-gradient(155deg,#293d46,#142b36);font-size:clamp(11px,1.08vw,15px);font-weight:850;color:#ffda8b;line-height:1.25;text-align:center}
 #frontierLobby #flGarage svg{width:20px;height:20px;flex:none;stroke:currentColor}
-#frontierLobby .df-garage-panel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);width:min(880px,100%);height:min(100%,740px)}
-#frontierLobby .df-garage-body{grid-column:1/-1;padding:12px clamp(10px,2.5vw,24px);overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#frontierLobby .df-garage-panel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);width:min(1180px,100%);height:min(100%,790px)}
+#frontierLobby .df-garage-panel>header{padding:8px 14px}
+#frontierLobby .df-garage-body{grid-column:1/-1;padding:8px clamp(7px,1.6vw,17px);overflow:auto;overscroll-behavior:contain;min-height:0}
 #frontierLobby .df-garage-body .vg-header h2{display:none}
-#frontierLobby .df-garage-body .vg-header p{margin:0;font-size:12px}
-#frontierLobby .df-garage-body .vg-panel button{padding:8px 10px;border:1px solid #4c6a7d;border-radius:10px;background:#243e51;color:#eaf7fc;font-size:12px;min-height:40px}
-#frontierLobby .df-garage-body .vg-panel .vg-palette button{min-height:36px;padding:0;border:1px solid #7594aa;border-radius:50%}
-#frontierLobby .df-garage-body .vg-panel .vg-primary,#frontierLobby .df-garage-body .vg-finishes button[aria-pressed=true]{background:#eec76e;color:#162935;border-color:#f1ca73}
-#frontierLobby .df-garage-body .vg-letter input[type=text]{width:100%;border-radius:10px;background:#142b3b;color:#edf7fa}
-#frontierLobby .df-garage-body .vg-actions{position:static}
+#frontierLobby .df-garage-body .vg-studio button{transition:filter .15s}
+#frontierLobby .df-garage-body .vg-letter input[type=text]{width:100%;border-radius:8px;background:#0d1f2d;color:#edf7fa}
+@media(max-height:500px) and (orientation:landscape){#frontierLobby .df-garage-panel>header{padding:4px 8px}#frontierLobby .df-garage-panel #dfClose{height:32px;min-width:32px}#frontierLobby .df-garage-body{padding:4px 7px} }
 @media(max-width:700px) and (orientation:portrait),(max-aspect-ratio:4/5){
  #frontierLobby:not(.editing) .df-launch{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"account server" "status garage" "play play"}
  #frontierLobby:not(.editing) #flGarage{font-size:12px}

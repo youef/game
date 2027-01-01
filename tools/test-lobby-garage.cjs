@@ -10,5 +10,5 @@ lobby.reset('caprice');assert.equal(world.get('caprice').color,'');assert.equal(
 const blocked=G.createStorage({getItem(){throw Error('no storage')},setItem(){throw Error('no storage')}});blocked.save('gmc',{color:'#887766'});assert.equal(blocked.persisted,false);
 const read=p=>fs.readFileSync(path.join(root,p),'utf8'),source=read('assets/frontier-lobby.js'),garage=read('assets/vehicle-garage.js'),html=read('world.html');
 assert(source.includes('id="flGarage"'));assert(source.includes("q('flGarage').onclick=openGarage"));assert(source.includes('pregame:true'));assert(source.includes("if(panel==='garage'){home();q('flGarage').focus"));
-assert(garage.includes("if(!pregame)button(actions"));assert(html.includes('frontier-lobby.js?v=lobby-garage1'));assert(html.includes('vehicle-garage.js?v=lobby-garage1'));
+assert(garage.includes("if(!pregame)button(actions"));assert(html.includes('frontier-lobby.js?v=studio2'));assert(html.includes('vehicle-garage.js?v=studio2'));
 console.log('PASS 10 lobby vehicle choices, pregame local tuning shared with the world, independent profiles, reset, storage failure handling, before-world garage entry');

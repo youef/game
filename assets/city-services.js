@@ -142,7 +142,7 @@ window.createCityServices = function(api) {
     }else{lastX=null;lastZ=null}
   }
   function render(tab,body){
-    if(tab==='tuning'&&tuning){tuning.render(body,{catalog,store:profiles,S,summon,applySaved,selected:selectedTune,onSelect:id=>selectedTune=id});return true}
+    if(tab==='tuning'&&tuning){tuning.render(body,{catalog,store:profiles,S,summon,applySaved,close:api.closeMenu,selected:selectedTune,onSelect:id=>selectedTune=id});return true}
     if(!['garage','store','plan'].includes(tab))return false;
     const title=document.createElement('div');title.className='menu-section-title';body.appendChild(title);
     const grid=document.createElement('div');grid.className='menu-grid';
