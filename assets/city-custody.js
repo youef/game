@@ -26,7 +26,7 @@ function create(api){
   if(stage==='clear'){
    // Only observed in-game drifting can initiate a wanted state.
    heat=Math.min(2,Math.max(0,heat+(disturb&&choice?dt*2:dt*-1.5)));
-   if(heat>=.85&&choice){stage='chase';unit=choice;notify(text('دورية قفار لاحظت التفحيط · توقّف','QAFAR patrol observed drifting · stop safely'))}
+   if(heat>=.85&&choice){stage='chase';unit=choice;notify(text('دورية قفار لاحظت التفحيط · توقّف','QAFAR patrol observed drifting · stop safely'));const V=g.FrontierVoices;V?.play('patrol_officer.drift_stop',{profile:V.actorProfile('patrol_officer',choice)})}
   }
   if(stage==='chase'){
    if(!unit||!candidates.includes(unit)||d(unit,S)>150){releaseUnit();unit=choice||candidates[0]||null}

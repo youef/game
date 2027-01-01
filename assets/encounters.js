@@ -20,8 +20,9 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
    S.x=p.x+Math.sin(a)*radius;S.z=p.z+Math.cos(a)*radius;
    if(!contacts.has(n)&&time>=speakAt&&!active.has(n)){
     reply=n;contacts.add(n);speakAt=time+2.7;
-    msg(n.role?pick(['العسكري · فضلاً، حافظ على مسافة آمنة.','العسكري · انتبه أثناء المرور، من فضلك.','العسكري · أفسح الطريق للدورية.']):
-     pick(['انتبه لطريقك يا أخوي!','على مهلك، وين مستعجل؟','سلامات! ما شفتني؟','بشويش، الله يهديك.']));
+    const spoken=n.role?pick(['العسكري · فضلاً، حافظ على مسافة آمنة.','العسكري · انتبه أثناء المرور، من فضلك.','العسكري · أفسح الطريق للدورية.']):
+     pick(['انتبه لطريقك يا أخوي!','على مهلك، وين مستعجل؟','سلامات! ما شفتني؟','بشويش، الله يهديك.']);
+    msg(spoken);const group=n.role?'patrol_officer':'resident',V=window.FrontierVoices;V?.playText(n.role?spoken.slice('العسكري · '.length):spoken,{group,profile:V.actorProfile(group,n)});
     n.g.rotation.y=a;
    }
   }
@@ -40,7 +41,7 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   if(n.role)patrol.alert();
   if(n.role&&n.health&&dist(g.position)>4){n.engaged=u.encounter=false;active.delete(n);return}
   if(n.health){
-   msg((n.role?'العسكري · توقف فورًا!':'وش فيك تضرب؟!')+'  ♥ '+n.health);
+   msg((n.role?'العسكري · توقف فورًا!':'وش فيك تضرب؟!')+'  ♥ '+n.health);const group=n.role?'patrol_officer':'resident',V=window.FrontierVoices;V?.play(n.role?'patrol_officer.stop':'resident.hit_reaction',{profile:V.actorProfile(group,n)});
    return;
   }
   n.down=true;a.until=time+60;a.floor=g.position.clone();
@@ -158,8 +159,9 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
  }),lift=button('حمل',carry),loadBed=button('وضع في الحوض',loadCargo),unloadBed=button('حمل من الحوض',unloadCargo);
  const apology=button('اعتذار',()=>{
   if(!reply||!ready())return;
-  msg(reply.role?'أنت · المعذرة يا حضرة العسكري.   العسكري · تفضّل بالمرور.':
-   pick(['أنت · حقّك علي.   الرد · حصل خير!','أنت · آسف ما انتبهت.   الرد · معذور يا الغالي.']));
+  const V=window.FrontierVoices,playerProfile=character();
+  if(reply.role){msg('أنت · المعذرة يا حضرة العسكري.   العسكري · تفضّل بالمرور.');V?.sequence([{clip_id:'player.apology_police',profile:playerProfile},{clip_id:'patrol_officer.accept_apology',profile:V.actorProfile('patrol_officer',reply)}])}
+  else {const n=pick([0,1]);msg(['أنت · حقّك علي.   الرد · حصل خير!','أنت · آسف ما انتبهت.   الرد · معذور يا الغالي.'][n]);V?.sequence([{clip_id:'player.apology_resident_'+(n+1),profile:playerProfile},{clip_id:'resident.apology_reply_'+(n+1),profile:V.actorProfile('resident',reply)}])}
   reply=null;
  });
  function step(dt,t){

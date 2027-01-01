@@ -7,7 +7,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  const legacyShots=new Set(),legacyEvents={};
  const primed=window.FrontierGameplayAudio?.takeContext();
  const gameAudio=window.FrontierGameplayAudio?.create({audio:()=>audio,master:()=>master,noise:()=>noise,audible:audioActive,random:rand});
- const sharedSound={event:(name,data)=>gameAudio?.event(name,data),inspect:()=>({context:audio?.state||'locked',enabled:audioActive(),level,muted,legacyEvents:{...legacyEvents},...gameAudio?.inspect()}),isAudible:()=>audioActive()&&audio?.state==='running',volume:()=>Math.min(1,level/.725),unlock:()=>unlock()};
+ const sharedSound={event:(name,data)=>gameAudio?.event(name,data),inspect:()=>({context:audio?.state||'locked',enabled:audioActive(),level,muted,legacyEvents:{...legacyEvents},...gameAudio?.inspect()}),isAudible:()=>audioActive()&&audio?.state==='running',volume:()=>Math.min(1,level/.725),voiceContext:()=>audio&&master?{audio,master}:null,unlock:()=>unlock()};
  window.FrontierGameSound=sharedSound;
  function unlock(){
   const Audio=window.AudioContext||window.webkitAudioContext;

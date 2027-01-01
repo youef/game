@@ -287,7 +287,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
   player.visible=true;player.position.set(x,S.y,z);player.rotation.set(0,Math.PI,0);
   for(const side of ['L','R'])for(const part of ['Thigh','Shin','Foot','Arm','Forearm','Hand'])pose(part+'.'+side,0,0,0);
   speaker.textContent='توقيف داخل اللعبة';
-  line.textContent=custody>3?'مخالفة التفحيط · الإفراج خلال '+Math.ceil(custody)+' ثانية':'انتهى التوقيف · جارٍ الإفراج';
+  const cityLine=custody>3?'مخالفة التفحيط · الإفراج خلال '+Math.ceil(custody)+' ثانية':'انتهى التوقيف · جارٍ الإفراج';if(line.textContent!==cityLine){line.textContent=cityLine;if(custody<=3)window.FrontierVoices?.play('general_system.custody_ending')}
   progress.style.transform='scaleX('+(passed/25)+')';
   cam.position.set(x-.8+Math.min(1,passed*.06),y+1.52,z-1.25);cam.lookAt(x,y+1.26,z+.25);
   if(!custody)endCity();
@@ -319,7 +319,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
    custody>6?['ناصر  ·  المحامي','قدّمت الكفالة. أول ما تضيء اللمبة الخضراء، تحرّك.']:
    custody>4?['ضابط المناوبة','اعتمدنا الكفالة. افتحوا سبعة.']:
    ['ناصر  ·  المحامي',visits>1?'خلّها آخر زيارة لنا هنا، اتفقنا؟':'امشِ من هنا. بوابة الخروج قدّامك.'];
-  if(line.textContent!==words){speaker.textContent=who;line.textContent=words}
+  if(line.textContent!==words){speaker.textContent=who;line.textContent=words;const V=window.FrontierVoices,actor=V?.speaker(who);if(actor)V.playText(words,actor)}
   progress.style.transform='scaleX('+(elapsed/15)+')';
   if(custody>12){
    cam.position.set(x-.68+elapsed*.13,y+1.49,z-1.28);cam.lookAt(x,y+1.37,z);

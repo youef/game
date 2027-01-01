@@ -162,12 +162,14 @@
   let enabled=false,lastPA=-Infinity,near=false,lastDoor=-Infinity,lastCar=-Infinity,nearDoor=false,nearCar=false,utterance=null;
   const sound=()=>ROOT.FrontierGameSound;
   function unlock(){const bus=sound();if(!bus)return false;bus.unlock();enabled=true;return true}
-  function cancelAnnouncement(){if(utterance&&ROOT.speechSynthesis){try{ROOT.speechSynthesis.cancel()}catch{}utterance=null}}
+  function cancelAnnouncement(){ROOT.FrontierVoices?.stopGroup('airport_pa');if(utterance&&ROOT.speechSynthesis){try{ROOT.speechSynthesis.cancel()}catch{}utterance=null}}
   function mute(){enabled=false;cancelAnnouncement()}
   function burst(type){if(!near||!sound()?.isAudible())return;const key=type==='tag'||type==='stage'?'scan':type==='reward'?'reward':type==='door'?'door':type==='car'?'enter':null;if(key)sound().event(key,{strength:.65})}
   function announcement(text){
-   if(!enabled||!near||!sound()?.isAudible()||!ROOT.speechSynthesis||!ROOT.SpeechSynthesisUtterance||ROOT.speechSynthesis.speaking)return;
-   try{const u=new ROOT.SpeechSynthesisUtterance(text);u.lang='ar-SA';u.rate=.93;u.volume=.35*sound().volume();utterance=u;u.onend=u.onerror=()=>{if(utterance===u)utterance=null};ROOT.speechSynthesis.speak(u)}catch{}
+   if(!enabled||!near||!sound()?.isAudible())return;
+   const fallback=()=>{if(!ROOT.speechSynthesis||!ROOT.SpeechSynthesisUtterance||ROOT.speechSynthesis.speaking)return;
+    try{const u=new ROOT.SpeechSynthesisUtterance(text);u.lang='ar-SA';u.rate=.93;u.volume=.35*sound().volume();utterance=u;u.onend=u.onerror=()=>{if(utterance===u)utterance=null};ROOT.speechSynthesis.speak(u)}catch{}};
+   if(ROOT.FrontierVoices)ROOT.FrontierVoices.playText(text,{group:'airport_pa',fallback});else fallback()
   }
   function update(now,s,active){
    const airport=airportAt(s);near=!!airport&&!active&&!s?.dead&&!s?.over&&!s?.paused;
@@ -187,7 +189,7 @@
   const audio=createAudio(),notify=(m,e)=>{c.msg?.(m);if(e==='announcement')audio.announcement(m);else audio.burst(e)};
   const machine=createMachine({ground:c.ground,storage:c.storage,storageKey:c.storageKey,clock:c.clock,notify,creditJob:c.creditJob});
   if(machine.data.audio)ROOT.addEventListener?.('pointerdown',()=>audio.unlock(),{once:true,capture:true});
-  let tab='travel',category='all',selected=null,receipt='',paying=false,lastFrame=-Infinity,lastSignature='',opened=false;
+  let tab='travel',category='all',selected=null,receipt='',paying=false,lastFrame=-Infinity,lastSignature='',opened=false,lastMarketVoice=false,lastJobVoice='';
   const root=T&&scene?new T.Group():null;let bagModel=null,claimModel=null,pin=null;
   if(root){root.name='Interactive airport public bag and job marker';root.visible=false;scene.add(root);
    const dark=new T.MeshStandardMaterial({color:0x253b4e,roughness:.58}),zip=new T.MeshStandardMaterial({color:0xa8b1b3,metalness:.45,roughness:.43});
@@ -227,7 +229,7 @@
   }
   function open(which='travel'){
    if(!allowed()||(!airportAt(S)&&!machine.data.job))return false;
-   createUI();if(!ui)return false;opened=true;tab=['travel','jobs','market'].includes(which)?which:'travel';receipt='';c.clear?.();panel.hidden=false;render(true);return true;
+   createUI();if(!ui)return false;opened=true;lastMarketVoice=false;lastJobVoice='';tab=['travel','jobs','market'].includes(which)?which:'travel';receipt='';c.clear?.();panel.hidden=false;render(true);return true;
   }
   function close(){opened=false;if(panel)panel.hidden=true;c.clear?.();lastSignature=''}
   function element(tag,text,cls){const a=doc.createElement(tag);if(text!==null&&text!==undefined)a.textContent=text;if(cls)a.className=cls;return a}
@@ -261,7 +263,7 @@
     d.append(element('p',n.title+' — '+positionHint(n.point)));
     const choice=machine.jobChoices(job),disabled=!near(n.point,job.kind==='taxi');
     const click=value=>{if(machine.jobAction(n.action,S,value)){receipt='تم تنفيذ المرحلة';const next=machine.next();if(next&&next.point!==n.point)close()}render(true)};
-    if(choice){d.append(element('p',choice.question,'ap-public-title'));for(const item of choice.options){const val=typeof item==='string'?item:item.id;d.append(button(typeof item==='string'?item:item.label,()=>click(val),disabled))}}
+    if(choice){const key=job.kind+':'+job.stage+':'+choice.question;if(lastJobVoice!==key){lastJobVoice=key;ROOT.FrontierVoices?.notify(choice.question,{group:'cafe_shop'})}d.append(element('p',choice.question,'ap-public-title'));for(const item of choice.options){const val=typeof item==='string'?item:item.id;d.append(button(typeof item==='string'?item:item.label,()=>click(val),disabled))}}
     else d.append(button(n.title,()=>click(),disabled,'primary'));
     d.append(button('إلغاء المهمة',()=>{machine.cancelJob();render(true)}));
    }else{
@@ -271,7 +273,7 @@
   }
   function marketView(){
    const balance=Number(c.foodBalance?.()??0)||0,nearShop=near('shop'),catalog=ROOT.FrontierTerminal?.SHOP||PRODUCTS;
-   body.append(group('المحفظة · '+Math.floor(balance).toLocaleString('en-US')+' عملة',nearShop?'أهلاً بك في المقهى. اختر وجبة أو مشروباً.':positionHint('shop')+' · اقترب لشراء المنتج'));
+   body.append(group('المحفظة · '+Math.floor(balance).toLocaleString('en-US')+' عملة',nearShop?'أهلاً بك في المقهى. اختر وجبة أو مشروباً.':positionHint('shop')+' · اقترب لشراء المنتج'));if(nearShop&&!lastMarketVoice){lastMarketVoice=true;ROOT.FrontierVoices?.play('cafe_shop.welcome')}
    const filters=element('div',null,'ap-public-tabs');
    for(const [id,label] of CATEGORIES)filters.append(button(label,()=>{category=id;selected=null;render(true)},false,id===category?'selected':''));body.append(filters);
    const grid=element('div',null,'ap-public-grid');

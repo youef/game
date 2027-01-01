@@ -198,7 +198,7 @@
    if(!b||!ready()||c.flight?.()?.active||nearService(S)?.key!==b.key)return false;
    chosen=b;modal=true;c.clear?.();lastBalance=null;lastStatus='';buyButtons=[];
    if(panel){panel.hidden=false;panel.style.display='flex';heading.textContent=b.icon+' '+b.ar;body.replaceChildren();paragraph(AIRPORTS[b.site].name+' • '+b.html);
-    if(b.id==='services')statusEl=paragraph(flightStatus(b,c.flight?.()));
+    if(b.id==='services'){lastStatus=flightStatus(b,c.flight?.());statusEl=paragraph(lastStatus);global.FrontierVoices?.notify(lastStatus,{group:'airport_services'})}
     if(b.id==='market'){
      balanceEl=paragraph('جاري قراءة الرصيد...');
      for(const item of global.FrontierTerminal?.SHOP||[])buyButtons.push([item,button(item.icon+' '+item.name+' • '+item.price+' عملة',()=>purchase(item.id))]);
@@ -222,7 +222,7 @@
    if(modal&&chosen?.id==='market'){
     const balance=c.foodBalance?.()??0;if(lastBalance!==balance){lastBalance=balance;if(balanceEl)balanceEl.textContent='رصيدك: '+Math.floor(balance)+' عملة';for(const [item,x] of buyButtons)x.disabled=balance<item.price;}
    }
-   if(modal&&chosen?.id==='services'){const line=flightStatus(chosen,c.flight?.());if(lastStatus!==line){lastStatus=line;if(statusEl)statusEl.textContent=line;}}
+   if(modal&&chosen?.id==='services'){const line=flightStatus(chosen,c.flight?.());if(lastStatus!==line){lastStatus=line;if(statusEl)statusEl.textContent=line;global.FrontierVoices?.notify(line,{group:'airport_services'});}}
    const distance=target?Math.hypot(S.x-target.x,S.z-target.z):Infinity,visible=!!target&&!c.flight?.()?.active&&distance<480;
    if(marker){marker.visible=visible;if(visible){marker.position.set(target.x,ground(target.x,target.z)+1.3+.16*Math.sin((time||0)*2.7),target.z);}}
    if(guide){guide.hidden=!visible;guide.textContent=visible?'↗ '+target.label+' • '+Math.round(distance)+' م':'';}

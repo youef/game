@@ -125,7 +125,7 @@ function controller({T,roads,cityRoutes=[],pose,pointAt,spawn,clear,player,notif
    responseUI(state);return;
   }
   const next=heat>=1.2&&!!chosen;
-  if(next&&!active)notify('دورية قفار: هدّئ القيادة');
+  if(next&&!active){notify('دورية قفار: هدّئ القيادة');const V=g.FrontierVoices;V?.play('patrol_officer.calm_driving',{profile:V.actorProfile('patrol_officer',chosen)})}
   active=next;
   for(const V of units){
    const chase=next&&V===chosen,a=V.ai;

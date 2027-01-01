@@ -163,7 +163,7 @@
    // Captions announce a visual game event only, once per state change. They are never directions to the pilot.
    if(stage!==entry.stage){
     entry.stage=stage;
-    if(caption&&d<90&&['welcome','farewell','arrival','arrived'].includes(stage)&&typeof onCaption==='function')onCaption(caption,stage,entry.site.id);
+    if(caption&&d<90&&['welcome','farewell','arrival','arrived'].includes(stage)&&typeof onCaption==='function')onCaption(caption,stage,entry.site.id);else if(caption&&d<90&&stage==='aside')global.FrontierVoices?.play('ground_crew.aside');
    }
    for(const worker of entry.workers){
     const finalX=waving?worker.x:worker.restX,finalZ=waving?worker.z:worker.restZ,p=worker.workerRoot.position;
