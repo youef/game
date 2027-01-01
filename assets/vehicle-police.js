@@ -96,7 +96,7 @@ function controller({T,roads,cityRoutes=[],pose,pointAt,spawn,clear,player,notif
   }
  }
  function tick(dt){
-  t+=dt;
+  t+=dt;g.FrontierPatrolDriver?.tick(T,units,player,dt);
   const car=player.car,disturb=car&&!car.patrolVehicle&&!car.wheels&&!car.sunk&&car.qafarDrift>0;
   heat=clamp(heat+(disturb?dt*1.8:-dt*.55),0,4);
   const near=units.filter(v=>Math.hypot(v.x-player.x,v.z-player.z)<125);
