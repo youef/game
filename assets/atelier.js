@@ -269,31 +269,54 @@
      float legZone=(1.-smoothstep(.19,.21,ax))*smoothstep(.40,.45,p.y)*(1.-smoothstep(.55,.61,p.y));
      float kneeFront=legZone*smoothstep(.13,.74,skinNormal.z);
      float kneeBack=legZone*(1.-smoothstep(-.76,-.17,skinNormal.z));
-     float kneeArc=p.y-.495-2.*pow(abs(ax-.12),2.);
-     float kneeFold=kneeFront*(exp(-pow(abs(kneeArc/.0018),2.))+.55*exp(-pow(abs((kneeArc-.009)/.0018),2.)))+kneeBack*.8*exp(-pow(abs((p.y-.488)/.002),2.));
-     float jointTint=max(knuckle*.065,kneeFront*.065);
-     diffuseColor.rgb*=vec3(1.+.04*jointTint,1.-jointTint,1.-jointTint*.9);
-     diffuseColor.rgb*=1.-.15*digitFold-.18*palmFold-.13*kneeFold-.086*nailRim;
+     // The knee creases taper toward the sides and aren't perfectly
+     // mirrored stripes. A diffuse patch describes the patella.
+     float kneeSpan=exp(-pow(abs((ax-.115)/.042),2.));
+     float kneeArc=p.y-.495-2.4*pow(abs(ax-.12),2.)+.0016*sin(ax*137.+sign(p.x)*.8);
+     float kneeFold=kneeSpan*(kneeFront*(exp(-pow(abs(kneeArc/.0017),2.))+.48*exp(-pow(abs((kneeArc-.008)/.0015),2.)))+kneeBack*.72*exp(-pow(abs((p.y-.488+.003*cos(ax*82.))/.0018),2.)));
+     // Actual elbow and wrist centres in the approved rig. These masks
+     // are in original bind space before morph targets and skinning:
+     // bends and finger articulation carry the surface landmarks.
+     float armZone=smoothstep(.205,.232,ax)*smoothstep(.82,.87,p.y)*(1.-smoothstep(1.19,1.27,p.y));
+     float elbowArea=armZone*exp(-pow(abs((p.y-1.072)/.047),2.))*exp(-pow(abs((ax-.267)/.045),2.));
+     float elbowInside=elbowArea*smoothstep(.03,.75,skinNormal.z);
+     float elbowTip=elbowArea*(1.-smoothstep(-.83,-.15,skinNormal.z));
+     float elbowArc=p.y-1.068+.19*(ax-.267)-.0022*sin(ax*143.+sign(p.x)*.6);
+     float elbowFold=elbowInside*(exp(-pow(abs(elbowArc/.0015),2.))+.44*exp(-pow(abs((elbowArc+.0075)/.0013),2.)))+elbowTip*.48*exp(-pow(abs((elbowArc-.006)/.0016),2.));
+     float wristArea=handZone*smoothstep(.807,.816,p.y)*(1.-smoothstep(.831,.840,p.y))*palm;
+     float wristArc=p.y-.823+.13*(p.z-.034)+.0009*cos(p.z*132.);
+     float wristFold=wristArea*(exp(-pow(abs(wristArc/.0010),2.))+.48*exp(-pow(abs((wristArc+.004)/.00085),2.)));
+     // Fine bind-coordinate pigment/relief variation on arms and shins.
+     // It is intentionally neutral and does not change the approved face.
+     float exposedLeg=(1.-smoothstep(.193,.21,ax))*smoothstep(.202,.23,p.y)*(1.-smoothstep(.75,.8,p.y));
+     float limb=max(max(armZone,handZone),exposedLeg);
+     float mottled=limb*(sin(p.y*117.+p.z*83.+sin(p.x*91.))*.013+cos(p.z*191.+p.x*121.)*.008);
+     float dryJoint=max(elbowTip,kneeFront*.8);
+     float jointTint=max(max(knuckle*.067,kneeFront*.054),elbowTip*.06);
+     diffuseColor.rgb*=vec3(1.+.04*jointTint,1.-jointTint,1.-jointTint*.9)*(1.+mottled);
+     diffuseColor.rgb*=1.-.15*digitFold-.18*palmFold-.12*kneeFold-.12*elbowFold-.10*wristFold-.086*nailRim;
      // Natural translucent nail tone, not opaque white or painted nails.
      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.40,1.49)+vec3(.028,.021,.017),nail*.90);
 `:''}
     `).replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
      roughnessFactor=clamp(roughnessFactor-.06*noseWarm+.025*faceWarm,.52,.78);
-     ${anatomy?'roughnessFactor=mix(roughnessFactor,.43,nail); roughnessFactor=clamp(roughnessFactor+.08*max(digitFold,max(palmFold,kneeFold)),.39,.89);':''}
+     ${anatomy?'roughnessFactor=mix(roughnessFactor,.43,nail); roughnessFactor=clamp(roughnessFactor+.065*max(max(digitFold,palmFold),max(max(kneeFold,elbowFold),wristFold))+.055*dryJoint,.39,.89);':''}
     `).replace('#include <normal_fragment_maps>', `
     #include <normal_fragment_maps>
     ${anatomy?`
     #ifdef USE_BUMPMAP
     // Fractional millimetre relief follows the original crease mask;
     // derivatives respect the visible animated/skinned geometry.
-    float relief=-.00014*(digitFold+palmFold+kneeFold)+.00009*nail;
+    float skinGrain=grain-.5;
+    float fadeGrain=1.-smoothstep(.00045,.0012,max(length(dFdx(p)),length(dFdy(p))));
+    float relief=-.00013*(digitFold+palmFold+kneeFold+elbowFold+wristFold)+.00009*nail+.000009*limb*skinGrain*fadeGrain;
     normal=perturbNormalArb(-vViewPosition,normal,vec2(dFdx(relief),dFdy(relief)),faceDirection);
     #endif
     `:''}
     `);
    };
-   mat.customProgramCacheKey=()=>anatomy?'frontier-skin-yusuf-anatomy-v1':'frontier-skin-stubble';
+   mat.customProgramCacheKey=()=>anatomy?'frontier-skin-yusuf-anatomy-v2':'frontier-skin-stubble';
    mat.needsUpdate=true;
   }
   mat.userData.beard.value=amount/100;

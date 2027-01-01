@@ -656,43 +656,70 @@
    part.geometry.setDrawRange(0,part.userData.cuffs[count]);
   }
  }
- // Real wrist dimensions from the exported Yusuf skin: x=.252..294m,
- // z=.006..054m at y=.848m. Preserve the original watch in the default look.
+ // Measured 48-point wrist sections from the approved skin GLB.
+ // Entries encode radius in 10 micrometres and Hand.L blend in thousandths;
+ // the three sections are -7.5 mm, centre, +7.5 mm along the forearm axis.
+ // The measured inner strap has only 1.0 mm clearance, with the exact
+ // skin-weight interpolation at each sample: not a large rigid hand torus.
+ const wristSections=[[[1987,264],[1933,288],[1889,312],[1857,317],[1831,348],[1841,356],[1889,370],[1927,400],[1978,422],[2093,423],[2190,428],[2288,420],[2400,407],[2504,392],[2587,380],[2638,360],[2674,339],[2664,331],[2621,315],[2568,294],[2472,278],[2371,246],[2272,223],[2170,211],[2085,199],[2022,193],[1978,153],[1968,111],[1961,90],[1980,74],[1989,65],[2036,63],[2077,48],[2137,51],[2199,67],[2253,86],[2277,89],[2299,95],[2318,110],[2325,127],[2323,145],[2309,154],[2282,169],[2250,197],[2222,205],[2179,219],[2114,238],[2043,255]],[[2115,170],[2035,207],[1987,223],[1952,228],[1935,227],[1942,242],[1938,305],[1965,355],[2024,318],[2134,328],[2212,343],[2293,344],[2391,336],[2494,313],[2576,304],[2625,293],[2654,265],[2645,233],[2610,230],[2544,222],[2456,208],[2367,181],[2277,158],[2193,143],[2121,133],[2054,120],[2018,108],[2000,89],[2007,69],[2018,47],[2049,37],[2091,39],[2126,36],[2187,39],[2238,49],[2282,58],[2310,63],[2327,68],[2342,69],[2347,72],[2362,75],[2350,102],[2332,118],[2305,155],[2289,142],[2256,169],[2223,167],[2164,178]],[[2200,113],[2140,122],[2078,143],[2036,149],[2017,148],[1992,199],[1983,255],[2006,306],[2065,253],[2162,235],[2234,259],[2300,267],[2389,262],[2486,240],[2564,226],[2611,218],[2632,201],[2621,181],[2585,173],[2517,167],[2448,163],[2359,154],[2292,135],[2217,123],[2153,109],[2115,91],[2086,78],[2080,63],[2083,49],[2088,46],[2127,36],[2163,34],[2214,32],[2279,28],[2344,35],[2380,36],[2398,40],[2410,49],[2414,54],[2421,60],[2410,63],[2398,67],[2379,71],[2361,115],[2343,117],[2310,138],[2293,121],[2255,120]]];
  const watchDesigns=new Map();
  function wristwatch(style){
   if(watchDesigns.has(style))return watchDesigns.get(style);
-  const T=window.THREE,parts={},sets={silverclassic:[0xb9c0c4,0xc4c9cd,0x17242c,0xf5e7c6],blacksport:[0x171a20,0x30363c,0x0a1a21,0x72e0c9],brownleather:[0x58331e,0xb29762,0xefe1c4,0x26231c]};
+  const T=window.THREE,parts={},sets={factory:[0x25252a,0x1d242a,0x101419,0xd8dce0],silverclassic:[0x9fa8af,0xbac3ca,0x17242c,0xf5e7c6],blacksport:[0x101215,0x222a32,0x0a1a21,0x72e0c9],brownleather:[0x3a1c10,0xa67a41,0xf0e0bc,0x26231c]};
   const palette=sets[style];if(!palette)return {};
-  const [strapColor,caseColor,dialColor,markColor]=palette,centerX=.275,Y=.838,Z=.034,faceX=.308,bandHalf=style==='blacksport'?.008:.007;
-  const bins={};
-  function mesh(key,geo,x,y,z,rx=0,ry=0,rz=0){
-   geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z);
-   if(geo.index)geo=geo.toNonIndexed();const b=bins[key]||(bins[key]={p:[],n:[]});
-   const pos=geo.attributes.position.array,norm=geo.attributes.normal.array;
-   for(let i=0;i<pos.length;i++)b.p.push(pos[i]);for(let i=0;i<norm.length;i++)b.n.push(norm[i]);geo.dispose();
+  const [strapColor,caseColor,dialColor,markColor]=palette;
+  const center=new T.Vector3(.273,.852,.030),axis=new T.Vector3(-.058,.984,-.166).normalize();
+  const u=new T.Vector3(1,0,0).addScaledVector(axis,-axis.x).normalize(),v=new T.Vector3().crossVectors(u,axis).normalize();
+  const localToBody=new T.Matrix4().makeBasis(u,axis,v);localToBody.setPosition(center);
+  const bins={},gap=.001,wall=.0018,caseBlend=wristSections[1][0][1]/1000;
+  function mesh(key,geo,x,y,z,rx=0,ry=0,rz=0,blend=caseBlend){
+   geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z);geo.applyMatrix4(localToBody);
+   if(geo.index)geo=geo.toNonIndexed();const b=bins[key]||(bins[key]={p:[],n:[],blend:[]});
+   const pos=geo.attributes.position.array,norm=geo.attributes.normal.array,weights=geo.attributes.wristBlend;
+   for(let i=0;i<pos.length;i++)b.p.push(pos[i]);for(let i=0;i<norm.length;i++)b.n.push(norm[i]);
+   for(let i=0;i<pos.length/3;i++)b.blend.push(weights?weights.getX(i):blend);geo.dispose();
   }
-  // Continuous real, broad wrist strap (not a thin floating torus).
-  const a=[],ids=[];for(let i=0;i<=64;i++){const t=i*Math.PI/32,c=Math.cos(t),s=Math.sin(t);for(const [r,side] of [[0,-1],[1,-1],[1,1],[0,1]])a.push(centerX+(r?.032:.028)*c,Y+bandHalf*side,Z+(r?.034:.029)*s)}
-  for(let i=0;i<64;i++)for(let j=0;j<4;j++){const k=i*4+j,l=i*4+(j+1)%4;ids.push(k,l,k+4,l,l+4,k+4)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setIndex(ids);g.computeVertexNormals();mesh('band',g,0,0,0);
-  if(style==='silverclassic')for(let i=0;i<24;i++){const t=i*Math.PI/12;if(Math.cos(t)>.76)continue;mesh('case',new T.BoxGeometry(.007,.012,.003),centerX+.032*Math.cos(t),Y,Z+.034*Math.sin(t),0,Math.PI/2-t)}
-  if(style==='brownleather')for(let i=0;i<25;i++){const t=i*Math.PI/12.5;if(Math.cos(t)>.8)continue;for(const s of [-1,1])mesh('mark',new T.BoxGeometry(.002,.0007,.0008),centerX+.0325*Math.cos(t),Y+s*.0059,Z+.0345*Math.sin(t),0,Math.PI/2-t)}
-  const sport=style==='blacksport',radius=sport?.019:.0175;
-  // The dial is on the outward-facing dorsum, perpendicular to the
-  // local X axis. Its edges rest flush on the broad fitted strap.
-  mesh('case',new T.CylinderGeometry(radius,radius,.006,48),faceX,Y,Z,0,0,Math.PI/2);
-  function face(key,geo,u,v,lift,angle=0){geo.rotateZ(angle);mesh(key,geo,faceX+lift,Y+v,Z-u,0,Math.PI/2)}
-  face('dial',new T.CircleGeometry(radius-.0023,48),0,0,.0032);
-  face('case',new T.TorusGeometry(radius-.0008,.001,8,48),0,0,.0035);
-  for(let i=0;i<12;i++){const t=i*Math.PI/6;face('mark',new T.BoxGeometry(i%3===0?.0017:.00075,i%3===0?.0033:.002,.00045),(radius-.004)*Math.sin(t),(radius-.004)*Math.cos(t),.0037,-t)}
-  for(const [angle,len,w] of [[-1.1,.010,.0017],[.65,.013,.0012]])face('mark',new T.BoxGeometry(w,len,.0005),-Math.sin(angle)*len*.37,Math.cos(angle)*len*.37,.004,angle);
-  mesh('case',new T.CylinderGeometry(.003,.003,.003,16),faceX,Y,Z-radius-.001,Math.PI/2);
-  const spec={band:[strapColor,style==='silverclassic'?.8:.02,style==='silverclassic'?.34:.75],case:[caseColor,.72,.25],dial:[dialColor,.12,.47],mark:[markColor,.14,.31]};
+  // Cross-section derived directly from the skin triangle/ray intersections:
+  // outer and inner surfaces follow the anatomical wrist contour.
+  const p=[],weights=[],ids=[],N=48;
+  for(let section=0;section<3;section++)for(let layer=0;layer<2;layer++)for(let i=0;i<N;i++){
+   const t=i*Math.PI/24,[r,h]=wristSections[section][i],radius=r/100000+gap+layer*wall;
+   p.push(radius*Math.cos(t),(section-1)*.0075,radius*Math.sin(t));weights.push(h/1000);
+  }
+  const vertex=(s,l,i)=>s*2*N+l*N+(i+N)%N;
+  function quad(a,b,c,d){ids.push(a,b,d,b,c,d)}
+  for(let s=0;s<2;s++)for(let l=0;l<2;l++)for(let i=0;i<N;i++){
+   quad(vertex(s,l,i),vertex(s,l,i+1),vertex(s+1,l,i+1),vertex(s+1,l,i));
+  }
+  for(const s of [0,2])for(let i=0;i<N;i++)quad(vertex(s,0,i),vertex(s,0,i+1),vertex(s,1,i+1),vertex(s,1,i));
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('wristBlend',new T.Float32BufferAttribute(weights,1));g.setIndex(ids);g.computeVertexNormals();mesh('band',g,0,0,0);
+  // Fine steel links or leather edge stitches follow the measured radius,
+  // each carrying a local forearm/hand weight instead of pivoting on a palm.
+  for(let i=0;i<N;i+=2){const t=i*Math.PI/24,[raw,h]=wristSections[1][i],r=raw/100000+gap+wall,blend=h/1000;
+   if(Math.cos(t)>.74)continue;
+   if(style==='silverclassic')mesh('case',new T.BoxGeometry(.0058,.0138,.0012),(r+.0003)*Math.cos(t),0,(r+.0003)*Math.sin(t),0,Math.PI/2-t,0,blend);
+   if(style==='brownleather')for(const s of [-1,1])mesh('mark',new T.BoxGeometry(.002,.0006,.0006),(r+.00018)*Math.cos(t),s*.0059,(r+.00018)*Math.sin(t),0,Math.PI/2-t,0,blend);
+  }
+  const sport=style==='blacksport',radius=sport?.017:style==='factory'?.0147:.0161;
+  const faceX=wristSections[1][0][0]/100000+gap+wall+.00215;
+  // Face is dorsal and perpendicular to the fitted forearm axis. The case
+  // underside is flush with the strap centre, and shallow lugs fill the
+  // transition along both sides of the curved wrist rather than float.
+  mesh('case',new T.CylinderGeometry(radius,radius,.0046,48),faceX,0,0,0,0,Math.PI/2);
+  function face(key,geo,uu,vv,lift,angle=0){geo.rotateZ(angle);mesh(key,geo,faceX+lift,vv,-uu,0,Math.PI/2)}
+  face('dial',new T.CircleGeometry(radius-.0018,48),0,0,.0024);
+  face('case',new T.TorusGeometry(radius-.00065,.00075,8,48),0,0,.0026);
+  for(let i=0;i<12;i++){const t=i*Math.PI/6;face('mark',new T.BoxGeometry(i%3===0?.00145:.00065,i%3===0?.0026:.0018,.0004),(radius-.0036)*Math.sin(t),(radius-.0036)*Math.cos(t),.0028,-t)}
+  for(const [angle,len,w] of [[-1.1,.0088,.00125],[.65,.011,.0009]])face('mark',new T.BoxGeometry(w,len,.00042),-Math.sin(angle)*len*.37,Math.cos(angle)*len*.37,.0031,angle);
+  mesh('case',new T.CylinderGeometry(.0019,.0019,.0023,16),faceX,0,-radius-.0006,Math.PI/2);
+  for(const side of [-1,1])mesh('case',new T.BoxGeometry(.004,.0128,.0042),faceX-.0021,0,side*(radius-.0003));
+  const spec={band:[strapColor,style==='silverclassic'?.72:.02,style==='silverclassic'?.36:.68],case:[caseColor,.66,.29],dial:[dialColor,.1,.43],mark:[markColor,.12,.31]};
   for(const [key,b] of Object.entries(bins)){const geo=new T.BufferGeometry(),count=b.p.length/3;
    geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));geo.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));
-   const joint=new Uint16Array(count*4),weights=new Float32Array(count*4),indices=new Uint16Array(count);for(let i=0;i<count;i++){joint[i*4]=index['Hand.L'];weights[i*4]=1;indices[i]=i;}
-   geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(joint,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geo.setIndex(new T.BufferAttribute(indices,1));
-   const [color,metalness,roughness]=spec[key],material=new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide});material.name='QAFAR watch '+key;parts['wrist'+key]={geo,material,slot:'watch'};
+   const joint=new Uint16Array(count*4),w=new Float32Array(count*4),indices=new Uint16Array(count);
+   for(let i=0;i<count;i++){const h=b.blend[i];joint[i*4]=index['Forearm.L'];joint[i*4+1]=index['Hand.L'];w[i*4]=1-h;w[i*4+1]=h;indices[i]=i;}
+   geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(joint,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(w,4));geo.setIndex(new T.BufferAttribute(indices,1));
+   const [color,metalness,roughness]=spec[key],material=new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide});if('skinning' in material)material.skinning=true;material.name='QAFAR fitted watch '+key;parts['wrist'+key]={geo,material,slot:'watch'};
   }
   watchDesigns.set(style,parts);return parts;
  }
@@ -776,7 +803,7 @@
   root.userData.missingItem=!design.shirt||files.some((file,i)=>file&&!options[i]);
   window.FrontierAtelier.dress(a,p,look);
   const v=a.pieces;
-  if(yusuf){for(const key of ['watch','watchDial'])if(v[key])v[key].visible=look.watch==='factory';}
+  if(yusuf){for(const key of ['watch','watchDial'])if(v[key])v[key].visible=false;}
   a.thobe=look.top==='thobe'&&!!v.top0;
   a.covered=!!v.Shemagh;
   a.headwear=a.covered||!!v.headwear0;
