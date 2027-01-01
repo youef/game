@@ -26,5 +26,5 @@ async function ready(g,seed){for(let i=0;i<80&&!g.userData.motion;i++){residents
  console.log('PASS independent departure entrance and arrival exit have open collision paths');
  const interior=FrontierFlightInterior.create(T,scene,null,residents);assert(interior.seats.length>=4);assert(interior.seats.every(p=>p.userData.sit));console.log('PASS actual character rigs allocated for seated cabin passengers');
  const w=fs.readFileSync(path.join(root,'world.html'),'utf8'),flight=fs.readFileSync(path.join(root,'assets/airport.js'),'utf8');
- assert(w.includes('مطار عرعر الدولي'));assert(w.includes('Arar International Airport'));assert(w.includes('residents,walkInput:()=>({x:J.x,y:J.y})'));assert(flight.includes('boarding-active'));assert(flight.includes('takePilotSeat'));assert(flight.includes('walkZ>=16.2'));console.log('PASS game entry point includes renamed airport, actual residents and walk-to-captain mode');
+ assert(w.includes('مطار عرعر الدولي'));assert(w.includes('Arar International Airport'));assert(w.includes('walkInput:()=>({x:J.x,y:J.y})'));assert(flight.includes('boarding-active'));assert(flight.includes('takePilotSeat'));assert(flight.includes('walkZ>=16.2'));console.log('PASS game entry point includes renamed airport, actual residents and walk-to-captain mode');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -161,7 +161,7 @@ window.createWorldMultiplayer=function(){
      {hand:v.scarfPose.hand,phase:Math.max(0,Math.min(1,v.scarfPose.phase))}:null;
     p.target={hp,hunt:v.hunt,scarfPose,upper:['wave','salute','stretch','yawn','scarf'].includes(v.upper)?v.upper:'',gesture:typeof v.gesture==='string'?v.gesture.slice(0,12):'',
       partner:typeof v.partner==='string'?v.partner.slice(0,80):'',invite:['shake','carry','hug'].includes(v.invite)?v.invite:'',
-      damageable:v.damageable===true&&hp>0,x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving,pace,swim:!kind&&!riding&&Number.isFinite(v.swim)&&v.swim>=0?Math.min(100,v.swim):null,vehicle:kind,vehicleRef,flightPitch:kind==='a321neo'&&Number.isFinite(v.flightPitch)?Math.max(-.4,Math.min(.4,v.flightPitch)):0,flightBank:kind==='a321neo'&&Number.isFinite(v.flightBank)?Math.max(-.55,Math.min(.55,v.flightBank)):0,flightGear:v.flightGear!==false,ride:riding,rideModel};p.last=performance.now();
+      cabin:!kind&&!riding&&v.cabin==='gate-a1'?'gate-a1':'',damageable:v.damageable===true&&hp>0,x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving,pace,swim:!kind&&!riding&&Number.isFinite(v.swim)&&v.swim>=0?Math.min(100,v.swim):null,vehicle:kind,vehicleRef,flightPitch:kind==='a321neo'&&Number.isFinite(v.flightPitch)?Math.max(-.4,Math.min(.4,v.flightPitch)):0,flightBank:kind==='a321neo'&&Number.isFinite(v.flightBank)?Math.max(-.55,Math.min(.55,v.flightBank)):0,flightGear:v.flightGear!==false,ride:riding,rideModel};p.last=performance.now();
   }
   function nearestDriver(){
     if(!game||ride||!game.canRide())return null;

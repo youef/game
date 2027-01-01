@@ -44,3 +44,15 @@ body.flight-active.boarding-active #joy{display:block!important}
 #flightHUD.boarding-mode .flight-instruments{width:min(50vw,390px)}
 #flightHUD.boarding-mode .flight-instruments::after{content:"امشِ في الممر  ·  اسحب للنظر  ·  مقعد الكابتن في المقدمة";display:block;margin-top:5px;line-height:1.5;font-size:clamp(9px,1.7vw,12px);color:#dbeaf2;text-align:center}
 #flightHUD [data-flight=pilot]{color:#ffe69f;border-color:#e6cc8c}
+
+/* A timed, skippable in-game cinematic and readable, non-blocking conversation captions. */
+#flightSpeech{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);max-width:min(55vw,460px);padding:9px 16px;background:#102432e8;border:1px solid #9fcbd2aa;border-radius:12px;color:#f0fffb;font-size:clamp(11px,2.2dvh,17px);font-weight:650;text-align:center;direction:rtl;box-shadow:0 4px 18px #0006}
+#flightSpeech[hidden]{display:none!important}
+#flightHUD [data-flight=chat]{color:#afe7d8;border-color:#a9e3da}
+#flightHUD.cinematic-mode::before,#flightHUD.cinematic-mode::after{content:"";position:absolute;left:0;right:0;height:6dvh;background:#050b12;pointer-events:none}
+#flightHUD.cinematic-mode::before{top:0}#flightHUD.cinematic-mode::after{bottom:0}
+#flightHUD.cinematic-mode .flight-instruments{top:calc(7dvh + env(safe-area-inset-top,0px));z-index:1;width:min(60vw,480px);background:#102432b8}
+#flightHUD.cinematic-mode .flight-instruments::after{display:none}
+#flightHUD.cinematic-mode .flight-top{z-index:2;top:calc(8dvh + env(safe-area-inset-top,0px))}
+#flightHUD.cinematic-mode .flight-top button:not([data-flight=skip]){display:none!important}
+body.flight-active.boarding-active:has(#flightHUD.cinematic-mode) #joy{display:none!important}

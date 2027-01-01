@@ -55,7 +55,7 @@
  for(const z of [-577,-565,-552,-539,-525])for(const x of [-829.7,-820,-798])walls.push([x,z,.84,.84]);
  for(const z of [-537,-545,-555])for(const x of [-800,-804])walls.push([x,z-.02,3.05,.69]);
  for(let row=0;row<3;row++)for(let i=0;i<9;i++)if((i+row*3)%5!==1)walls.push([-812.1+i*2.8,-476+row*13.3,2.38,5.18]);
- walls.push([-812,-501,12.6,1.15],[-827,-488,3.4,3.4],[-816,-525,4.65,1.17]);
+ walls.push([-812,-501,12.6,1.15],[-827,-488,3.4,3.4],[-816,-525,4.65,1.17],[-809,-569.1,1.3,.87]);
  function protect(p,r,from=null){
   const safeHalf=Math.max(.35,BRIDGE.half-r-.085),end=BRIDGE.end-r-.06;
   const before=from&&onBridge(from.x,from.z,from.y),entered=onBridge(p.x,p.z,from?.y);
@@ -178,6 +178,8 @@
    instance(deskBody,wood,-817,BASE+.57,z,1,1,1);instance(deskTop,pearl,-817,BASE+1.16,z,1,1,1);instance(deskSkirt,chrome,-817,BASE+.10,z,1,1,1);
    ib(.12,.52,1.05,dark,-817.15,BASE+1.50,z);ib(.035,.43,.91,blue,-817.075,BASE+1.51,z);
    ib(.20,.08,1.0,chrome,-817.15,BASE+1.27,z);
+   ib(.64,.08,.40,dark,-816.35,BASE+1.23,z+.48);ib(.50,.025,.27,lit,-816.35,BASE+1.28,z+.48);
+   ib(.34,.20,.32,blue,-817.6,BASE+1.30,z-.90);ib(.19,.015,.31,pearl,-817.6,BASE+1.42,z-.76);
   }
   for(let z=-576;z<=-563;z+=3.25){ic(.30,.06,chrome,-814.9,BASE+.03,z);ic(.055,.94,chrome,-814.9,BASE+.49,z);ic(.085,.12,grey,-814.9,BASE+.97,z);if(z<-565)ib(.06,.115,3.25,navy,-814.9,BASE+.91,z+1.625)}
   // Shaped individual upholstered chairs; correct cushion height and open passenger legroom.
@@ -208,14 +210,23 @@
   for(const x of [-790,-772])for(const z of [gate.doorZ-1.4,gate.doorZ+1.4])b(.32,dy,.32,chrome,x,BASE+dy/2,z);
   for(let x=-792;x<-759;x+=3.4)ib(1.6,.035,.16,lit,x,DECK+2.60,BRIDGE.z);
   // Gate podium and apron markings.
-  b(1.4,1.2,1,blue,-798,DECK+.6,gate.doorZ-1.7);
+  // Ground-supported public A1 podium and an original arcade pass-reader.
+  softGate(-809,-569.1);
+  function softGate(x,z){const body=rounded(1.2,1.04,.78,.13);instance(body,blue,x,BASE+.54,z,1,1,1);instance(rounded(1.30,.1,.87,.045),pearl,x,BASE+1.11,z,1,1,1);ib(.34,.16,.38,graphiteGate(),x+.34,BASE+1.23,z-.12);ib(.26,.02,.27,lit,x+.34,BASE+1.32,z-.12);ib(.065,.26,.12,gold,x+.50,BASE+1.12,z+.25)}
+  function graphiteGate(){return dark}
+  // Rubber vestibule meets the open plane door; threshold is nearly level with its floor.
+  const end=BRIDGE.end;
+  b(.62,.16,1.27,rubber,end+.27,DECK-.015,BRIDGE.z);
+  for(const side of [-1,1]){b(.52,1.98,.16,rubber,end+.20,DECK+1.04,BRIDGE.z+side*.65);b(.42,2.05,.065,chrome,end+.19,DECK+1.04,BRIDGE.z+side*.76)}
+  b(.55,.18,1.58,rubber,end+.20,DECK+2.10,BRIDGE.z);
   if(doc){
    function label(t,x,y,z,w,h,rot=0){const c=doc.createElement('canvas');c.width=768;c.height=144;const ctx=c.getContext('2d');ctx.fillStyle='#102f4d';ctx.fillRect(0,0,768,144);ctx.fillStyle='#ffdf8b';ctx.font='bold 50px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,384,72);const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;const o=mesh(g,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}),x,y,z);o.rotation.y=rot}
    label('مطار عرعر الدولي  |  ARAR INTERNATIONAL',-823.75,BASE+6.6,-541,24,1.45,-Math.PI/2);
    label('المغادرة · DEPARTURES',-823.78,BASE+4.55,-550,7.4,1.1,-Math.PI/2);
    label('الوصول والخروج · ARRIVALS / EXIT',-823.78,BASE+4.55,-532,7.4,1.1,-Math.PI/2);
    label('تسجيل الركاب  •  CHECK-IN',-817,BASE+3.5,-570,12,1.45,Math.PI/2);
-   label('A1   ✈   بوابة الركاب',-798,DECK+2.42,gate.doorZ,6.0,1.0,-Math.PI/2);
+   label('A1   ✈   بوابة الركاب',-808,BASE+3.22,gate.doorZ,6.0,1.0,-Math.PI/2);
+   label('بطاقة الرحلة  ·  BOARDING PASS',-809,BASE+1.72,-569.1,2.0,.35,Math.PI/2);
   }
   // A suspended public information display and bright ceiling bands.
   for(const z of [-558,-541]){ib(8.5,.10,.55,pearl,-809,BASE+8.18,z);ib(8.2,.045,.37,lit,-809,BASE+8.10,z)}
@@ -357,6 +368,7 @@
    const wheels=[];for(const x of [-.125,.125])for(const z of [-.075,.075]){const wheel=mesh(g,new T.CylinderGeometry(.056,.056,.045,12),rubber,x,.055,z);wheel.rotation.z=Math.PI/2;wheels.push(wheel)}
    return {g,wheels};
   }
+  const ticketGeo=new T.BoxGeometry(.14,.20,.009),ticketMat=m(0xf4f2e7,.66),badgeGeo=new T.BoxGeometry(.073,.034,.012);
   const kinds=['man','woman','man','man','boy','woman','man','man','man','woman','man','girl','man','woman','man','man'];
   for(let i=0;i<16;i++){
    const kind=kinds[i],seed=137+i*7,traditional=i%4!==2;
@@ -376,11 +388,16 @@
    p.name='Airport welcome attendant '+(i+1);p.position.set(-820.1,BASE,-546.0+i*8.5);p.rotation.y=-Math.PI/2;g.add(p);
    people.push({p,luggage:{g:{visible:false},wheels:[]},stationary:true,phase:i*.73,pace:0,loaded:false});
   }
-  const dep=[[-835,-550],[-821,-550],[-813,-550],[-810,-559],[-806,gate.doorZ-.65],[-792,gate.doorZ-.65],[gate.doorX,gate.doorZ-.65]];
+  if(residents)for(let i=0;i<5;i++){
+   const p=residents.create(i%2?'woman':'man',731+i*9,{top:'long',shirt:'#24445a',bottom:'denim',pants:'#263442',headwear:'off',outer:'off',scarf:'off',hair:i%2?'knot':'fade',shoes:'#24272c',stubble:0});
+   p.name=i===4?'A1 boarding-pass agent':'Check-in agent '+(i+1);p.position.set(i===4?-809.8:-818.7,BASE,i===4?-567.8:-565-i*3.6);p.rotation.y=Math.PI/2;p.userData.flightGesture='welcome';g.add(p);
+   people.push({p,luggage:{g:{visible:false},wheels:[]},stationary:true,staff:true,phase:i*.73,pace:0,loaded:false});
+  }
+  const dep=[[-835,-550],[-821,-550],[-813,-550],[-814.0,-565],[-813.3,-566.4],[-808.6,-567.2],[-806,gate.doorZ-.65],[-792,gate.doorZ-.65],[gate.doorX,gate.doorZ-.65]];
   const arr=[[gate.doorX,gate.doorZ+.65],[-792,gate.doorZ+.65],[-806,gate.doorZ+.65],[-811,-562],[-813,-544],[-811,-532],[-824,-532],[-835,-532]];
-  const depWait=dep.slice(0,4),arrHall=arr.slice(3);
+  const depWait=dep.slice(0,5),arrHall=arr.slice(3);
   function route(points){const dist=[0];for(let i=1;i<points.length;i++)dist.push(dist.at(-1)+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));return {points,dist,end:dist.at(-1)}}
-  instances.set(parent,{g,people,residents,parking,vehicleProvider,T,parkChanged:-Infinity,dep:route(dep),arr:route(arr),depWait:route(depWait),arrHall:route(arrHall),elapsed:0,wasGate:null});return g;
+  instances.set(parent,{g,people,residents,parking,vehicleProvider,T,ticketGeo,ticketMat,badgeGeo,badgeMat:gold,parkChanged:-Infinity,dep:route(dep),arr:route(arr),depWait:route(depWait),arrHall:route(arrHall),elapsed:0,wasGate:null});return g;
  }
  function updateParking(a,time,viewer){
   if(!a.vehicleProvider||!viewer||time-a.parkChanged<.45)return;a.parkChanged=time;
@@ -407,7 +424,8 @@
   for(const q of a.people){
    if(q.seated||q.stationary){const {x,y,z}=q.p.position;q.distance=viewer?Math.hypot(x-viewer.x,z-viewer.z,y-viewer.y):0;if(q.distance<70)candidates.push(q);continue}
    const route=q.arrival?(atGate?a.arr:a.arrHall):(atGate?a.dep:a.depWait);
-   const clock=(a.elapsed+120-q.delay)%120,walk=clock<route.end/q.pace,progress=Math.min(route.end,clock*q.pace);
+   const clock=(a.elapsed+120-q.delay)%120,queueAt=!q.arrival?route.dist[3]/q.pace:Infinity,wait=Number.isFinite(queueAt)&&clock>=queueAt&&clock<queueAt+2.4;
+   const travelClock=clock>queueAt?Math.max(queueAt,clock-2.4):clock,walk=travelClock<route.end/q.pace,progress=Math.min(route.end,travelClock*q.pace);q.waiting=wait;if(wait)q.p.userData.flightGesture='ticket';else if(q.p.userData.flightGesture==='ticket')q.p.userData.flightGesture='';
    if(!walk){q.p.visible=false;continue}
    let j=1;while(j<route.dist.length-1&&route.dist[j]<progress)j++;
    const f=clamp((progress-route.dist[j-1])/Math.max(.001,route.dist[j]-route.dist[j-1]),0,1),p=route.points[j-1],r=route.points[j];
@@ -417,14 +435,21 @@
    if(distance<70)candidates.push(q);
   }
   // Match the existing pedestrian budget: 8 nearby mobile characters, 16 desktop.
-  const limit=window.frontierMobile?8:16,keep=new Set(candidates.sort((p,q)=>(p.distance-(p.loaded?6:0))-(q.distance-(q.loaded?6:0))).slice(0,limit));
+  const limit=window.frontierMobile?8:16,keep=new Set(candidates.sort((p,q)=>(p.distance-(p.loaded?6:0)-(p.staff?9:0))-(q.distance-(q.loaded?6:0)-(q.staff?9:0))).slice(0,limit));
   for(const q of a.people){
    const show=keep.has(q);q.loaded=show;
-   if(a.residents){a.residents.animate(q.p,show?q.pace:0,time,q.phase,show?q.distance:100,0);q.luggage.g.visible=show&&!!q.p.userData.motion}
+   if(a.residents){a.residents.animate(q.p,show&&!q.waiting?q.pace:0,time,q.phase,show?q.distance:100,0);q.luggage.g.visible=show&&!!q.p.userData.motion;
+    if(q.waiting&&q.p.userData.motion&&q.p.userData.actor!==q.ticketActor){const actor=q.p.userData.actor,hand=actor.getObjectByName('Hand.L');if(hand){const card=new a.T.Mesh(a.ticketGeo,a.ticketMat);card.name='Passenger game boarding card';card.position.set(.03,.05,.015);card.rotation.z=.25;hand.add(card);q.ticketCard=card;q.ticketActor=actor}}
+    if(q.ticketCard)q.ticketCard.visible=show&&!!q.waiting;
+    if(q.staff&&q.p.userData.motion&&q.badgeActor!==q.p.userData.actor){const actor=q.p.userData.actor,body=actor.getObjectByName('Body');if(body){actor.updateMatrixWorld(true);const badge=new a.T.Mesh(a.badgeGeo,a.badgeMat);badge.name='Airport staff name badge';badge.position.copy(body.worldToLocal(actor.localToWorld(new a.T.Vector3(-.105,1.36,.136))));body.add(badge);q.badgeActor=actor}}}
    else q.p.visible=show;
    if(show)for(const wheel of q.luggage.wheels)wheel.rotation.x+=dt*q.pace/.056;
   }
  }
 
- window.FrontierTerminal={gate,BRIDGE,FENCES,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
+ function peopleCollision(parent,p,r,from){const a=instances.get(parent);if(!a||!from)return false;let hit=false;for(const q of a.people){if(!q.loaded||!q.p.visible||q.seated)continue;
+  const o=q.p.position;if(Math.abs((from.y??BASE)-o.y)>1.1)continue;const dx=p.x-from.x,dz=p.z-from.z,ox=from.x-o.x,oz=from.z-o.z,rr=r+.23,C=ox*ox+oz*oz-rr*rr,A=dx*dx+dz*dz;
+  if(C<0){if(Math.hypot(p.x-o.x,p.z-o.z)<Math.hypot(ox,oz)){p.x=from.x;p.z=from.z;hit=true}continue}if(A<1e-9)continue;const B=ox*dx+oz*dz,D=B*B-A*C;if(D<0)continue;const t=(-B-Math.sqrt(D))/A;if(t>=0&&t<=1){const k=Math.max(0,t-.01);p.x=from.x+dx*k;p.z=from.z+dz*k;hit=true}
+ }return hit}
+ window.FrontierTerminal={gate,BRIDGE,peopleCollision,FENCES,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
 })();
