@@ -1,0 +1,5 @@
+#top #vehicleCameraToggle{margin-top:7px;position:relative;border:1px solid rgba(241,203,130,.49);color:#f9daa1}
+#top #vehicleCameraToggle[aria-pressed=true]{color:#101c26;background:linear-gradient(140deg,#ffdb93,#dbab53);box-shadow:0 2px 12px #0006}
+#vehicleCameraToggle[hidden]{display:none!important}
+#top #vehicleCameraToggle[aria-pressed=true]{background:linear-gradient(140deg,#ffdb93,#dbab53)!important}
+#top #vehicleCameraToggle svg{stroke:currentColor}

@@ -82,7 +82,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 #bf .control-label{font-size:9px;font-weight:700}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
-</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/shared-climate.js?v=climate15-offline1"></script><script src="./assets/winter.js?v=airport33"></script><script src="./assets/snow-play.js?v=icons21-snow-reply29"></script><script src="./assets/qafar-sfx-index.js?v=qafarSfx2"></script><script src="./assets/gameplay-audio.js?v=qafarSfx2"></script><script>window.FrontierGameplayAudio?.primeOnGesture();</script><script src="./assets/world-effects.js?v=qafarSfx2"></script><script src="./assets/night-lights.js?v=night2"></script><script src="./assets/free-models.js?v=hands-cockpit1"></script><link rel="stylesheet" href="./assets/vehicle-garage.css?v=glassstage2"><script src="./assets/vehicle-gulf-stripes.js?v=layeredstripe2-vigo09"></script><script src="./assets/vehicle-garage.js?v=patrol1"></script><script src="./assets/vehicle-garage-preview.js?v=hands-cockpit1"></script><script src="./assets/city-services.js?v=patrol1"></script><script src="./assets/harbor.js"></script><link rel="stylesheet" href="./assets/marine-console.css?v=sahl30">
+</style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><link rel="stylesheet" href="./assets/vehicle-camera.css?v=vehicleoptics1"><script src="./assets/vehicle-camera.js?v=vehicleoptics1"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/shared-climate.js?v=climate15-offline1"></script><script src="./assets/winter.js?v=airport33"></script><script src="./assets/snow-play.js?v=icons21-snow-reply29"></script><script src="./assets/qafar-sfx-index.js?v=qafarSfx2"></script><script src="./assets/gameplay-audio.js?v=qafarSfx2"></script><script>window.FrontierGameplayAudio?.primeOnGesture();</script><script src="./assets/world-effects.js?v=qafarSfx2"></script><script src="./assets/night-lights.js?v=night2"></script><script src="./assets/free-models.js?v=hands-cockpit1"></script><link rel="stylesheet" href="./assets/vehicle-garage.css?v=glassstage2"><script src="./assets/vehicle-gulf-stripes.js?v=layeredstripe2-vigo09"></script><script src="./assets/vehicle-garage.js?v=patrol1"></script><script src="./assets/vehicle-garage-preview.js?v=hands-cockpit1"></script><script src="./assets/city-services.js?v=patrol1"></script><script src="./assets/harbor.js"></script><link rel="stylesheet" href="./assets/marine-console.css?v=sahl30">
 <script src="./assets/marine-craft.js?v=sahl30"></script>
 <script src="./assets/marine-dynamics.js?v=sahl30"></script>
 <script src="./assets/marine-fx.js?v=sahl30"></script>
@@ -3035,6 +3035,9 @@ const gameMenu=document.createElement('aside');gameMenu.id='gameMenu';gameMenu.s
 gameMenu.innerHTML='<header class="menu-head"><div class="menu-brand"><span class="menu-brand-mark"><img src="./assets/qafar-logo.png" alt="قفار | QAFAR"></span><div><div class="menu-title">قفار | QAFAR</div><div class="menu-caption">استكشف عالمك على راحتك</div></div></div><button type="button" class="menu-close" aria-label="إغلاق القائمة">'+svgIcon('close')+'</button></header><nav class="menu-tabs" aria-label="أقسام القائمة"><button type="button" class="menu-tab" data-tab="play">'+svgIcon('play')+'اللعب</button><button type="button" class="menu-tab" data-tab="gear">'+window.fieldIcon('pack')+window.GameI18n.t('الحقيبة','Backpack')+'</button><button type="button" class="menu-tab" data-tab="places">'+svgIcon('pin')+'المواقع</button><button type="button" class="menu-tab" data-tab="characters">'+svgIcon('person')+'الشخصية</button><button type="button" class="menu-tab" data-tab="world">'+svgIcon('map')+'العالم</button><button type="button" class="menu-tab" data-tab="garage">'+svgIcon('car')+'المعرض</button><button type="button" class="menu-tab" data-tab="tuning">'+svgIcon('car')+window.GameI18n.t('كراج السيارات','Vehicle Garage')+'</button><button type="button" class="menu-tab" data-tab="store">'+svgIcon('bag')+'المتجر</button><button type="button" class="menu-tab" data-tab="quests">'+svgIcon('target')+'المهام</button></nav><div class="menu-body"></div>';
 gameMenu.setAttribute('aria-hidden','true');
 document.body.append(menuScrim,gameMenu);bar.appendChild(menuToggle);
+const vehicleCameraToggle=document.createElement('button');vehicleCameraToggle.type='button';vehicleCameraToggle.id='vehicleCameraToggle';vehicleCameraToggle.className='menu-toggle';vehicleCameraToggle.hidden=true;bar.appendChild(vehicleCameraToggle);
+const vehicleCamera=window.FrontierVehicleCamera.create(THREE,{camera:cam,renderer:R,player,bones:()=>rigBones,button:vehicleCameraToggle,translate:(a,b)=>window.GameI18n.t(a,b)});
+vehicleCameraToggle.onclick=()=>switchView();
 let menuOpen=false,activeTab='play';
 function setMenuOpen(open){if(open&&(S.dead||S.towerFall||flight?.active))return;if(!open&&gameMenu.contains(document.activeElement))menuToggle.focus();if(open){clearInput();Object.keys(keys).forEach(code=>keys[code]=0);locomotion.vx=locomotion.vz=locomotion.jumpBuffer=0;S.brake=false;J={x:0,y:0};knob.style.transform=''}menuOpen=open;effects?.syncAudio(true);menuScrim.classList.toggle('open',open);gameMenu.classList.toggle('open',open);gameMenu.setAttribute('aria-hidden',String(!open));menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'إغلاق القائمة':'فتح القائمة');menuToggle.innerHTML=svgIcon(open?'close':'menu');if(open)renderMenu()}
 menuToggle.onclick=()=>setMenuOpen(!menuOpen);gameMenu.querySelector('.menu-close').onclick=()=>setMenuOpen(false);menuScrim.onclick=()=>setMenuOpen(false);
@@ -3159,7 +3162,7 @@ function renderMenu(){
   grid.append(menuCard('مطار الواحة الإقليمي','وجهة سفر جديدة · صالة الوصول','plane',()=>{tp(AIRPORT.regional.spawnX,AIRPORT.regional.spawnZ);setMenuOpen(false)}));
   grid.append(menuCard(S.car?'النزول من المركبة':'ركوب مركبة',S.car?'اترك المركبة الحالية':'اقترب من سيارة للركوب','car',()=>{bd.onclick();renderMenu()}));
   grid.append(menuCard(S.over?'العودة للمنظور القريب':'نظرة علوية',S.over?'العودة إلى منظور اللعب':'استكشف التضاريس من الأعلى','camera',()=>{ob.onclick();renderMenu()},S.over));
-  grid.append(menuCard(effects?.first?'منظور ثالث':'منظور أول','تبديل كاميرا المشي · V','target',switchView));
+  grid.append(menuCard(S.car?vehicleCamera.label():effects?.first?'منظور ثالث':'منظور أول',S.car?(vehicleCamera.limited()?window.GameI18n.t('تبديل الخارجية والكبوت · V','Follow / hood view · V'):window.GameI18n.t('تبديل زاوية القيادة · V','Cycle driving view · V')):'تبديل كاميرا المشي · V','target',switchView));
   grid.append(menuCard(effects?.muted?'تشغيل أصوات اللعبة':'كتم أصوات اللعبة','الحركة والمركبات والطقس والصفارات','audio',()=>{effects.toggleSound();saveView();renderMenu()},!effects?.muted));
   if(effects?.supportsPatrolSiren(S.car))grid.append(menuCard(effects.patrolSirenOn(S.car)?'إيقاف صفارة الدورية':'تشغيل صفارة الدورية','صفارة خيالية للمركبة الحالية','audio',()=>{const on=effects.togglePatrolSiren(S.car);setMenuOpen(false);msg(on?'صفارة الدورية تعمل':'أوقفت صفارة الدورية')},effects.patrolSirenOn(S.car)));
   grid.append(menuCard(window.GameI18n.t('الطقس الموحد','Shared weather'),TGT.n+' · '+forecastLabel(),'weather',()=>{activeTab='weather';renderMenu()}));
@@ -3184,12 +3187,13 @@ function renderMenu(){
 function switchView(){
  if(!effects||S.dead||S.towerFall||window.landmarkLift?.riding)return;
  if(S.over)setOver(false);
+ if(S.car){vehicleCamera.cycle();setMenuOpen(false);msg(vehicleCamera.mode==='hood'&&vehicleCamera.limited()?window.GameI18n.t('كاميرا الكبوت · المقصورة غير متوفرة في المجسم','Hood camera · no modeled cabin'):vehicleCamera.label());return;}
  effects.toggleView();saveView();setMenuOpen(false);msg(effects.first?'منظور أول عند المشي':'منظور ثالث');
 }
 function setOver(v){if(v&&(expedition?.busy||window.landmarkLift?.riding))return;S.over=v;ob.classList.toggle('on',v);S.dist=v?1500:(S.car?12:window.frontierMobile?4.45:5.2);S.pitch=v?1:.32}
 function nearestVeh(){let b=null,m=12;VEH.forEach(V=>{if(V.remoteBusy||V.sunk||V.patrolVehicle)return;const d=Math.hypot(V.x-S.x,V.z-S.z);if(d<m){m=d;b=V}});return b}
-function enterCar(V=nearestVeh()){if(window.patrol?.locked||window.cityPolice?.locked||expedition?.busy||S.dead||S.towerFall)return;if(V?.sunk&&V.wheels&&!vehicleWaterAt(V.x,V.z))vehicleWater?.cancel(V);if(!V||V.remoteBusy||V.sunk){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;window.FrontierGameSound?.event('enter');cityServices?.customize(V);driftFX?.select(V);player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),V.wheels?'فرامل':'تفحيط','brake');setControl($('br'),V.wheels?'تسريع':'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=V.wheels?5:12;if(menuOpen)renderMenu()}
-function exitCar(){const V=S.car;if(!V)return;window.FrontierGameSound?.event('exit');S.car=null;player.visible=true;player.scale.setScalar(1);S.x=V.x+Math.cos(V.th)*3.4;S.z=V.z-Math.sin(V.th)*3.4;V.vx=V.vz=0;unstick();bd.classList.remove('on');setControl(bd,'ركوب','car');setControl($('bj'),'قفز','jump');setControl($('br'),'ركض','run');$('br').classList.remove('on');S.dist=window.frontierMobile?4.45:5.2;S.run=false;if(menuOpen)renderMenu()}
+function enterCar(V=nearestVeh()){if(window.patrol?.locked||window.cityPolice?.locked||expedition?.busy||S.dead||S.towerFall)return;if(V?.sunk&&V.wheels&&!vehicleWaterAt(V.x,V.z))vehicleWater?.cancel(V);if(!V||V.remoteBusy||V.sunk){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;window.FrontierGameSound?.event('enter');cityServices?.customize(V);driftFX?.select(V);player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),V.wheels?'فرامل':'تفحيط','brake');setControl($('br'),V.wheels?'تسريع':'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=V.wheels?5:12;vehicleCamera.enter(V,S);if(menuOpen)renderMenu()}
+function exitCar(){const V=S.car;if(!V)return;window.FrontierGameSound?.event('exit');vehicleCamera.exit();S.car=null;player.visible=true;player.scale.setScalar(1);S.x=V.x+Math.cos(V.th)*3.4;S.z=V.z-Math.sin(V.th)*3.4;V.vx=V.vz=0;unstick();bd.classList.remove('on');setControl(bd,'ركوب','car');setControl($('bj'),'قفز','jump');setControl($('br'),'ركض','run');$('br').classList.remove('on');S.dist=window.frontierMobile?4.45:5.2;S.run=false;if(menuOpen)renderMenu()}
 bd.onclick=()=>{if(expedition?.busy||S.dead||S.towerFall||window.landmarkLift?.riding)return;if(worldMP?.isRiding()){worldMP.exitRide();return}if(worldMP.tryEnter())return;if(toggleBoat())return;S.car?exitCar():enterCar()};
 function clearInput(){
  if(typeof window.clearMarineControls==="function")window.clearMarineControls();
@@ -3306,12 +3310,14 @@ addEventListener('pointermove',e=>{
   const change=span-pinch.span;
   const delta=Math.sign(change)*Math.max(0,Math.abs(change)-28);
   if(!delta)return;
+  if(S.car&&!S.over&&vehicleCamera.accepts()){vehicleCamera.adjust(-clamp(delta,-24,24)*.002);pinch={span:span-Math.sign(delta)*28,dist:S.dist};return;}
   S.dist=clamp(pinch.dist*Math.exp(-clamp(delta,-24,24)*.002),S.over?300:S.car?7:2.85,S.over?2400:24);
   pinch={span:span-Math.sign(delta)*28,dist:S.dist};
   return;
  }
  if(e.pointerId!==lid)return;
  const sensitivity=window.frontierPrefs.look/100;
+ if(S.car&&!S.over&&vehicleCamera.accepts()){vehicleCamera.drag(e.clientX-lx,e.clientY-ly,sensitivity,window.frontierPrefs.invert);lx=e.clientX;ly=e.clientY;return;}
  S.yaw-=(e.clientX-lx)*.006*sensitivity;S.pitch=window.FrontierLook.drag(S.pitch,e.clientY-ly,sensitivity,window.frontierPrefs.invert,S.over?"map":"hero");
  lx=e.clientX;ly=e.clientY;
 });
@@ -3323,7 +3329,7 @@ for(const event of ['gesturestart','gesturechange','gestureend']){
 cv.addEventListener('wheel',e=>{
  if(menuOpen||S.paused||S.dead)return;
  if(e.ctrlKey){e.preventDefault();return}
- e.preventDefault();S.dist=clamp(S.dist*Math.exp(clamp(e.deltaY,-120,120)*.001),S.over?300:S.car?7:2.85,S.over?2400:35)
+ e.preventDefault();if(S.car&&!S.over&&vehicleCamera.accepts()){vehicleCamera.adjust(clamp(e.deltaY,-120,120)*.001);return;}S.dist=clamp(S.dist*Math.exp(clamp(e.deltaY,-120,120)*.001),S.over?300:S.car?7:2.85,S.over?2400:35)
 },{passive:false});
 function resize(){
  const viewport=window.visualViewport,rect=cv.getBoundingClientRect?.(),w=Math.round(rect?.width||viewport?.width||innerWidth),h=Math.round(rect?.height||viewport?.height||innerHeight);
@@ -3999,7 +4005,7 @@ function updateGameAudio(inFlight=false){
 let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);advanceWeather();atmStep();const dt=window.FrontierPosition.frameDelta(last,t);last=t;const tm=t/1000;
  airportActivities?.update(dt,tm);airportHub?.update(dt,tm);
  if(flight?.update(dt)){
-  pedestrians?.suspend(tm);marineDiscovery?.cancel();suspendCampLife(tm);checkpoint?.save();flight.camera(dt);sky.position.copy(cam.position);wu.uFogC.value.copy(scene.fog.color);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
+  vehicleCamera.sync(null,S,true);pedestrians?.suspend(tm);marineDiscovery?.cancel();suspendCampLife(tm);checkpoint?.save();flight.camera(dt);sky.position.copy(cam.position);wu.uFogC.value.copy(scene.fog.color);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
   sun.position.set(S.x+SUN.x*130,S.y+SUN.y*130,S.z+SUN.z*130);sun.target.position.set(S.x,S.y,S.z);
   SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=weatherState.seconds;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
   lantern.intensity=0;head.intensity=0;nightLighting.step(S.x,S.z,A.lamp,false,cam.position);
@@ -4029,7 +4035,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  cityPolice.tick(dt);driftFX?.tick(dt,S.car);vehicleWater?.tick(dt);personMarker?.tick(dt);moves?.ui();expedition.tick(dt,tm);gear.tick(tm,dt);combat.tick(dt);window.frontierSurvival?.tick(dt);
  window.encounters?.step(dt,tm);
  const contextDock=document.getElementById('contextActions');if(contextDock)contextDock.hidden=!window.frontierPlaying||S.paused||S.dead||S.over||menuOpen;
- if(S.car&&lid===null&&!S.over){const d=Math.atan2(Math.sin(S.car.th+Math.PI-S.yaw),Math.cos(S.car.th+Math.PI-S.yaw));S.yaw+=d*Math.min(1,dt*2)}
+ const vehicleViewBlocked=S.over||S.dead||patrol.locked||cityPolice.locked||cityPolice.cinematic||!!aboard;vehicleCamera.sync(S.car,S,vehicleViewBlocked);
  if(!S.paused&&Math.hypot(S.x-gCx,S.z-gCz)>6)rebuildGrass(S.x,S.z);
  S.pitch=window.FrontierLook.pitch(S.pitch,S.over?"map":"hero");
  const tx=S.x,tz=S.z,mode=S.over?'map':S.car||aboard||worldMP?.isRiding()?'vehicle':'hero';
@@ -4046,7 +4052,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  cam.position.set(ex,ey,ez);
  window.FrontierLook.orient(cam,S.yaw,S.pitch,mode,armed,{x:tx,y:ty,z:tz});if(mountainImpactShake>.001||mountainTumble>.08){const q=Math.max(mountainImpactShake,mountainTumble*.22),st=tm*42;cam.position.x+=Math.sin(st)*q*.12;cam.position.y+=Math.cos(st*1.31)*q*.09;cam.position.z+=Math.sin(st*.77)*q*.08;if(mountainTumble>.08)cam.rotateZ(Math.sin(tm*10)*mountainTumble*.035);}sky.position.copy(cam.position);if(!S.car&&!aboard)player.visible=cam.position.distanceTo(player.position)>2.2;
  // Set the final first-person camera before any camera-directed animation.
- effects?.applyView();if(aboard&&!S.over){SHIP.camera(THREE,cam,aboard,dt);sky.position.copy(cam.position)}
+ effects?.applyView();if(vehicleCamera.apply(S.car,vehicleViewBlocked))sky.position.copy(cam.position);if(aboard&&!S.over){SHIP.camera(THREE,cam,aboard,dt);sky.position.copy(cam.position)}
  if(!armed&&mode==='hero'&&!S.dead&&!S.paused&&S.grounded&&!moves?.posing&&!expedition.special&&!gear.open&&!window.encounters?.carrying&&S.pitch<-.08){
   poseBone('Head',window.FrontierLook.head(S.pitch),0,0,Math.min(1,-S.pitch*1.8));
  }
