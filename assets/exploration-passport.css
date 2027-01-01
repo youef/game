@@ -1,0 +1,14 @@
+#gameMenu .passport{display:grid;gap:10px;min-width:0;color:#edf5f9}
+#gameMenu .passport-head{display:flex;gap:10px;align-items:center;padding:12px;background:linear-gradient(135deg,#35576360,#142338);border:1px solid #e8c27b45;border-radius:14px}
+#gameMenu .passport-badge{font-size:25px;color:#ffd17b;background:#f4c46c17;border:1px solid #f4c46c40;border-radius:12px;display:grid;place-items:center;width:43px;height:43px;flex:none}
+#gameMenu .passport-heading{flex:1;min-width:0}#gameMenu .passport-heading h2{font-size:16px;margin:0 0 3px}#gameMenu .passport-heading p,#gameMenu .passport-caption{margin:0;font-size:11px;color:#b9cbd5;line-height:1.55}
+#gameMenu .passport-score{font-size:17px;color:#ffd17b;direction:ltr;white-space:nowrap}
+#gameMenu .passport-progress{width:100%;height:7px;appearance:none;border:0;border-radius:10px;background:#071825;overflow:hidden;accent-color:#7ce8b7}#gameMenu .passport-progress::-webkit-progress-bar{background:#071825}#gameMenu .passport-progress::-webkit-progress-value{background:linear-gradient(90deg,#6bbac8,#82edb0);border-radius:10px}#gameMenu .passport-progress::-moz-progress-bar{background:#82edb0}
+#gameMenu .passport-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#gameMenu .passport-row{width:100%;display:flex;min-height:58px;gap:8px;align-items:center;text-align:start;padding:8px;border-radius:12px;color:inherit;background:#ffffff0b;border:1px solid #ffffff15;min-width:0}
+#gameMenu .passport-stamp{display:grid;place-items:center;width:32px;height:32px;flex:none;border:1px solid #ffd17b44;background:#ffd17b14;color:#ffd17b;font-size:18px;border-radius:10px}
+#gameMenu .passport-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}#gameMenu .passport-text strong{font-size:12px;line-height:1.25}#gameMenu .passport-text small{font-size:10px;color:#9db4c1}#gameMenu .passport-distance{font-size:10px;color:#c5d5df;white-space:nowrap}
+#gameMenu .passport-row.visited .passport-stamp{background:#74e8b31b;color:#74e8b3;border-color:#74e8b344}#gameMenu .passport-row.tracked{border-color:#ffd17b;background:#d9a45122}
+#gameMenu .passport-footer{display:flex;gap:10px;justify-content:space-between;align-items:center;font-size:10px;color:#9fb7c4}#gameMenu .passport-back{border:1px solid #ffffff30;border-radius:10px;padding:9px 16px;color:#fff;background:#ffffff14;min-height:40px}
+#gameMenu .passport-row:focus-visible,#gameMenu .passport-back:focus-visible{outline:2px solid #ffd17b;outline-offset:2px}
+@media(max-width:490px){#gameMenu .passport-list{grid-template-columns:1fr}}

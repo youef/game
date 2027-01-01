@@ -112,7 +112,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1"></script>
-<script src="./assets/vehicle-wheel-motion.js?v=wheel1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=crew31-wheel1"></script><script src="./assets/last-position.js?v=position30"></script><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11-cc0"></script><script src="./assets/wardrobe.js?v=drape1-cc0"></script><script src="./assets/atelier.js?v=detail12-cc0"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/vehicle-wheel-motion.js?v=wheel1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=crew31-wheel1"></script><script src="./assets/last-position.js?v=position30"></script><script src="./assets/exploration-passport.js?v=passport1"></script><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11-cc0"></script><script src="./assets/wardrobe.js?v=drape1-cc0"></script><script src="./assets/atelier.js?v=detail12-cc0"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1-cc0"></script><script src="./assets/survival.js?v=airport35-pro1-buildcc0"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1-premium1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17-premium1"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <script src="./assets/residents.js?v=cabin32-cc0"></script>
@@ -1544,7 +1544,7 @@ roads.forEach(Rd=>{
   }
  }
  roads.forEach((rd,k)=>{
-  const returns=[['المخيم','Camp'],['ملتقى الوادي','Valley Junction'],['المخيم','Camp'],['ملتقى الوادي','Valley Junction'],['قمة كثيب','Dune Summit'],['طريق المدينة','City Road'],['ملتقى الوادي','Valley Junction'],['الطريق الغربي','West Road'],['درب الشمال','Northern Pass'],['الطريق الغربي','West Road'],['درب الشمال','Northern Pass'],['الطريق الغربي','West Road'],['الطريق الغربي','West Road'],['الطريق الغربي','West Highway']];
+  const returns=[['المخيم','Camp'],['ملتقى الوادي','Valley Junction'],['المخيم','Camp'],['ملتقى الوادي','Valley Junction'],['قمة كثيب','Dune Summit'],['طريق المدينة','City Road'],['ملتقى الوادي','Valley Junction'],['الطريق الغربي','West Road'],['درب الشمال','Northern Pass'],['الطريق الغربي','West Road'],['درب الشمال','Northern Pass'],['الطريق الغربي','West Road'],['الطريق الغربي','West Road'],['الطريق الغربي','West Highway'],['الطريق الشرقي','East Highway']];
   for(const dir of [1,-1]){
    const pts=dir===1?rd:rd.slice().reverse();
    const p=pts.find((p,i)=>i>=pts.length*.17&&!p.open&&!p.bridge);
@@ -2939,7 +2939,7 @@ updateHudIdentity();
 setControl($('bj'),'قفز','jump');setControl(bd,'ركوب','car');setControl($('br'),'ركض','run');
 const menuScrim=document.createElement('div');menuScrim.id='menuScrim';menuScrim.setAttribute('aria-hidden','true');
 const menuToggle=document.createElement('button');menuToggle.type='button';menuToggle.className='menu-toggle';menuToggle.setAttribute('aria-label','فتح القائمة');menuToggle.setAttribute('aria-expanded','false');menuToggle.innerHTML=svgIcon('menu');
-let cityServices=null,desertQuests=null,harborStep=()=>{};
+let cityServices=null,desertQuests=null,harborStep=()=>{},passport=null;
 const gameMenu=document.createElement('aside');gameMenu.id='gameMenu';gameMenu.setAttribute('aria-label','قائمة اللعبة');
 gameMenu.innerHTML='<header class="menu-head"><div class="menu-brand"><span class="menu-brand-mark">'+svgIcon('target')+'</span><div><div class="menu-title">مغامرة البر</div><div class="menu-caption">استكشف عالمك على راحتك</div></div></div><button type="button" class="menu-close" aria-label="إغلاق القائمة">'+svgIcon('close')+'</button></header><nav class="menu-tabs" aria-label="أقسام القائمة"><button type="button" class="menu-tab" data-tab="play">'+svgIcon('play')+'اللعب</button><button type="button" class="menu-tab" data-tab="gear">'+window.fieldIcon('pack')+window.GameI18n.t('الحقيبة','Backpack')+'</button><button type="button" class="menu-tab" data-tab="places">'+svgIcon('pin')+'المواقع</button><button type="button" class="menu-tab" data-tab="characters">'+svgIcon('person')+'الشخصية</button><button type="button" class="menu-tab" data-tab="world">'+svgIcon('map')+'العالم</button><button type="button" class="menu-tab" data-tab="garage">'+svgIcon('car')+'المعرض</button><button type="button" class="menu-tab" data-tab="store">'+svgIcon('bag')+'المتجر</button><button type="button" class="menu-tab" data-tab="quests">'+svgIcon('target')+'المهام</button></nav><div class="menu-body"></div>';
 gameMenu.setAttribute('aria-hidden','true');
@@ -2959,12 +2959,13 @@ function renderMenu(){
  const label=gameMenu.querySelector('.menu-caption');
  label.setAttribute('data-no-i18n','');
  label.textContent=window.frontierDisplayName||'';
- const selectedTab=['explore','weather','graphics'].includes(activeTab)?'play':activeTab==='hunt'?'world':activeTab;
+ const selectedTab=['explore','weather','graphics','passport'].includes(activeTab)?'play':activeTab==='hunt'?'world':activeTab;
  gameMenu.querySelectorAll('.menu-tab').forEach(tab=>{const active=tab.dataset.tab===selectedTab;tab.classList.toggle('active',active);tab.setAttribute('aria-current',active?'page':'false')});
  const body=gameMenu.querySelector('.menu-body');
  if(body.dataset.section!==activeTab){body.dataset.section=activeTab;body.scrollTop=0}
  body.replaceChildren();
  if(desertQuests&&desertQuests.render(activeTab,body))return;if(cityServices&&cityServices.render(activeTab,body))return;
+ if(activeTab==='passport'&&passport){passport.render(body,S,{lang:window.GameI18n.get(),onTrack:p=>{if(p){miniVisible=true;mini.style.display='block';saveView();drawMini()}},back:()=>{activeTab='play';renderMenu()}});return}
  if(activeTab==='places'){
   const title=document.createElement('div');title.className='menu-section-title';title.textContent='اختر وجهتك التالية';body.appendChild(title);
   POI.forEach(([name,x,z])=>{const b=document.createElement('button');b.type='button';b.className='menu-location';b.innerHTML='<span class="menu-location-icon">'+svgIcon('pin')+'</span><span class="menu-location-name"></span><span class="menu-location-distance"></span>';b.querySelector('.menu-location-name').textContent=name;b.querySelector('.menu-location-distance').textContent=Math.round(Math.hypot(x-S.x,z-S.z))+' م';b.onclick=()=>{tp(x,z);setMenuOpen(false)};body.appendChild(b)});
@@ -3049,6 +3050,7 @@ function renderMenu(){
   }
   body.appendChild(grid);return
  }else if(activeTab==='play'){
+  if(passport)grid.append(menuCard(window.GameI18n.t('جواز الاستكشاف','Exploration passport'),passport.count()+' / '+passport.total+' · '+window.GameI18n.t('أختام الرحلات','Travel stamps'),'map',()=>{activeTab='passport';renderMenu()}));
   if(expedition)grid.append(menuCard('الأماكن السرية','تتبّع المواقع والحبال وبدلة الطيران','pin',()=>{activeTab='explore';renderMenu()}));
   grid.append(menuCard('جودة الرسوم','الخامات والظلال ومعدل الإطارات','camera',()=>{window.openFrontierPanel('graphics')}));
   if(gear)grid.append(menuCard('حقيبة الغنائم · '+gear.count+'/3','المعدات والعلاج وكاشف المعادن','bag',()=>{activeTab='gear';renderMenu()}));
@@ -3264,7 +3266,7 @@ function drawMini(){
   c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.fill();c.stroke();
   c.beginPath();c.moveTo(0,-5);c.lineTo(0,0);c.lineTo(4,2);c.stroke();c.restore();
  }
- gear?.mark(c,mapX,mapY,scale);expedition?.draw(c,mapX,mapY);
+ gear?.mark(c,mapX,mapY,scale);expedition?.draw(c,mapX,mapY);passport?.draw(c,mapX,mapY,m);
  const yaw=S.car?S.car.th:S.face;
  c.translate(m,m);c.rotate(yaw);
  c.beginPath();c.moveTo(0,0);c.arc(0,0,90,-2.12,-1.02);c.closePath();c.fillStyle='#7af9f330';c.fill();
@@ -3866,6 +3868,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  }else expedition.poseStep(dt,tm)}}
  if(S.car)seatDriver();
  checkpoint?.save();
+ passport?.step(t,S,window.frontierPlaying&&!document.hidden&&!S.paused&&!S.dead&&!S.over&&!menuOpen&&!aboard&&!S.car&&S.grounded&&!locomotion.wet&&!expedition?.busy&&!worldMP?.isRiding());
  moves?.after(tm);
  pedestrians.step(dt,tm,S,effects?.breeze||0);
  if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt)}}
@@ -4435,6 +4438,22 @@ flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,reward:amount=>windo
  airportActivities=window.FrontierAirportActivities?.create({T:THREE,scene,S,ground:surfaceAt,ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!gear.open&&!airportHub?.modal&&!moves?.sitting&&!document.querySelector("#survivalUI.sv-open"),clear:clearInput,msg,flight:()=>flight,foodBalance:()=>window.frontierSurvival?.state.coins??0,buyFood:id=>window.frontierSurvival?.buyAirportFood(id),creditJob:(kind,token)=>window.frontierSurvival?.creditAirportJob(kind,token),deliver:()=>flight?.airport&&window.FrontierTerminal?.deliver(flight.airport)});
  airportHub=window.FrontierAirportServiceHub?.create({T:THREE,scene,S,ground:surfaceAt,ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!gear.open&&!airportActivities?.modal&&!flight?.modal&&!moves?.sitting&&!document.querySelector("#survivalUI.sv-open"),clear:clearInput,msg,flight:()=>flight,foodBalance:()=>window.frontierSurvival?.state.coins??0,buyFood:id=>window.frontierSurvival?.buyAirportFood(id)});
  const aircraftPrototype=flight.plane.clone(true);aircraftPrototype.position.set(0,0,0);aircraftPrototype.rotation.set(0,0,0);aircraftPrototype.visible=true;worldVehicleModels.set('a321neo',aircraftPrototype);
+ const point=(id,ar,en,x,z,r,icon)=>({id,ar,en,x,z,r,icon});
+ const islandDock=lostIsland.points[0],islandLook=lostIsland.points.find(p=>p[0]==='مطل الغابة الشاهقة');
+ let passportStorage=null;try{passportStorage=localStorage}catch{}
+ passport=window.FrontierPassport?.create({storage:passportStorage,room:()=>window.FrontierLand?.solo?'solo':worldMP.room(),points:[
+  point('beach','الشاطئ','Beach',PH[0],PH[1],24,'◉'),
+  point('valley','ملتقى الوادي','Valley junction',PJ[0],PJ[1],25,'◇'),
+  point('dune','قمة كثيب','Dune summit',PD[0],PD[1],23,'△'),
+  point('city','ساحة المدينة','City square',CITY.x+24,CITY.z+24,26,'▦'),
+  point('corniche','كورنيش المدينة','City corniche',500,573,26,'≈'),
+  point('mountains','ممر الجبال','Mountain pass',CITY_PASS[0],CITY_PASS[1],25,'△'),
+  point('airport','مطار عرعر الدولي','Arar airport',AIRPORT.site.spawnX,AIRPORT.site.spawnZ,26,'✈'),
+  point('regional','مطار الواحة الإقليمي','Oasis airport',AIRPORT.regional.spawnX,AIRPORT.regional.spawnZ,26,'✈'),
+  point('ferry','مرسى السفن','Ferry pier',SHIP.DOCKS.home.exitX,SHIP.DOCKS.home.exitZ,20,'⚓'),
+  point('island','جزيرة الديناصورات','Dinosaur island',islandDock[1],islandDock[2],30,'♧'),
+  ...(islandLook?[point('forest','مطل الغابة الشاهقة','Forest lookout',islandLook[1],islandLook[2],24,'♧')]:[])
+ ],announce:(p,n,total)=>msg(window.GameI18n.t('ختم جديد: '+p.ar+' · '+n+'/'+total,'New stamp: '+p.en+' · '+n+'/'+total))});
  createCheckpoint();
  worldMP.bindGame(worldGame);
 requestAnimationFrame(frame);scheduleDistantDetails();}
