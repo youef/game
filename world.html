@@ -2766,16 +2766,31 @@ function normTo(root,w){root.updateMatrixWorld(true);let bb=new THREE.Box3().set
 const ecoProp=(n,w)=>{const o=gEc.scene.getObjectByName(n);if(!o)return null;o.updateWorldMatrix(true,false);const m=new THREE.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld),o.material),gr=new THREE.Group();gr.add(m);return normTo(gr,w)};
 const bedP=normTo(gBd.scene,15.54),dayP=normTo(gD1.scene,5.3),palP=normTo(gPl.scene,9.5),medP=normTo(gMd.scene,8),majlisP=normTo(gMaj.scene,12),rugP=ecoProp('carpet_floor_0',5.6),poufP=ecoProp('pouf_small_props_0',1),blkP=ecoProp('blanket_small_props_0',1.7);
 const CFG=[['majlis'],['majlis'],['majlis']],TPOS=[[0,-12],[-22,-2],[21,-2]],FIRES=[],NPS=[];
+let campLifeTier='auto',campSuspended=false;
+function campLifeRange(kind){
+ const touch=window.frontierMobile,profile=({low:0,auto:1,high:2,ultra:3})[campLifeTier]??1;
+ if(kind==='sheep')return (touch?[100,130,155,185]:[130,165,200,240])[profile];
+ if(kind==='fire')return (touch?[65,90,115,145]:[90,120,155,195])[profile];
+ return kind==='dog'?(touch?80:105):92;
+}
+function campNear(x,z,kind,was=false){
+ const radius=campLifeRange(kind)+(was?14:0);
+ return !S.over&&(x-S.x)**2+(z-S.z)**2<=radius*radius;
+}
+function hideCampFire(F){
+ F.em.visible=F.fl.visible=F.sm.visible=F.light.visible=false;F.light.intensity=0;
+}
+
 function fillC(W,w,d,r){for(let a=-w/2+r;a<=w/2-r+.01;a+=r*1.5)for(let b=-d/2+r;b<=d/2-r+.01;b+=r*1.5){const [px,pz]=W(a,b);OB.push([px,pz,r])}}
 function mkFire(c){const [fx,fz]=c.fire,y=c.h,g=new THREE.Group();g.position.set(fx,y,fz);const gm=mat(.42,.4,.38);
  for(let i=0;i<9;i++){const a=i/9*6.28,s=msh(ICO(.2,.14,.18,1),gm,Math.cos(a)*.75,.07,Math.sin(a)*.75);s.rotation.y=a;g.add(s)}
  for(let i=0;i<4;i++){const l=msh(CYL(.07,.06,1).rotateZ(Math.PI/2),mat(.25,.15,.08),0,.12,0);l.rotation.y=i*.8;g.add(l)}
  const ash=new THREE.Mesh(new THREE.CircleGeometry(.62,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x151210}));ash.position.y=.02;g.add(ash);
  const em=new THREE.Mesh(new THREE.CircleGeometry(.42,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:.8}));em.position.y=.04;em.visible=false;g.add(em);scene.add(g);
- const light=new THREE.PointLight(0xff8a3c,0,30,2);light.position.set(fx,y+1.1,fz);scene.add(light);OB.push([fx,fz,.95]);
+ const light=new THREE.PointLight(0xff8a3c,0,30,2);light.visible=false;light.position.set(fx,y+1.1,fz);scene.add(light);OB.push([fx,fz,.95]);
  const F={fx,fz,y,on:false,k:0,light,em,fl:mkParticles(28,[1,.55,.15],true),sm:mkParticles(16,[.5,.5,.5],false),fp:[],sp:[]};
- for(let i=0;i<28;i++)F.fp.push({age:Math.random(),ox:(Math.random()-.5)*.55,oz:(Math.random()-.5)*.55,sp:Math.random()*.6});for(let i=0;i<16;i++)F.sp.push({age:Math.random(),ox:(Math.random()-.5)*.3});FIRES.push(F)}
-function fireStep(dt,tm){FIRES.forEach((F,fi)=>{F.k+=((F.on?1:0)-F.k)*Math.min(1,dt*1.8);const k=F.k;F.em.visible=k>.05;F.em.material.opacity=.5+.4*k*(.8+.2*Math.sin(tm*9+fi));F.light.intensity=k*(3.4+Math.sin(tm*21+fi)*.6+Math.sin(tm*13.7)*.4);
+ for(let i=0;i<28;i++)F.fp.push({age:Math.random(),ox:(Math.random()-.5)*.55,oz:(Math.random()-.5)*.55,sp:Math.random()*.6});for(let i=0;i<16;i++)F.sp.push({age:Math.random(),ox:(Math.random()-.5)*.3});hideCampFire(F);FIRES.push(F)}
+function fireStep(dt,tm){FIRES.forEach((F,fi)=>{F.k+=((F.on?1:0)-F.k)*Math.min(1,dt*1.8);const k=F.k;F.campNear=campNear(F.fx,F.fz,'fire',F.campNear);if(!F.campNear||k<.006){hideCampFire(F);return}F.light.visible=F.fl.visible=F.sm.visible=true;F.em.visible=k>.05;F.em.material.opacity=.5+.4*k*(.8+.2*Math.sin(tm*9+fi));F.light.intensity=k*(3.4+Math.sin(tm*21+fi)*.6+Math.sin(tm*13.7)*.4);
  let P=F.fl.geometry.attributes.position.array,A=F.fl.geometry.attributes.aA.array,Z=F.fl.geometry.attributes.aS.array;F.fp.forEach((p,i)=>{p.age=(p.age+dt*(.9+p.sp))%1;P[i*3]=F.fx+p.ox*(1-p.age)+Math.sin(tm*5+i)*.05;P[i*3+1]=F.y+.2+p.age*1.5;P[i*3+2]=F.fz+p.oz*(1-p.age);A[i]=k*(1-p.age)*Math.min(1,p.age*8)*.9;Z[i]=(.6+.3*Math.sin(i*1.7))*(1-p.age*.55)});
  ['position','aA','aS'].forEach(n=>F.fl.geometry.attributes[n].needsUpdate=true);
  P=F.sm.geometry.attributes.position.array;A=F.sm.geometry.attributes.aA.array;Z=F.sm.geometry.attributes.aS.array;F.sp.forEach((p,i)=>{p.age=(p.age+dt*.28)%1;P[i*3]=F.fx+p.ox+p.age*1.8;P[i*3+1]=F.y+1.4+p.age*4;P[i*3+2]=F.fz+p.age*.8;A[i]=k*.3*Math.sin(p.age*3.14);Z[i]=1+p.age*3});
@@ -2807,29 +2822,46 @@ SITES.camps.forEach((c,ci)=>{const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw),L=(lx,l
  mkFire(c);
 
  [[-3.2,5.2],[3.2,5.4],[.3,8.8]].forEach(([lx,lz],k)=>{const [x,z]=L(lx,lz),g=mkPerson(k===2?'boy':'man',ci+k);sitP(g,true);g.position.set(x,hAt(x,z),z);g.rotation.y=Math.atan2(c.fire[0]-x,c.fire[1]-z);scene.add(g);NPS.push({g,fixed:true,ph:k*2.1})});
- const wander=(kind,sd,lx,lz,rad,dog)=>{const [x,z]=L(lx,lz),g=dog?mkDog(sd):mkPerson(kind,sd);scene.add(g);NPS.push({g,k:dog?'dog':kind,x,z,h:rnd(ci,sd,901)*6.28,st:0,t:rnd(ci,sd,902)*3,cx:L(0,3)[0],cz:L(0,3)[1],rad,ph:rnd(ci,sd,903)*6,sp:0,fast:false})};
+ const wander=(kind,sd,lx,lz,rad,dog)=>{const [x,z]=L(lx,lz),g=dog?mkDog(sd):mkPerson(kind,sd);g.position.set(x,surfaceAt(x,z),z);g.visible=false;scene.add(g);NPS.push({g,k:dog?'dog':kind,x,z,h:rnd(ci,sd,901)*6.28,st:0,t:rnd(ci,sd,902)*3,cx:L(0,3)[0],cz:L(0,3)[1],rad,ph:rnd(ci,sd,903)*6,sp:0,fast:false})};
  wander('man',ci+4,-6,10,20);wander('woman',ci+5,-6,-6,14);wander('woman',ci+6,6,-6,14);wander('boy',ci+7,2,9,24);wander('boy',ci+8,-4,12,24);wander('girl',ci+9,5,12,24);wander('girl',ci+10,-8,8,24);wander('x',ci,3,14,26,true);wander('x',ci+1,-3,13,26,true)});
 // ======== sheep ========
 const WL=[.92,.89,.8],DK=[.17,.13,.1],sl=[{g:wool(1),m:mx4(0,.64,0,.3,.29,.52),c:WL},{g:wool(3),m:mx4(0,.7,.3,.27,.27,.3),c:WL},{g:wool(5),m:mx4(0,.68,-.32,.27,.27,.3),c:WL},{g:ICO(.095,.12,.17),m:mx4(0,.78,.62,1,1,1),c:DK},{g:ICO(.09,.025,.05,0),m:mx4(.12,.84,.57,1,1,1),c:DK},{g:ICO(.09,.025,.05,0),m:mx4(-.12,.84,.57,1,1,1),c:DK},{g:ICO(.07,.07,.08),m:mx4(0,.72,-.58,1,1,1),c:WL}];
 [[.14,.3],[-.14,.3],[.14,-.3],[-.14,-.3]].forEach(([x,z])=>sl.push({g:new THREE.CylinderGeometry(.034,.028,.42,6),m:mx4(x,.21,z,1,1,1),c:DK}));
 const sheep=[];SITES.camps.forEach((c,ci)=>{const n=14+(ci*5)%7;for(let i=0;i<n;i++){const a=rnd(ci,i,701)*6.28,d=48+rnd(ci,i,702)*28,x=c.x+Math.cos(a)*d,z=c.z+Math.sin(a)*d;if(isW(x,z)||roadDist(x,z)<5)continue;sheep.push({x,z,h:rnd(ci,i,703)*6.28,st:0,t:rnd(ci,i,704)*4,s:.85+.3*rnd(ci,i,705),cx:c.x,cz:c.z,ph:rnd(ci,i,706)*6.28})}});
-const sheepM=new THREE.InstancedMesh(mergeG(sl),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),Math.max(1,sheep.length));sheepM.castShadow=sheepM.receiveShadow=true;sheepM.frustumCulled=false;scene.add(sheepM);
-sheep.forEach((s,i)=>{const b=rnd(i,0,707),t=b<.15?[.7,.55,.42]:b<.25?[.5,.45,.4]:[.95+.1*b,.95+.1*b,.95+.1*b];sheepM.setColorAt(i,col.setRGB(...t))});
+const sheepM=new THREE.InstancedMesh(mergeG(sl),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),Math.max(1,sheep.length));sheepM.castShadow=sheepM.receiveShadow=true;sheepM.frustumCulled=false;sheepM.visible=false;scene.add(sheepM);
+const sheepSlots=[];
+sheep.forEach((s,i)=>{const b=rnd(i,0,707),t=b<.15?[.7,.55,.42]:b<.25?[.5,.45,.4]:[.95+.1*b,.95+.1*b,.95+.1*b];s.color=new THREE.Color(...t);sheepM.setColorAt(i,s.color)});sheepM.count=0;
+
 const turn=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*Math.min(1,k),EU=new THREE.Euler(0,0,0,'YXZ'),QQ=new THREE.Quaternion(),SM=new THREE.Matrix4(),SP=new THREE.Vector3(),SS=new THREE.Vector3(),sp2={x:0,z:0};
 function walkAgent(n,v,dt,rad){sp2.x=n.x+Math.sin(n.h)*v*dt;sp2.z=n.z+Math.cos(n.h)*v*dt;resolve(sp2,rad,n);resolveV(sp2,rad,null);AIRPORT.protectFence(sp2,rad,n);if(Math.hypot(sp2.x-CITY.x,sp2.z-CITY.z)<150||isW(sp2.x,sp2.z)||Math.abs(sp2.x)>HALF-12||Math.abs(sp2.z)>HALF-12){n.h+=2.6;n.t=Math.min(n.t,1.2);return false}n.x=sp2.x;n.z=sp2.z;return true}
-function sheepStep(dt,tm){sheep.forEach((s,i)=>{s.t-=dt;const pd=Math.hypot(s.x-S.x,s.z-S.z);let v=0;
+function sheepStep(dt,tm){let count=0,colors=false;sheep.forEach(s=>{s.campNear=campNear(s.x,s.z,'sheep',s.campNear);if(!s.campNear)return;s.t-=dt;const pd=Math.hypot(s.x-S.x,s.z-S.z);let v=0;
  if(pd<10&&!S.over&&!S.car){s.h=turn(s.h,Math.atan2(s.x-S.x,s.z-S.z),dt*5);v=3.4;s.st=1}
  else{if(s.t<=0){if(s.st===0){s.st=1;s.t=3+Math.random()*5;const far=Math.hypot(s.x-s.cx,s.z-s.cz)>85;s.h=far?Math.atan2(s.cx-s.x,s.cz-s.z)+(Math.random()-.5):Math.random()*6.28}else{s.st=0;s.t=4+Math.random()*7}}if(s.st===1)v=.9}
  if(v>0){if(!walkAgent(s,v,dt,.5)){}if(nearOldSite(s.x,s.z,-8)){s.h=Math.atan2(s.x-s.cx,s.z-s.cz)}}
  const y=surfaceAt(s.x,s.z),hf=surfaceAt(s.x+Math.sin(s.h)*.6,s.z+Math.cos(s.h)*.6),hb=surfaceAt(s.x-Math.sin(s.h)*.6,s.z-Math.cos(s.h)*.6),bob=v>0?Math.abs(Math.sin(tm*(v>2?14:7)+s.ph))*.03:0;
- EU.set(-Math.atan((hf-hb)/1.2)+(v===0?.14:0),s.h,0);QQ.setFromEuler(EU);SM.compose(SP.set(s.x,y+bob,s.z),QQ,SS.set(s.s,s.s,s.s));sheepM.setMatrixAt(i,SM)});sheepM.instanceMatrix.needsUpdate=true}
-function npcStep(dt,tm){NPS.forEach(n=>{if(n.engaged)return;if(n.fixed){animP(n.g,0,tm,n.ph);return}const dog=n.k==='dog';let v=0,follow=false;
+ EU.set(-Math.atan((hf-hb)/1.2)+(v===0?.14:0),s.h,0);QQ.setFromEuler(EU);SM.compose(SP.set(s.x,y+bob,s.z),QQ,SS.set(s.s,s.s,s.s));sheepM.setMatrixAt(count,SM);if(sheepSlots[count]!==s){sheepSlots[count]=s;sheepM.setColorAt(count,s.color);colors=true}count++});
+ sheepSlots.length=count;sheepM.count=count;sheepM.visible=count>0;if(count)sheepM.instanceMatrix.needsUpdate=true;if(colors&&sheepM.instanceColor)sheepM.instanceColor.needsUpdate=true;
+}
+function hideCampNPC(n,tm){
+ if(n.k!=='dog'&&(n.campNear||n.g.userData.actor))residents.animate(n.g,0,tm,n.ph,100,0);
+ n.campNear=false;n.g.visible=false;
+}
+function npcStep(dt,tm){NPS.forEach(n=>{if(n.engaged){n.campNear=true;return}const dog=n.k==='dog',x=n.fixed?n.g.position.x:n.x,z=n.fixed?n.g.position.z:n.z;
+ if(!campNear(x,z,dog?'dog':'person',n.campNear)){hideCampNPC(n,tm);return}n.campNear=true;
+ if(n.fixed){animP(n.g,0,tm,n.ph);return}let v=0,follow=false;if(dog)n.g.visible=true;
  if(dog&&!S.car&&!S.over){const pd=Math.hypot(S.x-n.x,S.z-n.z);if(pd<24){follow=true;n.h=turn(n.h,Math.atan2(S.x-n.x,S.z-n.z),dt*5);v=pd>10?4.5:pd>3.4?2.2:0}}
  if(!follow){n.t-=dt;if(n.t<=0){if(n.st===0){n.st=1;n.t=2+Math.random()*5;const far=Math.hypot(n.x-n.cx,n.z-n.cz)>n.rad;n.h=far?Math.atan2(n.cx-n.x,n.cz-n.z)+(Math.random()-.5)*.8:Math.random()*6.28;n.fast=(n.k==='boy'||n.k==='girl'||dog)&&Math.random()<.4}else{n.st=0;n.t=2+Math.random()*6}}
   if(n.st===1)v=n.fast?3.2:dog?1.3:(n.k==='boy'||n.k==='girl')?1.2:.9}
  if(v>0)walkAgent(n,v,dt,.35);n.sp+=(v-n.sp)*Math.min(1,dt*6);const y=surfaceAt(n.x,n.z),g=n.g;g.position.set(n.x,y,n.z);g.rotation.y=n.h;
  if(dog){const u=g.userData,w=Math.sin(tm*(4+n.sp*3)+n.ph)*clamp(n.sp/2,0,1)*.7;u.legs[0].rotation.x=w;u.legs[3].rotation.x=w;u.legs[1].rotation.x=-w;u.legs[2].rotation.x=-w;u.tail.rotation.z=Math.sin(tm*(follow?14:4)+n.ph)*(follow?.6:.15)}
  else animP(g,n.sp,tm,n.ph)})}
+function suspendCampLife(tm){
+ if(campSuspended)return;campSuspended=true;
+ sheepM.count=0;sheepM.visible=false;sheepSlots.length=0;
+ for(const s of sheep)s.campNear=false;
+ for(const n of NPS)if(!n.engaged)hideCampNPC(n,tm);
+ for(const F of FIRES){F.campNear=false;hideCampFire(F)}
+}
 // ======== weather / day-night ========
 const C3=(r,g,b)=>new THREE.Color(r,g,b);
 const PRE={clear:{n:'☀️ صحو',y:.75,sc:[1,.94,.83],si:2.1,hi:.85,hs:[.74,.83,.94],hg:[.54,.48,.35],fc:[.86,.82,.72],fn:450,ff:2650,top:[.43,.6,.82],hor:[.86,.82,.72],cl:.25,cd:0,rain:0,st:0,wet:0,ex:1.05,lamp:0,L:1},
@@ -3862,7 +3894,7 @@ function seatDriver(){
 let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);advanceWeather();atmStep();const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
  airportActivities?.update(dt,tm);airportHub?.update(dt,tm);
  if(flight?.update(dt)){
-  pedestrians?.suspend(tm);marineDiscovery?.cancel();checkpoint?.save();flight.camera(dt);sky.position.copy(cam.position);wu.uFogC.value.copy(scene.fog.color);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
+  pedestrians?.suspend(tm);marineDiscovery?.cancel();suspendCampLife(tm);checkpoint?.save();flight.camera(dt);sky.position.copy(cam.position);wu.uFogC.value.copy(scene.fog.color);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
   sun.position.set(S.x+SUN.x*130,S.y+SUN.y*130,S.z+SUN.z*130);sun.target.position.set(S.x,S.y,S.z);
   SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=weatherState.seconds;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
   lantern.intensity=0;head.intensity=0;nightLighting.step(S.x,S.z,A.lamp,false);
@@ -3887,6 +3919,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  passport?.step(t,S,window.frontierPlaying&&!document.hidden&&!S.paused&&!S.dead&&!S.over&&!menuOpen&&!aboard&&!S.car&&S.grounded&&!locomotion.wet&&!expedition?.busy&&!worldMP?.isRiding());
  moves?.after(tm);
  pedestrians.step(dt,tm,S,effects?.breeze||0);
+ campSuspended=false;
  if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt)}}
  moves?.ui();expedition.tick(dt,tm);gear.tick(tm,dt);combat.tick(dt);window.frontierSurvival?.tick(dt);
  window.encounters?.step(dt,tm);
@@ -4047,7 +4080,7 @@ const worldQuality=window.createWorldQuality(R);worldMP=window.createWorldMultip
 const pavementMaps=new Map();
 function applyDetail(mode){
  const ultra=mode==='ultra',low=mode==='low',touch=window.frontierMobile;
- landscapeQuality?.setQuality(mode);aquaticLife?.setQuality(mode);pedestrians?.setQuality(mode);window.FrontierTerminal?.setQuality(mode);
+ campLifeTier=mode;landscapeQuality?.setQuality(mode);aquaticLife?.setQuality(mode);pedestrians?.setQuality(mode);window.FrontierTerminal?.setQuality(mode);
  prehistoric.setQuality(mode);SKYU.uTier.value=window.FrontierAtmosphere.tier(mode,touch);rg2.setDrawRange(0,2*(low?1000:touch?(ultra?2800:1800):RN));
  const detailed=ultra||mode==='high'||!touch&&!low;
  const aniso=Math.min(R.capabilities.getMaxAnisotropy(),low?1:ultra?16:detailed?8:4);
