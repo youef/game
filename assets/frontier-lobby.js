@@ -366,9 +366,12 @@
      choices('theme',t('خلفية البداية','Lobby backdrop'),[['dunes',t('الغروب','Sunset')],['moon',t('الليل','Night')]])+
      toggle('motion',t('حركة الواجهة','Menu animation'));
    }else if(panel==='graphics'){
-    content=choices('quality',t('جودة الرسوم','Quality'),[['low',t('سلسة','Low')],['auto',t('تلقائية','Auto')],['high',t('عالية','High')],['ultra',t('فائقة','Ultra')]])+
+    const perf=game?.quality()?.getStats?.(),tier=perf?({low:t('سلسة','Low'),auto:t('متوازنة','Balanced'),high:t('عالية','High'),ultra:t('فائقة','Ultra')})[perf.effective]:null;
+    const snapshot=perf&&Number.isFinite(perf.fps)?row(t('آخر قياس أثناء اللعب','Last in-game measurement'),'<span dir="ltr">'+perf.fps+' / '+perf.targetFPS+' FPS</span>'):'';
+    const profile=perf?row(t('التفاصيل الفعلية','Effective detail'),'<span>'+tier+' · '+perf.ratio.toFixed(2)+'×</span>'):'';
+    content=snapshot+profile+choices('quality',t('جودة الرسوم','Quality'),[['low',t('سلسة','Low')],['auto',t('تلقائية','Auto')],['high',t('عالية','High')],['ultra',t('فائقة','Ultra')]])+
      choices('fps',t('الإطارات المستهدفة','Target FPS'),[[30,'30 FPS'],[60,'60 FPS']])+
-     `<p>${draft.quality==='ultra'?t('تعرض الفائقة أدق ظلال الطريق وتستهلك طاقة أكبر.','Ultra adds road and shadow detail and uses more power.'):t('تضبط الجودة التلقائية الدقة حسب أداء جهازك.','Auto adjusts resolution based on device performance.')}</p>`;
+     `<p>${draft.quality==='ultra'?t('تعرض الفائقة أدق ظلال الطريق وتستهلك طاقة أكبر.','Ultra adds road and shadow detail and uses more power.'):t('تُوازن التلقائية الدقة والتفاصيل حسب سرعة جهازك، وتستعيد التفاصيل تدريجيًا. القياس التقديري يتوقف عند فتح القائمة.','Auto balances resolution and detail, then restores detail gradually. The estimated measurement pauses in menus.')}</p>`;
    }else if(panel==='controls'){
     content=choices('first',t('منظور المشي','Camera'),[[false,t('ثالث','Third person')],[true,t('أول','First person')]])+
      slider('look',t('حساسية الكاميرا','Look sensitivity'),40,180)+toggle('invert',t('عكس النظر الرأسي','Invert vertical look'))+

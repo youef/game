@@ -84,7 +84,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 </style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/shared-climate.js?v=climate15"></script><script src="./assets/winter.js?v=airport33"></script><script src="./assets/snow-play.js?v=icons21"></script><script src="./assets/world-effects.js?v=sharedwx18"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=hilux20-wheel1"></script><script src="./assets/city-services.js?v=hilux20"></script><script src="./assets/harbor.js"></script><script src="./assets/rideable-ship.js?v=ship1"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=meet1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
-<script src="./assets/world-quality.js?v=recover2"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
+<script src="./assets/world-quality.js?v=adaptive1"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
 <script src="./assets/context-actions.js?v=icons21"></script>
 <script src="./assets/motion.js?v=icons21"></script><script src="./assets/expedition.js?v=icons21"></script>
 <script src="./assets/field-grips.js?v=finishes1-cc0paint"></script>
@@ -114,7 +114,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <script src="./assets/frontier-land.js?v=land1"></script>
 <script src="./assets/vehicle-wheel-motion.js?v=wheel1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=crew31-wheel1"></script><script src="./assets/last-position.js?v=position30"></script><script src="./assets/exploration-passport.js?v=passport1"></script><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11-cc0"></script><script src="./assets/wardrobe.js?v=drape1-cc0"></script><script src="./assets/atelier.js?v=detail12-cc0"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
-<script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1-cc0"></script><script src="./assets/survival.js?v=airport35-pro1-buildcc0"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1-premium1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17-premium1"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
+<script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1-cc0"></script><script src="./assets/survival.js?v=airport35-pro1-buildcc0"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1-adaptive1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17-premium1"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <script src="./assets/residents.js?v=cabin32-cc0"></script>
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
 <link rel="stylesheet" href="./assets/weather-panel.css?v=sharedwx18">
@@ -4059,7 +4059,7 @@ function applyDetail(mode){
   }
  }
 }
-applyDetail(worldQuality.getMode());
+applyDetail(worldQuality.getEffectiveMode());
 window.addEventListener('world-detail',e=>applyDetail(e.detail));
 cv.addEventListener('webglcontextlost',()=>{
  clearInput();S.run=false;br.classList.remove('on');

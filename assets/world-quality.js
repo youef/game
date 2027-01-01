@@ -1,73 +1,111 @@
-// Rendering profiles. The lobby owns the startup progress display.
+// Rendering profiles and measured, reversible automatic detail. No world state changes.
 window.frontierMobile=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>1||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 window.createWorldQuality=function(renderer){
-  const touch=window.frontierMobile;
-  let lost=false,recovering=false,stalls=0,lastStall=0;
-  let mode='auto',ratio=0,average=0,samples=0,elapsed=0,previous=0,stable=0,lastRender=0,targetFPS=touch?30:60;
-  try{mode=localStorage.getItem('world-quality')||'auto'}catch{}
-  if(new URLSearchParams(location.search).get('graphics')==='low')mode='low';
-  if(!['auto','low','high','ultra'].includes(mode))mode='auto';try{const savedFPS=localStorage.getItem('world-fps');if(savedFPS!==null)targetFPS=Number(savedFPS)===60?60:30}catch{}
-  // Cap total render pixels even on high-DPI landscape phones.
+  const touch=window.frontierMobile,allowed=['auto','low','high','ultra'];
+  let lost=false,recovering=false,stalls=0,lastStall=-Infinity;
+  let mode=null,effective='auto',ratio=0,previous=null,nextRender=null,targetFPS=touch?30:60;
+  let sum=0,samples=0,slow=0,elapsed=0,bad=0,good=0,lastTier=-Infinity;
+  let measuredFPS=null,measuredSlow=null;
+  let initial='auto';
+  try{initial=localStorage.getItem('world-quality')||'auto'}catch{}
+  if(new URLSearchParams(location.search).get('graphics')==='low')initial='low';
+  if(!allowed.includes(initial))initial='auto';
+  try{const savedFPS=localStorage.getItem('world-fps');if(savedFPS!==null)targetFPS=Number(savedFPS)===60?60:30}catch{}
+  // Cap total render pixels even on a high-DPI landscape phone.
   const ceiling=()=>{
-    const ultra=mode==='ultra',high=mode==='high';
-    const budget=recovering?950000:touch?(ultra?2900000:high?2000000:1450000):(ultra?8300000:4800000);
+    const ultra=effective==='ultra',high=effective==='high',low=effective==='low';
+    const budget=recovering?950000:touch?(low?980000:ultra?2900000:high?2000000:1450000):(low?1800000:ultra?8300000:4800000);
     return Math.min(devicePixelRatio||1,ultra?(touch?3:2.25):touch?(high?2.5:2):1.75,
       Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)));
   };
-  function apply(n){ratio=Math.min(ceiling(),Math.max(touch?1:.7,n));if(Math.abs(renderer.getPixelRatio()-ratio)>.01)renderer.setPixelRatio(ratio)}
-  function reset(){average=0;samples=0;elapsed=0;previous=0;stable=0}
+  const floor=()=>mode==='auto'?(touch?.85:.7):(touch?1:.7);
+  function apply(n){ratio=Math.min(ceiling(),Math.max(floor(),n));if(Math.abs(renderer.getPixelRatio()-ratio)>.01)renderer.setPixelRatio(ratio)}
+  function clearWindow(){sum=samples=slow=elapsed=0}
+  function reset(){clearWindow();previous=null;bad=good=0;stalls=0;lastStall=-Infinity}
+  function setDetail(m,now,force=false){
+    const changed=effective!==m;effective=m;
+    renderer.shadowMap.enabled=m==='ultra'||m==='high'||(!touch&&m!=='low');
+    if(changed||force){lastTier=now;window.dispatchEvent(new CustomEvent('world-detail',{detail:m}))}
+  }
   function setMode(m){
-    if(!['auto','low','high','ultra'].includes(m))return;
-    recovering=false;
-    mode=m;try{localStorage.setItem('world-quality',m)}catch{}
+    if(!allowed.includes(m))return;
+    if(m===mode&&!recovering)return;
+    recovering=false;mode=m;
+    try{localStorage.setItem('world-quality',m)}catch{}
     if(m!=='low'&&new URLSearchParams(location.search).get('graphics')==='low'){
       try{const next=new URL(location.href);next.searchParams.delete('graphics');history.replaceState(history.state,'',next.href)}catch{}
     }
-    renderer.shadowMap.enabled=m==='ultra'||m==='high'||(!touch&&m!=='low');
-    apply(m==='low'?(touch?1:.8):m==='ultra'||m==='high'?ceiling():Math.min(ceiling(),touch?1.8:1.35));reset();
-    window.dispatchEvent(new CustomEvent('world-detail',{detail:m}));
+    setDetail(m,-Infinity,true);
+    apply(m==='low'?(touch?1:.8):m==='ultra'||m==='high'?ceiling():Math.min(ceiling(),touch?1.8:1.35));
+    reset();nextRender=null;measuredFPS=measuredSlow=null;
   }
-  // Three rebuilds its GPU caches on restore. Reduce the next allocation
-  // before drawing the scene again, without replacing the saved preference.
+  // Three rebuilds its GPU caches on restore. Restore conservatively without
+  // rewriting the saved preference; manually reselect quality to leave recovery.
   const canvas=renderer.domElement;
   canvas.addEventListener('webglcontextlost',event=>{
-    event.preventDefault();
-    lost=true;
-    reset();
+    event.preventDefault();lost=true;reset();nextRender=null;measuredFPS=measuredSlow=null;
   });
   canvas.addEventListener('webglcontextrestored',()=>{
-    recovering=true;
-    renderer.shadowMap.enabled=false;
-    apply(touch?1:.8);
-    window.dispatchEvent(new CustomEvent('world-detail',{detail:'low'}));
-    reset();lastRender=0;lost=false;
+    recovering=true;setDetail('low',-Infinity,true);apply(touch?.9:.8);
+    reset();nextRender=null;lost=false;
   });
+  function downgrade(now){
+    if(effective!=='low'&&now-lastTier>=15000){
+      setDetail('low',now);apply(Math.min(ratio,touch?1:.9));bad=good=0;return true;
+    }return false;
+  }
   function step(now){
-    if(!previous){previous=now;return}
+    if(previous===null){previous=now;return}
     const delta=now-previous;previous=now;
-    if(mode!=='auto'||recovering||delta<=0)return;
+    if(!Number.isFinite(delta)||delta<=0||delta>2000){reset();return}
     if(delta>150){
-      if(touch&&delta<2000){
-        stalls=now-lastStall<5000?stalls+1:1;
-        lastStall=now;
-        if(stalls>=3){apply(ratio-.35);reset();stalls=0}
+      // A short run of long frames indicates load pressure; a sleep gap does not.
+      if(mode==='auto'&&!recovering){
+        stalls=now-lastStall<5000?stalls+1:1;lastStall=now;
+        if(stalls>=3){apply(ratio-.3);downgrade(now);stalls=0}
       }
-      return;
     }
-    average+=delta;samples++;elapsed+=delta;
+    sum+=delta;samples++;elapsed+=delta;
+    if(delta>1.5*1000/targetFPS)slow++;
     if(elapsed<2500)return;
-    const ms=average/samples;
-    if(ms>1250/targetFPS){apply(ratio-.1);stable=0}
-    else if(ms<1060/targetFPS){if(++stable>=3){apply(ratio+.05);stable=0}}
-    else stable=0;
-    average=0;samples=0;elapsed=0;
+    const ms=sum/samples,slowShare=slow/samples;
+    measuredFPS=Math.round(1000/ms);measuredSlow=Math.round(slowShare*100);
+    if(mode==='auto'&&!recovering){
+      const overloaded=ms>1220/targetFPS||slowShare>.24;
+      const smooth=ms<1080/targetFPS&&slowShare<.10;
+      if(overloaded){
+        bad++;good=0;const prior=ratio;apply(ratio-.12);
+        // Lower the expensive visual tier only when render resolution cannot
+        // materially help, or when sustained overload lasts several windows.
+        if(bad>=3&&(ratio>=prior-.025||bad>=4))downgrade(now);
+      }else if(smooth){
+        good++;bad=0;
+        if(effective==='low'){
+          // Hysteresis: at least four healthy windows AND a 15-second cooldown.
+          if(good>=4&&now-lastTier>=15000){setDetail('auto',now);apply(Math.min(ratio,touch?1.25:1.15));good=0}
+        }else if(good>=3){apply(ratio+.06);good=0}
+      }else bad=good=0;
+    }
+    clearWindow();
   }
   function shouldRender(now){
-    if(lost||document.hidden||window.frontierPlaying===false){lastRender=0;reset();return false}
-    if(lastRender&&now-lastRender<1000/targetFPS-1)return false;
-    lastRender=now;return true;
+    if(lost||document.hidden||window.frontierPlaying===false){nextRender=null;reset();return false}
+    // Keep a phase-aligned deadline, instead of rounding every cap to the next
+    // refresh. This avoids 45fps on 90Hz screens when the selected cap is 60.
+    const period=1000/targetFPS;
+    if(nextRender===null||now>nextRender+period*4||now<nextRender-period*3){nextRender=now+period;return true}
+    if(now<nextRender-1)return false;
+    nextRender+=period;
+    if(nextRender<=now-1)nextRender+=Math.ceil((now-nextRender+1)/period)*period;
+    return true;
   }
-  window.addEventListener('resize',()=>apply(mode==='ultra'||mode==='high'?ceiling():ratio));
-  setMode(mode);
-  function setTargetFPS(value){targetFPS=Number(value)===60?60:30;try{localStorage.setItem('world-fps',String(targetFPS))}catch{}lastRender=0}return {step,setMode,shouldRender,getMode:()=>mode,setTargetFPS,getTargetFPS:()=>targetFPS};
+  window.addEventListener('resize',()=>{apply(effective==='ultra'||effective==='high'?ceiling():ratio);reset();nextRender=null});
+  setMode(initial);
+  function setTargetFPS(value){
+    const n=Number(value)===60?60:30;if(n===targetFPS)return;
+    targetFPS=n;try{localStorage.setItem('world-fps',String(n))}catch{}
+    reset();nextRender=null;measuredFPS=measuredSlow=null;
+  }
+  return {step,setMode,shouldRender,getMode:()=>mode,getEffectiveMode:()=>effective,setTargetFPS,getTargetFPS:()=>targetFPS,
+    getStats:()=>({mode,effective,targetFPS,fps:measuredFPS,slowPercent:measuredSlow,ratio:Math.round(ratio*100)/100,recovering,lost})};
 };

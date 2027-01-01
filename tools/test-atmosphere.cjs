@@ -16,10 +16,10 @@ assert.equal(mesh.material.uniforms,uniforms);assert.equal(uniforms.uTier.value,
 require('../assets/shared-climate.js');require('../assets/winter.js');
 const winter=FrontierWinter;
 assert.deepEqual([...winter.cycle].sort(),Object.keys(profiles).sort());
-const climate=FrontierClimate;
+const climate=FrontierClimate;assert.equal(climate.SLOT,900000,"15-minute shared weather cycle");
 for(let i=0;i<winter.cycle.length;i++){
  const state=climate.sample(i*climate.SLOT+1200);assert.equal(state.current,winter.cycle[i]);assert.equal(state.next,winter.next(state.current));
- assert.equal(state.remaining,299);
+ assert.equal(state.remaining,899);
 }
 const roof=winter.shelterMap(T);
 const player={x:2000,y:45,z:411};
