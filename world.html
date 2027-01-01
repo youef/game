@@ -118,7 +118,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1-offline1"></script>
-<script src="./assets/vehicle-wheel-motion.js?v=wheel2-gulf1-vigo09"></script><script src="./assets/vehicle-person-contact.js?v=person-contact1"></script><script src="./assets/vehicle-water.js?v=water1"></script><script src="./assets/vehicle-contact.js?v=contact1"></script><script src="./assets/vehicle-drift-fx.js?v=drift-smoke3"></script><script src="./assets/road-traffic.js?v=traffic1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet2-impact"></script><script src="./assets/world-multiplayer.js?v=garage1-crew31-vessel2-pilot-room2-offline1"></script><script src="./assets/last-position.js?v=position31"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1-sahl30"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=qafarbrand1"></script><script src="./assets/frontier-crew.js?v=falls11-cc0-yusuf4"></script><script src="./assets/wardrobe.js?v=drape1-cc0-yusuf4"></script><script src="./assets/atelier.js?v=detail12-cc0-yusuf4"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/vehicle-wheel-motion.js?v=wheel2-gulf1-vigo09"></script><script src="./assets/vehicle-person-contact.js?v=person-contact1"></script><script src="./assets/vehicle-water.js?v=water1"></script><script src="./assets/vehicle-contact.js?v=contact1"></script><script src="./assets/vehicle-drift-fx.js?v=drift-smoke3"></script><script src="./assets/road-traffic.js?v=traffic1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet2-impact"></script><script src="./assets/world-multiplayer.js?v=garage1-crew31-vessel2-pilot-room2-offline1"></script><script src="./assets/last-position.js?v=position31"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1-sahl30"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=qafarbrand1"></script><script src="./assets/hero-ground-motion.js?v=groundmotion1"></script><script src="./assets/frontier-crew.js?v=falls11-cc0-yusuf4"></script><script src="./assets/wardrobe.js?v=drape1-cc0-yusuf4"></script><script src="./assets/atelier.js?v=detail12-cc0-yusuf4"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1-cc0"></script><script src="./assets/survival.js?v=airport35-pro1-buildcc0-input2-offline1"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=qafarbrand1-offline1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=glassstage2"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14-clean3">
 <script src="./assets/residents.js?v=cabin32-crowd2"></script>
@@ -1744,7 +1744,7 @@ const player=new THREE.Group();player.rotation.order='YXZ';scene.add(player);
 let moves=null,gear=null,effects=null,expedition=null,flight=null,airportActivities=null,airportHub=null;
 let rig=null,modelRoot=null,cs=null,rigBones={},modelBaseY=0,currentCharacter=initialCharacter,characterMoving=false,characterRunning=false;
 const locomotion={vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0};
-function resetLocomotion(){Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0});characterMoving=characterRunning=false}
+function resetLocomotion(){groundMotion?.reset();Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0});characterMoving=characterRunning=false}
 const wardrobe=window.FrontierWardrobe;
 let outfit,appearance,lookPatch;
 async function applyOutfit(){
@@ -1757,8 +1757,8 @@ async function applyOutfit(){
   effects?.bindWind(cs);
  }
 }
-const boneRest=new Map(),soleContacts=[];
-const soleWorld=new THREE.Vector3();
+const boneRest=new Map();
+let groundMotion=null;
 // Fine skin detail shares a single tiled height field across the exposed skin.
 const skinPixels=new Uint8Array(256*256*4);
 for(let i=0;i<65536;i++){
@@ -1796,11 +1796,7 @@ function setupCharacter(){
  cs.traverse(o=>{
   if(o.isBone){rigBones[o.name]=o;boneRest.set(o.name,o.quaternion.clone())}
  });
- for(const side of ['L','R']){
-  const bone=rigBones['Foot.'+side];
-  // The new ankle pivots 125 mm above the sole, with local +Y down.
-  for(const z of [-.069,.175])soleContacts.push({bone,point:new THREE.Vector3(0,.125,z)});
- }
+ groundMotion=window.FrontierGroundMotion.create(THREE,rigBones,modelRoot);
  resetLocomotion();return applyOutfit();
 }
 const poseEuler=new THREE.Euler(),poseQuaternion=new THREE.Quaternion();
@@ -1846,18 +1842,16 @@ function evaluateHeroPose(m,t,dt,grounded,running,wet,vy,sliding,pose){
   pose('Thigh.'+side,thigh,0,sign*.025*stride);
   pose('Shin.'+side,-knee,0,0);
   pose('Foot.'+side,knee-thigh+stride*(.13*toe-.22*heel-lift*lerp(.35,1.05,run)*(1-f))-.29*air-.25*swim,0,0);
-  const swingArm=-sign*Math.cos(ph+.04+.45*run)*stride;
-  pose('Arm.'+side,swingArm*lerp(.43,.78,run)-.07-.18*run+.025*breath+air*(.32-.35*sign+.65*rise-.35*fall)+swim*(1.1+flutter*.8),sign*.04,sign*(.03+.035*stride+.42*slide+.23*swim+.22*air+.27*air*fall));
-  pose('Forearm.'+side,.17+.19*stride+.91*run+.20*swingArm-.07*sign*Math.sin(ph)*stride+.22*air+.50*swim,0,-sign*(.07+.09*stride));
-  pose('Hand.'+side,-.05-.09*run,sign*.035,sign*(breath*.018+.07*swingArm));
+  const swingArm=-sign*Math.cos(ph+.20+.35*run)*stride;
+  pose('Arm.'+side,swingArm*lerp(.39,.71,run)-.055-.16*run+.018*breath+air*(.32-.35*sign+.65*rise-.35*fall)+swim*(1.1+flutter*.8),sign*.04,sign*(.03+.035*stride+.42*slide+.23*swim+.22*air+.27*air*fall));
+  pose('Forearm.'+side,.15+.23*stride+.85*run+.21*swingArm-.09*sign*Math.sin(ph+.24)*stride+.22*air+.50*swim,0,-sign*(.07+.09*stride));
+  pose('Hand.'+side,-.07-.07*run-.075*swingArm,sign*(.035+.045*swingArm),sign*(breath*.014+.05*swingArm));
  }
- return {height:-.026*stride+.026*Math.cos(ph*2)*stride-.07*impact-.05*slide,tilt:swim*.27};
+ return {height:-.026*stride+.026*Math.cos(ph*2)*stride-.07*impact-.05*slide,tilt:swim*.27,stance,stride};
 }
-const footCorrections=[];
 function animateCharacter(t,moving,running,grounded,dt,flatFloor=null){
- for(const [bone,angle] of footCorrections)bone.rotateX(-angle);
- footCorrections.length=0;
  if(!rig)return;
+ groundMotion.restore();
  // Watch a nearby vehicle when stopped, then return attention to the path.
  let nearby=grounded&&!running&&!S.over?nearestVeh():null;
  if(moves&&grounded&&!running&&!S.over){
@@ -1878,36 +1872,16 @@ function animateCharacter(t,moving,running,grounded,dt,flatFloor=null){
  const state=evaluateHeroPose(locomotion,t,dt,grounded,running,locomotion.wet,S.vy,mountainSlide.active,(name,x,y,z)=>poseBone(name,x,y,z,1-Math.exp(-34*dt)));
  modelRoot.position.y=damp(modelRoot.position.y,modelBaseY+state.height,15,dt);
  rig.rotation.x=damp(rig.rotation.x,state.tilt,9,dt);
- if(grounded&&!moves?.sitting&&!expedition?.special&&soleContacts.length&&!S.over&&locomotion.slide<.35){
-  // Plant the lower heel/toe against the actual terrain; no whole-model box scans per frame.
+ if(grounded&&!moves?.sitting&&!expedition?.special&&!S.over&&locomotion.slide<.35&&!locomotion.wet&&!window.encounters?.carrying){
   const onDeck=window.frontierSurvival?.onDeck(S.x,S.z,S.y);
-  let clearance=Infinity;const feet=[Infinity,Infinity];
-  for(const c of soleContacts){
-   c.bone.updateWorldMatrix(true,false);soleWorld.copy(c.point).applyMatrix4(c.bone.matrixWorld);
-   if(Number.isFinite(flatFloor)){clearance=Math.min(clearance,soleWorld.y-flatFloor);continue}
-   const ground=surfaceAt(soleWorld.x,soleWorld.z);
-   if(onDeck){clearance=Math.min(clearance,soleWorld.y-S.y);continue}
-   const support=window.frontierSurvival?.surface(soleWorld.x,soleWorld.z,S.y,ground)??ground;
-   const gap=soleWorld.y-Math.min(support,S.y+.22);
-   const i=c.bone===soleContacts[0].bone?0:1;
-   feet[i]=Math.min(feet[i],gap);clearance=Math.min(clearance,gap);
-  }
-  // Lower the pelvis toward the lower support and solve each leg independently.
-  if(Number.isFinite(flatFloor)){if(Number.isFinite(clearance))modelRoot.position.y-=clamp(clearance-.008,-.75,.75);}
-  else if(!onDeck&&locomotion.speed<5&&feet.every(Number.isFinite)){
-   const shift=clamp(Math.max(...feet),-.19,.11);
-   modelRoot.position.y-=shift;
-   for(const [i,side] of ['L','R'].entries()){
-    const phase=(locomotion.phase/(2*Math.PI)+i*.5)%1;
-    if(locomotion.speed>.3&&phase>.56)continue;
-    const lift=clamp(shift-feet[i],0,.22);
-    const bend=Math.acos(clamp(1-lift/.78,0,1));
-    for(const [bone,angle] of [['Thigh',bend],['Shin',-2*bend],['Foot',bend]]){
-     const joint=rigBones[bone+'.'+side];joint.rotateX(angle);footCorrections.push([joint,angle]);
-    }
-   }
-  }else modelRoot.position.y-=clamp(clearance,-.18,.18)*.94;
- }
+  const support=(x,z)=>{
+   if(Number.isFinite(flatFloor))return flatFloor;
+   if(onDeck)return S.y;
+   const ground=surfaceAt(x,z);
+   return Math.min(window.frontierSurvival?.surface(x,z,S.y,ground)??ground,S.y+.22);
+  };
+  groundMotion.update({phase:locomotion.phase,stance:state.stance,speed:locomotion.speed,stride:state.stride,dt,surface:support,position:player.position,yaw:player.rotation.y});
+ }else groundMotion.reset();
 }
 await setupCharacter();
 // ======== vehicles (all drivable) ========
