@@ -1,0 +1,4 @@
+const assert=require('assert'),T=require('../vendor/three.min.js'),{hits,stagger,pose,createMarker}=require('../assets/vehicle-person-contact.js');
+const npc={x:1,y:0,z:1,g:new T.Group()},remote={x:1,y:0,z:1,remote:true},above={...npc,y:4};const p={x:1,z:.2},old={x:1,z:-1};
+assert.equal(hits(p,old,1,[above,npc],0),npc);assert.equal(hits(old,p,1,[npc],0),null);assert.equal(hits(p,old,1,[remote],0),remote);assert(stagger(npc,10));assert(!stagger(npc,10.2));assert(pose(npc,npc.g,10.5,0));assert(npc.g.rotation.z>0);assert(!pose(npc,npc.g,13,0));assert.equal(npc.g.rotation.z,0);
+const v={g:new T.Group()};const fx=createMarker(T);fx.show(v,npc);assert.equal(v.g.children.length,1);fx.tick(1.6);assert.equal(v.g.children.length,0);console.log('PASS person physical contact, moving-away clearance, elevation filter, stagger/recovery, temporary non-graphic marker');

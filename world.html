@@ -87,7 +87,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/marine-fx.js?v=sahl30"></script>
 <script src="./assets/marine-console.js?v=sahl30"></script>
 <script src="./assets/rideable-ship.js?v=ship-vessel2-pilot-sahl30"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21-input2"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17-input2"></script>
-<script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=crowd2"></script>
+<script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=crowd2-personcontact1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=adaptive1-sahl30"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
 <script src="./assets/context-actions.js?v=icons21"></script>
@@ -117,7 +117,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1"></script>
-<script src="./assets/vehicle-wheel-motion.js?v=wheel2-caprice1"></script><script src="./assets/road-traffic.js?v=traffic1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=garage1-crew31-vessel2-pilot-room2"></script><script src="./assets/last-position.js?v=position31"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1-sahl30"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11-cc0"></script><script src="./assets/wardrobe.js?v=drape1-cc0"></script><script src="./assets/atelier.js?v=detail12-cc0"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/vehicle-wheel-motion.js?v=wheel2-caprice1"></script><script src="./assets/vehicle-person-contact.js?v=person-contact1"></script><script src="./assets/vehicle-water.js?v=water1"></script><script src="./assets/vehicle-contact.js?v=contact1"></script><script src="./assets/vehicle-drift-fx.js?v=drift1"></script><script src="./assets/road-traffic.js?v=traffic1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet2-impact"></script><script src="./assets/world-multiplayer.js?v=garage1-crew31-vessel2-pilot-room2"></script><script src="./assets/last-position.js?v=position31"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1-sahl30"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11-cc0"></script><script src="./assets/wardrobe.js?v=drape1-cc0"></script><script src="./assets/atelier.js?v=detail12-cc0"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1-cc0"></script><script src="./assets/survival.js?v=airport35-pro1-buildcc0-input2"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=studio2"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=studio2"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14-clean3">
 <script src="./assets/residents.js?v=cabin32-crowd2"></script>
@@ -1927,7 +1927,7 @@ let photoDisplays=null;
 const worldVehicleModels=new Map([['gmc',gmcP],['nissan',nisP]]),worldVehiclesById=new Map();
 function mkVeh(p,x,z,th,ai,instanceId){const modelId=p===gmcP?'gmc':p===nisP?'nissan':p.userData.worldModelId;if(modelId)worldVehicleModels.set(modelId,p);const g=p.clone(true);if(photoDisplays)photoDisplays.decorate(g);g.rotation.order='YXZ';scene.add(g);const worldId=instanceId||(modelId||'gmc')+'@'+x.toFixed(1)+','+z.toFixed(1);const V={g,x,z,th,vx:0,vz:0,ai:ai||null,big:p===gmcP,modelId:modelId||'gmc',worldId};worldVehiclesById.set(worldId,V);place(g,x,z,th);VEH.push(V);return V}
 const vOff=V=>V.modelId==="trail-bike"?[.61,-.62]:V.big?[1.9,-1.9]:[1.5,-1.5],vRad=V=>V.modelId==="trail-bike"?.24:V.big?1.4:1.2;
-function resolveV(p,rad,self){let hit=false;for(const V of VEH){if(V===self||V.remoteBusy)continue;const s=Math.sin(V.th),c=Math.cos(V.th),R=vRad(V)+rad;for(const o of vOff(V)){const dx=p.x-(V.x+s*o),dz=p.z-(V.z+c*o);if(dx>R||dx<-R||dz>R||dz<-R)continue;const d=Math.hypot(dx,dz);if(d<R){const k=(R-d)/(d||1e-3);p.x+=dx*k;p.z+=dz*k;hit=true}}}return hit}
+function resolveV(p,rad,self){let hit=false;for(const V of VEH){if(V===self||V.remoteBusy||V.sunk)continue;const s=Math.sin(V.th),c=Math.cos(V.th),R=vRad(V)+rad;for(const o of vOff(V)){const dx=p.x-(V.x+s*o),dz=p.z-(V.z+c*o);if(dx>R||dx<-R||dz>R||dz<-R)continue;const d=Math.hypot(dx,dz);if(d<R){const k=(R-d)/(d||1e-3);p.x+=dx*k;p.z+=dz*k;hit=true}}}return hit}
 function aiStep(dt){
  const traffic=window.FrontierRoadTraffic,fleet=traffic.snapshot(VEH,vRad,vOff);
  for(const info of fleet){
@@ -1964,6 +1964,7 @@ function mkParticles(n,col,add){const g=new THREE.BufferGeometry();g.setAttribut
 const smoke=mkParticles(70,[.78,.74,.68],false),SMK=[];for(let i=0;i<70;i++)SMK.push({life:0,x:0,y:0,z:0,vx:0,vz:0});let smI=0;
 function emitSmoke(x,y,z,vx,vz){const q=SMK[smI++%70];q.life=1;q.x=x;q.y=y;q.z=z;q.vx=vx*.3;q.vz=vz*.3}
 function smokeStep(dt){const P=smoke.geometry.attributes.position.array,A=smoke.geometry.attributes.aA.array,Z=smoke.geometry.attributes.aS.array;SMK.forEach((q,i)=>{q.life=Math.max(0,q.life-dt*.8);q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=dt*.6;P[i*3]=q.x;P[i*3+1]=q.y;P[i*3+2]=q.z;A[i]=q.life*.45;Z[i]=1.2+(1-q.life)*3.5});smoke.geometry.attributes.position.needsUpdate=smoke.geometry.attributes.aA.needsUpdate=smoke.geometry.attributes.aS.needsUpdate=true}
+const driftFX=window.FrontierDriftFX?.create(THREE,scene,{mobile:window.frontierMobile,surface:surfaceAt,smoke:emitSmoke,notify:(t)=>msg(t),getRig:(g)=>window.FrontierWheelMotion?.rig(g)||[]});
 // ======== drive (with drift) ========
 const tmp={x:0,z:0},keys={};
 function collideRoadRail(V,nx,nz){
@@ -1977,7 +1978,46 @@ function collideRoadRail(V,nx,nz){
  if(outward>0){V.vx-=outward*ox*1.15;V.vz-=outward*oz*1.15}
  return [nx-ox*excess,nz-oz*excess];
 }
-function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z,oldTh=V.th;const road=roadInfo(V.x,V.z),onRoad=(!!road&&road.distance<road.width-1)||padClearance(V.x,V.z)<0||window.landmarkPavement?.(V.x,V.z)||cityLane(V.x,V.z),vmax=(V.wheels?(onRoad?8:6):(onRoad?32:17))*(S.run?1.35:1),hb=S.brake||keys.Space;
+function vehicleWaterAt(x,z){
+ const ground=surfaceAt(x,z),pool=window.frontierSurvival?.poolAt(x,z,ground);
+ if(pool)return {x,z,level:pool.y+.25};
+ if(isW(x,z)&&portDeckHeight(x,z)===null&&window.landmarkSurface?.(x,z)==null&&!AIRPORT.onBridge(x,z,ground))return {x,z,level:waterLevel(x,z)};
+ return null;
+}
+const vehicleWater=window.FrontierVehicleWater?.create({
+ place,
+ notify:t=>msg(t),
+ exit:(v,egress)=>{exitCar();S.x=egress.x;S.z=egress.z;unstick();const w=vehicleWaterAt(S.x,S.z);if(w){S.y=w.level+.2;S.grounded=false;locomotion.wet=true}},
+ remove:v=>{scene.remove(v.g);worldVehiclesById.delete(v.worldId);worldRemoteVehicles.delete(v.worldId);const i=VEH.indexOf(v);if(i>=0)VEH.splice(i,1)},
+ recoverBike:v=>{v.x=spawnX+3;v.z=spawnZ+2;v.th=.38;v.vx=v.vz=0;place(v.g,v.x,v.z,v.th)}
+});
+const personMarker=window.FrontierVehiclePersonContact?.createMarker(THREE);
+function nearbyVehicleActors(V){
+ const actors=[],add=(data,g,remote=false)=>{if(!g?.visible||data?.engaged)return;const p=g.position;if(Math.hypot(p.x-V.x,p.z-V.z)<11)actors.push({x:p.x,y:p.y,z:p.z,data,remote})};
+ for(const p of pedestrians.paths)if(p.g)add(p,p.g);
+ for(const n of NPS)if(n.k!=='dog'&&!n.fixed)add(n,n.g);
+ for(const [,peer] of (worldMP?.targets?.()||[]))if(peer.target?.hp>0&&!peer.target.vehicle&&!peer.target.ride&&peer.target.swim==null)add(peer,peer.root,true);
+ return actors;
+}
+function vehicleSolidProbe(V,p,previous,rad){
+ const y=surfaceAt(p.x,p.z),probe={x:p.x,z:p.z,y};
+ const hit=resolve(probe,rad,{...previous,y:surfaceAt(previous.x,previous.z)});
+ const vehicleHit=resolveV(probe,rad,V);
+ window.frontierSurvival?.collide(probe,rad);
+ const correction=Math.hypot(probe.x-p.x,probe.z-p.z);
+ const clock=clockDistance(p.x,p.z),oldClock=clockDistance(previous.x,previous.z);
+ if(clock<8+rad&&clock<=oldClock+.001)return true;
+ let post=false;
+ for(const light of poles){const d=Math.hypot(p.x-light.x,p.z-light.z);if(d<rad+.16&&d<=Math.hypot(previous.x-light.x,previous.z-light.z)+.001){post=true;break}}
+ if(post)return true;
+ if(!hit&&!vehicleHit&&correction<.002)return false;
+ // Do not trap a car that was positioned very slightly inside an object prior to this update.
+ const origin={x:previous.x,z:previous.z,y:surfaceAt(previous.x,previous.z)};
+ resolve(origin,rad,{...previous,y:origin.y});resolveV(origin,rad,V);window.frontierSurvival?.collide(origin,rad);
+ const oldCorrection=Math.hypot(origin.x-previous.x,origin.z-previous.z);
+ return correction<.002||correction>=oldCorrection-.008;
+}
+function drive(V,dt,f,r){let impactDamage=0;const oldX=V.x,oldZ=V.z,oldTh=V.th;const road=roadInfo(V.x,V.z),onRoad=(!!road&&road.distance<road.width-1)||padClearance(V.x,V.z)<0||window.landmarkPavement?.(V.x,V.z)||cityLane(V.x,V.z),vmax=(V.wheels?(onRoad?8:6):(onRoad?32:17))*(S.run?1.35:1)*(driftFX?.handling(V).speed||1),hb=S.brake||keys.Space;
  const s=Math.sin(V.th),c=Math.cos(V.th);let vf=V.vx*s+V.vz*c,vr=V.vx*c-V.vz*s;
  if(f>.05)vf+=(vmax*f-vf)*Math.min(1,dt*(vf<vmax*f?(S.run?1.6:1):.3));else if(f<-.05){if(vf>1)vf-=dt*24*(-f);else vf+=(-(V.wheels?1.4:8)*(-f)-vf)*Math.min(1,dt*1.3)}else vf*=Math.exp(-dt*.35);
  if(hb)vf*=Math.exp(-dt*(Math.abs(vr)>2?.3:2));
@@ -1985,20 +2025,30 @@ function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z,oldTh=V.th;const road=roadInfo(
  vf-=((surfaceAt(V.x+s*2,V.z+c*2)-surfaceAt(V.x,V.z))/2)*6*dt;
  // Screen-right is negative angular rotation for the rear camera.
  // Reverse travel reverses the vehicle's heading response.
- V.th-=r*Math.sign(vf)*(hb?2.5:1.5)*clamp(sp/5,0,1)*(sp>22?.75:1)*dt;
+ V.th-=r*(driftFX?.handling(V).steer||1)*Math.sign(vf)*(hb?2.5:1.5)*clamp(sp/5,0,1)*(sp>22?.75:1)*dt;
  V.vx=s*vf+c*vr;V.vz=c*vf-s*vr;
- const [nx,nz]=collideRoadRail(V,V.x+V.vx*dt,V.z+V.vz*dt);if(isW(nx,nz)||Math.abs(nx)>HALF-6||Math.abs(nz)>HALF-6){V.vx*=-.2;V.vz*=-.2}else{V.x=nx;V.z=nz}
- const s2=Math.sin(V.th),c2=Math.cos(V.th);vOff(V).forEach(o=>{tmp.x=V.x+s2*o;tmp.z=V.z+c2*o;const ox=tmp.x,oz=tmp.z;let h=resolve(tmp,vRad(V));
-  const radius=clockDistance(tmp.x,tmp.z),clearance=8+vRad(V);
-  if(radius<clearance&&radius>0){
-   tmp.x=clockRing.x+(tmp.x-clockRing.x)*clearance/radius;
-   tmp.z=clockRing.z+(tmp.z-clockRing.z)*clearance/radius;h=true;
+ const [nx,nz]=collideRoadRail(V,V.x+V.vx*dt,V.z+V.vz*dt);
+ if(Math.abs(nx)>HALF-6||Math.abs(nz)>HALF-6){V.vx*=-.2;V.vz*=-.2;V.th=oldTh}
+ else{
+  const crowd=nearbyVehicleActors(V);let personHit=null;
+  const contact=window.FrontierVehicleContact?.sweep({from:{x:oldX,z:oldZ,th:oldTh},to:{x:nx,z:nz,th:V.th},offsets:vOff(V),radius:vRad(V),blocked:(p,old,r)=>{if(vehicleSolidProbe(V,p,old,r))return true;personHit=window.FrontierVehiclePersonContact?.hits(p,old,r,crowd,surfaceAt(p.x,p.z));return !!personHit}});
+  V.x=contact?.x??nx;V.z=contact?.z??nz;V.th=contact?.th??V.th;
+  if(contact?.hit){
+   const impact=Math.hypot(V.vx,V.vz);V.vx*=.18;V.vz*=.18;
+   if(personHit&&impact>2){
+    if(!personHit.remote)window.FrontierVehiclePersonContact?.stagger(personHit.data,performance.now()/1000);
+    personMarker?.show(V,personHit);
+   }
+   const stamp=performance.now();
+   if(impact>9&&(!V.lastSolidImpact||stamp-V.lastSolidImpact>1500)){V.lastSolidImpact=stamp;impactDamage=Math.min(28,Math.round(impact*.9))}
   }
-  h=resolveV(tmp,vRad(V),V)||h;if(h){V.x+=tmp.x-ox;V.z+=tmp.z-oz;V.vx*=.6;V.vz*=.6}});
+ }
+ const s2=Math.sin(V.th),c2=Math.cos(V.th);
  // Keep collision corrections from pushing the vehicle through a barrier.
  {const x=V.x,z=V.z;V.x=oldX;V.z=oldZ;[V.x,V.z]=collideRoadRail(V,x,z);if(AIRPORT.protectFence(V,vRad(V)+Math.max(...vOff(V).map(Math.abs)),{x:oldX,z:oldZ})){V.vx=0;V.vz=0}}
- if(!V.wheels&&(Math.abs(vr)>3.2||(hb&&sp>6))&&Math.random()<.9)[1.1,-1.1].forEach(k=>emitSmoke(V.x-s2*1.8+c2*k,surfaceAt(V.x,V.z)+.3,V.z-c2*1.8-s2*k,V.vx*-.1,V.vz*-.1));
- place(V.g,V.x,V.z,V.th);if(!V.wheels)window.FrontierWheelMotion?.motion(V.g,V.x-oldX,V.z-oldZ,oldTh,V.th,dt,-r*.42);if(V.wheels){
+ const water=vehicleWaterAt(V.x,V.z);if(water&&vehicleWater?.start(V,water,{x:oldX,z:oldZ}))return;
+
+ place(V.g,V.x,V.z,V.th);if(!V.wheels){window.FrontierWheelMotion?.motion(V.g,V.x-oldX,V.z-oldZ,oldTh,V.th,dt,-r*.42);driftFX?.step(V,dt,{steer:r,brake:hb,lateral:vr,onRoad});}if(V.wheels){
   const follow=1-Math.exp(-9*dt);
   const mid=oldTh+Math.atan2(Math.sin(V.th-oldTh),Math.cos(V.th-oldTh))/2;
   const actual=(V.x-oldX)*Math.sin(mid)+(V.z-oldZ)*Math.cos(mid);
@@ -2011,7 +2061,7 @@ function drive(V,dt,f,r){const oldX=V.x,oldZ=V.z,oldTh=V.th;const road=roadInfo(
   V.lean=(V.lean||0)+(r*Math.min(.26,sp*.032)-(V.lean||0))*follow;
   V.g.rotation.z+=V.lean;
  }
- S.x=V.x;S.z=V.z;S.y=V.g.position.y}
+ S.x=V.x;S.z=V.z;S.y=V.g.position.y;if(impactDamage)combat.vehicleImpact?.(impactDamage)}
 // ======== procedural people & dogs ========
 const MATC={},mat=(r,g,b)=>{const k=r+','+g+','+b;return MATC[k]||(MATC[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(r,g,b),roughness:.9}))};
 const CYL=(rt,rb,h,sg=8)=>new THREE.CylinderGeometry(rt,rb,h,sg),SPH=(r,a=10,b=8)=>new THREE.SphereGeometry(r,a,b);
@@ -2854,7 +2904,7 @@ function hideCampNPC(n,tm){
 }
 function npcStep(dt,tm){NPS.forEach(n=>{if(n.engaged){n.campNear=true;return}const dog=n.k==='dog',x=n.fixed?n.g.position.x:n.x,z=n.fixed?n.g.position.z:n.z;
  if(!campNear(x,z,dog?'dog':'person',n.campNear)){hideCampNPC(n,tm);return}n.campNear=true;
- if(n.fixed){animP(n.g,0,tm,n.ph);return}let v=0,follow=false;if(dog)n.g.visible=true;
+ if(n.fixed){animP(n.g,0,tm,n.ph);return}if(n.vehicleContactUntil>tm){animP(n.g,0,tm,n.ph);window.FrontierVehiclePersonContact?.pose(n,n.g,tm,surfaceAt(n.x,n.z));return}window.FrontierVehiclePersonContact?.pose(n,n.g,tm,surfaceAt(n.x,n.z));let v=0,follow=false;if(dog)n.g.visible=true;
  if(dog&&!S.car&&!S.over){const pd=Math.hypot(S.x-n.x,S.z-n.z);if(pd<24){follow=true;n.h=turn(n.h,Math.atan2(S.x-n.x,S.z-n.z),dt*5);v=pd>10?4.5:pd>3.4?2.2:0}}
  if(!follow){n.t-=dt;if(n.t<=0){if(n.st===0){n.st=1;n.t=2+Math.random()*5;const far=Math.hypot(n.x-n.cx,n.z-n.cz)>n.rad;n.h=far?Math.atan2(n.cx-n.x,n.cz-n.z)+(Math.random()-.5)*.8:Math.random()*6.28;n.fast=(n.k==='boy'||n.k==='girl'||dog)&&Math.random()<.4}else{n.st=0;n.t=2+Math.random()*6}}
   if(n.st===1)v=n.fast?3.2:dog?1.3:(n.k==='boy'||n.k==='girl')?1.2:.9}
@@ -3132,8 +3182,8 @@ function switchView(){
  effects.toggleView();saveView();setMenuOpen(false);msg(effects.first?'منظور أول عند المشي':'منظور ثالث');
 }
 function setOver(v){if(v&&(expedition?.busy||window.landmarkLift?.riding))return;S.over=v;ob.classList.toggle('on',v);S.dist=v?1500:(S.car?12:window.frontierMobile?4.45:5.2);S.pitch=v?1:.32}
-function nearestVeh(){let b=null,m=12;VEH.forEach(V=>{if(V.remoteBusy)return;const d=Math.hypot(V.x-S.x,V.z-S.z);if(d<m){m=d;b=V}});return b}
-function enterCar(V=nearestVeh()){if(window.patrol?.locked||expedition?.busy||S.dead||S.towerFall)return;if(!V||V.remoteBusy){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;cityServices?.customize(V);player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),V.wheels?'فرامل':'تفحيط','brake');setControl($('br'),V.wheels?'تسريع':'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=V.wheels?5:12;if(menuOpen)renderMenu()}
+function nearestVeh(){let b=null,m=12;VEH.forEach(V=>{if(V.remoteBusy||V.sunk)return;const d=Math.hypot(V.x-S.x,V.z-S.z);if(d<m){m=d;b=V}});return b}
+function enterCar(V=nearestVeh()){if(window.patrol?.locked||expedition?.busy||S.dead||S.towerFall)return;if(V?.sunk&&V.wheels&&!vehicleWaterAt(V.x,V.z))vehicleWater?.cancel(V);if(!V||V.remoteBusy||V.sunk){msg('اقترب من أي سيارة ثم اضغط زر الركوب');return}if(worldMP?.isRiding())worldMP.exitRide();V.ai=null;V.vx=V.vz=0;resetLocomotion();S.car=V;cityServices?.customize(V);player.visible=true;bd.classList.add('on');setControl(bd,'نزول','exit');setControl($('bj'),V.wheels?'فرامل':'تفحيط','brake');setControl($('br'),V.wheels?'تسريع':'نيترو','nitro');$('br').classList.remove('on');S.dist=12;S.run=false;setOver(false);S.dist=V.wheels?5:12;if(menuOpen)renderMenu()}
 function exitCar(){const V=S.car;if(!V)return;S.car=null;player.visible=true;player.scale.setScalar(1);S.x=V.x+Math.cos(V.th)*3.4;S.z=V.z-Math.sin(V.th)*3.4;V.vx=V.vz=0;unstick();bd.classList.remove('on');setControl(bd,'ركوب','car');setControl($('bj'),'قفز','jump');setControl($('br'),'ركض','run');$('br').classList.remove('on');S.dist=window.frontierMobile?4.45:5.2;S.run=false;if(menuOpen)renderMenu()}
 bd.onclick=()=>{if(expedition?.busy||S.dead||S.towerFall||window.landmarkLift?.riding)return;if(worldMP?.isRiding()){worldMP.exitRide();return}if(worldMP.tryEnter())return;if(toggleBoat())return;S.car?exitCar():enterCar()};
 function clearInput(){
@@ -3956,7 +4006,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  pedestrians.step(dt,tm,S,effects?.breeze||0);
  campSuspended=false;
  if(window.frontierMobile){mobileSimTime+=dt;if(mobileSimTime>=.1){const d=mobileSimTime;mobileSimTime=0;aiStep(d);sheepStep(d,tm);npcStep(d,tm);fireStep(d,tm);smokeStep(d)}}else{aiStep(dt);sheepStep(dt,tm);npcStep(dt,tm);fireStep(dt,tm);smokeStep(dt)}}
- moves?.ui();expedition.tick(dt,tm);gear.tick(tm,dt);combat.tick(dt);window.frontierSurvival?.tick(dt);
+ driftFX?.tick(dt,S.car);vehicleWater?.tick(dt);personMarker?.tick(dt);moves?.ui();expedition.tick(dt,tm);gear.tick(tm,dt);combat.tick(dt);window.frontierSurvival?.tick(dt);
  window.encounters?.step(dt,tm);
  const contextDock=document.getElementById('contextActions');if(contextDock)contextDock.hidden=!window.frontierPlaying||S.paused||S.dead||S.over||menuOpen;
  if(S.car&&lid===null&&!S.over){const d=Math.atan2(Math.sin(S.car.th+Math.PI-S.yaw),Math.cos(S.car.th+Math.PI-S.yaw));S.yaw+=d*Math.min(1,dt*2)}
@@ -4174,7 +4224,8 @@ expedition=window.createExpedition({
 expeditionWalls=expedition.walls;
 const combat=window.createCombat({
  mitigate:gear.mitigate,
- S,pose:poseBone,network:()=>worldMP,die:playerDeath,
+ S,pose:poseBone,network:()=>worldMP,die:()=>{if(S.car)exitCar();playerDeath()},
+ vehicleAllowed:()=>!!S.car&&window.frontierPlaying&&!S.dead&&!S.paused&&!menuOpen&&!flight?.active&&!window.patrol?.locked,
  safe:()=>Math.abs(S.x-hospitalSpawn.center)<13.5&&Math.abs(S.z-hospitalSpawn.z+2)<13.5,
  allowed:()=>!window.patrol?.locked&&!expedition?.busy&&window.frontierPlaying&&!S.dead&&!S.paused&&!menuOpen&&!S.car&&!aboard&&!S.over&&!S.towerFall&&!window.landmarkLift?.riding&&!worldMP?.isRiding()&&!locomotion.wet,
  clearLine:(a,b)=>clipCityCamera(a.x,a.z,b.x,b.z)===1
