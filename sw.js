@@ -1,6 +1,6 @@
 'use strict';
 /* Explicit, integrity-checked single-player asset packs; online requests stay online. */
-const BUILD_HINT='__QAFAR_OFFLINE_BUILD__';
+const BUILD_HINT='59f165409e426d2319001';
 const SCOPE=new URL(self.registration.scope),PREFIX='qafar-offline-pack-',META='qafar-offline-meta-v1';
 const at=p=>new URL(p,SCOPE).href,metaKey=at('.offline-ready'),markerKey=at('.offline-pack-complete');
 const versionOK=v=>typeof v==='string'&&/^[a-f0-9]{20}$/.test(v);
@@ -16,7 +16,7 @@ function canonical(url){
 function validate(m){
  if(!m||m.schema!==1||!versionOK(m.version)||!Array.isArray(m.files)||m.files.length<1||m.files.length>2000)throw Error('invalid-manifest');
  const seen=new Set();let bytes=0;
- for(const f of m.files){if(typeof f.path!=='string'||canonical(at(f.path))!==f.path||seen.has(f.path)||!Number.isSafeInteger(f.bytes)||f.bytes<0||!(/^[a-f0-9]{64}$/).test(f.sha256))throw Error('invalid-manifest');seen.add(f.path);bytes+=f.bytes;}
+ for(const f of m.files){if(typeof f.path!=='string'||canonical(at(f.path))!==f.path||seen.has(f.path)||!Number.isSafeInteger(f.bytes)||f.bytes<0||!(/^[a-f0-9]{64}$/).test(f.sha256||'')&&!(/^[a-f0-9]{40}$/).test(f.gitSha1||''))throw Error('invalid-manifest');seen.add(f.path);bytes+=f.bytes;}
  if(bytes!==m.bytes||!seen.has('index.html')||!seen.has('world.html'))throw Error('invalid-manifest');return m;
 }
 async function jsonFrom(cache,key){try{const r=await cache.match(key);return r?await r.json():null}catch{return null}}
@@ -34,20 +34,37 @@ async function getPack(v,verify=false){
  if(verify){const keys=new Set((await c.keys()).map(r=>canonical(r.url)));if(m.files.some(f=>!keys.has(f.path))){complete.delete(v);return null}}
  const pack={manifest:m,cache:c};complete.set(v,pack);return pack;
 }
-async function onlineManifest(){
- // Pages edges can temporarily cache a 404 for a stable path during deployment.
- // A build-specific URL cannot inherit that prior negative cache. Stable copies
- // let existing older workers find newer releases and provide independent fallbacks.
- const unique=/^[a-f0-9]{20,40}$/.test(BUILD_HINT)?'assets/offline-manifests/'+BUILD_HINT+'.json':null;
- for(const path of [unique,'offline-manifest.json','assets/offline-manifest.json'].filter(Boolean)){
-  try{const r=await fetch(at(path),{cache:'no-store',credentials:'same-origin'});if(!r.ok)continue;const m=validate(await r.json());if(path===unique&&m.build!==BUILD_HINT)continue;return m}catch{}
- }
- throw Error('manifest-unavailable');
+const historical=new Set(['assets/toyota_corolla.glb','assets/characters/Luffy_Rigged.glb','assets/portraits/luffy.png','assets/offline-manifest.json']);
+const runtimePath=p=>['index.html','world.html','sw.js','manifest.webmanifest'].includes(p)||((p.startsWith('assets/')||p.startsWith('vendor/'))&&!historical.has(p)&&!p.startsWith('assets/offline-manifests/'));
+async function gitTreeManifest(){
+ // Public repository metadata is a last-resort online-only update check, never
+ // part of local play or authentication. No secret, token or user state is sent.
+ const r=await fetch('https://api.github.com/repos/youef/game/git/trees/main?recursive=1',{cache:'no-store',credentials:'omit',headers:{Accept:'application/vnd.github+json'}});
+ if(!r.ok)throw Error('manifest-unavailable');const j=await r.json();if(j.truncated||!Array.isArray(j.tree))throw Error('manifest-unavailable');
+ const files=j.tree.filter(x=>x.type==='blob'&&typeof x.path==='string'&&runtimePath(x.path)).map(x=>({path:x.path,bytes:x.size,gitSha1:x.sha})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ const version=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(files)))).slice(0,20);
+ return validate({schema:1,source:'git-tree',build:j.sha,version,bytes:files.reduce((n,f)=>n+f.bytes,0),files});
 }
+async function onlineManifest(){
+ // These paths are all generated at deploy and a verified snapshot is also
+ // committed, so repository-backed hosting/negative CDN caches cannot erase the catalog.
+ const unique=/^[a-f0-9]{20,40}$/.test(BUILD_HINT)?'assets/offline-manifests/'+BUILD_HINT+'.json':null;
+ let snapshot=null;
+ for(const path of [unique,'offline-manifest.json','assets/offline-manifest.json'].filter(Boolean)){
+  try{const r=await fetch(at(path),{cache:'no-store',credentials:'same-origin'});if(!r.ok)continue;const m=validate(await r.json());
+   if(m.source!=='repo-snapshot')return m;snapshot??=m;
+  }catch{}
+ }
+ // A tracked snapshot stays usable if the GitHub metadata service is unavailable.
+ // When the repository changes, current Git object hashes supply a verified new catalog.
+ try{const current=await gitTreeManifest();return snapshot?.version===current.version?snapshot:current}catch{}
+ if(snapshot)return snapshot;throw Error('manifest-unavailable');
+}
+function sameHash(a,b){return !!(a&&b&&a.bytes===b.bytes&&((a.sha256&&b.sha256&&a.sha256===b.sha256)||(a.gitSha1&&b.gitSha1&&a.gitSha1===b.gitSha1)))}
 async function staged(m){
  const c=await caches.open(PREFIX+m.version),keys=new Set((await c.keys()).map(r=>canonical(r.url))),present=m.files.filter(f=>keys.has(f.path));
  const oldV=await getActive(),old=oldV&&oldV!==m.version?await getPack(oldV,true):null,usable=new Map();
- if(old){const previous=new Map(old.manifest.files.map(f=>[f.path,f]));for(const f of m.files){const before=previous.get(f.path);if(!keys.has(f.path)&&before?.sha256===f.sha256&&before.bytes===f.bytes)usable.set(f.path,f)}}
+ if(old){const previous=new Map(old.manifest.files.map(f=>[f.path,f]));for(const f of m.files){const before=previous.get(f.path);if(!keys.has(f.path)&&sameHash(before,f))usable.set(f.path,f)}}
  return {c,keys,done:present.length,bytes:present.reduce((n,f)=>n+f.bytes,0),old,usable,reuseBytes:[...usable.values()].reduce((n,f)=>n+f.bytes,0)};
 }
 function summary(m){return m?{version:m.version,files:m.files.length,bytes:m.bytes}:null}
@@ -58,6 +75,7 @@ async function status(check){
 }
 function notify(j,payload){for(const p of j.ports)try{p.postMessage(payload)}catch{}}
 function hex(buf){return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('')}
+async function verifiedBytes(f,b){if(b.byteLength!==f.bytes)return false;if(f.sha256)return hex(await crypto.subtle.digest('SHA-256',b))===f.sha256;const head=new TextEncoder().encode('blob '+b.byteLength+'\0'),all=new Uint8Array(head.length+b.byteLength);all.set(head);all.set(new Uint8Array(b),head.length);return hex(await crypto.subtle.digest('SHA-1',all))===f.gitSha1}
 function downloadError(e){if(e?.name==='QuotaExceededError')return'quota';if(e?.name==='AbortError')return'paused';if(typeof e?.message==='string'&&/^(?:integrity|http|manifest|quota|storage|aborted)/.test(e.message))return e.message.split(':')[0];return'connection'}
 async function runDownload(j,m){
  const stage=await staged(m),{c,keys,old,usable}=stage;let done=stage.done,bytes=stage.bytes,next=0;
@@ -69,7 +87,7 @@ async function runDownload(j,m){
   const r=await fetch(url,{cache:'no-store',credentials:'same-origin',signal:j.controller.signal});
   if(!r.ok||r.type==='opaque')throw Error('http:'+f.path);
   const b=await r.clone().arrayBuffer();
-  if(b.byteLength!==f.bytes||hex(await crypto.subtle.digest('SHA-256',b))!==f.sha256)throw Error('integrity:'+f.path);
+  if(!await verifiedBytes(f,b))throw Error('integrity:'+f.path);
   if(j.controller.signal.aborted)throw new DOMException('Paused','AbortError');
   await c.put(url,r);done++;bytes+=f.bytes;progress();
  }};

@@ -13,3 +13,9 @@
 GitHub Pages' static workflow copies the runtime and runs `python3 tools/build-offline-manifest.py _site`. The generated manifest includes all deployed runtime `assets/`, `vendor/`, index, world, manifest, and service worker, excluding three unused historical duplicate assets. It includes future brand art/cinematic media automatically, if deployed in assets/. Run the same generator for a localhost test server; service workers require HTTPS or localhost. The raw Blender source, tests and documentation are not part of the offline package.
 
 `node tools/test-offline-cache.cjs` verifies integrity, range support, automatic offline navigation, old-pack pinning, unchanged asset reuse, server isolation, and eviction detection. The runtime uses the same original game models and world scripts; an offline mode does not generate a duplicate mini-game.
+
+## Catalog resilience
+
+The service worker script is deployed byte-for-byte (no deploy-time stamping). The generator writes a root catalog, an asset mirror, and build/worker-hint-specific mirrors; these generated catalog files are explicitly excluded from the pack hashes, eliminating checksum recursion. A verified tracked snapshot remains available even if a hosting edge temporarily fails to serve workflow-generated files. On an explicit online update check, a stale tracked snapshot can be refreshed from the public Git tree metadata; no auth token/account data is transmitted, and each retrieved file is still checked against the Git object hash. Actual offline play makes no such network request.
+
+For a refreshed checked-in snapshot, run `python3 tools/build-offline-manifest.py <exact-runtime-root> --snapshot` against the final runnable files and commit the resulting root/asset/worker-hint catalog files along with any source changes. GitHub Pages continues generating deployment catalogs automatically.
