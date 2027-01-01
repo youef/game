@@ -12,6 +12,9 @@
    const diagonal=(x+y)%5;
    let c=.91+.069*noise()+.038*Math.sin((x+2*y)*Math.PI/2);
    if(kind==='denim')c=.74+noise()*.21+(diagonal<2?.17:0);
+   if(kind==='twill')c=.82+.11*Math.sin((x+2*y)*Math.PI/4)+.035*noise();
+   if(kind==='wool'){const zig=(Math.floor(x/16)%2?x+y:x-y);c=.79+.14*Math.cos(zig*Math.PI/4)+.045*noise()}
+   if(kind==='strand')c=.78+.12*Math.cos(x*Math.PI/2+Math.sin(y*.15))+.03*noise();
    if(kind==='check'){
     if(u<26)c*=.61;
     if(v<26)c*=.61;
@@ -31,6 +34,74 @@
   tex.name=kind;tex.wrapS=tex.wrapT=T.RepeatWrapping;
   tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
   maps.set(kind,tex);return tex;
+ }
+ // Shared approved photographic PBR textile maps. Albedos are dye-neutral grayscale
+ // derived from original archive cloth photographs; they never replace authored face/eye art.
+ const archive=new Map(),finishStates=new WeakMap();
+ const family=kind=>kind==='wool'?'wool':kind==='twill'||kind==='denim'?'twill':'cotton';
+ const plain=new Set(['cotton','twill','wool','denim']);
+ function archiveMap(kind,channel){
+  const key=kind+'-'+channel;if(archive.has(key))return archive.get(key);
+  const T=window.THREE,entry={texture:null,failed:false,listeners:new Set()};
+  archive.set(key,entry);
+  const fail=()=>{entry.failed=true;entry.listeners.clear()};
+  if(typeof document==='undefined'||!T.TextureLoader){fail();return entry}
+  try{
+   new T.TextureLoader().load('./assets/character-textures/'+key+(window.frontierMobile&&key.endsWith('-normal')?'-mobile':'')+'.webp?v=clothArchive1',tex=>{
+    if(!tex?.image||!(tex.image.width>0)||!(tex.image.height>0)){fail();return}
+    tex.name='Archive textile '+key;
+    tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(channel==='normal'?2:1,channel==='normal'?2:1);
+    // Color maps are neutral reflectance masks; keep linear values so RGB dye remains exact.
+    if(T.LinearEncoding!==undefined)tex.encoding=T.LinearEncoding;
+    tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=4;tex.needsUpdate=true;
+    entry.texture=tex;for(const fn of entry.listeners)try{fn(tex)}catch{}entry.listeners.clear();
+   },undefined,fail);
+  }catch{fail()}
+  return entry;
+ }
+ function watch(entry,fn){
+  if(entry.texture){fn(entry.texture);return ()=>{}}if(entry.failed)return ()=>{};
+  entry.listeners.add(fn);return ()=>entry.listeners.delete(fn);
+ }
+ function finishFabric(mat,kind='cotton',opts={}){
+  if(!mat)return mat;
+  const replaceColor=opts.replaceColor!==false,group=family(kind),tag=kind+':'+replaceColor;
+  const previous=finishStates.get(mat);
+  if(previous?.tag===tag)return mat;
+  if(previous){for(const off of previous.off)off()}
+  const state={tag,off:[]};finishStates.set(mat,state);
+  if(!previous)mat.addEventListener('dispose',()=>{const live=finishStates.get(mat);if(live){for(const off of live.off)off();finishStates.delete(mat)}});
+  mat.userData.frontierDetail='fabric';mat.userData.frontierFabric=kind;
+  if(replaceColor)mat.map=textile(kind);
+  mat.normalMap=null;mat.bumpMap=textile(group);mat.bumpScale=kind==='wool'?.0032:.0018;
+  mat.roughness=kind==='wool'?.91:kind==='twill'||kind==='denim'?.79:.84;mat.metalness=.015;
+  if(replaceColor&&plain.has(kind))state.off.push(watch(archiveMap(group,'color'),tex=>{
+   if(finishStates.get(mat)!==state)return;mat.map=tex;mat.needsUpdate=true;
+  }));
+  state.off.push(watch(archiveMap(group,'normal'),tex=>{
+   if(finishStates.get(mat)!==state)return;mat.normalMap=tex;mat.normalScale.set(kind==='wool'?.36:.27,kind==='wool'?.36:.27);mat.bumpMap=null;mat.needsUpdate=true;
+  }));
+  mat.needsUpdate=true;return mat;
+ }
+ let pores=null;
+ function skinPores(){
+  if(pores)return pores;const T=window.THREE,n=128,pix=new Uint8Array(n*n*4);let seed=9271;
+  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const points=[];for(let i=0;i<520;i++)points.push([rnd()*n,rnd()*n,.6+rnd()*1.6,.18+rnd()*.22]);
+  const values=new Float32Array(n*n);for(let i=0;i<values.length;i++)values[i]=.56+(rnd()-.5)*.08;
+  for(const [cx,cy,r,depth] of points)for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++){
+   const ix=Math.floor(cx)+x,iy=Math.floor(cy)+y,d2=((ix-cx)**2+(iy-cy)**2)/(r*r);
+   const k=((ix+n)%n)+((iy+n)%n)*n;values[k]-=Math.exp(-2*d2)*depth;
+  }
+  for(let i=0;i<values.length;i++){const v=Math.round(Math.max(0,Math.min(1,values[i]))*255);pix.set([v,v,v,255],i*4)}
+  pores=new T.DataTexture(pix,n,n,T.RGBAFormat);pores.name='Procedural skin microrelief';pores.wrapS=pores.wrapT=T.RepeatWrapping;pores.repeat.set(8,8);
+  pores.magFilter=T.LinearFilter;pores.minFilter=T.LinearMipmapLinearFilter;pores.generateMipmaps=true;pores.needsUpdate=true;return pores;
+ }
+ function finishSkin(mat){
+  if(!mat||mat.userData.frontierDetail==='skin'&&mat.bumpMap===skinPores())return;mat.userData.frontierDetail='skin';mat.roughness=.64;mat.metalness=0;mat.bumpMap=skinPores();mat.bumpScale=.0009;mat.needsUpdate=true;
+ }
+ function finishHair(mat){
+  if(!mat||mat.userData.frontierDetail==='hair'&&mat.bumpMap===textile('strand'))return;mat.userData.frontierDetail='hair';mat.roughness=.86;mat.metalness=0;mat.bumpMap=textile('strand');mat.bumpScale=.0011;mat.needsUpdate=true;
  }
  // Add seam shadows and folds in bind space. The hem and sleeve borders keep
  // their original positions so there are no gaps during elbow bends.
@@ -96,7 +167,7 @@
     p.setXYZ(i,x*(1+.0017*look.jaw*jaw+.0045*look.nose*nose+.0035*look.mouth*lip),
      y-.000105*look.chin*chin+.000063*look.brow*brows,z+.000071*look.nose*nose+.000045*look.chin*chin);
    }
-   p.needsUpdate=true;
+   p.needsUpdate=true;mesh.geometry.computeVertexNormals();
   }
  }
  function stubble(mat,amount){
@@ -115,6 +186,14 @@
      float grain=fract(sin(dot(floor(p*1180.),vec3(17.79,59.53,87.13)))*43758.5453);
      float mask=max(jaw,moustache)*smoothstep(1.432,1.472,p.y)*smoothstep(.005,.066,p.z);
      diffuseColor.rgb*=1.-mask*beardStrength*(.46+.48*grain);
+     float faceWarm=smoothstep(.035,.092,p.z)*(1.-smoothstep(.055,.09,abs(ax-.05)))*(1.-smoothstep(.027,.078,abs(p.y-1.565)));
+     float noseU=p.x/.025,noseV=(p.y-1.555)/.024;
+     float noseWarm=exp(-noseU*noseU-noseV*noseV)*smoothstep(.05,.105,p.z);
+     float warmth=clamp(faceWarm*.55+noseWarm*.55,0.,1.);
+     diffuseColor.rgb*=vec3(1.+.035*warmth,1.-.018*warmth,1.-.032*warmth);
+    `).replace('#include <roughnessmap_fragment>',`
+     #include <roughnessmap_fragment>
+     roughnessFactor=clamp(roughnessFactor-.06*noseWarm+.025*faceWarm,.52,.78);
     `);
    };
    mat.needsUpdate=true;
@@ -143,7 +222,8 @@
   const v=a.pieces,base=a.design;
   const tint=(mesh,hex)=>mesh.material.color.set(hex).convertSRGBToLinear();
   tint(v.vest,look.accent);
-  if(!v.shirt)return;
+  finishSkin(v.skin?.material);
+  if(!v.shirt){for(const key of ['cloth','vest','bag','chute','sash'])if(v[key])finishFabric(v[key].material,key==='cloth'?look.fabric:'cotton',{replaceColor:false});finishHair(v.crown?.material);stubble(v.skin.material,look.stubble);return}
   const coat=!!v.top0,pants=look.bottom!=='shorts',external=!!v.bottom0;
   const vest=look.outer==='field'&&!coat;
   tint(v.shirt,look.shirt);tint(v.shorts,look.pants);tint(v.trousers,look.pants);
@@ -160,22 +240,25 @@
   v.legs.visible=!pants&&!external;v.trousers.visible=pants&&!external;
   v.shorts.visible=v.waist.visible=!external;
   v.trim.visible=!external&&!pants;
-  for(const key of ['bag','armor','vest','chute','trousers','shorts','shirt','helmet']){
-   const piece=v[key];if(!piece)continue;
-   const mat=piece.material;
-   mat.bumpMap=textile('cotton');mat.bumpScale=key==='helmet'?.001:.0025;
-   mat.roughness=key==='helmet'?.42:.81;
-   if(key==='helmet')mat.metalness=.28;
+  for(const key of ['bag','armor','vest','chute','trousers','shorts','shirt','helmet','sash','trainers']){
+   const piece=v[key];if(!piece)continue;const mat=piece.material;
+   if(key==='helmet'){mat.bumpMap=textile('cotton');mat.bumpScale=.001;mat.roughness=.42;mat.metalness=.28;continue}
+   if(key==='armor'){mat.bumpMap=textile('cotton');mat.bumpScale=.0016;continue} // existing equipment finish levels remain authoritative
+   if(key==='trainers'){mat.bumpMap=textile('cotton');mat.bumpScale=.0018;mat.roughness=.76;mat.metalness=.02;mat.userData.frontierDetail='shoe';continue}
+   const kind=key==='shirt'?look.fabric:(key==='shorts'||key==='trousers')&&look.bottom==='denim'?'denim':key==='sash'&&look.fabric==='wool'?'wool':'cotton';
+   finishFabric(mat,kind,{replaceColor:!piece.userData.textured});
   }
-  v.shirt.material.map=textile(look.fabric);
-  v.vest.material.map=textile('cotton');
-  v.trousers.material.map=v.shorts.material.map=textile(look.bottom==='denim'?'denim':'cotton');
   for(const mesh of Object.values(v)){
    const slot=mesh.userData.slot;
    if(slot&&mesh.userData.dye){
     tint(mesh,slot==='top'?look.shirt:look.pants);
-    if(!mesh.userData.textured)mesh.material.map=textile(slot==='top'?look.fabric:'cotton');
+    const kind=slot==='top'&&look.top!=='thobe'?look.fabric:slot==='bottom'&&look.bottom==='denim'?'denim':'cotton';
+    finishFabric(mesh.material,kind,{replaceColor:!mesh.userData.textured});
    }
+   if(/frontier-(Shemagh|Selvedge|Agal)$/.test(mesh.name)){
+    const isAgal=mesh.name==='frontier-Agal';finishFabric(mesh.material,isAgal?'wool':'cotton',{replaceColor:!mesh.userData.textured&&!isAgal});
+   }
+   if(mesh.material.name==='Hardware'){mesh.material.metalness=.42;mesh.material.roughness=.39}
   }
   const skin=v.skin.material;
   if(look.skin){
@@ -191,9 +274,11 @@
   v.crown.material.color.multiply(new THREE.Color(29,54,78));
   tint(v.brows,look.hairColor);
   v.brows.material.color.multiply(new THREE.Color(24,37,46));
+  finishHair(v.crown.material);finishHair(v.brows.material);
+  v.iris.material.roughness=.28;v.iris.material.metalness=0;
   eyes(v.iris.material,look.iris);
   stubble(skin,look.stubble);
   sculpt(a,look);
  }
- window.FrontierAtelier={prepareCloth,dress,textile};
+ window.FrontierAtelier={prepareCloth,dress,textile,finishFabric,finishSkin,archiveMap};
 })();

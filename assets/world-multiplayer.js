@@ -248,11 +248,12 @@ window.createWorldMultiplayer=function(){
     for(const [k,p] of peers){
       if(now-p.last>15000){remove(k);continue}
       if(!p.target)continue;
-      const t=p.target,r=p.root;
+      const t=p.target,r=p.root,oldX=r.position.x,oldZ=r.position.z,oldHeading=r.rotation.y;
       if(Math.hypot(r.position.x-t.x,r.position.y-t.y,r.position.z-t.z)>25)r.position.set(t.x,t.y,t.z);
       else {r.position.x+=(t.x-r.position.x)*blend;r.position.y+=(t.y-r.position.y)*blend;r.position.z+=(t.z-r.position.z)*blend}
       r.rotation.order='YXZ';r.rotation.y+=Math.atan2(Math.sin(t.yaw-r.rotation.y),Math.cos(t.yaw-r.rotation.y))*blend;
       r.rotation.x+=(t.flightPitch-r.rotation.x)*blend;r.rotation.z+=(t.flightBank-r.rotation.z)*blend;
+      if(t.vehicle&&t.vehicle!=='a321neo'&&p.body)window.FrontierWheelMotion?.motion(p.body,r.position.x-oldX,r.position.z-oldZ,oldHeading,r.rotation.y,dt);
       if(t.vehicle==='a321neo'){const gear=p.body?.getObjectByName('landing-gear');if(gear)gear.visible=t.flightGear}
       if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving,now-(p.swingAt??-Infinity),p.seq,t.swim,t.pace,t.gesture,t.upper,t.scarfPose);
       if(!t.vehicle&&!t.ride&&t.swim==null&&t.hp>0&&!t.gesture&&!t.upper&&p.body?.snowPose)window.snowPlay?.peerPose(k,p.body.snowPose);

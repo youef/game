@@ -13,7 +13,11 @@
   desert:{ar:'الصحراء',en:'Desert',accent:0xb38446,shirt:0xbc935e,shorts:0x644938,pants:true,scarf:true},
   forest:{ar:'الغابة',en:'Forest',accent:0x4d713e,shirt:0x2e4334,shorts:0x313930,vest:true,sleeves:true},
   arctic:{ar:'الثلج',en:'Arctic',accent:0xe2effb,shirt:0xabc8df,shorts:0x52677d,vest:true,scarf:true,sleeves:true,pants:true},
-  night:{ar:'الليل',en:'Night',accent:0x293449,shirt:0x181f31,shorts:0x182031,sleeves:true,pants:true}
+  night:{ar:'الليل',en:'Night',accent:0x293449,shirt:0x181f31,shorts:0x182031,sleeves:true,pants:true},
+  travel:{ar:'مسافر أنيق',en:'Weekend traveler',accent:0x807b71,shirt:0xd8c7b1,shorts:0x3b5366,sleeves:true,pants:true,bottom:'denim',fabric:'twill'},
+  formal:{ar:'زي الضيافة',en:'Civilian hospitality',accent:0xb4a16e,shirt:0xf1efe5,shorts:0x24364a,sleeves:true,pants:true,bottom:'cargo',fabric:'cotton'},
+  workwear:{ar:'زي العمل الميداني',en:'Everyday workwear',accent:0x6b6c51,shirt:0x546253,shorts:0x3e4542,sleeves:true,pants:true,bottom:'cargo',fabric:'twill',vest:true},
+  winterwool:{ar:'الصوف الشتوي',en:'Winter wool',accent:0x55616b,shirt:0xadb9bc,shorts:0x333e4b,sleeves:true,pants:true,bottom:'denim',fabric:'wool',scarf:true}
  };
  const isOutfit=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(outfits,id);
  const actors=new WeakMap(),designs=new Map();
@@ -718,7 +722,7 @@
    for(const name of ['shorts','legs','trousers','waist','trim','cargo','straps','sash']){
     if(v[name])v[name].visible=false;
    }
-   v.top0.material.map=window.FrontierAtelier.textile('cotton');
+   window.FrontierAtelier.finishFabric?.(v.top0.material,'cotton',{replaceColor:!v.top0.userData.textured});
   }
   if(a.covered&&v.sash)v.sash.visible=false;
   a.cloth=[a.thobe&&v.top0,v.Shemagh,v.Selvedge].filter(part=>part?.morphTargetInfluences?.length===3);
@@ -902,6 +906,7 @@
  function fabric(root,pores,weave){
   for(const [name,mesh] of Object.entries(actors.get(root).pieces)){
    const m=mesh.material;
+   if(m.userData.frontierDetail)continue; // preserve upgraded shared PBR and skin microdetail
    if(name==='skin'){if(!m.bumpMap)m.needsUpdate=true;m.bumpMap=pores;m.bumpScale=.0016}
    else if(mesh.userData.dye||/^(vest|shirt|shorts|trousers|cloth|sash|bag|chute)$/.test(name)){
     if(!m.bumpMap)m.needsUpdate=true;

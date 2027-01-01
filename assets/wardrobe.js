@@ -18,7 +18,7 @@
   },
   outer:{off:['بدون','None'],field:['سترة جيوب','Field vest']},
   bottom:{shorts:['شورت','Shorts'],cargo:['كارغو','Cargo'],denim:['جينز','Jeans']},
-  fabric:{cotton:['قطن','Cotton'],check:['مربعات','Plaid'],camo:['تمويه','Camo'],stripe:['مخطط','Stripes']},
+  fabric:{cotton:['قطن','Cotton'],twill:['نسيج قطري','Twill'],wool:['صوف متعرج','Herringbone wool'],check:['مربعات','Plaid'],camo:['تمويه','Camo'],stripe:['مخطط','Stripes']},
   scarf:{off:['بدون','None'],on:['وشاح','Scarf']}
  };
  const defaultHair={rakan:'sweep',nawaf:'knot',mazin:'curls'};
@@ -31,8 +31,8 @@
   const base=F.isOutfit(key)?key:'original',look=F.outfits[base];
   return {base,hair:defaultHair[p.id],hairColor:'#302018',skin:'',iris:'',
    top:look.thobe?'thobe':look.sleeves?'long':'tee',headwear:look.headwear||'off',
-   drape:'classic',bottom:look.pants?'cargo':'shorts',outer:look.vest?'field':'off',
-   fabric:'cotton',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
+   drape:'classic',bottom:look.bottom||(look.pants?'cargo':'shorts'),outer:look.vest?'field':'off',
+   fabric:look.fabric||'cotton',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
    shirt:hex(look.shirt),accent:hex(look.accent??p.vest),pants:hex(look.shorts??p.shorts),
    shoes:'#ffffff',neck:hex(p.scarf),jaw:0,nose:0,mouth:0,brow:0,chin:0,stubble:0};
  }

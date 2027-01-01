@@ -1,6 +1,6 @@
 // Equipment shares two small grain maps, a static reflection probe and one glove mesh.
 window.FieldGrips=(()=>{
- let glove,probe,wood,satin;
+ let glove,probe,wood,satin,renderT,archivePaint;
  let light=1;
  const reflective=new Map();
  function reflect(mat,intensity){
@@ -61,7 +61,7 @@ window.FieldGrips=(()=>{
   const env=new T.CubeTexture(faces);env.needsUpdate=true;return env;
  }
  function finish(T,model,tool=false){
-  probe??=reflections(T);wood??=grain(T,true);satin??=grain(T,false);
+  renderT=T;probe??=reflections(T);wood??=grain(T,true);satin??=grain(T,false);
   model.traverse(o=>{
    if(!o.isMesh)return;
    const mat=o.material,name=mat.name,timber=name==='Oiled walnut';
@@ -130,11 +130,32 @@ window.FieldGrips=(()=>{
    pose('Forearm.L',.61+.28*lift,0,-.09,blend);
   }
  }
+ // Optional original CC0 cosmetic paint surface. Loaded only on first displayed skin;
+ // keeps every saved tint and has no effect on any equipment gameplay settings.
+ function photographicPaint(){
+  if(archivePaint)return archivePaint;
+  const T=renderT;if(!T||!T.TextureLoader)return Promise.resolve([]);
+  const size=window.frontierMobile?256:512;
+  function photo(channel){return new Promise(resolve=>{try{
+   new T.TextureLoader().load('./assets/airport-textures/metal-'+channel+'-'+size+'.webp?v=cc0-1',t=>{
+    if(!t?.image){resolve(null);return}
+    t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);t.encoding=T.LinearEncoding;
+    t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;resolve(t);
+   },undefined,()=>resolve(null));
+  }catch{resolve(null)}})}
+  archivePaint=Promise.all([photo('normal'),photo('roughness')]);return archivePaint;
+ }
  // Keep the painted finish independent of the nearby pickup.
  function paintLayer(material){
-  const copy=material.clone();
+  const copy=material.clone();let disposed=false;
   reflect(copy,reflective.get(material));
-  copy.addEventListener('dispose',()=>reflective.delete(copy));
+  copy.addEventListener('dispose',()=>{disposed=true;reflective.delete(copy)});
+  photographicPaint().then(([normal,rough])=>{
+   if(disposed)return;
+   if(normal){copy.normalMap=normal;copy.normalScale?.setScalar(.16)}
+   if(rough){copy.roughnessMap=rough;copy.roughness=.56}
+   if(normal||rough){copy.userData.cosmeticArchivePaint=true;copy.needsUpdate=true}
+  });
   return copy;
  }
  return {environment:T=>(probe??=reflections(T)),load,finish,wrist,mountTool,animateTool,daylight,paintLayer};

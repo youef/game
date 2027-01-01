@@ -31,7 +31,7 @@
    t.userData=t.userData||{};t.userData.airportShared=true;t.userData.sourceName=name;t.needsUpdate=true;return t;
   });c.maps.set(key,p);return p;
  }
- function schedule(fn){if(active)fn();else pending.push(fn)}
+ function schedule(fn,immediate=false){if(active||immediate)fn();else pending.push(fn)}
  function activate(){if(active)return;active=true;while(pending.length)pending.shift()()}
  function apply(T,mat,kind,opts={}){
   if(!T||!mat||(!catalogs[kind]&&kind!=='wet'))return mat;
@@ -61,7 +61,7 @@
       roughnessFactor=max(.13,roughnessFactor-.14*archiveWetVariation);`);
     };
     mat.customProgramCacheKey=()=> 'archive-wet-v1-'+(oldKey?.()||'');mat.userData.archiveWetTexture=texture.userData.sourceName;mat.needsUpdate=true;
-   });return mat;
+   },!!opts.immediate);return mat;
   }
   const names=paths(kind,mobile),preset=catalogs[kind];
   schedule(async()=>{
@@ -72,7 +72,7 @@
    if(normal){mat.normalMap=normal;mat.normalScale?.setScalar?.(opts.normalStrength??preset.normal)}
    if(rough){mat.roughnessMap=rough;mat.roughness=opts.roughness??preset.roughness}
    if(map||normal||rough){mat.userData.archiveTextureKind=kind;mat.userData.archiveTextureTier=mobile?'mobile':'desktop';mat.needsUpdate=true}
-  });
+  },!!opts.immediate);
   return mat;
  }
  function weather(state={}){wet.value=Math.min(1,Math.max(0,Number(state.wet)||0,Number(state.rain)||0))}

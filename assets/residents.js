@@ -31,7 +31,7 @@ window.createResidents=function(pose){
   });
   if(kind==='girl')look.hair='knot';
   if(!robe)look.top=child||s%3===0?'summit':s%2?'long':'tee';
-  if(u.lookOverride)look=FrontierWardrobe.normalize(id,{...look,...u.lookOverride});
+  if(u.lookOverride){const uniform=u.lookOverride.top==='long'&&u.lookOverride.bottom==='cargo';look=FrontierWardrobe.normalize(id,{...look,...(uniform&&!u.lookOverride.fabric?{fabric:'twill'}:{}),...u.lookOverride})}
   u.profile=id;u.clothing=look;
   if(!await F.dress(actor,id,look)||u.actor!==actor)return;
   const bones={},rest={};
@@ -44,6 +44,7 @@ window.createResidents=function(pose){
    if(woman&&/^frontier-(Shemagh|Selvedge)$/.test(o.name)){
     o.material=o.material.clone();o.userData.ownMaterial=true;
     o.material.color.set(['#29242a','#87665e','#242833','#425956','#74554b'][s%5]).convertSRGBToLinear();
+    window.FrontierAtelier?.finishFabric?.(o.material,'cotton',{replaceColor:!o.userData.textured});
    }
   });
   if(child){

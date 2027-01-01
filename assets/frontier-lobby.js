@@ -3,7 +3,8 @@
  const read=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
  const write=(k,v)=>{try{localStorage.setItem(k,String(v))}catch{}};
  const valid=(v,options,fallback)=>options.includes(v)?v:fallback;
- const defaults={theme:'dunes',volume:80,muted:false,first:false,look:100,invert:false,map:true,compass:true,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+ const reducedMotion=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ const defaults={theme:'dunes',volume:80,muted:false,first:false,look:100,invert:false,map:true,compass:true,motion:!reducedMotion()};
  function preferences(){
   let p={};try{p=JSON.parse(read('frontier-prefs','{}'))||{}}catch{}
   const result={...defaults};
@@ -26,7 +27,14 @@
   audio:'M3 9v6h4l5 4V5L7 9zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
   controls:'M4 7c1-3 5-1 8-1s7-2 8 1l2 10q-1 4-6-2H8q-5 6-6 2zM6 10h4m-2-2v4m7-1h.1m2.9-2h.1',
   exit:'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
-  globe:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20Z'
+  globe:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20Z',
+  airplane:'M22 2 15 22l-4-8-9-4 20-8ZM11 14l4-4',
+  wave:'M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2',
+  island:'M2 20h20M5 20 11 10l5 10M12 15l4-8 5 13M6 9a2 2 0 1 0 0-4 2 2 0 1 0 0 4Z',
+  left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',
+  rotate:'M3 12a9 9 0 1 1 2.8 6.5M3 5v7h7',
+  ready:'M12 2l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6l9-4ZM8 12l3 3 5-6',
+  spark:'M12 2l2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z'
  };
  const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
  const mark=`<svg class="df-mark" viewBox="0 0 64 62" aria-hidden="true"><path fill="#ffc153" stroke="none" d="M32 0 61 48 33 61 3 48l12-20 5 8-5 9 17 8 17-8-17-29-6 10 9 15-10-4-9-15 5-8 2 4z"/><path fill="white" stroke="none" d="m32 23 12 21-9-4-7-11z"/></svg>`;
@@ -46,7 +54,7 @@
    room='private-'+invite;url.searchParams.delete('room');history.replaceState(null,'',url);
   }
   if(!/^(public-[123]|private-[A-Z0-9]{6})$/.test(room))room='public-1';
-  let game=null,busy=false,panel='',quick=false,draft=null;
+  let game=null,busy=false,panel='',quick=false,draft=null,previewBlocked=false;
   const profile=()=>profiles.find(p=>p.id===id)||profiles[0];
   const quality=()=>game?.quality()?.getMode()||valid(read('world-quality','auto'),['low','auto','high','ultra'],'auto');
   const fps=()=>game?.quality()?.getTargetFPS()||(read('world-fps','')==='60'?60:read('world-fps','')==='30'?30:window.frontierMobile?30:60);
@@ -63,7 +71,7 @@
    }
   }
   function theme(){
-   shell.dataset.theme=prefs.theme;shell.classList.toggle('still',!prefs.motion);
+   shell.dataset.theme=prefs.theme;shell.classList.toggle('still',!prefs.motion||reducedMotion());
    document.body.dataset.scenery=prefs.theme;
    const next=prefs.theme==='moon'?'sun':'moon';
    q('flTheme').innerHTML=icon(next);q('flTheme').setAttribute('aria-label',next==='moon'?t('الخلفية الليلية','Night backdrop'):t('خلفية الغروب','Sunset backdrop'));
@@ -73,45 +81,58 @@
   const draped=look=>look.top==='thobe'||look.headwear!=='off';
   const outfits=Object.keys(F.outfits);
   let preview=null,studio=null;
+  const setPreviewState=(state,detail)=>{
+   const badge=q('flPreviewState'),hint=q('flPreviewHint');
+   if(badge)badge.textContent=state;if(hint)hint.textContent=detail;
+  };
+  function artwork(note=''){
+   const img=q('flPortrait'),fallback=q('flStudioFallback');if(img)img.hidden=false;
+   if(fallback)fallback.hidden=!shell.classList.contains('editing')||!!preview;
+   setPreviewState(t('صورة الشخصية','ARTWORK'),note||(previewBlocked?t('المعاينة 3D غير متاحة الآن؛ يمكنك التخصيص بالصورة.','3D is unavailable; customize using artwork instead.'):t('اعرض النموذج ثلاثي الأبعاد أو اختر شخصية أخرى.','Open the 3D view or choose another explorer.')));
+  }
   function customize(fromWorld=false){
-   if(!preview)inspect();
-   if(!preview)return;
+   if(!preview&&!previewBlocked)inspect();
+   // A WebGL-less device can still edit and save the real wardrobe. The artwork
+   // remains visible; the customized model appears when the game can render it.
    shell.classList.add('editing');
+   const fallback=q('flStudioFallback');if(fallback)fallback.hidden=!!preview;
    studio=window.createLookStudio(shell,profile(),{
-    select:look=>preview.select(look),
-    zoom:mode=>preview.zoom(mode),
-    rotate:angle=>preview.turn(angle),
+    select:look=>preview?.select(look),
+    zoom:mode=>preview?.zoom(mode),
+    rotate:angle=>preview?.turn(angle),
     close:applied=>{
-     studio=null;shell.classList.remove('editing');
+     studio=null;shell.classList.remove('editing');if(fallback)fallback.hidden=true;
      if(applied){
       write('frontier-character',id);
       if(game)game.player().choose(id);
      }
      if(fromWorld){resume();return}
-     preview.zoom('full');preview.select();q('flStyle').focus();
+     preview?.zoom('full');preview?.select();if(!preview)artwork();q('flStyle').focus();
     }
    });
    studio.start();
   }
   function stopPreview(){
-   if(!preview)return;
-   preview.dispose();preview=null;
-   q('flPortrait').hidden=false;q('flOutfit').hidden=true;
-   q('flInspect').setAttribute('aria-pressed','false');
-   q('flInspect').textContent=t('عرض 3D','View 3D');
+   if(preview){preview.dispose();preview=null}shell.classList.remove('preview-3d');
+   const portrait=q('flPortrait'),outfit=q('flOutfit'),button=q('flInspect');
+   if(portrait)portrait.hidden=false;if(outfit)outfit.hidden=true;
+   if(button){button.setAttribute('aria-pressed','false');button.textContent=t('معاينة 3D','3D view')}
+   artwork();
   }
   function inspect(){
    if(preview){stopPreview();return}
    const T=window.THREE,host=shell.querySelector('.df-model'),canvas=document.createElement('canvas');
    const unavailable=()=>{
-    studio?.cancel();stopPreview();
-    q('flNote').textContent=t('المعاينة تحتاج إلى دعم WebGL','3D preview requires WebGL');
+    previewBlocked=true;stopPreview();
+    const note=t('المعاينة ثلاثية الأبعاد غير متاحة الآن. يمكنك الاختيار والتخصيص بالصورة.','3D preview is unavailable. You can still select and customize with artwork.');
+    artwork(note);if(studio&&q('flStudioFallback'))q('flStudioFallback').hidden=false;
    };
-   let renderer;
+   let renderer,scene,actor,cam;
    try{
-    renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
-   }catch{unavailable();return}
-   const scene=new T.Scene(),actor=F.rig(),cam=new T.PerspectiveCamera(22,1,.1,14);
+    renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!window.frontierMobile,powerPreference:'low-power'});
+    scene=new T.Scene();actor=F.rig();cam=new T.PerspectiveCamera(22,1,.1,14);
+   }catch{renderer?.dispose?.();renderer?.forceContextLoss?.();unavailable();return}
+   previewBlocked=false;
    const sun=new T.DirectionalLight(0xffefd7,2.1),rim=new T.DirectionalLight(0xcfeaff,2.4);
    sun.position.set(-2,3,3);rim.position.set(2,2,-3);
    scene.add(actor,sun,rim,new T.HemisphereLight(0xe8f5ff,0xb49681,1.05));
@@ -124,8 +145,10 @@
    const draw=()=>renderer.render(scene,cam);
    let zoom='full';
    function resize(){
-    const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
-    const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(1150000/(w*h)));
+    const compact=!!window.matchMedia?.('(max-height:600px) and (orientation:landscape), (max-width:700px) and (orientation:portrait), (max-aspect-ratio:4/5)')?.matches;
+    const inset=shell.classList.contains('editing')?0:compact?53:74;
+    const w=Math.max(1,canvas.clientWidth||host.clientWidth),h=Math.max(1,canvas.clientHeight||host.clientHeight-inset);
+    const ratio=Math.min(window.devicePixelRatio||1,2,Math.sqrt(1150000/(w*h)));
     const width=Math.round(w*ratio),height=Math.round(h*ratio);
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
     cam.aspect=w/h;
@@ -133,9 +156,9 @@
     cam.position.set(0,target+.05*z,Math.max(z,z*.51/cam.aspect));
     cam.lookAt(0,target,0);cam.updateProjectionMatrix();draw();
    }
-   let frame=0,windFrame=0,lastWind=0;
+   let frame=0,windFrame=0,lastWind=0,revision=0;
    function windPreview(now){
-    if(!prefs.motion)return;
+    if(!prefs.motion||reducedMotion())return;
     if(now-lastWind>=50&&!canvas.hidden&&!shell.hidden){
      lastWind=now;
      F.clothMotion(actor,now/1000,0,.44+.21*Math.sin(now*.0019),actor.rotation.y);
@@ -150,23 +173,27 @@
    function lost(e){e.preventDefault();unavailable()}
    canvas.addEventListener('webglcontextlost',lost);
    window.addEventListener('resize',resize);
-   host.append(canvas);
+   host.append(canvas);shell.classList.add('preview-3d');
    preview={turn,zoom(mode){zoom=mode;resize()},select(look=W.current(id)){
+    const ticket=++revision;
     q('flOutfit').value=look.base;
     if(!studio){canvas.hidden=true;q('flPortrait').hidden=false}
-    F.stance(actor,studio||draped(look)?'nawaf':id);
-    const ready=F.dress(actor,id,look);
-    ready.then(applied=>{
-     if(!applied||preview!==this)return;
-     cancelAnimationFrame(windFrame);
-     if(draped(look))windFrame=requestAnimationFrame(windPreview);
-     q('flPortrait').hidden=true;canvas.hidden=false;draw();
-     studio?.loaded(actor.userData.missingItem);
-    });
+    setPreviewState(t('تجهيز النموذج','LOADING MODEL'),t('تبقى صورة الشخصية ظاهرة أثناء التحميل.','The artwork stays visible while loading.'));
+    try{F.stance(actor,studio||draped(look)?'nawaf':id);
+     Promise.resolve(F.dress(actor,id,look)).then(applied=>{
+      if(preview!==this||ticket!==revision)return;if(!applied){unavailable();return}
+      cancelAnimationFrame(windFrame);
+      if(draped(look)&&prefs.motion&&!reducedMotion())windFrame=requestAnimationFrame(windPreview);
+      q('flPortrait').hidden=true;canvas.hidden=false;resize();
+      if(q('flStudioFallback'))q('flStudioFallback').hidden=true;
+      setPreviewState(t('نموذج تفاعلي','LIVE 3D'),t('اسحب أو استخدم أزرار التدوير.','Drag or use the rotate buttons.'));
+      studio?.loaded(actor.userData.missingItem);
+     }).catch(()=>{if(preview===this&&ticket===revision)unavailable()});
+    }catch{unavailable()}
     canvas.setAttribute('aria-label',t(profile().name+'، اسحب أو استخدم السهمين للتدوير',profile().en+', drag or use arrow keys to rotate'));
    },dispose(){
     window.removeEventListener('resize',resize);
-    canvas.removeEventListener('webglcontextlost',lost);
+    canvas.removeEventListener('webglcontextlost',lost);revision++;
     cancelAnimationFrame(windFrame);cancelAnimationFrame(frame);
     F.release(actor);renderer.dispose();renderer.forceContextLoss?.();canvas.remove();
    }};
@@ -177,45 +204,62 @@
   }
   function choose(next){
    id=next;const p=profile(),i=profiles.indexOf(p);
-   shell.style.setProperty('--accent',p.color);
-   if(!preview&&draped(W.current(id)))inspect();
+   write('frontier-character',id);shell.style.setProperty('--accent',p.color);
+   if(!preview&&!previewBlocked&&draped(W.current(id)))inspect();
    else preview?.select();
    q('flPortrait').style.backgroundPositionX=(50*i)+'%';
    q('flPortrait').classList.remove('arrive');void q('flPortrait').offsetWidth;q('flPortrait').classList.add('arrive');
    q('flHeroName').textContent=t(p.name,p.en);q('flRole').textContent=t(p.role,p.title);
+   q('flSelectedIndex').textContent=String(i+1).padStart(2,'0')+' / '+String(profiles.length).padStart(2,'0');
+   q('flPreviewName').textContent=t(p.name,p.en);
+   q('flPortrait').setAttribute('aria-label',t('صورة '+p.name,p.en+' artwork'));
    shell.querySelectorAll('[data-character]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.character===p.id)));
   }
   function home(){
    stopPreview();
    panel='';shell.dir=document.documentElement.dir;
+   const regions=[
+    ['airplane',t('مطار عرعر','ARAR AIRPORT'),t('السفر والخدمات والطائرات','Flights & terminal services')],
+    ['wave',t('الساحل','THE COAST'),t('المرافئ والاستكشاف','Harbors & exploration')],
+    ['island',t('جزيرة الديناصورات','DINOSAUR ISLAND'),t('طبيعة ومغامرات برية','Wildlife & adventure')]
+   ];
    shell.innerHTML=`<div class="df-backdrop"></div>
-    <header class="df-top"><div class="df-logo">${mark}<div><strong>${t('مغامرة البر','Desert Frontier')}</strong><small dir="ltr">${t('DESERT FRONTIER','OPEN WORLD')}</small></div></div>
-     <div class="df-tools"><button id="flTheme"></button><button id="flLang" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button></div></header>
-    <div class="df-model"><div class="df-platform" aria-hidden="true"></div><div id="flPortrait" aria-hidden="true"></div></div>
-    <div class="df-inspect">
-     <button id="flStyle">${icon('edit')}${t('تخصيص','Customize')}</button>
-     <button id="flInspect" aria-pressed="false">${t('عرض 3D','View 3D')}</button>
+    <header class="df-top"><div class="df-logo">${mark}<div><strong>${t('مغامرة البر','Desert Frontier')}</strong><small dir="ltr">DESERT FRONTIER <i></i> OPEN WORLD</small></div></div>
+     <div class="df-top-tag"><i></i>${t('عالم مفتوح · استكشف بطريقتك','OPEN WORLD · YOUR ADVENTURE')}</div>
+     <div class="df-tools"><button id="flTheme" type="button"></button><button id="flLang" type="button" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" type="button" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button></div></header>
+    <section class="df-model" aria-label="${t('معاينة الشخصية','Explorer preview')}"><div class="df-platform" aria-hidden="true"></div><div id="flPortrait" role="img"></div><div id="flStudioFallback" hidden>${t('معاينة ثابتة · خيارات التخصيص فعّالة','Artwork only · customization remains available')}</div></section>
+    <div class="df-preview-info"><span id="flPreviewState" aria-live="polite">${t('صورة الشخصية','ARTWORK')}</span><b id="flPreviewName"></b><small id="flPreviewHint"></small></div>
+    <div class="df-inspect" role="group" aria-label="${t('أدوات المعاينة','Preview controls')}">
+     <button id="flPrevious" type="button" class="df-rotate" aria-label="${t('السابق أو تدوير يساراً','Previous or rotate left')}">${icon('left')}</button>
+     <button id="flStyle" type="button">${icon('edit')}${t('تخصيص','Customize')}</button>
+     <button id="flInspect" type="button" aria-pressed="false">${t('معاينة 3D','3D view')}</button>
      <select id="flOutfit" hidden aria-label="${t('تغيير الزي','Change outfit')}">${outfits.map(key=>`<option value="${key}">${t(key==='original'?'زي الشخصية':'زي '+F.outfits[key].ar,F.outfits[key].en)}</option>`).join('')}</select>
+     <button id="flNext" type="button" class="df-rotate" aria-label="${t('التالي أو تدوير يميناً','Next or rotate right')}">${icon('right')}</button>
     </div>
-    <div class="df-roster"><div class="df-tag"><i></i>${t('اختيار الشخصية','EXPLORER SELECT')}</div>
-     <div class="df-identity"><h1 id="flHeroName"></h1><div id="flRole"></div></div>
-     <div id="flRoster" role="group" aria-label="${t('الشخصيات','Explorers')}">${profiles.map((p,i)=>`<button data-character="${p.id}" style="--tone:${p.color};--pos:${i*50}%" aria-label="${t(p.name,p.en)}"><i></i><span>${t(p.name,p.en)}</span><b>${icon('check')}</b></button>`).join('')}</div>
-    </div>
-    <div class="df-launch">
-     <div class="df-mode">
-      <svg viewBox="0 0 100 32" aria-hidden="true"><circle cx="59" cy="13" r="9"/><path d="M0 29 19 10l9 7 9-11 15 16 5-4 8 6 7-8 28 13M17 24l5-6 5 4 10-16 4 11 7 7M47 29l10-11 2 6 6 2m-2 3 9-13 3 7 8 3"/></svg>
-      <strong>${t('العالم المفتوح','Open world')}</strong>
-     </div>
-     <button class="df-name" id="flAccount">${icon('person')}<div><span></span><strong id="flName" dir="auto"></strong></div>${icon('back')}</button>
-     <button id="flServer">${icon('server')}<span>${serverName(room)}</span>${icon('back')}</button>
-     <button class="df-gold" id="flPlay"><span>${game?t('متابعة اللعب','RESUME'):t('ابدأ اللعب','PLAY')}</span>${icon('play')}</button>
-     <span id="flNote" role="status"></span>
-    </div>
+    <section class="df-roster" aria-label="${t('اختيار الشخصية','Explorer selection')}"><div class="df-tag"><i></i>${t('اختر شخصيتك','CHOOSE EXPLORER')}<b id="flSelectedIndex" dir="ltr"></b></div>
+     <div class="df-identity"><span class="df-identity-label">${t('الشخصية المختارة','SELECTED EXPLORER')}</span><h1 id="flHeroName"></h1><div id="flRole"></div></div>
+     <div id="flRoster" role="group" aria-label="${t('الشخصيات','Explorers')}">${profiles.map((p,i)=>`<button type="button" data-character="${p.id}" style="--tone:${p.color};--pos:${i*50}%" aria-label="${t(p.name,p.en)}"><i aria-hidden="true"></i><span>${t(p.name,p.en)}<small>${t(p.role,p.title)}</small></span><b aria-hidden="true">${icon('check')}</b></button>`).join('')}</div>
+     <small class="df-roster-note">${icon('ready')}${t('اختيارك محفوظ على هذا الجهاز','Your selection is saved on this device')}</small>
+    </section>
+    <section class="df-launch" aria-label="${t('دخول العالم','Enter world')}">
+     <div class="df-mode">${icon('globe')}<div><small>${t('نمط اللعب','GAME MODE')}</small><strong>${t('العالم المفتوح','Open world')}</strong></div></div>
+     <div class="df-regions"><div class="df-section-title"><strong>${t('وجهات للاستكشاف','Explore the world')}</strong><span>${t('داخل اللعبة','IN GAME')}</span></div><ul>${regions.map(([glyph,name,desc])=>`<li><i>${icon(glyph)}</i><div><b>${name}</b><small>${desc}</small></div></li>`).join('')}</ul></div>
+     <button type="button" class="df-name" id="flAccount">${icon('person')}<div><span></span><strong id="flName" dir="auto"></strong></div>${icon('back')}</button>
+     <button type="button" id="flServer">${icon('server')}<span><small>${t('غرفة اللعب','PLAY ROOM')}</small><b>${serverName(room)}</b></span>${icon('back')}</button>
+     <div id="flLaunchState" class="df-launch-status" role="status"><i></i><span>${game?t('العودة إلى عالمك','RETURN TO YOUR WORLD'):t('يبدأ الاتصال عند الدخول','CONNECT ON ENTRY')}</span></div>
+     <button type="button" class="df-gold" id="flPlay"><span>${game?t('متابعة اللعب','RESUME'):t('ابدأ اللعب','PLAY')}</span>${icon('play')}</button>
+     <span id="flNote" role="alert"></span>
+    </section>
     <div class="df-overlay" hidden><section class="df-panel" role="dialog" aria-modal="true" aria-labelledby="dfTitle"></section></div>`;
-   shell.hidden=false;theme();choose(id);
+   shell.hidden=false;theme();choose(id);if(!preview)artwork();
    window.frontierLoad(0);
    window.FrontierLand.account(q('flAccount'),name=>{nick=name});
-   q('flInspect').onclick=inspect;
+   q('flInspect').onclick=()=>{previewBlocked=false;inspect()};
+   const rotateOrChoose=step=>{
+    if(preview){preview.turn(step*.42);return}
+    choose(profiles[(profiles.indexOf(profile())+step+profiles.length)%profiles.length].id);
+   };
+   q('flPrevious').onclick=()=>rotateOrChoose(-1);q('flNext').onclick=()=>rotateOrChoose(1);
    q('flStyle').onclick=()=>customize();
    q('flOutfit').onchange=e=>{
     const saved=W.apply(id,W.changeOutfit(id,W.current(id),e.target.value));
@@ -231,14 +275,14 @@
    shell.querySelectorAll('[data-character]').forEach(b=>b.onclick=()=>choose(b.dataset.character));
    let x=null;
    const model=shell.querySelector('.df-model');
-   model.onpointerdown=e=>{x=e.clientX;model.setPointerCapture?.(e.pointerId)};
+   model.onpointerdown=e=>{if(!e.isPrimary&&e.pointerType!=='mouse')return;x=e.clientX;model.setPointerCapture?.(e.pointerId)};
    model.onpointercancel=()=>x=null;
    model.onpointermove=e=>{
     if(!preview||x===null||!e.isPrimary)return;
     preview.turn((e.clientX-x)*Math.PI*2/Math.max(180,model.clientWidth));x=e.clientX;
    };
    model.onpointerup=e=>{
-    if(!preview&&x!==null&&Math.abs(x-e.clientX)>32)choose(profiles[(profiles.indexOf(profile())+(e.clientX>x?2:1))%3].id);
+    if(!preview&&x!==null&&Math.abs(x-e.clientX)>32)rotateOrChoose(e.clientX>x?-1:1);
     x=null;
    };
   }
@@ -247,12 +291,14 @@
    // Request landscape before any async work so iPhone/iPad can honor the user gesture.
    window.requestFrontierLandscape?.();
    busy=true;
-   const btn=q('flPlay');btn.disabled=true;
+   const btn=q('flPlay'),state=q('flLaunchState'),label=btn.querySelector('span');btn.disabled=true;btn.setAttribute('aria-busy','true');
+   if(state)state.querySelector('span').textContent=t('جارٍ تجهيز الدخول…','Preparing entry…');
+   if(label)label.textContent=t('جارٍ الدخول…','JOINING…');q('flNote').textContent='';
    try{
     if(!await window.FrontierLand.enter(room))return;
     nick=window.FrontierLand.name||t('ضيف','Guest');
    }catch(e){q('flNote').textContent=window.FrontierLand.message(e.message);return}
-   finally{busy=false;btn.disabled=false}
+   finally{busy=false;btn.disabled=false;btn.setAttribute('aria-busy','false');if(label)label.textContent=game?t('متابعة اللعب','RESUME'):t('ابدأ اللعب','PLAY');if(state)state.querySelector('span').textContent=game?t('العودة إلى عالمك','RETURN TO YOUR WORLD'):t('يبدأ الاتصال عند الدخول','CONNECT ON ENTRY')}
    if(!nick)return;
    stopPreview();remember();
    if(game){
@@ -281,7 +327,7 @@
    stopPreview();
    draft={...prefs,quality:quality(),fps:fps(),name:nick,lang:window.GameI18n.get(),server:room.startsWith('public-')?room:'private',code:room.startsWith('private-')?room.slice(8):''};
    shell.querySelector('.df-overlay').hidden=false;
-   shell.querySelectorAll('.df-top,.df-launch,.df-roster,.df-inspect').forEach(o=>o.inert=true);
+   shell.querySelectorAll('.df-top,.df-launch,.df-roster,.df-inspect,.df-model,.df-preview-info').forEach(o=>o.inert=true);
    panel=page;settings();
    q('dfClose').focus({preventScroll:true});
   }
@@ -314,7 +360,8 @@
    const slider=(key,label,min,max)=>row(label,`<label class="df-slider"><input aria-label="${label}" type="range" min="${min}" max="${max}" data-slider="${key}" value="${draft[key]}" step="5"><output>${draft[key]}%</output></label>`);
    let content='';
    if(panel==='account'){
-    content=row(t('اسم اللاعب','Player name'),'<input type="text" autocomplete="nickname" maxlength="20" dir="auto" id="dfNick">')+
+    content=row(t('اسم الحساب','Account name'),'<input type="text" autocomplete="nickname" maxlength="20" dir="auto" id="dfNick" readonly>')+
+     `<p class="df-account-hint">${t('اسم الحساب مرتبط بتسجيل الدخول. استخدم زر الحساب لتسجيل الدخول أو إدارة حسابك.','Your account name comes from sign-in. Use the account button to sign in or manage your account.')}</p><button id="dfManageAccount" type="button">${icon('person')}${t('إدارة الحساب','Manage account')}</button>`+
      choices('lang',t('اللغة','Language'),[['ar','العربية'],['en','English']])+
      choices('theme',t('خلفية البداية','Lobby backdrop'),[['dunes',t('الغروب','Sunset')],['moon',t('الليل','Night')]])+
      toggle('motion',t('حركة الواجهة','Menu animation'));
@@ -342,6 +389,7 @@
     <div class="df-panel-body"><h3>${tabs.find(a=>a[0]===panel)[2]}</h3>${content}</div>
     <footer><span id="dfError" role="alert"></span><button id="dfSave" class="df-gold">${icon('check')}${t('حفظ الإعدادات','Save settings')}</button></footer>`;
    q('dfClose').onclick=close;q('dfSave').onclick=save;
+   if(q('dfManageAccount'))q('dfManageAccount').onclick=()=>q('flAccount').onclick?.();
    if(q('dfNick')){q('dfNick').readOnly=true;q('dfNick').setAttribute('aria-label',t('اسم اللاعب','Player name'));q('dfNick').value=draft.name;q('dfNick').oninput=e=>draft.name=e.target.value}
    if(q('dfCode')){
     q('dfCode').setAttribute('aria-label',t('رمز الغرفة','Room code'));
@@ -367,40 +415,47 @@
    function tool(key,title,fn){
     const b=document.createElement('button');b.className='df-head-action';b.innerHTML=icon(key);b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;header.insertBefore(b,x);
    }
-   tool('exit','شاشة البداية',()=>open('',true));
-   tool('settings','الإعدادات',()=>open('account',true));
+   tool('exit',t('شاشة البداية','Home screen'),()=>open('',true));
+   tool('settings',t('الإعدادات','Settings'),()=>open('account',true));
    resume();
    return {sync(){}};
   }
   window.openFrontierPanel=page=>open(page,true);
+  const isEditable=target=>!!target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])');
+  // Let editable controls receive their real input/composition events, then stop
+  // gameplay's window listeners at the lobby boundary. Never preempt auth dialog.
+  for(const key of ['keydown','keyup'])shell.addEventListener(key,e=>{if(!window.frontierPlaying)e.stopPropagation()});
   document.addEventListener('keydown',e=>{
-   if(window.frontierPlaying)return;
+   if(window.frontierPlaying||shell.hidden||document.getElementById('dfLand')?.open)return;
+   const editable=isEditable(e.target);
+   if(e.isComposing)return;
    if(preview&&e.target===shell.querySelector('canvas')&&e.key.startsWith('Arrow')){
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-     e.preventDefault();preview.turn(e.key==='ArrowLeft'?-.42:.42);
-    }
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();preview.turn(e.key==='ArrowLeft'?-.42:.42)}
    }
    if(e.key==='Escape'&&!busy){
     if(studio)studio.cancel();else if(panel)close();else if(preview)stopPreview();else if(game)resume();
+    e.preventDefault();e.stopPropagation();return;
    }
-   if(e.key==='Tab'&&!shell.hidden){
-    const region=panel?shell.querySelector('.df-panel'):shell;
-    const fields=[...region.querySelectorAll('button,input,select,canvas')].filter(n=>n.offsetWidth>0);
+   if(e.key==='Tab'){
+    const region=panel?shell.querySelector('.df-panel'):studio?shell.querySelector('.look'):shell;
+    const fields=[...(region?.querySelectorAll('button,input,select,canvas')||[])].filter(n=>n.offsetWidth>0&&!n.disabled&&!n.closest?.('[hidden],[inert]'));
     const index=fields.indexOf(document.activeElement);
-    if(index<0||(!e.shiftKey&&index===fields.length-1)||(e.shiftKey&&index===0)){
+    if(fields.length&&(index<0||(!e.shiftKey&&index===fields.length-1)||(e.shiftKey&&index===0))){
      e.preventDefault();fields[e.shiftKey?fields.length-1:0]?.focus();
     }
    }
-   e.stopImmediatePropagation();
+   if(!editable&&!shell.contains(e.target))e.stopPropagation();
   },true);
-  document.addEventListener('keyup',e=>{if(!window.frontierPlaying)e.stopImmediatePropagation()},true);
+  document.addEventListener('keyup',e=>{
+   if(!window.frontierPlaying&&!shell.hidden&&!document.getElementById('dfLand')?.open&&!isEditable(e.target)&&!shell.contains(e.target))e.stopPropagation();
+  },true);
   ui={bind};home();
  };
  window.createFrontierLobby=api=>ui.bind(api);
  window.frontierLoad=pct=>{
   const l=document.getElementById('load');if(!l)return;
   if(!l.querySelector('progress')){
-   l.innerHTML=`<div class="df-loading">${mark}<h1>${t('مغامرة البر','Desert Frontier')}</h1><div class="df-progress"><span></span><b></b></div><progress max="100" value="0"></progress></div>`;
+   l.innerHTML=`<div class="df-loading"><div class="df-loading-eyebrow">${icon('globe')}${t('عالم مفتوح','OPEN WORLD')}</div>${mark}<h1>${t('مغامرة البر','Desert Frontier')}</h1><div class="df-progress" role="status"><span></span><b dir="ltr"></b></div><progress aria-label="${t('تقدم تحميل اللعبة','Game loading progress')}" max="100" value="0"></progress><p class="df-load-tip">${t('استكشف المطار والساحل والجزيرة بعد الدخول.','Explore the airport, coast and island after entry.')}</p></div>`;
   }
   l.querySelector('.df-progress span').textContent=pct<90?t('تحميل العالم','Loading world'):t('تجهيز الشخصية والطرق','Preparing explorer and roads');
   l.querySelector('.df-progress b').textContent=pct+'%';l.querySelector('progress').value=pct;

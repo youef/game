@@ -5,11 +5,13 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  const models={},root=new T.Group();root.name='Survival settlement';scene.add(root);
  const loader=new T.GLTFLoader();
  const kit=window.diyar,loading=new Map();
+ const buildFinishes=window.FrontierBuildFinishes,finishesReady=buildFinishes?.prepare(T);
  function loadModel(id){
   if(models[id])return Promise.resolve(models[id]);
-  if(!loading.has(id))loading.set(id,loader.loadAsync('./assets/survival/'+id+'.glb?v='+(tools[id]?'grips1':kit[id]?'diyar1':'14')).then(({scene:model})=>{
+  if(!loading.has(id))loading.set(id,loader.loadAsync('./assets/survival/'+id+'.glb?v='+(tools[id]?'grips1':kit[id]?'diyar1':'14')).then(async({scene:model})=>{
    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
    if(tools[id])window.FieldGrips.finish(T,model,true);
+   await finishesReady;buildFinishes?.applyModel(T,model,String(id));
    return models[id]=model;
   }).finally(()=>loading.delete(id)));
   return loading.get(id);
@@ -153,6 +155,12 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  const ripples=new T.DataTexture(ripplePixels,64,64,T.RGBAFormat);
  ripples.wrapS=ripples.wrapT=T.RepeatWrapping;ripples.magFilter=T.LinearFilter;ripples.needsUpdate=true;
  const cushion=new T.MeshStandardMaterial({color:0x368e91,roughness:.84});
+ await finishesReady;
+ // Newly generated construction pieces use the same physical archive finishes.
+ buildFinishes?.applyMaterial(T,tileMat,'tile',{detailOnly:true,normalScale:.24});
+ buildFinishes?.applyMaterial(T,capMat,'rock',{detailOnly:true,bumpScale:.024});
+ buildFinishes?.applyMaterial(T,steelMat,'metal',{detailOnly:true,normalScale:.23});
+ buildFinishes?.applyMaterial(T,cushion,'fabric',{detailOnly:true,normalScale:.18,keepRoughness:true});
  const unit=new T.BoxGeometry(1,1,1);
  function block(parent,mat,x,y,z,w,h,d){
   const part=new T.Mesh(unit,mat);part.position.set(x,y,z);part.scale.set(w,h,d);parent.add(part);return part;

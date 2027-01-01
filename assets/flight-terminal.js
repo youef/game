@@ -652,7 +652,14 @@
    const car=new T.Group();car.name='Airport passenger drop-off vehicle '+(i+1);car.visible=false;g.add(car);
    const fallback=new T.Group();car.add(fallback);const mat=carMats[(i+1)%carMats.length];
    mesh(fallback,carGeo,mat,0,.63,0);mesh(fallback,cabGeo,glassCar,0,1.17,-.18);
-   for(const x of [-.90,.90])for(const z of [-1.25,1.25]){const wheel=mesh(fallback,tyreGeo,rubber,x,.35,z);wheel.rotation.z=Math.PI/2;const rim=mesh(fallback,rimGeo,chrome,x+Math.sign(x)*.1,.35,z);rim.rotation.z=Math.PI/2}
+   let wheelIndex=0;
+   for(const x of [-.90,.90])for(const z of [-1.25,1.25]){
+    const pivot=new T.Group(),roll=new T.Group(),side=Math.sign(x);pivot.name='FrontierWheelPivot '+wheelIndex;roll.name='FrontierWheelRoll '+wheelIndex++;pivot.position.set(x,.35,z);pivot.userData.frontierWheel={radius:.35,front:z>0};pivot.add(roll);fallback.add(pivot);
+    const wheel=mesh(roll,tyreGeo,rubber,0,0,0);wheel.rotation.z=Math.PI/2;
+    const rim=mesh(roll,rimGeo,chrome,side*.1,0,0);rim.rotation.z=Math.PI/2;
+    // Asymmetric hub spokes make rotation visible even on a procedural shuttle.
+    for(let k=0;k<3;k++){const spoke=box(roll,.018,.26,.028,rubber,side*.12,0,0);spoke.rotation.x=k*Math.PI/3}
+   }
    for(const x of [-.63,.63]){box(fallback,.35,.14,.05,frontLight,x,.75,2.04);box(fallback,.35,.14,.05,redLight,x,.75,-2.04)}
    dropCars.push({car,fallback,model:null,id:i?'gmc':'corolla',time:-i*57,stopped:false,visible:false,heading:0});
   }
@@ -686,7 +693,7 @@
  function updateDropCars(a,dt,viewer){
   const T=a.T;
   for(const q of a.dropCars){
-   const previous=q.time;let next=previous+dt;if(next>DROP.cycle)next-=DROP.cycle;
+   const previous=q.time,wasVisible=q.visible,oldX=q.car.position.x,oldZ=q.car.position.z,oldHeading=q.heading;let next=previous+dt;if(next>DROP.cycle)next-=DROP.cycle;
    const phase=t=>t<0?'wait':t<DROP.arrive?'arrive':t<DROP.arrive+DROP.stop?'stop':t<DROP.arrive+DROP.stop+DROP.depart?'leave':'wait';
    const sample=t=>{const mode=phase(t);if(mode==='stop')return {p:new T.Vector3(DROP.x,0,DROP.z),h:Math.PI,mode};
     if(mode==='wait')return {p:new T.Vector3(-965,0,-510),h:Math.PI/2,mode};
@@ -700,6 +707,7 @@
    if(q.visible&&!q.model&&a.vehicleProvider?.(q.id)&&(!viewer||Math.hypot(pos.p.x-viewer.x,pos.p.z-viewer.z)<220)){
     const model=a.vehicleProvider(q.id).clone(true),box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());if(size.x>.1&&size.z>.1){model.position.set(-center.x,-box.min.y,-center.z);model.scale.multiplyScalar(Math.min(1,2.30/size.x,5.12/size.z));q.car.add(model);q.model=model;q.fallback.visible=false}
    }
+   if(q.visible&&wasVisible)window.FrontierWheelMotion?.motion(q.model||q.fallback,q.car.position.x-oldX,q.car.position.z-oldZ,oldHeading,q.heading,dt);
   }
  }
  function deliver(parent){const a=instances.get(parent);if(!a?.seller)return;a.deliveryUntil=performance.now()/1000+3;a.seller.userData.flightGesture='ticket';a.delivery.visible=true;const hand=a.seller.userData.actor?.getObjectByName('Hand.L');if(hand){hand.add(a.delivery);a.delivery.position.set(.02,.04,.10);a.delivery.rotation.set(0,0,.2)}else{a.g.add(a.delivery);a.delivery.position.set(-816,BASE+1.25,-525.55);a.delivery.rotation.set(0,0,0)}}

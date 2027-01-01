@@ -44,7 +44,7 @@ window.installFreeModels=async function(api){
    const proto=new THREE.Group();proto.userData.worldModelId=id;
    if(size.x>size.z)root.rotation.y=Math.PI/2;
    if(id==='corvette'||id==='porsche')root.rotation.y+=Math.PI;
-   proto.add(root);api.registerVehicle(id,label,proto);count++;
+   proto.add(root);window.FrontierWheelMotion?.prepare(THREE,proto,id);api.registerVehicle(id,label,proto);count++;
    for(let i=0;i<(['corolla','hilux'].includes(id)?0:3);i++){
     const site=roadSite(Math.max(2,Math.hypot(size.x,size.z)*.5));if(!site)break;
     const v=mkVeh(proto,site.x,site.z,Math.atan2(site.r.tx,site.r.tz));

@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const T=require('../vendor/three.min.js');const source=fs.readFileSync(require.resolve('../assets/world-landscape-quality.js'),'utf8');
+const world=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8');
+const ctx={window:{frontierMobile:true},THREE:T,console,Uint8Array,Float32Array,Uint16Array,Math};vm.createContext(ctx);vm.runInContext(source,ctx);
+const Q=ctx.window.FrontierWorldLandscape;
+let dense=Q.biome(.95,.05,.08,.015,7,24),cliff=Q.biome(.8,.86,.1,.55,120,24),desert=Q.biome(.06,.05,.95,.02,30,24);
+assert(dense[0]>.65&&dense[1]<.13);assert(cliff[1]>.8&&cliff[0]<.02);assert(desert[2]>.9&&desert[0]<.04);
+assert.deepEqual(Array.from(Q.biome(.9,.7,.1,.3,10,20,true)),[0,0,0]);assert(Q.biome(.9,.02,.1,0,8,-1)[0]===0);assert(Q.biome(.9,.02,.1,0,-5,20).every(x=>x===0));
+const loaderCalls=[];const loader={load(url,ok,_,fail){loaderCalls.push({url,ok,fail})}};
+let shared=null;const sharedTex=new T.Texture({width:512,height:512});const archive={archiveTexture(_T,id){assert.equal(id,'grassColor');return {failed:false,subscribe(f){shared=f;return()=>{}}}}};
+const q=Q.create({T,mobile:true,loader,archive});assert.equal(loaderCalls.length,0);
+const mat=new T.MeshStandardMaterial(),old=mat.onBeforeCompile;mat.onBeforeCompile=shader=>{old.call(mat,shader);shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW2,vRockInfo;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vW2,vRockInfo; /* existing pool, coast, night lighting hooks */');shader.uniforms.poolSites={value:{}}};q.terrain(mat);
+let sh={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};mat.onBeforeCompile(sh);
+assert(sh.fragmentShader.includes('pool, coast, night lighting'));assert(sh.uniforms.poolSites);assert(sh.vertexShader.includes('attribute vec3 aWorldBiome;'));assert(sh.vertexShader.includes('vWorldBiome=aWorldBiome;'));
+for(const n of ['uLandscapeSand','uLandscapeRock','uLandscapeGrass'])assert(sh.fragmentShader.includes(n));assert(sh.fragmentShader.indexOf('sandTint')>sh.fragmentShader.indexOf('#include <roughnessmap_fragment>'));assert.equal(sh.uniforms.uLandscapeSandReady.value,0);
+q.update({wet:.8,rain:.9,cover:.3,dust:.3});assert.equal(loaderCalls.length,2);assert(loaderCalls.every(x=>x.url.includes('512.webp')));assert.equal(q.uniforms.uLandscapeWet.value,.8);assert(q.uniforms.uLandscapeWind.value>.5);assert.equal(q.uniforms.uLandscapeSnow.value,.3);
+const sand=new T.Texture({width:512,height:512});loaderCalls[0].ok(sand);loaderCalls[1].fail();shared(sharedTex);assert.equal(sh.uniforms.uLandscapeSandReady.value,1);assert.equal(sh.uniforms.uLandscapeRockReady.value,0);assert.equal(sh.uniforms.uLandscapeGrass.value,sharedTex);assert.equal(q.uniforms.uLandscapeGrassReady.value,1);
+q.update({});assert.equal(loaderCalls.length,2);q.setQuality('low');assert.equal(q.uniforms.uLandscapeRange.value.y,200);q.setQuality('ultra');assert.equal(q.uniforms.uLandscapeRange.value.y,950);
+const grassStart=world.indexOf('const GR=window.frontierMobile?24:44'),grassEnd=world.indexOf('const grass=new THREE.InstancedMesh',grassStart);let gmat=vm.runInContext(`(()=>{const landscapeQuality=window.FrontierWorldLandscape.create({T:THREE,mobile:true});${world.slice(grassStart,grassEnd)};return gmat})()`,ctx);sh={uniforms:{},vertexShader:T.ShaderLib.lambert.vertexShader,fragmentShader:T.ShaderLib.lambert.fragmentShader};gmat.onBeforeCompile(sh);assert(sh.vertexShader.includes('instanceMatrix*mvPosition'));assert(sh.vertexShader.includes('uLandscapeWind'));assert(sh.vertexShader.includes('kk*hh'));assert(sh.fragmentShader.includes('uLandscapeSnow*smoothstep'));assert(sh.uniforms.uT);assert(sh.uniforms.uLandscapeSnow);
+// Build the exact terrainTile function with a known synthetic heightfield and verify mesh geometry
+// and shared material; same implementation as running world, no procedural placement changes.
+let start=world.indexOf('function terrainTile(x0,z0,stride)'),end=world.indexOf('\nfor(let z=-HALF;',start),code=world.slice(start,end);
+const mesh=vm.runInContext(`(()=>{const cells=8,ST=4,CORE=1280,tmat=new THREE.MeshStandardMaterial();const hAt=(x,z)=>7+x*.05-z*.025;const landscapeBiome=()=>[.8,.2,.5];const paintVertex=(a,k)=>a.set([1,1,1],k*3);${code};return terrainTile(0,0,1)})()`,ctx);
+assert.equal(mesh.geometry.attributes.position.count,81);assert.equal(mesh.geometry.index.count,8*8*6);let pos=mesh.geometry.attributes.position,biome=mesh.geometry.attributes.aWorldBiome;assert(biome.normalized);assert.equal(biome.array[0],204);for(let i=0;i<pos.count;i++)assert(Math.abs(pos.getY(i)-(7+pos.getX(i)*.05-pos.getZ(i)*.025))<1e-5);
+// Verify WebP RIFF signatures and both tiers plus source scripts.
+for(const f of ['sand-color-512.webp','sand-color-1024.webp','rock-color-512.webp','rock-color-1024.webp']){const b=fs.readFileSync(path.join(__dirname,'../assets/world-archive',f));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP')}
+assert(world.includes('world-landscape-quality.js?v=land1'));assert(world.includes('landscapeQuality?.terrain(tmat)'));assert(world.includes('if(window.frontierPlaying)landscapeQuality?.update(A)'));assert(world.includes('landscapeQuality?.setQuality(mode)'));
+console.log('PASS biome slope/density/road/water/airport masking, lazy mobile asset load, shared grass, shader and failed-load fallback, wind/wet/snow hooks, quality falloff, real world terrain mesh height and topology unchanged, WebP signatures');
