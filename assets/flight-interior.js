@@ -19,6 +19,9 @@
   const leatherGrain=texture('leather',5,5);for(const m of [fabric,headrest]){if(window.FrontierAirportVisuals)window.FrontierAirportVisuals.material(T,m,'leather',{repeatX:4,repeatY:4});else{m.map=leatherGrain;m.bumpMap=leatherGrain;m.bumpScale=.0017}};window.FrontierAirportVisuals?.material(T,metal,'metal',{repeatX:3,repeatY:3})
   const weave=texture('carpet',10,42);carpet.map=weave;carpet.bumpMap=weave;carpet.bumpScale=.003;
   const runner=mat(0x30444c,.88);runner.map=weave;runner.bumpMap=weave;runner.bumpScale=.003;
+  // Optional CC0 surface materials apply asynchronously; procedural maps stay as the fallback.
+  window.FrontierAirportSurfaceTextures?.apply(T,carpet,'carpet',{repeatX:10,repeatY:42});
+  window.FrontierAirportSurfaceTextures?.apply(T,metal,'metal',{repeatX:3,repeatY:3});
   const mesh=(p,g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);o.receiveShadow=true;return o};
   const box=(p,w,h,d,m,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z);
   function rounded(w,h,d,r){
@@ -375,6 +378,28 @@
   return {root,deck,cabin,apply,camera,modes,seats,staff,resolveWalk,speak,setExperience,controlHit,get experience(){return {...experience}},get telemetry(){return telemetry},releasePassengers:now=>{if(residents){for(let i=0;i<seats.length;i++)residents.animate(seats[i],0,now/1000,i*.7,100,0);for(const p of staff)residents.animate(p.g,0,now/1000,0,100,0)}}};
 
  }
+ // Blender Institute Archive: Clouds big soft (CC0). One resized RGBA texture per quality tier,
+ // shared across all sprite materials and all aircraft instances; no request before entering the sky.
+ // Source: https://download.blender.org/archive/textures/clouds/clouds_big_soft/
+ const cloudTextureCache=new WeakMap();
+ function loadCloudTexture(T,size,ready){
+  let tiers=cloudTextureCache.get(T);if(!tiers){tiers=new Map();cloudTextureCache.set(T,tiers)}
+  let entry=tiers.get(size);
+  if(entry){if(entry.status==='ready')ready(entry.tex);else if(entry.status==='loading')entry.listeners.push(ready);return}
+  entry={status:'loading',tex:null,listeners:[ready]};tiers.set(size,entry);
+  const fallback=()=>{entry.status='error';entry.listeners.length=0};
+  try{
+   const loader=new T.TextureLoader();
+   loader.load('./assets/airport-textures/blender-clouds-big-soft-'+size+'.webp?v=clouds-cc0-1',tex=>{
+    if(entry.status!=='loading')return;
+    tex.name='Blender Institute • clouds big soft • '+size;tex.encoding=T.sRGBEncoding;
+    if(T.SRGBColorSpace!==undefined)tex.colorSpace=T.SRGBColorSpace;
+    tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;
+    tex.needsUpdate=true;entry.status='ready';entry.tex=tex;
+    for(const listener of entry.listeners.splice(0))listener(tex);
+   },undefined,fallback);
+  }catch{fallback()}
+ }
  function clouds(T,scene,doc){
   const group=new T.Group();group.name='World cloud banks';scene.add(group);group.visible=false;
   let tex=null;
@@ -383,13 +408,22 @@
    for(const [x,y,r] of puffs){const a=g.createRadialGradient(x,y,r*.17,x,y,r);a.addColorStop(0,'rgba(255,255,255,0.90)');a.addColorStop(.45,'rgba(247,250,255,0.62)');a.addColorStop(1,'rgba(222,236,248,0)');g.fillStyle=a;g.fillRect(x-r,y-r,r*2,r*2)}tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding}
   const sprites=[],locations=[],cell=280,hash=(x,z,k)=>{const n=Math.sin(x*127.1+z*311.7+k*77.17)*43758.5453;return n-Math.floor(n)};
   for(let i=0;i<147;i++){const m=new T.SpriteMaterial({color:0xf3f7ff,map:tex,opacity:.69,transparent:true,depthWrite:false,fog:false});const p=new T.Sprite(m);p.visible=false;group.add(p);sprites.push(p)}
-  let gx=Infinity,gz=Infinity;
+  let gx=Infinity,gz=Infinity,cloudRequested=false,cloudSource='procedural';
+  function requestPhotoCloud(){
+   if(cloudRequested||!doc||typeof T.TextureLoader!=='function')return;
+   cloudRequested=true;const size=window.frontierMobile?512:1024;
+   loadCloudTexture(T,size,loaded=>{
+    const fallback=tex;tex=loaded;cloudSource='blender-'+size;
+    for(const sprite of sprites){sprite.material.map=loaded;sprite.material.needsUpdate=true}
+    if(fallback&&fallback!==loaded)fallback.dispose();
+   });
+  }
   function populate(x,z){
    const a=Math.floor(x/cell),b=Math.floor(z/cell);if(a===gx&&b===gz)return;gx=a;gz=b;locations.length=0;let n=0;
    for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
     const cx=a+i,cz=b+j;const px=(cx+.25+.5*hash(cx,cz,0))*cell,pz=(cz+.2+.6*hash(cx,cz,1))*cell,y=365+hash(cx,cz,2)*355,r=100+hash(cx,cz,3)*92;
     locations.push({x:px,z:pz,y,r});
-    for(let k=0;k<3;k++){const o=sprites[n++];o.visible=true;o.position.set(px+(k-1)*r*.58,y+(hash(cx,cz,k+5)-.5)*42,pz+(hash(cx,cz,k+9)-.5)*r*.5);o.scale.set(r*(1.5+hash(cx,cz,k+12)*.52),r*(.54+hash(cx,cz,k+17)*.32),1)}
+    for(let k=0;k<3;k++){const o=sprites[n++];o.visible=true;o.position.set(px+(k-1)*r*.58,y+(hash(cx,cz,k+5)-.5)*42,pz+(hash(cx,cz,k+9)-.5)*r*.5);o.scale.set(r*(1.5+hash(cx,cz,k+12)*.52),r*(.54+hash(cx,cz,k+17)*.32),1);o.material.rotation=(hash(cx,cz,k+24)-.5)*.32+(hash(cx,cz,k+28)>.56?Math.PI:0)}
    }
   }
   function density(x,y,z){
@@ -397,11 +431,11 @@
    return d;
   }
   function update(x,y,z,light=.9,cover=.35){
-   group.visible=y>110;populate(x,z);const c=clamp(light,.17,1);
+   group.visible=y>110;if(group.visible)requestPhotoCloud();populate(x,z);const c=clamp(light,.17,1);
    for(const s of sprites){s.material.color.setRGB(.94*c,.97*c,c);s.material.opacity=clamp(.55+cover*.22,.45,.78)}
    return density(x,y,z);
   }
-  return {group,update,density,locations};
+  return {group,update,density,locations,get textureSource(){return cloudSource}};
  }
  window.FrontierFlightInterior={create,clouds,modes,isInteriorView};
 })();

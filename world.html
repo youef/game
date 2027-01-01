@@ -127,12 +127,14 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <link rel="stylesheet" href="./assets/play-hud.css?v=snowhud17">
 <link rel="stylesheet" href="./assets/garage.css?v=hilux20">
 <link rel="stylesheet" href="./assets/hud-icons.css?v=icons21">
-<script src="./assets/airport-landscape.js?v=airport35"></script>
-<script src="./assets/flight-interior.js?v=airport35-pro1"></script>
-<script src="./assets/flight-terminal.js?v=airport35-pro1"></script>
+<script src="./assets/airport-surface-textures.js?v=cc0-1"></script>
+<script src="./assets/airport-landscape.js?v=airport35-cc0"></script>
+<script src="./assets/flight-interior.js?v=airport35-pro1-cc0"></script>
+<script src="./assets/flight-terminal.js?v=airport35-pro1-cc0"></script>
 <script src="./assets/airport-public-activities.js?v=airportpro1"></script>
-<script src="./assets/airport-service-hub.js?v=airportpro1"></script>
-<script src="./assets/airport.js?v=airport35-pro1"></script>
+<script src="./assets/airport-service-hub.js?v=airportpro1-cc0"></script>
+<script src="./assets/airport-ground-crew.js?v=crew1"></script>
+<script src="./assets/airport.js?v=airport35-pro1-cc0"></script>
 <link rel="stylesheet" href="./assets/airport.css?v=airport35-pro1">
 </head><body>
 <canvas id="cv"></canvas>
@@ -384,6 +386,8 @@ const roads=[
 ];
 for(const i of [2,4,5,7,8])roads[i].kind='highway';
 cityStreet.kind='urban';
+// Public game airport connectors: broader divided approaches without changing their alignment.
+roads[13].kind=roads[14].kind='airport';
 
 const cityOffset=v=>Math.abs(v-48*Math.round(v/48));
 function cityLane(x,z){
@@ -396,7 +400,7 @@ function inCityGate(p){return Math.max(Math.abs(p.x-CITY.x),Math.abs(p.z-CITY.z)
 // merge R1 = S->J->shore into one driving line when both exist
 // ROADBED_V2: terrain and pavement share one final profile
 const ROAD_CELL=24,ROAD_QUERY=48,ROAD_LIFT=.14,ROAD_CROWN=.08;
-const roadWidth=R=>R.kind==='highway'?12:R.kind==='urban'?9:6,RG=new Map();
+const roadWidth=R=>R.kind==='highway'?12:R.kind==='airport'?9:R.kind==='urban'?9:6,RG=new Map();
 
 // First calculate the complete road profile against the original terrain.
 // Only after road heights are final do we blend the terrain shoulders.
@@ -1143,7 +1147,7 @@ function roadPaint(kind,W){
   else for(let y=0;y<h;y+=h/dash)ctx.fillRect(xx,y,width*px,h/dash*.44);
  };
  // Dark wheel paths and a sealed shoulder outside the running lanes.
- const fast=kind==='highway',edge=W-(fast?1.55:kind==='urban'?1.15:.65);
+ const fast=kind==='highway'||kind==='airport',edge=W-(fast?1.25:kind==='urban'?1.15:.65);
  for(const side of [-1,1]){
   line(side*(edge+W)/2,W-edge,'rgba(20,24,30,.26)');
   line(side*edge,.18,'#fff9e6');
@@ -1169,7 +1173,7 @@ function roadOpening(p){
 }
 const routeTitles=[
  ['ملتقى الوادي','Valley Junction'],['الشاطئ','Beach'],['قمة كثيب','Dune Summit'],
- ['الطريق الغربي','West Road'],['المدينة الحديثة','City'],['المطلات','Lookouts'],['غرب المدينة','West Gate'],['درب الشمال','Northern Pass'],['بوابة المدينة الغربية','West City Gate'],['طريق السفوح','Foothills'],['المخيم','Camp'],['طريق السفوح','Foothills'],['جنوب البحيرة','South Lake'],['مطار عرعر الدولي','Arar International Airport']
+ ['الطريق الغربي','West Road'],['المدينة الحديثة','City'],['المطلات','Lookouts'],['غرب المدينة','West Gate'],['درب الشمال','Northern Pass'],['بوابة المدينة الغربية','West City Gate'],['طريق السفوح','Foothills'],['المخيم','Camp'],['طريق السفوح','Foothills'],['جنوب البحيرة','South Lake'],['مطار عرعر الدولي','Arar International Airport'],['مطار الواحة الإقليمي','Al-Waha Regional Airport']
 ];
 roads.forEach((rd,i)=>{rd.number=i+1;rd.limit=rd.kind==='highway'?110:rd.kind==='urban'?80:70});
 function driveLabel(v,near){

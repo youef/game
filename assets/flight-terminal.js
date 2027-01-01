@@ -66,8 +66,8 @@
  // Render and collision are sourced from the exact same fictional public rail segments.
  // Game-only abstract boundaries: outside the generated airfields and a public/airside divider.
  // These are fictional gameplay barriers, not surveyed real airport arrangements.
- const HOME_FENCES=[[-837.6,-863,-837.6,-516],[-837.6,-504,-837.6,-317],[-837.6,-863,-641,-863],[-641,-863,-641,-317],[-837.6,-317,-641,-317],[-773.5,-863,-773.5,-317]];
- const REGIONAL_FENCES=[[760,-836,760,-344],[760,-836,932,-836],[760,-344,932,-344],[932,-836,932,-497],[932,-483,932,-344],[850,-836,850,-344]];
+ const HOME_FENCES=[[-839.3,-863,-839.3,-520.5],[-839.3,-499.5,-839.3,-317],[-839.3,-863,-641,-863],[-641,-863,-641,-317],[-839.3,-317,-641,-317],[-773.5,-863,-773.5,-317]];
+ const REGIONAL_FENCES=[[760,-836,760,-344],[760,-836,932,-836],[760,-344,932,-344],[932,-836,932,-501],[932,-479,932,-344],[850,-836,850,-344]];
  const FENCES=[...HOME_FENCES,...REGIONAL_FENCES];
  function buildBoundary(T,parent,segments,ground=()=>BASE){
   const g=new T.Group();g.name='Fictional airport perimeter barrier';parent.add(g);
@@ -140,7 +140,7 @@
  for(let row=0;row<3;row++)for(let i=0;i<9;i++)if((i+row*3)%5!==1)walls.push([-812.1+i*2.8,-476+row*13.3,2.38,5.18]);
  // Lounge furniture footprints match the visible models.
  for(const zz of [-531.3,-528.0])walls.push([-796.2,zz,1.14,2.58],[-798.5,zz,.94,.88]);
- walls.push([-812,-501,12.6,1.15],[-827,-488,3.4,3.4],[-816,-525,4.65,1.17],[-805,-524.4,6.1,2.3],[-809,-569.1,1.3,.87]);
+ walls.push([-837.1,-519,.70,.70],[-837.1,-501,.70,.70],[-812,-501,12.6,1.15],[-827,-488,3.4,3.4],[-816,-525,4.65,1.17],[-805,-524.4,6.1,2.3],[-809,-569.1,1.3,.87]);
  function protect(p,r,from=null){
   const safeHalf=Math.max(.35,BRIDGE.half-r-.085),end=BRIDGE.end-r-.06;
   const before=from&&onBridge(from.x,from.z,from.y),entered=onBridge(p.x,p.z,from?.y);
@@ -224,6 +224,9 @@
    ctx.fillStyle='#a9b1b4';ctx.fillRect(0,0,256,2);ctx.fillRect(0,0,2,256);ctx.fillStyle='#f1f4f3';ctx.fillRect(2,2,252,1);ctx.fillRect(2,2,1,252);
    const map=new T.CanvasTexture(tile);map.encoding=T.sRGBEncoding;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(24,45);map.anisotropy=4;floor.map=map;floor.roughness=.32;
   }
+  // Source marble applied after the original procedural fallback has been created.
+  const archive=window.FrontierAirportSurfaceTextures;archive?.apply(T,floor,"marble",{repeatX:8,repeatY:18,tint:0xffffff,normalStrength:.23,roughness:.59});
+  archive?.apply(T,chrome,"metal",{color:false,repeatX:2,repeatY:2,normalStrength:.12});archive?.apply(T,fascia,"metal",{color:false,repeatX:7,repeatY:7,normalStrength:.14});
   const mesh=(p,geo,mat,x,y,z)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.receiveShadow=true;p.add(o);return o};
   const box=(p,w,h,d,mat,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),mat,x,y,z);
   const b=(...a)=>box(g,...a);
@@ -370,6 +373,7 @@
   const loungeMat=m(0x335649,.72),loungePiping=m(0x8a9f8c,.63),loungeRug=m(0x43585b,.91);
   visuals?.material(T,loungeMat,'leather',{repeatX:2,repeatY:2});
   const sofaSeat=rounded(1.12,.24,.94,.12),sofaBack=rounded(1.12,.61,.25,.12),sofaArm=rounded(.19,.56,.98,.075),teaTable=rounded(.94,.10,.88,.08);
+  archive?.apply(T,loungeRug,"carpet",{repeatX:3,repeatY:4,normalStrength:.35});
   const carpet=b(4.35,.025,5.9,loungeRug,-797.6,BASE+.017,-529.6);carpet.name='Premium lounge carpet';
   for(const zz of [-531.3,-528.0]){
    for(const z of [zz-.57,zz+.57]){
@@ -494,33 +498,37 @@
 
   // Original public forecourt. No real-world airport operational map is reconstructed.
   const road=m(0x343d43,.89),pavement=m(0xb8b8b0,.62),plantSoil=m(0xc1ad8b,.96),leaf=m(0x4e7248,.84),leaf2=m(0x77965e,.78),trunk=m(0x89775a,.95);
-  window.FrontierAirportVisuals?.material(T,road,'asphalt',{repeatX:.9,repeatY:8});window.FrontierAirportVisuals?.material(T,pavement,'concrete',{repeatX:.8,repeatY:5});
+  window.FrontierAirportVisuals?.material(T,road,'asphalt',{repeatX:.9,repeatY:8});window.FrontierAirportVisuals?.material(T,pavement,'concrete',{repeatX:.8,repeatY:5});archive?.apply(T,road,'wet');archive?.apply(T,pavement,'wet');
   const lotX=-801,lotZ=-462;
   function roundedPad(x,z,w,d,r,mat,y=BASE+.012){
    const s=new T.Shape();s.moveTo(-w/2+r,-d/2);s.lineTo(w/2-r,-d/2);s.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);
    s.lineTo(w/2,d/2-r);s.quadraticCurveTo(w/2,d/2,w/2-r,d/2);s.lineTo(-w/2+r,d/2);s.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);s.lineTo(-w/2,-d/2+r);s.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);
    const o=mesh(g,new T.ShapeGeometry(s,8),mat,x,y,z);o.rotation.x=-Math.PI/2;return o;
   }
-  function ribbon(points,w,mat,y=BASE+.028){
+  function ribbon(points,w,mat,y=BASE+.028,offset=0,dashed=false){
    const curve=new T.CatmullRomCurve3(points.map(p=>v(p[0],y,p[1])),false,'centripetal');const n=Math.max(20,Math.ceil(curve.getLength()/1.5)),verts=[],index=[];
-   for(let i=0;i<=n;i++){const p=curve.getPoint(i/n),t=curve.getTangent(i/n),dx=t.z*w/2,dz=-t.x*w/2;verts.push(p.x+dx,y,p.z+dz,p.x-dx,y,p.z-dz);if(i<n){const k=2*i;index.push(k,k+1,k+2,k+1,k+3,k+2)}}
+   for(let i=0;i<=n;i++){const p=curve.getPoint(i/n),t=curve.getTangent(i/n),dx=t.z*w/2,dz=-t.x*w/2;const x=p.x+t.z*offset,z=p.z-t.x*offset;verts.push(x+dx,y,z+dz,x-dx,y,z-dz);if(i<n&&(!dashed||Math.floor(i/3)%2===0)){const k=2*i;index.push(k,k+1,k+2,k+1,k+3,k+2)}}
    const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setIndex(index);geom.computeVertexNormals();mat.side=T.DoubleSide;return mesh(g,geom,mat,0,0,0);
   }
   // The existing game road ends at the left-hand junction; street and plaza meet it at grade.
-  ribbon([[-838,-510],[-833.6,-510],[-832.7,-520],[-833.2,-540],[-833.4,-560],[-833.2,-578]],7.35,road).name='Public terminal drop-off drive';
-  ribbon([[-834,-510],[-832,-496],[-832,-485],[-825,-484],[-819,-484]],7.0,road).name='Public car park approach';
-  ribbon([[-832,-485],[-832,-458],[-826,-443],[-815,-439],[-795,-439],[-780,-443],[-778,-459],[-781,-477],[-795,-484],[-819,-484]],5.4,road).name='Original continuous parking loop';
-  roundedPad(-827,-550,7.9,65,2.0,pavement,BASE+.033).name='Pedestrian frontage';
+  const dropDrive=[[-838,-510],[-834.8,-510],[-834.3,-520],[-834.5,-540],[-834.5,-560],[-834.4,-578]];
+  const parkingApproach=[[-834,-510],[-832,-496],[-832,-485],[-825,-484],[-819,-484]];
+  const parkingLoop=[[-832,-485],[-832,-458],[-826,-443],[-815,-439],[-795,-439],[-780,-443],[-778,-459],[-781,-477],[-795,-484],[-819,-484]];
+  for(const [points,width,name] of [[dropDrive,9.2,'Public terminal drop-off drive'],[parkingApproach,8.8,'Public car park approach'],[parkingLoop,7.3,'Original continuous parking loop']]){
+   ribbon(points,width,road).name=name;
+   for(const side of [-1,1])ribbon(points,.12,white,BASE+.047,side*(width/2-.31)).name=name+' edge marking';
+   ribbon(points,.13,white,BASE+.049,0,true).name=name+' lane divider';
+  }
+  roundedPad(-826.3,-550,6.7,65,2.0,pavement,BASE+.033).name='Pedestrian frontage';
   roundedPad(lotX,lotZ,42,42,5,road,BASE+.021).name='Rounded public parking court';
-  const ring=mesh(g,new T.RingGeometry(2.5,6.5,48),road,-827,BASE+.039,-488);ring.rotation.x=-Math.PI/2;ring.name='Fictional public roundabout';
+  const ring=mesh(g,new T.RingGeometry(2.5,7.8,64),road,-827,BASE+.039,-488);ring.rotation.x=-Math.PI/2;ring.name='Fictional public roundabout';
   roundedPad(-827,-488,4.5,4.5,2.2,plantSoil,BASE+.052);
   for(let i=0;i<24;i++){const a=i*Math.PI/12;const rot=new T.Quaternion().setFromAxisAngle(up,-a);ib(.24,.13,.57,i%2?gold:rubber,-827+2.39*Math.cos(a),BASE+.09,-488+2.39*Math.sin(a),rot)}
-  ic(.23,3.8,chrome,-822.9,BASE+1.9,-490.5);b(4.8,1.6,.16,blue,-822.9,BASE+3.9,-490.5);
-  if(doc){const c=doc.createElement('canvas');c.width=768;c.height=256;const ct=c.getContext('2d');ct.fillStyle='#165d47';ct.fillRect(0,0,768,256);ct.fillStyle='#fff';ct.textAlign='center';ct.font='bold 46px Arial';ct.fillText('المدينة  •  CITY',384,68);ct.font='bold 35px Arial';ct.fillText('← المطار   AIRPORT',384,157);ct.strokeStyle='#fff';ct.lineWidth=5;ct.strokeRect(8,8,752,240);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;mesh(g,new T.PlaneGeometry(4.7,1.5),new T.MeshBasicMaterial({map:t,side:T.DoubleSide}),-822.9,BASE+3.9,-490.4)}
+  ic(.23,3.8,chrome,-818.2,BASE+1.9,-492.1);b(4.8,1.6,.16,blue,-818.2,BASE+3.9,-492.1);
+  if(doc){const c=doc.createElement('canvas');c.width=768;c.height=256;const ct=c.getContext('2d');ct.fillStyle='#165d47';ct.fillRect(0,0,768,256);ct.fillStyle='#fff';ct.textAlign='center';ct.font='bold 46px Arial';ct.fillText('المدينة  •  CITY',384,68);ct.font='bold 35px Arial';ct.fillText('← المطار   AIRPORT',384,157);ct.strokeStyle='#fff';ct.lineWidth=5;ct.strokeRect(8,8,752,240);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;mesh(g,new T.PlaneGeometry(4.7,1.5),new T.MeshBasicMaterial({map:t,side:T.DoubleSide}),-818.2,BASE+3.9,-492.0)}
   // Alternating curb units and dashed directional markings, instanced rather than separate draw calls.
-  for(let z=-579;z<=-519;z+=1.35)ib(.28,.11,1.30,(Math.round((z+579)/1.35)%2)?gold:rubber,-830.5,BASE+.08,z);
-  for(let z=-574;z<=-524;z+=5)ib(.11,.012,2.6,white,-834.1,BASE+.043,z);
-  for(const z of [-550,-532])for(let j=0;j<7;j++)ib(6.2,.012,.25,white,-833.45,BASE+.052,z-2.1+j*.70);
+  for(let z=-579;z<=-519;z+=1.35)ib(.28,.11,1.30,(Math.round((z+579)/1.35)%2)?gold:rubber,-829.7,BASE+.08,z);
+  for(const z of [-550,-532])for(let j=0;j<7;j++)ib(8.3,.012,.25,white,-834.2,BASE+.052,z-2.1+j*.70);
   for(let row=0;row<3;row++){
    const z=-476+row*13.3;
    for(let i=0;i<=9;i++)ib(.065,.012,5.3,white,-813.5+i*2.8,BASE+.035,z);
@@ -570,10 +578,10 @@
   // Continuous fictional perimeter rendered from the same swept collision segments.
   buildBoundary(T,g,HOME_FENCES,groundProvider||(()=>BASE));
   // The single public entrance is framed by an original welcoming gateway, not a checkpoint.
-  for(const z of [-515.8,-504.2]){ic(.46,3.8,pearl,-837.1,BASE+1.9,z);ic(.70,.22,chrome,-837.1,BASE+.11,z)}
-  b(1.0,.35,12.1,fascia,-837.1,BASE+3.95,-510);
+  for(const z of [-519,-501]){ic(.46,3.8,pearl,-837.1,BASE+1.9,z);ic(.70,.22,chrome,-837.1,BASE+.11,z)}
+  b(1.0,.35,19.0,fascia,-837.1,BASE+3.95,-510);
   if(doc){
-   const c=doc.createElement('canvas');c.width=768;c.height=120;const a=c.getContext('2d');a.fillStyle='#274258';a.fillRect(0,0,768,120);a.textAlign='center';a.fillStyle='#fff';a.font='bold 42px Arial';a.fillText('أهلاً بكم  •  WELCOME',384,74);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const o=mesh(g,new T.PlaneGeometry(9.2,.85),new T.MeshBasicMaterial({map:t,side:T.DoubleSide}),-837.67,BASE+3.52,-510);o.rotation.y=-Math.PI/2;
+   const c=doc.createElement('canvas');c.width=768;c.height=120;const a=c.getContext('2d');a.fillStyle='#274258';a.fillRect(0,0,768,120);a.textAlign='center';a.fillStyle='#fff';a.font='bold 42px Arial';a.fillText('أهلاً بكم  •  WELCOME',384,74);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const o=mesh(g,new T.PlaneGeometry(13.6,.85),new T.MeshBasicMaterial({map:t,side:T.DoubleSide}),-837.67,BASE+3.52,-510);o.rotation.y=-Math.PI/2;
   }
   const signStone=m(0x202a32,.27);
   b(12.6,.28,1.15,pearl,-812,BASE+.14,-501).name='Airport name monument plinth';
@@ -639,7 +647,7 @@
   if(residents){seller=residents.create('man',917,{top:'long',shirt:'#e7e1ce',pants:'#263e3a',bottom:'cargo',headwear:'off',outer:'off',scarf:'off',hair:'fade'});seller.name='Airport cafe seller';seller.position.set(-816,BASE,-524.0);seller.rotation.y=Math.PI;g.add(seller);people.push({p:seller,luggage:{g:{visible:false},wheels:[]},stationary:true,staff:true,phase:.8,pace:0,loaded:false});delivery=new T.Group();delivery.name='Cafe purchase delivery';delivery.visible=false;box(delivery,.22,.27,.13,coffeePaper,0,.135,0);mesh(delivery,new T.TorusGeometry(.075,.012,6,16,Math.PI),crust,0,.276,0);delivery.position.set(-816,BASE+1.25,-525.55);g.add(delivery)}
   const dropCars=[];
   const inCurve=new T.CatmullRomCurve3([[-965,-510],[-914,-510],[-865,-510],[-841,-510],[-834,-511],[-832.85,-520],[DROP.x,DROP.z]].map(([x,z])=>v(x,0,z)),false,'centripetal');
-  const outCurve=new T.CatmullRomCurve3([[DROP.x,DROP.z],[-832.85,-560],[-833.1,-571],[-834.7,-572],[-835.35,-568],[-835.35,-540],[-835.3,-520],[-834,-510],[-841,-510],[-866,-510],[-965,-510]].map(([x,z])=>v(x,0,z)),false,'centripetal');
+  const outCurve=new T.CatmullRomCurve3([[DROP.x,DROP.z],[-832.85,-560],[-833.1,-571],[-834.7,-572],[-836.3,-568],[-836.3,-540],[-836.1,-520],[-834,-510],[-841,-510],[-866,-510],[-965,-510]].map(([x,z])=>v(x,0,z)),false,'centripetal');
   for(let i=0;i<2;i++){
    const car=new T.Group();car.name='Airport passenger drop-off vehicle '+(i+1);car.visible=false;g.add(car);
    const fallback=new T.Group();car.add(fallback);const mat=carMats[(i+1)%carMats.length];

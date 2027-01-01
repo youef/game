@@ -150,6 +150,10 @@
   const g=new T.Group(),m=(c,rough=.55,metal=0)=>new T.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
   const white=m(0xf4f6f9,.27,.24),navy=m(0x075d42,.32,.25),wing=m(0xb7c0cb,.39,.48),dark=m(0x172432,.42,.17),black=m(0x191b20,.8),metal=m(0x797f86,.35,.8),glass=m(0x13283d,.17,.34),gold=m(0xd9b54c,.36,.34);
   const visual=window.FrontierAirportVisuals;for(const mat of [white,navy])visual?.material(T,mat,'paint',{repeatX:4,repeatY:2});for(const mat of [wing,metal])visual?.material(T,mat,'metal',{repeatX:3,repeatY:3});
+  const archive=window.FrontierAirportSurfaceTextures;
+  // Preserve the painted livery; use the original metallic micro-surface under it.
+  for(const mat of [white,navy])archive?.apply(T,mat,'metal',{color:false,repeatX:4,repeatY:12,normalStrength:.07,roughness:.43});
+  for(const mat of [wing,metal])archive?.apply(T,mat,'metal',{repeatX:3,repeatY:3,tint:0xffffff,normalStrength:.19,roughness:.68});
   const mesh=(geo,mat,x=0,y=0,z=0,parent=g)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
   const box=(a,b,c,mt,x,y,z,p=g)=>mesh(new T.BoxGeometry(a,b,c),mt,x,y,z,p);
   const lathe=(profile,mat,x,y,z,parent=g)=>{const o=mesh(new T.LatheGeometry(profile.map(a=>new T.Vector2(...a)),48),mat,x,y,z,parent);o.rotation.x=Math.PI/2;return o};
@@ -160,12 +164,12 @@
   const zs=[...new Set([...profile.map(a=>a[1]),doorZ0,doorZ1])].sort((a,b)=>a-b),angles=[...new Set([...Array.from({length:65},(_,i)=>i*Math.PI*2/64),angle0,angle1])].sort((a,b)=>a-b);
   function rad(z){let i=1;while(i<profile.length-1&&profile[i][1]<z)i++;const [a,l]=profile[i-1],[b,h]=profile[i];return lerp(a,b,clamp((z-l)/(h-l),0,1))}
   function skinPoint(z,a,offset=0){const r=rad(z)+offset;return [r*Math.sin(a),4.2-r*Math.cos(a),z]}
-  const pts=[],outer=[],doorFaces=[];for(const z of zs)for(const a of angles)pts.push(...skinPoint(z,a));
+  const pts=[],skinUV=[],outer=[],doorFaces=[];for(const z of zs)for(const a of angles){pts.push(...skinPoint(z,a));skinUV.push(a/(Math.PI*2),(z-zs[0])/(zs.at(-1)-zs[0]));}
   for(let j=0;j<zs.length-1;j++)for(let i=0;i<angles.length-1;i++){
    const a=j*angles.length+i,b=a+angles.length,door=zs[j]>=doorZ0-1e-6&&zs[j+1]<=doorZ1+1e-6&&angles[i]>=angle0-1e-6&&angles[i+1]<=angle1+1e-6;
    (door?doorFaces:outer).push(a,a+1,b,a+1,b+1,b);
   }
-  function shellGeom(indices){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setIndex(indices);geo.computeVertexNormals();return geo}
+  function shellGeom(indices){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(skinUV,2));geo.setIndex(indices);geo.computeVertexNormals();return geo}
   white.side=T.DoubleSide;const fuselage=mesh(shellGeom(outer),white);fuselage.name='Fuselage with real boarding opening';fuselage.userData.innerHide=true;
   const boardingDoor=new T.Group();boardingDoor.name='boarding-door';boardingDoor.userData.innerHide=true;g.add(boardingDoor);mesh(shellGeom(doorFaces),white,0,0,0,boardingDoor);
   function doorTrim(a,b,mat,parent=g,r=.025){const av=new T.Vector3(...a),bv=new T.Vector3(...b),d=bv.clone().sub(av),o=mesh(new T.CylinderGeometry(r,r,d.length(),8),mat,0,0,0,parent);o.position.copy(av.add(bv).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());o.userData.innerHide=true}
@@ -296,6 +300,8 @@
   const m=(c,rough=1,extra={})=>new T.MeshStandardMaterial({color:c,roughness:rough,...extra});
   const asphalt=m(0x303941,.86),concrete=m(0xa1a7a9,.91),shoulder=m(0x747d7c),white=m(0xf5f6ef),yellow=m(0xe7b84e),roof=m(0xd8dfe1,.42),glass=m(0x597a8d,.18,{metalness:.45}),pillar=m(0xc1c9cf),dark=m(0x223a4c),warm=m(0xf7d299,.42,{emissive:0xffb956,emissiveIntensity:.45});
   const visual=window.FrontierAirportVisuals;visual?.material(T,asphalt,'asphalt',{repeatX:.85,repeatY:24});visual?.material(T,concrete,'concrete',{repeatX:.9,repeatY:14});
+  const archive=window.FrontierAirportSurfaceTextures;for(const mat of [asphalt,concrete])archive?.apply(T,mat,'wet');archive?.apply(T,roof,'metal',{color:false,repeatX:4,repeatY:4,normalStrength:.13});
+
   const mesh=(geo,mat,x,y,z)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.receiveShadow=true;root.add(o);return o};
   const box=(w,h,d,mat,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),mat,x,y,z);
   const pad=(x,z,w,d,mat,y=groundHeight)=>box(w,.08,d,mat,x,y-.04,z);
@@ -353,7 +359,7 @@
    const api=window.FrontierRegionalScene;
    if(api&&lastDistance<780&&!group){group=api.build(T,doc,regional);scene.add(group);buildCount++;return}
    if(!api&&!loading&&doc.head&&performance.now()>=retryAt){
-    loading=true;const script=doc.createElement('script');script.src='./assets/regional-airport-scene.js?v=regional35-pro1';script.async=true;
+    loading=true;const script=doc.createElement('script');script.src='./assets/regional-airport-scene.js?v=regional35-pro1-cc0';script.async=true;
     script.onload=()=>{loading=false;ensure()};script.onerror=()=>{loading=false;retryAt=performance.now()+10000;script.remove?.()};doc.head.append(script)
    }
   }
@@ -366,6 +372,7 @@
  function create(c){
   const {T,scene,S,player,cam,ground,clear,msg,ready}=c,doc=document;
   let airport=null,landscape=null,interiors=null,clouds=null;
+  const groundCrew=window.FrontierAirportGroundCrew?.create({T,scene,residents:c.residents,ground,onCaption:text=>msg(text)});
   const plane=geometry(T,true,doc);scene.add(plane);
   const regionalWorld=regionalStreamer(T,scene,doc);
   function ensureAirport(){if(!airport){airport=build(T,scene,doc,c.residents,c.vehicleProvider,c.ground);landscape=window.FrontierAirportVisuals?.create(T,airport,{ground,mobile:!!window.frontierMobile})}}
@@ -518,8 +525,8 @@
    const journeyText='برج اللعبة • '+dest.name+' · '+phase+' · '+(mission.arrived?'رحلة مكتملة':distance+' م')+' · '+((c.weather?.()?.rain||0)>.4?'مطر':(c.weather?.()?.snow||0)>.4?'ثلج':'طقس مستقر')+(role==='crew'?' · ضيافة '+serviceCount+'/3':'');if(travelUI.textContent!==journeyText)travelUI.textContent=journeyText;
   }
   function update(dt){
-   const homeDistance=Math.hypot(S.x-X,S.z-Z);if(homeDistance<820&&!airport)ensureAirport();
-   regionalWorld.update(dt,S);const weather=c.weather?.()||{};landscape?.update(dt,S,weather,performance.now()/1000);window.FrontierAirportVisuals?.weather(weather);
+   const homeDistance=Math.hypot(S.x-X,S.z-Z);if(homeDistance<820||Math.hypot(S.x-regional.x,S.z-regional.z)<690||active)window.FrontierAirportSurfaceTextures?.activate();if(homeDistance<820&&!airport)ensureAirport();
+   regionalWorld.update(dt,S);groundCrew?.update(dt,st,S,performance.now()/1000);const weather=c.weather?.()||{};landscape?.update(dt,S,weather,performance.now()/1000);window.FrontierAirportVisuals?.weather(weather);window.FrontierAirportSurfaceTextures?.weather(weather);
    const missionNearby=(!drillDone&&nearDrill())||rescueStage===0&&rescueNear()||rescueStage===1&&nearDelivery();
    rescue.hidden=active||!ready()||!missionNearby;
    missionHint.hidden=rescue.hidden;

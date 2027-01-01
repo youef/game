@@ -1,0 +1,52 @@
+const assert=require('node:assert/strict');
+global.window=global;
+const T=require('../vendor/three.min.js');
+require('../assets/airport-ground-crew.js');
+const API=FrontierAirportGroundCrew,captions=[],world=new T.Scene();
+const game=API.create({T,scene:world,ground:()=>4.26,onCaption:(line,stage,site)=>captions.push({line,stage,site})});
+assert.equal(game.group.visible,false);assert.equal(game.group.children.length,0);
+const home={x:-755.8,z:-588,y:4.26,grounded:true,atGate:true,taxi:false,speed:0};
+const untouched=JSON.stringify(home);
+let state=game.update(.05,home,{x:0,z:0,y:4.26},0);assert.equal(state.visible,false);assert.equal(game.group.children.length,0);
+state=game.update(.05,home,home,.1);assert.equal(state.stage,'welcome');assert.equal(game.group.children.length,1);assert.equal(captions.length,1);
+assert.equal(JSON.stringify(home),untouched);
+const a=game.group.getObjectByName('Ground engineer home 1'),fallback=a.getObjectByName('Procedural ground engineer fallback');
+assert(fallback.getObjectByName('High visibility vest'));assert(fallback.getObjectByName('Safety helmet'));assert(game.group.getObjectByName('Decorative ground service kit'));assert.equal(fallback.visible,true);
+const arm=fallback.getObjectByName('Greeting animation arm 1'),rot=arm.rotation.z;
+game.update(.10,home,home,.6);assert.notEqual(rot,arm.rotation.z);assert.equal(captions.length,1);
+home.taxi=true;state=game.update(.1,home,home,1);assert.equal(state.stage,'farewell');
+game.update(.1,home,home,4.1);assert.equal(game.state.stage,'aside');
+const x=a.position.x,z=a.position.z;
+for(let i=0;i<40;i++)game.update(.1,home,home,4.2+i*.1);
+assert(Math.hypot(a.position.x-x,a.position.z-z)>1);
+assert(a.position.x>=-791.4&&a.position.x<=-787.5&&a.position.z>=-608.1&&a.position.z<=-605);
+assert.equal(home.speed,0);assert.equal(home.taxi,true);
+home.grounded=false;home.y=125;
+state=game.update(.1,home,home,10);assert.equal(state.stage,'flight');assert.equal(game.group.visible,false);
+const regional={x:842,z:-490,y:4.26,grounded:true,atGate:false,atRegional:false,taxi:false,parkingRegional:true,speed:7};
+state=game.update(.1,regional,regional,20);assert.equal(state.stage,'arrival');assert.equal(state.site,'regional');
+assert.equal(game.group.getObjectByName('Ground service team home').visible,false);
+regional.parkingRegional=false;regional.atRegional=true;regional.speed=0;
+state=game.update(.1,regional,regional,22);assert.equal(state.stage,'arrived');assert(captions.find(c=>c.site==='regional'&&c.stage==='arrived'));
+assert(game.group.getObjectByName('Ground engineer regional 2').position.y===4.26);
+console.log('PASS real Three.js geometry, reflective PPE/tool cart, lazy airport creation, animated goodbye and retreat, flight hiding, arrival/welcome, immutable aircraft state and deduplicated captions');
+let ended=0;game.group.traverse(o=>o.geometry?.addEventListener('dispose',()=>ended++));game.dispose();assert.equal(world.children.length,0);assert(ended>0);
+
+const calls=[],rotations=[];
+const rigged={create(kind,seed,look){calls.push([kind,seed,look]);const g=new T.Group();g.userData={};return g},
+ animate(g,speed,t,phase,distance){g.visible=distance<68;if(distance>85){if(g.userData.actor)g.remove(g.userData.actor);g.userData.actor=null;g.userData.motion=null;return}
+  if(!g.userData.actor){const actor=new T.Group();actor.name='Mock resident skeleton';const body=new T.Bone(),head=new T.Bone();body.name='Body';head.name='Head';body.position.y=1.1;head.position.y=1.6;actor.add(body,head);g.add(actor);g.userData.actor=actor;g.userData.motion={};g.userData.rotate=(...args)=>rotations.push(args)}
+ }};
+const rig=API.create({T,scene:new T.Scene(),residents:rigged,ground:()=>4.26});
+rig.update(.05,{x:-755.8,z:-588,grounded:true,atGate:true,taxi:false,speed:0},{x:-787,z:-605,y:4.26},1);
+assert.equal(calls.length,2);assert.equal(calls[0][2].shirt,'#f48e2c');assert.equal(calls[0][2].bottom,'cargo');
+const worker=rig.group.getObjectByName('Ground engineer home 1');
+assert.equal(worker.getObjectByName('Procedural ground engineer fallback').visible,false);
+const person=worker.getObjectByName('Rigged ground engineer home 1');assert(person.userData.flatSupport);
+assert(person.userData.actor.getObjectByName('Reflective safety stripe'));
+assert(person.userData.actor.getObjectByName('Safety helmet'));
+assert(rotations.some(a=>a[0]==='Arm.R'));assert(rotations.some(a=>a[0]==='Hand.R'));
+rig.update(.05,{x:-755.8,z:-588,grounded:false,atGate:false,taxi:false,speed:50},{x:-787,z:-605,y:120},2);
+assert.equal(person.userData.actor,null);assert.equal(rig.group.visible,false);
+rig.dispose();
+console.log('PASS reuse of explorer resident rig API, uniform override, bone-attached helmet/reflective vest details, non-operational animation and distance release');

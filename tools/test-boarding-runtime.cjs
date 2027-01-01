@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');global.window=global;const T=global.THREE=require('../vendor/three.min.js');
-require('../assets/airport-landscape.js');require('../assets/regional-airport-scene.js');require('../assets/flight-terminal.js');require('../assets/flight-interior.js');require('../assets/airport.js');
+require('../assets/airport-surface-textures.js');require('../assets/airport-ground-crew.js');require('../assets/airport-landscape.js');require('../assets/regional-airport-scene.js');require('../assets/flight-terminal.js');require('../assets/airport-service-hub.js');require('../assets/flight-interior.js');require('../assets/airport.js');
 const ids=new Map(),buttons=new Map(),classes=new Set(),listeners={};let now=0;Object.defineProperty(global,'performance',{value:{now:()=>now},configurable:true});
 global.frontierPlaying=true;global.addEventListener=(k,fn)=>(listeners[k]=fn);
 const ctx=new Proxy({}, {get:(o,k)=>o[k]??(k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{}),set:(o,k,v)=>(o[k]=v,true)});

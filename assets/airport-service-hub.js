@@ -93,6 +93,10 @@
   const G=new T.Group();G.name='Public Service Campus • '+site;parent.add(G);
   const mat=(c,rough=.7,extra={})=>new T.MeshStandardMaterial({color:c,roughness:rough,...extra});
   const wall=mat(0xe3ded0,.83),frame=mat(0x314353,.35,{metalness:.42}),glass=mat(0x7bb7ce,.21,{metalness:.1,transparent:true,opacity:.39,depthWrite:false,side:T.DoubleSide}),roof=mat(0xd8e1e1,.39,{metalness:.55}),floor=mat(0xd8d3c4,.44),wood=mat(0x99714d,.6),light=mat(0xffeed0,.26,{emissive:0xffddb1,emissiveIntensity:.85}),dark=mat(0x1e2d38,.6),leather=mat(0x4a626a,.76),concrete=mat(0xc6bca9,.9),stripe=mat(0xe7f2e8,.75),green=mat(0x637e51,.83),soil=mat(0x9d8768,.9),gold=mat(0xe2b456,.48);
+  const archive=global.FrontierAirportSurfaceTextures;
+  archive?.apply(T,floor,'floor',{repeatX:5,repeatY:5,tint:0xf7f5ed,normalStrength:.36});
+  archive?.apply(T,roof,'metal',{color:false,repeatX:4,repeatY:4});
+  global.FrontierAirportVisuals?.material(T,concrete,'concrete',{repeatX:.8,repeatY:.8});archive?.apply(T,concrete,'wet');
   const colors=new Map([['transport',mat(TYPES[0].accent,.47)],['services',mat(TYPES[1].accent,.47)],['lounge',mat(TYPES[2].accent,.52)],['market',mat(TYPES[3].accent,.52)]]);
   const batches=new Map(),geos={box:new T.BoxGeometry(1,1,1),cylinder:new T.CylinderGeometry(.5,.5,1,12),sphere:new T.IcosahedronGeometry(.5,1)};
   function add(g,m,x,y,z,w,h,d,ry=0){const key=g.uuid+'|'+m.uuid;const a=batches.get(key)||{g,m,v:[]};a.v.push([x,y,z,w,h,d,ry]);batches.set(key,a);}

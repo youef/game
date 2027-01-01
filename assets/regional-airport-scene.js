@@ -58,6 +58,10 @@
     const glass=steel('glass',0x578c9e,.17,.18,{transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
     const glassDark=steel('glass-dark',0x203d56,.21,.19,{transparent:true,opacity:.6,depthWrite:false});
     const floor=steel('interior-floor',0xe5e2d8,.37,.08),cream=steel('cream',0xf1d1a4,.57,.06);
+    const archive=global.FrontierAirportSurfaceTextures;
+    archive?.apply(T,floor,'marble',{repeatX:8,repeatY:14,tint:0xffffff,normalStrength:.25});
+    archive?.apply(T,silver,'metal',{color:false,repeatX:4,repeatY:6});archive?.apply(T,brushed,'metal',{color:false,repeatX:2,repeatY:2});
+    archive?.apply(T,dark,'wet');archive?.apply(T,concrete,'wet');
     const teal=steel('teal',0x357b89,.46,.19),leather=steel('seat-leather',0x465c60,.7,.015);
     const wood=steel('wood',0x906c47,.7,.02),green=steel('foliage',0x47744c,.91,.01);
     const sand=steel('planter-soil',0xb4a080,.91,0),metal=steel('metal',0x8997a1,.38,.7);
@@ -75,7 +79,10 @@
       const key=material.uuid+':'+w+':'+d;
       if(tileMats.has(key))return tileMats.get(key);
       const tx=tex.clone();tx.repeat.set(Math.max(1,w/3.8),Math.max(1,d/3.8));tx.needsUpdate=true;allTextures.add(tx);
-      const m=material.clone();m.map=tx;m.bumpMap=tx;m.bumpScale=.008;tileMats.set(key,m);return m;
+      const m=material.clone();m.map=tx;m.bumpMap=tx;m.bumpScale=.008;
+      if(material===concrete||material===walk)global.FrontierAirportVisuals?.material(T,m,'concrete',{repeatX:.85,repeatY:.85});
+      if(material===concrete||material===walk||material===dark)archive?.apply(T,m,'wet');
+      tileMats.set(key,m);return m;
     }
     function mesh(geo,mat,px,py,pz,parent=core){
       const m=new T.Mesh(geo,mat);m.position.set(px,py,pz);m.receiveShadow=true;parent.add(m);return m;
@@ -106,15 +113,17 @@
     slab(x,z,rw,len,dark,.021,at);
     slab(829,-490,30,20,concrete,.023,ct);
     slab(840,-490,58,48,concrete,.027,ct);
-    slab(842,-590,15,433,dark,.023,at);
+    slab(842,-590,21,433,dark,.023,at);
     slab(825,-750,55,12,dark,.023,at);
     slab(825,-580,55,12,dark,.023,at);
     slab(825,-390,55,12,dark,.023,at);
     slab(896.4,-490,61.2,42,walk,.020,ct);
-    slab(913,-490,28,13,dark,.035,at);
-    slab(921,-480,12,13,dark,.035,at); // meet game road at the east edge
+    slab(913,-490,28,18,dark,.035,at);
+    slab(921,-480,12,18,dark,.035,at); // meet game road at the east edge
     slab(902,-463,24,12,concrete,.030,ct);
     const mark=(px,pz,w,d,mat=paint)=>box(px,y+.047,pz,w,.012,d,mat);
+    for(const side of [-1,1])mark(914,-490+side*8.55,25,.15);
+    for(let px=902;px<=925;px+=5)mark(px,-490,2.6,.15);
     for(let pz=rMin+33;pz<rMax-23;pz+=22)mark(x,pz,.47,10.0);
     for(const side of [-1,1]) {
       mark(x+side*(rw/2-1.0),z,.32,len-7);
@@ -264,7 +273,7 @@
     group.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material])){materials.add(m);for(const key in m)if(m[key]?.isTexture)textures.add(m[key]);}}});
     for(const m of group.userData?.resources?.mats?.values()||[])materials.add(m);
     for(const m of group.userData?.resources?.tileMats?.values()||[])materials.add(m);
-    for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();
+    for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)if(!t.userData?.airportShared)t.dispose();
     if(group.parent)group.parent.remove(group);
     while(group.children.length)group.remove(group.children[0]);
   }

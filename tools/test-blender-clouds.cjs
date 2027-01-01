@@ -1,0 +1,31 @@
+const assert=require('node:assert/strict');
+global.window=global;const T=require('../vendor/three.min.js');require('../assets/flight-interior.js');
+const ctx={createRadialGradient(){return {addColorStop(){}}},fillRect(){},fillText(){}};
+const doc={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+const requests=[];class Loader {load(url,onLoad,_onProgress,onError){requests.push({url,onLoad,onError})}}
+const THREE={...T,TextureLoader:Loader};
+const clouds=FrontierFlightInterior.clouds(THREE,new T.Scene(),doc);
+assert.equal(clouds.group.visible,false);assert.equal(requests.length,0);
+clouds.update(0,4.26,0);assert.equal(requests.length,0);assert.equal(clouds.textureSource,'procedural');
+global.frontierMobile=true;clouds.update(0,480,0);assert.equal(requests.length,1);assert(requests[0].url.endsWith('512.webp?v=clouds-cc0-1'));
+const center=clouds.locations[24];assert(clouds.density(center.x,center.y,center.z)>.95);assert(clouds.density(center.x,1200,center.z)<.02);
+const before=clouds.density(center.x,center.y,center.z),fallback=clouds.group.children[0].material.map;
+const other=FrontierFlightInterior.clouds(THREE,new T.Scene(),doc);other.update(0,500,0);assert.equal(requests.length,1);
+const uploaded=new T.Texture({width:512,height:512});requests[0].onLoad(uploaded);
+assert(clouds.group.children.every(s=>s.material.map===uploaded));assert(other.group.children.every(s=>s.material.map===uploaded));
+assert.notEqual(uploaded,fallback);assert.equal(clouds.textureSource,'blender-512');assert.equal(clouds.locations.length,49);assert.equal(clouds.group.children.length,147);
+assert.equal(clouds.density(center.x,center.y,center.z),before);assert(new Set(clouds.group.children.map(x=>x.material.rotation)).size>50);
+clouds.update(0,480,0,.3,.8);assert(Math.abs(clouds.group.children[0].material.opacity-.726)<1e-9);assert.equal(requests.length,1);
+console.log('PASS 512px tier, lazy altitude request, cached shared sprite texture, natural variants, unchanged density/opacity');
+global.frontierMobile=false;const desktop=FrontierFlightInterior.clouds(THREE,new T.Scene(),doc);desktop.update(0,500,0);assert(requests[1].url.endsWith('1024.webp?v=clouds-cc0-1'));const orig=desktop.group.children[0].material.map;
+requests[1].onError(new Error('network'));desktop.update(0,500,0);assert.equal(requests.length,2);assert.equal(desktop.textureSource,'procedural');assert(desktop.group.children.every(x=>x.material.map===orig));
+console.log('PASS desktop 1024px tier, WebP load-error fallback survives without retries');
+const otherRequests=[];class DesktopLoader {load(url,cb){otherRequests.push(url);cb(new T.Texture({width:1024,height:1024}))}}
+const DesktopT={...T,TextureLoader:DesktopLoader},d=FrontierFlightInterior.clouds(DesktopT,new T.Scene(),doc);d.update(0,500,0);assert.equal(d.textureSource,'blender-1024');assert.equal(otherRequests.length,1);
+const nodoc=FrontierFlightInterior.clouds(DesktopT,new T.Scene(),null);nodoc.update(0,480,0);assert.equal(otherRequests.length,1);assert.equal(nodoc.locations.length,49);
+console.log('PASS high detail texture applied and no-document fallback still evaluates weather');
+const applied=[];global.FrontierAirportSurfaceTextures={apply(_T,material,kind,repeat){applied.push([material,kind,repeat])}};
+const fulldoc={createElement:()=>({width:0,height:0,getContext:()=>new Proxy({},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)})})};
+const inside=FrontierFlightInterior.create(T,new T.Scene(),fulldoc,null);
+assert.equal(applied.length,2);assert(applied.some(q=>q[1]==='carpet'&&q[2].repeatY===42));assert(applied.some(q=>q[1]==='metal'));
+assert(inside.cabin&&inside.deck);console.log('PASS actual cabin construction invokes optional carpet and metal helper');
