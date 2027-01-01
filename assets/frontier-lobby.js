@@ -62,6 +62,7 @@
   const serverName=r=>r.startsWith('public-')?t('خادم عام','Public server')+' 0'+r.slice(7):t('غرفة خاصة','Private room')+' · '+r.slice(8);
   const selectedRoom=()=>draft?.server==='private'?'private-'+draft.code:draft?.server;
   function connectionLabel(){
+   if(window.QafarOffline?.active)return t('وضع فردي محلي · بدون إنترنت','Local single-player · offline');
    if(window.FrontierLand.solo||game?.connection()==='لعب فردي')return t('لعب فردي · حفظ محلي','Solo play · local save');
    if(!game)return t('يبدأ الاتصال عند دخول العالم','Connect on entry');
    const state=game.connection(),label=serverName(game.room());
@@ -255,7 +256,7 @@
    shell.innerHTML=`<div class="df-backdrop"></div>
     <header class="df-top"><div class="df-logo">${mark}<div><strong>${t('مغامرة البر','Desert Frontier')}</strong><small dir="ltr">DESERT FRONTIER <i></i> OPEN WORLD</small></div></div>
      <div class="df-top-tag"><i></i>${t('عالم مفتوح · استكشف بطريقتك','OPEN WORLD · YOUR ADVENTURE')}</div>
-     <div class="df-tools"><button id="flTheme" type="button"></button><button id="flLang" type="button" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" type="button" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button><button type="button" id="flGarage" title="${t('كراج السيارات','Vehicle Garage')}" aria-label="${t('كراج السيارات','Vehicle Garage')}">${icon('garage')}<span>${t('كراج السيارات','Vehicle Garage')}</span></button></div></header>
+     <div class="df-tools"><button id="flTheme" type="button"></button><button id="flLang" type="button" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" type="button" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button><button type="button" id="flOffline" title="${t('اللعب بدون إنترنت','Offline play')}" aria-label="${t('اللعب بدون إنترنت','Offline play')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>${t('بدون إنترنت','Offline')}</span></button><button type="button" id="flGarage" title="${t('كراج السيارات','Vehicle Garage')}" aria-label="${t('كراج السيارات','Vehicle Garage')}">${icon('garage')}<span>${t('كراج السيارات','Vehicle Garage')}</span></button></div></header>
     <section id="flModel" class="df-model" aria-label="${t('معاينة الشخصية','Explorer preview')}"><div class="df-platform" aria-hidden="true"></div><div id="flPortrait" role="img"></div><div id="flStudioFallback" hidden>${t('معاينة ثابتة · خيارات التخصيص فعّالة','Artwork only · customization remains available')}</div></section>
     <div class="df-preview-info"><span id="flPreviewState" aria-live="polite">${t('صورة الشخصية','ARTWORK')}</span><b id="flPreviewName"></b><small id="flPreviewHint"></small></div>
     <div class="df-inspect df-cycle-nav" role="group" aria-label="${t('تبديل الشخصية','Switch explorer')}">
@@ -292,7 +293,7 @@
     if(game&&game.player().selected()===id)game.player().choose(id);
     preview?.select();
    };
-   q('flPlay').onclick=enter;
+   q('flPlay').onclick=enter;window.QafarOffline?.attach(q('flOffline'));if(window.QafarOffline?.active){q('flServer').hidden=true;q('flPlay').querySelector('span').textContent=t('ابدأ اللعب بدون إنترنت','PLAY OFFLINE')}
    q('flGarage').onclick=openGarage;
    q('flTheme').onclick=()=>{prefs.theme=prefs.theme==='moon'?'dunes':'moon';theme();write('frontier-prefs',JSON.stringify(prefs))};
    q('flLang').onclick=()=>{window.GameI18n.set(t('en','ar'));home()};
@@ -342,6 +343,7 @@
    window.dispatchEvent(new Event('frontier-enter'));
   }
   function open(page,fromWorld){
+   if(page==='server'&&window.QafarOffline?.active){window.QafarOffline.explain();return}
    quick=fromWorld;
    if(fromWorld){
     game.player().dismissMenu();game.pause();
@@ -439,7 +441,7 @@
     q('dfCode').value=draft.code;q('dfCode').oninput=e=>{draft.code=e.target.value.toUpperCase();e.target.value=draft.code;syncRoomStatus()};
     q('dfGenerate').onclick=()=>{draft.code=Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('');q('dfCode').value=draft.code;syncRoomStatus()};
    }
-   area.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{panel=b.dataset.page;settings();area.querySelector('.df-panel-body').scrollTop=0;area.querySelector('[aria-current=page]')?.focus({preventScroll:true})});
+   area.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{if(b.dataset.page==='server'&&window.QafarOffline?.active){window.QafarOffline.explain();return}panel=b.dataset.page;settings();area.querySelector('.df-panel-body').scrollTop=0;area.querySelector('[aria-current=page]')?.focus({preventScroll:true})});
    area.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{
     const {key,choice}=b.dataset;
     draft[key]=typeof draft[key]==='boolean'?choice==='true':typeof draft[key]==='number'?Number(choice):choice;

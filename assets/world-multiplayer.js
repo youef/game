@@ -68,11 +68,12 @@ window.createWorldMultiplayer=function(){
     const retry=element('button','إعادة الاتصال');retry.onclick=()=>connect();panel.append(retry);
     const close=element('button','إغلاق');close.onclick=()=>{panel.hidden=true};panel.append(close);
   }
-  toggle.onclick=()=>{panel.hidden=!panel.hidden;draw()};
+  toggle.onclick=()=>{if(window.QafarOffline?.active){window.QafarOffline.explain();return}panel.hidden=!panel.hidden;draw()};
   function disposePeer(p){p.body?.releaseActor?.();p.occupant?.releaseActor?.();if(p.root)game?.scene.remove(p.root);if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose()}}
   function remove(k){const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
   function clear(){strike=null;window.snowPlay?.clearRemote();if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());game?.syncVessels?.(new Map());count=1}
   function switchRoom(r){
+    if(window.QafarOffline?.active){window.QafarOffline.explain();return}
     if(!/^(public-[123]|private-[A-Z0-9]{6})$/.test(r))return;
     if(room!==r)game?.saveCheckpoint?.();
     if(room!==r&&window.FrontierLand?.online){write('world-room',r);++generation;clearTimeout(connectionTimer);connection='جارٍ تبديل الغرفة';draw();location.reload();return}

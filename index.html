@@ -5,6 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>مغامرة البر</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/offline-icon-180.png"><link rel="icon" href="./assets/offline-icon-192.png"><meta name="theme-color" content="#101923">
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091827;overscroll-behavior:none}
 iframe{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;border:0;transform-origin:0 0;display:block}
@@ -14,6 +15,7 @@ iframe{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;border
 </style>
 <body>
 <script>
+if('serviceWorker' in navigator&&window.isSecureContext&&navigator.onLine)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 const world=document.createElement('iframe');
 world.title=document.title;
 world.allow='fullscreen; autoplay; clipboard-write';

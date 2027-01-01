@@ -86,7 +86,7 @@
  const api={cycle,SLOT,TRANSITION,sample,apply,estimate,createClock};
  if(typeof document!=='undefined'&&typeof location!=='undefined'&&typeof fetch==='function'){
   const url=new URL('./index.html',location.href).href;
-  const clock=createClock({request:fetch.bind(window),url,steady:()=>performance.now()});
+  const clock=createClock({request:window.QafarOffline?.active?undefined:fetch.bind(window),url,steady:()=>performance.now()});
   clock.refresh();
   setInterval(()=>{if(!document.hidden)clock.refresh()},120000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)clock.refresh()});

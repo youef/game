@@ -60,7 +60,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  let archive=null;
  try{
   archive=await new Promise((resolve,reject)=>{
-   const request=indexedDB.open('frontier-settlements',1);
+   const request=indexedDB.open(window.QafarOffline?.active?'qafar-offline-settlements-v1':'frontier-settlements',1);
    request.onupgradeneeded=()=>request.result.createObjectStore('saves');
    request.onsuccess=()=>resolve(request.result);request.onerror=request.onblocked=reject;
   });
