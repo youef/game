@@ -94,6 +94,17 @@
   }
   return s;
  }
+ const ROLES=[['passenger','راكب','استمتع بالرحلة من مقعدك','plane'],['captain','كابتن','قد الطائرة بنفسك','steering-wheel'],['crew','مضيف طيران','خدمة الركاب والتجول','message-heart'],['copilot','مساعد طيار','تابع الرحلة من القمرة','camera']];
+ function autoFlightStep(s,dt,trip,ground){
+  if(trip.done)return s;
+  if(s.atGate){step(s,dt,{power:1},ground);return s}
+  if(s.grounded&&!trip.airborne){step(s,dt,{power:1,pitch:.8},ground);return s}
+  if(s.grounded&&trip.airborne){step(s,dt,{power:-1},ground);if(s.speed<.5){s.speed=0;s.throttle=0;trip.done=true}return s}
+  trip.airborne=true;trip.elapsed=(trip.elapsed||0)+dt;
+  if(trip.elapsed>42){if(!s.landing){s.landing=true;s.stage=0}return step(s,dt,{},ground)}
+  const targetHeading=Math.atan2(-s.x,-s.z),alt=Math.max(150,ground(s.x,s.z)+65);
+  return step(s,dt,{power:s.throttle>.64?-1:1,turn:clamp(wrap(targetHeading-s.heading)*.85,-.7,.7),pitch:clamp((alt-s.y)*.04,-.55,.78)},ground)
+ }
  function geometry(T,paint,doc){
   const g=new T.Group(),m=(c,rough=.55,metal=0)=>new T.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
   const white=m(0xf4f6f9,.27,.24),navy=m(0x075d42,.32,.25),wing=m(0xb7c0cb,.39,.48),dark=m(0x172432,.42,.17),black=m(0x191b20,.8),metal=m(0x797f86,.35,.8),glass=m(0x13283d,.17,.34),gold=m(0xd9b54c,.36,.34);
@@ -206,7 +217,7 @@
   for(const o of g.children.slice(hideStart))if(o!==gear&&!o.position.equals(new T.Vector3(0,9.55,-20.0)))o.userData.innerHide=true;
   gear.name='landing-gear';g.userData.worldModelId='a321neo';return g;
  }
- function build(T,scene,doc,residents=null,vehicleProvider=null){
+ function build(T,scene,doc,residents=null,vehicleProvider=null,groundProvider=null){
   const root=new T.Group();root.name='Arar International Airport';scene.add(root);
   const m=(c,rough=1,extra={})=>new T.MeshStandardMaterial({color:c,roughness:rough,...extra});
   const asphalt=m(0x303941,.86),concrete=m(0xa1a7a9,.91),shoulder=m(0x747d7c),white=m(0xf5f6ef),yellow=m(0xe7b84e),roof=m(0xd8dfe1,.42),glass=m(0x597a8d,.18,{metalness:.45}),pillar=m(0xc1c9cf),dark=m(0x223a4c),warm=m(0xf7d299,.42,{emissive:0xffb956,emissiveIntensity:.45});
@@ -229,7 +240,7 @@
   const taxiLights=new T.InstancedMesh(new T.CylinderGeometry(.105,.15,.16,8),m(0x448dff,.4,{emissive:0x245dff,emissiveIntensity:1.2}),70);j=0;
   for(const x of [-776,-732])for(let z=MINZ+20;z<MAXZ-12;z+=17){mat.makeTranslation(x,groundHeight+.09,z);taxiLights.setMatrixAt(j++,mat)}taxiLights.count=j;taxiLights.frustumCulled=false;root.add(taxiLights);
   // Terminal, glazing divisions, weather canopy, service pier and control tower.
-  if(Terminal)Terminal.build(T,root,doc,residents,vehicleProvider);else box(29,8.5,57,roof,-809,Y+4.25,-550);
+  if(Terminal)Terminal.build(T,root,doc,residents,vehicleProvider,groundProvider);else box(29,8.5,57,roof,-809,Y+4.25,-550);
   box(11,13,10,pillar,-811,Y+6.5,-625);box(15,4.5,13,dark,-811,Y+15.0,-625);box(14.3,3.1,12.4,glass,-811,Y+15.2,-625);box(16,.65,14,roof,-811,Y+17.7,-625);box(.2,4,.2,metalLike(),-811,Y+20,-625);
   function metalLike(){return m(0x87929f,.4,{metalness:.65})}
   const red=m(0xc63838,.45,{emissive:0xd91228,emissiveIntensity:1.9});mesh(new T.SphereGeometry(.36,12,8),red,-811,Y+22,-625);
@@ -260,14 +271,28 @@
  }
  function create(c){
   const {T,scene,S,player,cam,ground,clear,msg,ready}=c,doc=document;
-  const airport=build(T,scene,doc,c.residents,c.vehicleProvider),plane=geometry(T,true,doc);scene.add(plane);
+  const airport=build(T,scene,doc,c.residents,c.vehicleProvider,c.ground),plane=geometry(T,true,doc);scene.add(plane);
   const interiors=Interior?.create(T,scene,doc,c.residents),clouds=Interior?.clouds(T,scene,doc);
   let coPilotSpeech=-Infinity,coPilotCaption=null;
-  let st=gateFresh(),active=false,boarding=false,walkX=-1.25,walkZ=15.25,walkYaw=0,walkTilt=0,lastWalkTime=0,view=0,lastPhase='',key=Object.create(null),held=Object.create(null),lastView=-1,lookPan=0,lookTilt=0,drag=null,normalFov=cam.fov,normalNear=cam.near,boardingPass=false,gateVerified=false,lastBoardAction='none',cinematic=null,walkSpeed=0;
+  let st=gateFresh(),active=false,boarding=false,walkX=-1.25,walkZ=15.25,walkYaw=0,walkTilt=0,lastWalkTime=0,view=0,lastPhase='',key=Object.create(null),held=Object.create(null),lastView=-1,lookPan=0,lookTilt=0,drag=null,normalFov=cam.fov,normalNear=cam.near,boardingPass=false,gateVerified=false,lastBoardAction='none',cinematic=null,walkSpeed=0,role='captain',autoTrip=null,manualSpeech=null;
   const gear=plane.getObjectByName('landing-gear'),door=plane.getObjectByName('boarding-door');let doorOpen=0;
   function pose(dt=0){plane.position.set(st.x,st.y,st.z);plane.rotation.order='YXZ';plane.rotation.set(-st.pitch,st.heading,st.bank);gear.visible=st.gear||st.grounded;if(door){doorOpen=clamp(st.doorProgress??(st.atGate&&!st.taxi?1:0),0,1);door.position.set(-doorOpen*.22,0,doorOpen*1.33)}}
   pose();
   const board=doc.createElement('button');board.type='button';board.id='airportBoard';board.className='airport-board';board.hidden=true;board.title='ركوب الطائرة';board.setAttribute('aria-label',board.title);board.innerHTML=c.icon('plane')||c.icon('door-enter');doc.body.append(board);
+  const picker=doc.createElement('section');picker.id='flightRolePicker';picker.hidden=true;picker.setAttribute('aria-label','اختر دورك في الرحلة');
+  picker.innerHTML='<div class="airport-dialog"><header><div><small>A321neo • A1</small><h2>كيف ترغب بالسفر؟</h2><p>اختر دورك قبل صعود الطائرة</p></div><button type="button" id="flightRoleClose" aria-label="إغلاق">×</button></header><div id="flightRoleList" class="airport-role-list"></div></div>';
+  doc.body.append(picker);doc.getElementById('flightRoleClose').onclick=()=>{picker.hidden=true;clear()};
+  for(const [id,title,desc,icon] of ROLES){const b=doc.createElement('button');b.type='button';b.className='airport-role';b.innerHTML='<span>'+c.icon(icon)+'</span><strong>'+title+'</strong><small>'+desc+'</small>';b.onclick=()=>chooseRole(id);doc.getElementById('flightRoleList').append(b)}
+  function chooseRole(id){if(picker.hidden||!ROLES.some(q=>q[0]===id)||!boardable())return false;picker.hidden=true;enter(id);return active}
+  const shop=doc.createElement('button');shop.id='airportCafe';shop.className='airport-board airport-cafe';shop.type='button';shop.hidden=true;shop.title='اسأل بائع المقهى';shop.setAttribute('aria-label',shop.title);shop.innerHTML=c.icon('backpack')||'☕';doc.body.append(shop);
+  const menu=doc.createElement('section');menu.id='airportShop';menu.hidden=true;menu.setAttribute('aria-label','مقهى الرحلة');
+  menu.innerHTML='<div class="airport-dialog"><header><div><small>SKY CAFÉ • مقهى الرحلة</small><h2>وش تحب تطلب؟</h2><p>أهلاً بك، هذه قائمة المنتجات المتوفرة.</p></div><button id="airportShopClose" type="button" aria-label="إغلاق">×</button></header><div id="airportBalance"></div><div id="airportProducts"></div><div id="airportReceipt" aria-live="polite"></div></div>';
+  doc.body.append(menu);const shopProducts=[];
+  function nearShop(){return !!c.foodBalance&&ready()&&!active&&Math.hypot(S.x+816,S.z+526.8)<2.7&&Math.abs(S.y-ground(S.x,S.z))<1.5}
+  function refreshShop(){const balance=c.foodBalance?.()??0;doc.getElementById('airportBalance').textContent='الرصيد المتاح  •  '+Math.floor(balance).toLocaleString('en-US')+' عملة';for(const [item,b] of shopProducts)b.disabled=balance<item.price}
+  for(const item of Terminal?.SHOP||[]){const b=doc.createElement('button');b.type='button';b.className='airport-product';b.innerHTML='<span class="product-icon">'+item.icon+'</span><span><strong>'+item.name+'</strong><small>'+item.detail+'</small></span><b>'+item.price+' <small>عملة</small></b>';b.onclick=()=>{if(!nearShop()||menu.hidden)return;const result=c.buyFood?.(item.id);if(result?.ok){Terminal.deliver(airport);doc.getElementById('airportReceipt').textContent='تفضل طلبك! '+item.name+' · تمت الإضافة للحقيبة';msg('تم شراء '+item.name+' بـ '+item.price+' عملة')}else doc.getElementById('airportReceipt').textContent=result?.reason||'تعذّر إتمام الطلب';refreshShop()};doc.getElementById('airportProducts').append(b);shopProducts.push([item,b])}
+  shop.onclick=()=>{if(!nearShop())return;clear();menu.hidden=false;doc.getElementById('airportReceipt').textContent=(c.foodBalance?.()??0)<5?'رصيدك غير كافٍ للشراء':'اختر منتجًا للدفع والاستلام';refreshShop()};
+  doc.getElementById('airportShopClose').onclick=()=>{menu.hidden=true;clear()};
   const panel=doc.createElement('section');panel.id='flightHUD';panel.hidden=true;panel.setAttribute('aria-label','Flight instruments');
   panel.innerHTML='<div class="flight-instruments"><div class="flight-title"><span>A321neo</span><strong id="flightPhase"></strong></div><div class="flight-values"><div><span>SPD</span><b id="flightSpeed">0</b><small>km/h</small></div><div><span>ALT</span><b id="flightAlt">0</b><small>m</small></div><div><span>THR</span><b id="flightThrottle">0%</b></div><div><span>HDG</span><b id="flightHeading">000°</b></div></div><div class="flight-tape"><i id="flightPower"></i></div></div><div class="flight-left"></div><div class="flight-right"></div><div class="flight-top"></div>';
   doc.body.append(panel);
@@ -282,35 +307,35 @@
   button('.flight-right','up','arrow-up','رفع المقدمة · W',true);button('.flight-right','down','arrow-down','خفض المقدمة · S',true);
   button('.flight-right','plus','plus','زيادة الدفع · E',true);button('.flight-right','minus','minus','تقليل الدفع · Q',true);
   button('.flight-left','brake','hand-stop','فرامل · Space',true);
-  const gearBtn=button('.flight-top','gear','circle-dashed','عجلات الهبوط · G',false,()=>{if(!st.grounded)st.gear=!st.gear});
-  const landBtn=button('.flight-top','land','plane-arrival','الهبوط المساعد · L',false,()=>{if(!st.grounded){st.landing=!st.landing;st.stage=0;msg(st.landing?'تفعيل العودة للمدرج':'إلغاء الهبوط المساعد')}});
+  const gearBtn=button('.flight-top','gear','circle-dashed','عجلات الهبوط · G',false,()=>{if(role==='captain'&&!st.grounded)st.gear=!st.gear});
+  const landBtn=button('.flight-top','land','plane-arrival','الهبوط المساعد · L',false,()=>{if(role==='captain'&&!st.grounded){st.landing=!st.landing;st.stage=0;msg(st.landing?'تفعيل العودة للمدرج':'إلغاء الهبوط المساعد')}});
   const cameraBtn=button('.flight-top','camera','camera','تبديل الكاميرا · C',false,cycleView);
   const pilotBtn=button('.flight-top','pilot','steering-wheel','اجلس في مقعد الكابتن',false,takePilotSeat);pilotBtn.hidden=true;
-  const taxiBtn=button('.flight-top','taxi','plane-departure','التحرك من البوابة للمدرج',false,()=>{if(st.atGate){st.taxi=true;msg('جاري التحرك إلى المدرج')}});
-  function cycleView(){if(boarding)return;view=(view+1)%(interiors?interiors.modes.length:2);lookPan=lookTilt=0;cameraBtn.title=Interior?.modes[view]||'تبديل الكاميرا';cameraBtn.setAttribute('aria-label',cameraBtn.title);msg(cameraBtn.title)}
+  const taxiBtn=button('.flight-top','taxi','plane-departure','التحرك من البوابة للمدرج',false,()=>{if(role==='captain'&&st.atGate){st.taxi=true;msg('جاري التحرك إلى المدرج')}});
+  function cycleView(){if(boarding)return;if(role==='passenger'||role==='copilot'){const modes=role==='passenger'?[6,0,2,3]:[5,0,2,3];view=modes[(modes.indexOf(view)+1)%modes.length]}else view=(view+1)%(interiors?Math.min(5,interiors.modes.length):2);lookPan=lookTilt=0;cameraBtn.title=Interior?.modes[view]||'تبديل الكاميرا';cameraBtn.setAttribute('aria-label',cameraBtn.title);msg(cameraBtn.title)}
   const speech=doc.createElement('div');speech.id='flightSpeech';speech.hidden=true;panel.append(speech);
   function showSpeech(q){speech.hidden=!q;if(q)speech.textContent=q.name+' · '+q.line}
-  const chatBtn=button('.flight-top','chat','message-heart','تحدث مع طاقم الضيافة',false,()=>{const q=interiors?.speak(walkX,walkZ,st,performance.now(),true);showSpeech(q);if(q&&window.speechSynthesis&&window.SpeechSynthesisUtterance){try{const u=new SpeechSynthesisUtterance(q.line);u.lang='ar-SA';u.rate=.92;window.speechSynthesis.cancel();window.speechSynthesis.speak(u)}catch{}}});chatBtn.hidden=true;
-  function finishCinema(){cinematic=null;panel.classList.remove('cinematic-mode');skipBtn.hidden=true;walkX=0;walkZ=11.2;walkYaw=Math.PI;walkTilt=0;clear();key={};held={}}
+  const chatBtn=button('.flight-top','chat','message-heart','تحدث مع طاقم الضيافة',false,()=>{const q=role==='copilot'?{name:'الكابتن',line:st.grounded?'أهلاً بك في القمرة، استمتع بالرحلة.':'نتابع الرحلة، والمنظر رائع من هنا.'}:interiors?.speak(role==='passenger'?-1.22:walkX,role==='passenger'?8.4:walkZ,st,performance.now(),true);manualSpeech=q?{...q,until:performance.now()+5500}:null;showSpeech(q);if(q&&window.speechSynthesis&&window.SpeechSynthesisUtterance){try{const u=new SpeechSynthesisUtterance(q.line);u.lang='ar-SA';u.rate=.92;window.speechSynthesis.cancel();window.speechSynthesis.speak(u)}catch{}}});chatBtn.hidden=true;
+  function finishCinema(){cinematic=null;panel.classList.remove('cinematic-mode');skipBtn.hidden=true;walkX=0;walkZ=11.2;walkYaw=Math.PI;walkTilt=0;clear();key={};held={};if(role!=='captain'){autoTrip={elapsed:0,airborne:false,done:false};if(role!=='crew'){boarding=false;doc.body.classList.remove('boarding-active');panel.classList.remove('boarding-mode');view=role==='passenger'?6:5;lastView=-1}else{panel.classList.add('crew-mode')}msg('رحلة تلقائية · يمكنك الاستمتاع بالمشاهد والتفاعل')}}
   const skipBtn=button('.flight-top','skip','arrow-right','تخطي المشهد',false,finishCinema);skipBtn.hidden=true;
   function localPeers(){if(!boarding||!st.atGate)return [];plane.updateMatrixWorld(true);return (c.cabinPeers?.()||[]).map(p=>{const v=plane.worldToLocal(new T.Vector3(p.x,p.y,p.z));return {x:v.x,z:v.z,y:v.y}}).filter(p=>Math.abs(p.y-3.5)<1.2&&Math.abs(p.x)<1.7&&p.z>=-15&&p.z<=18)}
   const exitBtn=button('.flight-top','exit','door-exit','النزول بعد التوقف · F',false,()=>leave());
   function boardable(){if(active||!st.grounded||st.taxi||st.speed>=.5||!ready())return false;if(st.atGate&&Terminal)return Math.hypot(S.x-Terminal.gate.doorX,S.z-Terminal.gate.doorZ)<4.2&&Math.abs(S.y-7.56)<1.8;return Math.hypot(S.x-st.x,S.z-st.z)<24}
   function takePilotSeat(){
-   if(!boarding||cinematic||walkZ<16.2)return;boarding=false;doc.body.classList.remove('boarding-active');panel.classList.remove('boarding-mode');pilotBtn.hidden=true;clear();key={};held={};view=1;lastView=-1;lookPan=lookTilt=0;
+   if(role!=='captain'||!boarding||cinematic||walkZ<16.2)return;boarding=false;doc.body.classList.remove('boarding-active');panel.classList.remove('boarding-mode');pilotBtn.hidden=true;clear();key={};held={};view=1;lastView=-1;lookPan=lookTilt=0;
    msg('أنت الكابتن الآن · اضغط أيقونة التحرك للمدرج'); 
   }
-  function enter(){
-   if(!boardable())return;if(st.atGate&&!boardingPass){msg('خذ بطاقة اللعب من كاونتر تسجيل الركاب أولاً');return}if(st.atGate&&!gateVerified){msg('فعّل بطاقة الرحلة عند موظف البوابة A1');return}active=true;boarding=!!(st.atGate&&interiors);view=interiors?1:0;lastView=-1;normalFov=cam.fov;normalNear=cam.near;lookPan=lookTilt=0;clear();key={};held={};st.brake=false;player.visible=false;S.grounded=st.grounded;S.vy=0;doc.body.classList.add('flight-active');panel.hidden=false;board.hidden=true;
+  function enter(chosen=null){
+   if(!boardable())return;if(st.atGate&&!boardingPass){msg('خذ بطاقة اللعب من كاونتر تسجيل الركاب أولاً');return}if(st.atGate&&!gateVerified){msg('فعّل بطاقة الرحلة عند موظف البوابة A1');return}if(st.atGate&&interiors&&!chosen){picker.hidden=false;clear();return}role=chosen||'captain';autoTrip=null;manualSpeech=null;panel.classList.toggle('observer-mode',role!=='captain');active=true;boarding=!!(st.atGate&&interiors);view=interiors?1:0;lastView=-1;normalFov=cam.fov;normalNear=cam.near;lookPan=lookTilt=0;clear();key={};held={};st.brake=false;player.visible=false;S.grounded=st.grounded;S.vy=0;doc.body.classList.add('flight-active');panel.hidden=false;board.hidden=true;
    if(boarding){walkX=-1.12;walkZ=15.25;walkYaw=0;walkTilt=0;cinematic={started:performance.now(),elapsed:0};panel.classList.add('cinematic-mode');skipBtn.hidden=false;exitBtn.disabled=false;doc.body.classList.add('boarding-active');panel.classList.add('boarding-mode');msg('ادخل المقصورة، اتجه إلى وسط الطائرة لرؤية الركاب أو امشِ للأمام لمقعد الكابتن')}
    else msg('A321neo · اضغط + ثم ارفع المقدمة للإقلاع');
   }
-  function leave(force=false){if(!active)return;if(!force&&(!st.grounded||st.speed>1||st.taxi)){msg('أوقف الطائرة على الأرض أولاً');return}active=false;boarding=false;cinematic=null;panel.classList.remove('cinematic-mode');skipBtn.hidden=true;doc.body.classList.remove('boarding-active');panel.classList.remove('boarding-mode');pilotBtn.hidden=true;panel.hidden=true;if(interiors){interiors.root.visible=false;interiors.releasePassengers?.(performance.now())}if(clouds)clouds.group.visible=false;for(const o of plane.children)if(o.userData.innerHide)o.visible=true;cam.up.set(0,1,0);cam.fov=normalFov;cam.near=normalNear;cam.updateProjectionMatrix();doc.body.classList.remove('flight-active');key={};held={};clear();st.brake=false;st.throttle=0;st.speed=0;S.x=st.atGate&&Terminal?Terminal.gate.doorX-2:st.x-11;S.z=st.atGate&&Terminal?Terminal.gate.doorZ:st.z;S.y=ground(S.x,S.z);S.vy=0;S.grounded=true;S.dist=5.2;S.pitch=.32;S.fa=st.heading;S.yaw=wrap(st.heading+Math.PI);player.position.set(S.x,S.y,S.z);player.visible=true;msg('تم النزول من الطائرة')}
+  function leave(force=false){if(!active)return;if(!force&&(!st.grounded||st.speed>1||st.taxi)){msg('أوقف الطائرة على الأرض أولاً');return}active=false;boarding=false;cinematic=null;autoTrip=null;manualSpeech=null;role='captain';picker.hidden=true;panel.classList.remove('observer-mode','crew-mode');panel.classList.remove('cinematic-mode');skipBtn.hidden=true;doc.body.classList.remove('boarding-active');panel.classList.remove('boarding-mode');pilotBtn.hidden=true;panel.hidden=true;if(interiors){interiors.root.visible=false;interiors.releasePassengers?.(performance.now())}if(clouds)clouds.group.visible=false;for(const o of plane.children)if(o.userData.innerHide)o.visible=true;cam.up.set(0,1,0);cam.fov=normalFov;cam.near=normalNear;cam.updateProjectionMatrix();doc.body.classList.remove('flight-active');key={};held={};clear();st.brake=false;st.throttle=0;st.speed=0;S.x=st.atGate&&Terminal?Terminal.gate.doorX-2:st.x-11;S.z=st.atGate&&Terminal?Terminal.gate.doorZ:st.z;S.y=ground(S.x,S.z);S.vy=0;S.grounded=true;S.dist=5.2;S.pitch=.32;S.fa=st.heading;S.yaw=wrap(st.heading+Math.PI);player.position.set(S.x,S.y,S.z);player.visible=true;msg('تم النزول من الطائرة')}
   function currentBoardAction(){return boardingAction(S,!!st.atGate,boardingPass,boardable(),!active&&!S.dead&&ready(),gateVerified)}
   function interactBoard(){const act=currentBoardAction();if(act==='collect'){boardingPass=true;msg('تم استلام بطاقة صعود الرحلة داخل اللعبة · اتجه إلى البوابة A1');return}if(act==='needPass'){msg('خذ بطاقة اللعب من كاونتر تسجيل الركاب أولاً');return}if(act==='verify'){gateVerified=true;msg('تم التحقق من بطاقة رحلة اللعبة · البوابة A1');return}if(act==='needVerify'){msg('فعّل بطاقة الرحلة عند موظف البوابة A1 أولاً');return}if(act==='board')enter()}
   board.onclick=interactBoard;
   const controlCodes=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyE','KeyQ','Space','KeyG','KeyL','KeyC','KeyF','Escape']);
-  window.addEventListener('keydown',e=>{if(!active){if(e.code==='KeyF'&&currentBoardAction()!=='none'){e.preventDefault();e.stopImmediatePropagation();interactBoard()}return}
+  window.addEventListener('keydown',e=>{if(!active){if(!picker.hidden){if(e.code==='Escape'){picker.hidden=true;clear()}return}if(e.code==='KeyF'&&currentBoardAction()!=='none'){e.preventDefault();e.stopImmediatePropagation();interactBoard()}return}
    if(cinematic){if(e.code==='Escape'||e.code==='KeyF'){finishCinema();e.preventDefault();e.stopImmediatePropagation()}return}if(!controlCodes.has(e.code))return;e.preventDefault();e.stopImmediatePropagation();key[e.code]=true;
    if(e.repeat)return;if(e.code==='KeyG')gearBtn.click();if(e.code==='KeyL')landBtn.click();if(e.code==='KeyC')cycleView();if(e.code==='KeyF'&&boarding&&walkZ>=16.2)takePilotSeat();else if(e.code==='KeyF'||e.code==='Escape')leave();
   },true);
@@ -322,30 +347,32 @@
   for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{if(drag?.id===e.pointerId){drag=null;e.stopImmediatePropagation()}},true);
   const down=(...k)=>k.some(x=>key[x]||held[x])?1:0;
   function update(dt){
-   const boardAction=currentBoardAction();board.hidden=boardAction==='none';
+   shop.hidden=!nearShop()||!menu.hidden;if(!menu.hidden){if(!nearShop())menu.hidden=true;else refreshShop()}
+   const boardAction=currentBoardAction();board.hidden=boardAction==='none'||!picker.hidden;if(!picker.hidden&&boardAction!=='board')picker.hidden=true;
    if(boardAction!==lastBoardAction){lastBoardAction=boardAction;board.title=boardAction==='collect'?'استلام بطاقة صعود اللعبة':boardAction==='needPass'?'تحتاج بطاقة صعود من كاونتر التسجيل':boardAction==='verify'?'تأكيد بطاقة الرحلة عند البوابة':boardAction==='needVerify'?'تحتاج تأكيد بطاقة الرحلة':'ركوب الطائرة';board.setAttribute('aria-label',board.title);
     board.innerHTML=boardAction==='collect'||boardAction==='needPass'||boardAction==='verify'||boardAction==='needVerify'?(c.icon('key')||c.icon('door-enter')||c.icon('plane')):(c.icon('plane')||c.icon('door-enter'))}
    airport.visible=active||Math.hypot(S.x-X,S.z-Z)<900;plane.visible=active||Math.hypot(S.x-st.x,S.z-st.z)<850;
-   Terminal?.update(airport,dt,st.atGate&&!st.taxi,performance.now()/1000,S,st.doorProgress,c.doorPeople?.()||[]);
+   Terminal?.update(airport,dt,st.atGate&&!st.taxi,performance.now()/1000,S,st.doorProgress,c.doorPeople?.()||[],gateVerified);
    if(!active)return false;
    if(S.dead||!window.frontierPlaying){st=gateFresh();boardingPass=false;gateVerified=false;pose();leave(true);return false}
-   chatBtn.hidden=!boarding||!!cinematic;
+   chatBtn.hidden=(!boarding&&role==='captain')||!!cinematic;
    if(boarding){
     if(cinematic){cinematic.elapsed=(performance.now()-cinematic.started)/1000;if(cinematic.elapsed>=30)finishCinema();else{const shot=boardingScene(cinematic.elapsed);walkX=shot.x;walkZ=shot.z;walkYaw=shot.yaw;walkSpeed=cinematic.elapsed<23?.65:0;const local=new T.Vector3(shot.x,shot.y,shot.z).applyQuaternion(plane.quaternion).add(plane.position);S.x=local.x;S.y=local.y;S.z=local.z;S.vy=0;S.grounded=true;S.fa=S.face=st.heading+shot.yaw;player.position.copy(local);player.rotation.y=S.fa;player.visible=true;c.animateBoarding?.(performance.now()/1000,cinematic.elapsed<23,dt,local.y);el('flightPhase').textContent=shot.phase+' · '+Math.ceil(30-cinematic.elapsed);pilotBtn.hidden=true;taxiBtn.hidden=true;showSpeech(null);return true}}
+    if(!boarding)return true;if(autoTrip&&!S.paused){autoFlightStep(st,dt,autoTrip,ground);pose(dt)}
     const j=c.walkInput?.()||{x:0,y:0},f=clamp((j.y||0)+down('up','KeyW','ArrowUp')-down('down','KeyS','ArrowDown'),-1,1),r=clamp((j.x||0)+down('right','KeyD','ArrowRight')-down('left','KeyA','ArrowLeft'),-1,1);
     const before={x:walkX,z:walkZ};walkX+=dt*1.65*(Math.sin(walkYaw)*f+Math.cos(walkYaw)*r);walkZ+=dt*1.65*(Math.cos(walkYaw)*f-Math.sin(walkYaw)*r);
     const pos=interiors.resolveWalk({x:walkX,z:walkZ},before,localPeers());walkX=pos.x;walkZ=pos.z;walkSpeed=Math.hypot(walkX-before.x,walkZ-before.z)/Math.max(dt,.001);showSpeech(interiors.speak(walkX,walkZ,st,performance.now()));
     const local=new T.Vector3(walkX,3.52,walkZ).applyQuaternion(plane.quaternion).add(plane.position);S.x=local.x;S.y=local.y;S.z=local.z;S.vy=0;S.grounded=true;player.position.copy(local);player.visible=false;
-    pilotBtn.hidden=walkZ<16.2;taxiBtn.hidden=true;el('flightPhase').textContent=walkZ>=16.2?'COCKPIT':'CABIN';return true;
+    pilotBtn.hidden=role!=='captain'||walkZ<16.2;taxiBtn.hidden=true;el('flightPhase').textContent=walkZ>=16.2?'COCKPIT':'CABIN';return true;
    }
    const input={turn:down('right','KeyD','ArrowRight')-down('left','KeyA','ArrowLeft'),pitch:down('up','KeyW','ArrowUp')-down('down','KeyS','ArrowDown'),power:down('plus','KeyE')-down('minus','KeyQ')};
    if(!st.landing||!st.grounded)st.brake=!!down('brake','Space');
-   if(!S.paused)step(st,dt,input,ground);
+   if(!S.paused){if(autoTrip)autoFlightStep(st,dt,autoTrip,ground);else step(st,dt,input,ground)}
    pose(dt);S.x=st.x;S.z=st.z;S.y=st.y+4.2;S.fa=st.heading;S.yaw=wrap(st.heading+Math.PI);S.vy=0;S.grounded=st.grounded;player.position.set(S.x,S.y,S.z);player.visible=false;
    const phase=st.grounded?(st.atGate?(st.taxi?(st.doorProgress>0?'DOOR':'TAXI'):'GATE'):st.speed<1?'PARK':st.speed>=30?'ROTATE':'TAXI'):(st.landing?'APPROACH':'FLIGHT');
    if(lastPhase!==phase){lastPhase=phase;el('flightPhase').textContent=phase}
    const speechNow=performance.now();
-   if(view===1||view===4){if(speechNow-coPilotSpeech>18000){coPilotSpeech=speechNow;coPilotCaption={name:'مساعد الطيار',line:st.grounded?'نحن على الأرض، اللوحة تعرض حركة الطائرة.':'الاتجاه '+Math.round((st.heading*180/Math.PI+360)%360)+'° · الارتفاع '+Math.round(Math.max(0,st.y-groundHeight))+' متر'}}showSpeech(speechNow-coPilotSpeech<3800?coPilotCaption:null)}
+   if(manualSpeech&&speechNow<manualSpeech.until)showSpeech(manualSpeech);else if(view===1||view===4){if(speechNow-coPilotSpeech>18000){coPilotSpeech=speechNow;coPilotCaption={name:'مساعد الطيار',line:st.grounded?'نحن على الأرض، اللوحة تعرض حركة الطائرة.':'الاتجاه '+Math.round((st.heading*180/Math.PI+360)%360)+'° · الارتفاع '+Math.round(Math.max(0,st.y-groundHeight))+' متر'}}showSpeech(speechNow-coPilotSpeech<3800?coPilotCaption:null)}
    else if(view===2||view===3)showSpeech(interiors?.speak(0,2,st,speechNow));else showSpeech(null);
    el('flightSpeed').textContent=Math.round(st.speed*3.6);el('flightAlt').textContent=Math.max(0,Math.round(st.y-groundHeight));el('flightThrottle').textContent=Math.round(st.throttle*100)+'%';el('flightHeading').textContent=String(Math.round((st.heading*180/Math.PI+360)%360)).padStart(3,'0')+'°';el('flightPower').style.width=(st.throttle*100)+'%';
    taxiBtn.hidden=!st.atGate;taxiBtn.classList.toggle('on',!!st.taxi);gearBtn.classList.toggle('on',st.gear);landBtn.classList.toggle('on',st.landing);landBtn.disabled=st.grounded;exitBtn.disabled=!st.grounded||st.speed>1||st.taxi;
@@ -353,12 +380,12 @@
   }
   function camera(dt){
    if(!active)return false;
-   if(cinematic&&interiors){const shot=boardingScene(cinematic.elapsed);interiors.apply(plane,1,st,performance.now(),true,{x:shot.x,z:shot.z},localPeers());for(const o of plane.children)if(o.userData.innerHide)o.visible=shot.outside;cam.position.copy(new T.Vector3(...shot.eye).applyQuaternion(plane.quaternion).add(plane.position));cam.up.set(0,1,0);cam.lookAt(new T.Vector3(...shot.look).applyQuaternion(plane.quaternion).add(plane.position));cam.near=.075;cam.fov=68;cam.updateProjectionMatrix();player.visible=cinematic.elapsed<27;return true}
+   if(cinematic&&interiors){const shot=boardingScene(cinematic.elapsed);interiors.apply(plane,1,st,performance.now(),true,{x:shot.x,z:shot.z},localPeers(),role);for(const o of plane.children)if(o.userData.innerHide)o.visible=shot.outside;cam.position.copy(new T.Vector3(...shot.eye).applyQuaternion(plane.quaternion).add(plane.position));cam.up.set(0,1,0);cam.lookAt(new T.Vector3(...shot.look).applyQuaternion(plane.quaternion).add(plane.position));cam.near=.075;cam.fov=68;cam.updateProjectionMatrix();player.visible=cinematic.elapsed<27;return true}
    if(boarding&&interiors){
-    interiors.apply(plane,1,st,performance.now(),true,{x:walkX,z:walkZ},localPeers());for(const o of plane.children)if(o.userData.innerHide)o.visible=false;
+    interiors.apply(plane,1,st,performance.now(),true,{x:walkX,z:walkZ},localPeers(),role);for(const o of plane.children)if(o.userData.innerHide)o.visible=false;
     const eye=new T.Vector3(walkX,5.10,walkZ).applyQuaternion(plane.quaternion).add(plane.position),dir=new T.Vector3(Math.sin(walkYaw)*Math.cos(walkTilt),Math.sin(walkTilt),Math.cos(walkYaw)*Math.cos(walkTilt)).applyQuaternion(plane.quaternion);cam.position.copy(eye);cam.up.set(0,1,0);cam.lookAt(eye.clone().add(dir));if(cam.fov!==72||cam.near!==.075){cam.fov=72;cam.near=.075;cam.updateProjectionMatrix()}
    }else if(interiors){
-    const v=interiors.camera(T,view,lookPan,lookTilt);interiors.apply(plane,view,st,performance.now());
+    const v=interiors.camera(T,view,lookPan,lookTilt);interiors.apply(plane,view,st,performance.now(),false,null,[],role);
     for(const o of plane.children)if(o.userData.innerHide)o.visible=view===0;
     const eye=v.eye.applyQuaternion(plane.quaternion).add(plane.position),target=v.look.applyQuaternion(plane.quaternion).add(plane.position);
     if(lastView!==view||view>0)cam.position.copy(eye);else cam.position.lerp(eye,Math.min(1,dt*8));
@@ -373,7 +400,7 @@
    player.visible=false;return true;
   }
 
-  return {airport,plane,update,camera,enter,leave,collidePeople:(p,r,from)=>Terminal?.peopleCollision?.(airport,p,r,from),get active(){return active},get boarding(){return boarding},get interiorView(){return active&&(boarding||view>0)},get walking(){return boarding&&!cinematic},get walkSpeed(){return walkSpeed},get walkYaw(){return walkYaw},get state(){return st}};
+  return {airport,plane,update,camera,enter,chooseRole,leave,get role(){return role},get modal(){return !picker.hidden||!menu.hidden},collidePeople:(p,r,from)=>Terminal?.peopleCollision?.(airport,p,r,from),protectGate:(p,r,from)=>Terminal?.protectPlayerGate?.(p,r,from,gateVerified&&st.atGate),get active(){return active},get boarding(){return boarding},get interiorView(){return active&&(boarding||view>0)},get walking(){return boarding&&!cinematic},get walkSpeed(){return walkSpeed},get walkYaw(){return walkYaw},get state(){return st}};
  }
- window.FrontierAirport={site,grade,contains,runway,signed,surface,collide,onBridge,protectBridge,protectFence,sheltered,weatherShelters,cameraClip,fresh,gateFresh,step,geometry,build,create,boardingAction,boardingScene,groundHeight,MAX_ALT};
+ window.FrontierAirport={site,grade,contains,runway,signed,surface,collide,onBridge,protectBridge,protectFence,sheltered,weatherShelters,cameraClip,fresh,gateFresh,step,autoFlightStep,ROLES,geometry,build,create,boardingAction,boardingScene,groundHeight,MAX_ALT};
 })();

@@ -59,3 +59,23 @@ body.flight-active.boarding-active:has(#flightHUD.cinematic-mode) #joy{display:n
 /* Keep HUD meters out of the cinematic letterbox and keep the skip icon visible. */
 body.flight-active.boarding-active:has(#flightHUD.cinematic-mode) :is(#vitals,#top,#mini,#compass){visibility:hidden!important}
 #flightHUD.cinematic-mode .flight-instruments{box-shadow:none;border-color:#a4d1e645;background:linear-gradient(150deg,#102432b8,#132c3ec8)}
+
+/* Accessible touch-first airport role and café menus. */
+#flightRolePicker,#airportShop{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;background:#06131ebc;backdrop-filter:blur(7px);direction:rtl;padding:12px;overflow:auto;touch-action:pan-y;pointer-events:auto}
+#flightRolePicker[hidden],#airportShop[hidden]{display:none!important}
+.airport-dialog{box-sizing:border-box;width:min(600px,100%);max-height:calc(100dvh - 24px);overflow:auto;border-radius:20px;background:linear-gradient(135deg,#1c3545,#10232f 75%);border:1px solid #6c9ca6;color:#f2f8fa;padding:18px;box-shadow:0 16px 50px #0009;font-family:inherit}
+.airport-dialog header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.airport-dialog header h2{font-size:clamp(18px,3vw,25px);margin:4px 0}.airport-dialog header small{color:#e9c981;letter-spacing:.05em}.airport-dialog header p{margin:4px 0;font-size:13px;color:#b3d0d9}
+.airport-dialog header button{min-width:44px;min-height:44px;border-radius:12px;color:#fff;background:#284455;border:1px solid #78a7b2;font-size:24px}
+.airport-role-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.airport-role,.airport-product{border:1px solid #557986;border-radius:14px;background:linear-gradient(145deg,#254a5b,#142e3e);color:#fff;text-align:right;display:grid;gap:5px;padding:12px;min-height:75px;font:inherit;touch-action:manipulation}
+.airport-role:active,.airport-product:active{background:#326778;border-color:#f6cf83}.airport-role span{color:#f3d28b;height:30px}.airport-role svg{width:29px;height:29px}.airport-role small,.airport-product small{color:#b5d5df;font-size:11px}.airport-role strong{font-size:17px}
+#airportBalance{background:#122b34;border:1px solid #6caa9c;border-radius:11px;padding:10px;color:#bcf0c9;font-weight:bold;margin-bottom:10px}
+#airportProducts{display:grid;grid-template-columns:1fr 1fr;gap:7px}.airport-product{grid-template-columns:38px 1fr auto;align-items:center;gap:7px;min-height:59px;padding:9px}.airport-product .product-icon{font-size:25px}.airport-product strong,.airport-product small{display:block}.airport-product b{color:#f9d379;text-align:center}.airport-product:disabled{opacity:.43;filter:saturate(.55)}#airportReceipt{min-height:20px;padding-top:8px;font-size:13px;color:#d9edbb}
+#airportCafe{bottom:calc(110px + env(safe-area-inset-bottom,0px));color:#ffe2a0;border-color:#e5bc67}
+#flightHUD.observer-mode .flight-left,#flightHUD.observer-mode .flight-right,#flightHUD.observer-mode [data-flight=gear],#flightHUD.observer-mode [data-flight=land],#flightHUD.observer-mode [data-flight=taxi]{display:none!important}
+#flightHUD.crew-mode .flight-instruments::after{content:"خدمة الركاب • رحلة تلقائية • تحدث مع الضيوف"}
+@media(max-width:460px){#airportProducts{grid-template-columns:1fr}.airport-dialog{padding:12px}}
+#airportCafe[hidden]{display:none!important}
+#airportCafe{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));z-index:1000;width:62px;height:62px;border-radius:50%;background:#163e40;border:2px solid #e5bc67;box-shadow:0 4px 15px #0007;display:grid;place-items:center;pointer-events:auto;touch-action:manipulation}
+#airportCafe svg{width:29px;height:29px}

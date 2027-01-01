@@ -16,8 +16,8 @@ async function ready(g,seed){for(let i=0;i<80&&!g.userData.motion;i++){residents
  assert(ar.getObjectByName('frontier-top0')?.isSkinnedMesh);console.log('PASS actual explorer GLBs, articulation and two genuinely different wardrobe styles');
  const airport=A.build(T,scene,null,residents);const npc=airport.getObjectByName('Passenger 1'),arrival=airport.getObjectByName('Passenger 9');
  assert(npc&&arrival&&airport.getObjectByName('Lounge passenger 1'));assert(npc.getObjectByName('Rolling suitcase'));assert.equal(npc.userData.kind,'man');
- for(let i=0;i<80;i++){B.update(airport,.10,true,20+i*.10,{x:-829,y:4.26,z:-550});await sleep(15)}
- assert(npc.userData.actor);assert(npc.userData.actor.getObjectByName('frontier-skin')?.isSkinnedMesh);assert(npc.userData.motion);assert(npc.getObjectByName('Rolling suitcase').children.length>=12);assert(npc.getObjectByName('Rolling suitcase').visible);
+ for(let i=0;i<210;i++)B.update(airport,.1,true,i*.1);for(let i=0;i<80&&!npc.userData.motion;i++){B.update(airport,.10,true,21+i*.10,{x:-828,y:4.26,z:-550});await sleep(15)}
+ B.update(airport,.1,true,30,{x:-828,y:4.26,z:-550});assert(npc.userData.actor);assert(npc.userData.actor.getObjectByName('frontier-skin')?.isSkinnedMesh);assert(npc.userData.motion);assert(npc.getObjectByName('Rolling suitcase').children.length>=12);assert(npc.getObjectByName('Rolling suitcase').visible);
  const now=npc.position.clone();for(let i=0;i<10;i++)B.update(airport,.25,true,40+i*.25,{x:-819,y:4.26,z:-550});assert(npc.position.distanceTo(now)>1);
  // Far players release skinning resources. The scene does not keep unseen airport rigs alive.
  B.update(airport,.1,true,50,{x:0,y:4.26,z:0});assert.equal(npc.userData.actor,null);assert(!npc.visible);

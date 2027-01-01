@@ -44,6 +44,14 @@
  }
  // The deck, ramp, visible bridge and collision corridor share exactly the same geometry.
  const BRIDGE={start:-806,join:-794,end:gate.doorX,half:2.10,z:gate.doorZ};
+ const DROP={arrive:19,stop:9,depart:22,cycle:170,x:-832.85,z:-550,entryX:-831.47,entryZ:-550};
+ function protectPlayerGate(p,r,from,allowed){
+  if(allowed||!from||!Number.isFinite(from.x)||!Number.isFinite(from.z))return false;
+  const threshold=BRIDGE.start-r-.11,within=z=>Math.abs(z-BRIDGE.z)<BRIDGE.half+r;
+  if(from.x<=threshold&&p.x>threshold){const f=(threshold-from.x)/Math.max(.00001,p.x-from.x),z=mix(from.z,p.z,clamp(f,0,1));if(within(z)){p.x=threshold;return true}}
+  if(from.x<BRIDGE.join&&Math.abs(from.z-BRIDGE.z)>BRIDGE.half+r&&p.x>threshold&&p.x<BRIDGE.join&&within(p.z)&&Math.abs((from.y??BASE)-BASE)<1.5){p.x=threshold;return true}
+  return false;
+ }
  const level=x=>BASE+(DECK-BASE)*clamp((x-BRIDGE.start)/(BRIDGE.join-BRIDGE.start),0,1);
  function surface(x,z,y){
   if(x<BRIDGE.start||x>BRIDGE.end+.035||Math.abs(z-BRIDGE.z)>BRIDGE.half+.015)return null;
@@ -95,7 +103,7 @@
  for(const z of [-577,-565,-552,-539,-525])for(const x of [-829.7,-820,-798])walls.push([x,z,.84,.84]);
  for(const z of [-537,-545,-555])for(const x of [-800,-804])walls.push([x,z-.02,3.05,.69]);
  for(let row=0;row<3;row++)for(let i=0;i<9;i++)if((i+row*3)%5!==1)walls.push([-812.1+i*2.8,-476+row*13.3,2.38,5.18]);
- walls.push([-812,-501,12.6,1.15],[-827,-488,3.4,3.4],[-816,-525,4.65,1.17],[-809,-569.1,1.3,.87]);
+ walls.push([-812,-501,12.6,1.15],[-827,-488,3.4,3.4],[-816,-525,4.65,1.17],[-805,-524.4,6.1,2.3],[-809,-569.1,1.3,.87]);
  function protect(p,r,from=null){
   const safeHalf=Math.max(.35,BRIDGE.half-r-.085),end=BRIDGE.end-r-.06;
   const before=from&&onBridge(from.x,from.z,from.y),entered=onBridge(p.x,p.z,from?.y);
@@ -142,7 +150,22 @@
   return true;
  }
  const instances=new WeakMap();
- function build(T,parent,doc,residents=null,vehicleProvider=null){
+ const SHOP=Object.freeze([
+  {id:'water',name:'مياه معدنية',price:5,resource:'water',quantity:1,icon:'💧',detail:'عبوة 500 مل'},
+  {id:'juice',name:'عصير برتقال',price:12,resource:'water',quantity:2,icon:'🍊',detail:'عصير بارد'},
+  {id:'coffee',name:'قهوة ساخنة',price:10,resource:'water',quantity:1,icon:'☕',detail:'كوب ورقي'},
+  {id:'sandwich',name:'ساندويتش دجاج',price:22,resource:'food',quantity:3,icon:'🥪',detail:'وجبة طازجة'},
+  {id:'croissant',name:'كرواسون زبدة',price:14,resource:'food',quantity:2,icon:'🥐',detail:'مخبوزات'}
+ ].map(Object.freeze));
+ function buyShopItem(state,id){
+  const item=SHOP.find(p=>p.id===id);if(!item)return {ok:false,reason:'منتج غير متوفر'};
+  if(!Number.isFinite(state.coins)||state.coins<item.price)return {ok:false,reason:'رصيدك غير كافٍ'};
+  const stock=state.airportFood&&typeof state.airportFood==='object'?state.airportFood:{};
+  state.airportFood=stock;state.coins-=item.price;stock[id]=Math.max(0,Number(stock[id])||0)+1;
+  return {ok:true,balance:state.coins,name:item.name,quantity:stock[id]};
+ }
+ function consumeShopItem(state,id){const item=SHOP.find(p=>p.id===id);if(!item||!(state.airportFood?.[id]>0))return false;state.airportFood[id]--;const key=item.resource==='food'?'hunger':'thirst';state[key]=Math.min(100,(Number(state[key])||0)+item.quantity*20);return true}
+ function build(T,parent,doc,residents=null,vehicleProvider=null,groundProvider=null){
   const g=new T.Group();g.name='Terminal and boarding gate A1';parent.add(g);
   const m=(c,r=.6,e=0)=>new T.MeshStandardMaterial({color:c,roughness:r,emissive:e});
   const pearl=new T.MeshStandardMaterial({color:0xe1e5e4,roughness:.29,metalness:.32}),floor=m(0xcdd5d6,.28),blue=m(0x17374e),glass=new T.MeshPhysicalMaterial({color:0x338ace,transparent:true,opacity:.30,roughness:.10,metalness:.17,clearcoat:1,clearcoatRoughness:.07,depthWrite:false,side:T.DoubleSide}),grey=m(0x728691),chrome=new T.MeshStandardMaterial({color:0xbac6ce,roughness:.27,metalness:.75}),wood=m(0xb2a18c),navy=new T.MeshPhysicalMaterial({color:0x183f77,roughness:.39,clearcoat:.33,clearcoatRoughness:.38}),lit=new T.MeshBasicMaterial({color:0xfff5db});
@@ -268,6 +291,12 @@
   // Gate podium and apron markings.
   // Ground-supported public A1 podium and an original arcade pass-reader.
   softGate(-809,-569.1);
+  const passLeaves=[];for(const side of [-1,1]){
+   const leaf=new T.Group();leaf.name='Arcade boarding pass gate';leaf.position.set(BRIDGE.start-.06,BASE,BRIDGE.z+side*1.06);g.add(leaf);
+   box(leaf,.14,1.16,2.08,glass,0,.65,0);for(const z of [-1.03,1.03])box(leaf,.16,1.22,.08,chrome,0,.65,z);box(leaf,.17,.09,2.11,chrome,0,1.27,0);passLeaves.push({leaf,side})
+  }
+  const passSignal=b(.22,.11,.28,new T.MeshBasicMaterial({color:0xe5bd66}),BRIDGE.start-.12,BASE+1.28,BRIDGE.z-2.13);
+
   function softGate(x,z){const body=rounded(1.2,1.04,.78,.13);instance(body,blue,x,BASE+.54,z,1,1,1);instance(rounded(1.30,.1,.87,.045),pearl,x,BASE+1.11,z,1,1,1);ib(.34,.16,.38,graphiteGate(),x+.34,BASE+1.23,z-.12);ib(.26,.02,.27,lit,x+.34,BASE+1.32,z-.12);ib(.065,.26,.12,gold,x+.50,BASE+1.12,z+.25)}
   function graphiteGate(){return dark}
   // Rubber vestibule meets the open plane door; threshold is nearly level with its floor.
@@ -293,18 +322,36 @@
   for(const z of [-558,-541]){ib(8.5,.10,.55,pearl,-809,BASE+8.18,z);ib(8.2,.045,.37,lit,-809,BASE+8.10,z)}
   b(7.2,1.72,.18,dark,-811,BASE+4.95,-561).name='Public departure information';
   for(const x of [-813.5,-808.5])beam(v(x,BASE+5.85,-561),v(x,BASE+8.72,-561),.07,chrome);
+  let refreshBoard=null;
   if(doc){
    const c=doc.createElement('canvas');c.width=1024;c.height=256;const a=c.getContext('2d');
+   const paintBoard=atGate=>{
    a.fillStyle='#102e4c';a.fillRect(0,0,1024,256);a.fillStyle='#f3d585';a.font='bold 34px Arial';a.textAlign='center';a.fillText('المغادرة  •  DEPARTURES',512,44);
-   const rows=[['SV 251','RIYADH','A1','BOARDING'],['SV 178','JEDDAH','A2','ON TIME'],['SV 512','DAMMAM','A3','ON TIME']];
+   const rows=[['SV 251','RIYADH','A1',atGate?'BOARDING':'DEPARTED'],['SV 178','JEDDAH','A2','ON TIME'],['SV 512','DAMMAM','A3','ON TIME']];
    rows.forEach((r,i)=>{a.fillStyle=i%2?'#204664':'#173953';a.fillRect(16,61+i*61,992,57);a.font='bold 29px Arial';a.fillStyle='#e9f1f5';r.forEach((t,j)=>{a.textAlign='left';a.fillText(t,[38,245,610,745][j],99+i*61)})});
-   const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;const m1=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide});mesh(g,new T.PlaneGeometry(7.08,1.60),m1,-811,BASE+4.95,-560.89);
+   };paintBoard(true);const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;refreshBoard=atGate=>{paintBoard(atGate);tex.needsUpdate=true};const m1=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide});mesh(g,new T.PlaneGeometry(7.08,1.60),m1,-811,BASE+4.95,-560.89);
   }
   // Departure café and waiting area, original geometry unrelated to any real layout.
   const cafe=m(0x315348,.52),counter=rounded(4.5,1.08,1.05,.16),table=rounded(.88,.08,.88,.10);
   instance(counter,cafe,-816,BASE+.55,-525.0,1,1,1);instance(rounded(4.65,.13,1.17,.07),pearl,-816,BASE+1.14,-525.0,1,1,1);
   for(const x of [-814,-818]){instance(table,wood,x,BASE+.79,-529.1,1,1,1);ic(.10,.72,chrome,x,BASE+.37,-529.1);ic(.46,.07,chrome,x,BASE+.035,-529.1)}
   for(const x of [-814.9,-817.1]){ic(.36,.09,navy,x,BASE+.47,-529.9);ic(.09,.43,chrome,x,BASE+.22,-529.9);ic(.30,.065,chrome,x,BASE+.04,-529.9)}
+  // Handcrafted display products with labels, layered ingredients and packaging.
+  const productGroup=new T.Group();productGroup.name='Airport cafe product display';g.add(productGroup);
+  const orange=m(0xf6a527,.36),bread=m(0xdba35d,.68),crust=m(0x9f5b2c,.76),lettuce=m(0x578542,.62),coffeePaper=m(0xe9dec2,.69),bottle=new T.MeshPhysicalMaterial({color:0xb0dbea,roughness:.17,metalness:.06,transparent:true,opacity:.77});
+  const dispenser=m(0x253c42,.38);box(g,1.22,.62,.51,dispenser,-817.52,BASE+1.49,-524.99);box(g,1.13,.13,.50,chrome,-817.52,BASE+1.83,-525);
+  for(let i=0;i<3;i++){const x=-815.9+i*.26;mesh(productGroup,new T.CylinderGeometry(.079,.092,.26,20),bottle,x,BASE+1.35,-525.22);mesh(productGroup,new T.CylinderGeometry(.045,.06,.065,16),bottle,x,BASE+1.51,-525.22);mesh(productGroup,new T.CylinderGeometry(.052,.052,.035,18),navy,x,BASE+1.56,-525.22);mesh(productGroup,new T.CylinderGeometry(.093,.093,.095,20),navy,x,BASE+1.36,-525.22)}
+  for(let i=0;i<3;i++){const x=-814.92+i*.24;mesh(productGroup,new T.CylinderGeometry(.09,.09,.25,20),orange,x,BASE+1.34,-525.18);mesh(productGroup,new T.CylinderGeometry(.054,.072,.06,16),orange,x,BASE+1.49,-525.18);mesh(productGroup,new T.CylinderGeometry(.06,.06,.03,20),white,x,BASE+1.535,-525.18);mesh(productGroup,new T.CylinderGeometry(.092,.092,.11,20),white,x,BASE+1.36,-525.18)}
+  for(let i=0;i<2;i++){const x=-817.7+i*.28;mesh(productGroup,new T.CylinderGeometry(.09,.062,.20,24),coffeePaper,x,BASE+1.33,-525.51);mesh(productGroup,new T.CylinderGeometry(.095,.095,.033,24),dark,x,BASE+1.445,-525.51);mesh(productGroup,new T.CylinderGeometry(.086,.072,.075,24),crust,x,BASE+1.34,-525.51)}
+  const triangle=new T.Shape();triangle.moveTo(-.15,-.12);triangle.lineTo(.15,-.12);triangle.lineTo(-.15,.15);triangle.closePath();
+  for(let i=0;i<2;i++){for(const [dy,mat,h] of [[0,crust,.04],[.04,bread,.035],[.075,lettuce,.025],[.1,coffeePaper,.043],[.143,bread,.04]]){const sandwich=mesh(productGroup,new T.ExtrudeGeometry(triangle,{depth:h,bevelEnabled:false}),mat,-814.35-i*.32,BASE+1.245+dy,-525.45);sandwich.rotation.x=-Math.PI/2}}
+  for(let i=0;i<2;i++)for(let j=0;j<7;j++){const ang=-1.03+j*.343,x=-815.63+i*.38+Math.sin(ang)*.13,z=-525.54+Math.cos(ang)*.11;const pastry=mesh(productGroup,new T.SphereGeometry(.08,12,8),j%2?bread:crust,x,BASE+1.30,z);pastry.scale.set(.82,Math.sin(Math.PI*(j+1)/8)*.8+.34,1.24);pastry.rotation.y=-ang}
+  if(doc){const canvas=doc.createElement('canvas');canvas.width=768;canvas.height=256;const ctx=canvas.getContext('2d');ctx.fillStyle='#173e37';ctx.fillRect(0,0,768,256);ctx.fillStyle='#f4db9e';ctx.font='bold 59px Arial';ctx.textAlign='center';ctx.fillText('مقهى الرحلة  •  SKY CAFÉ',384,75);ctx.fillStyle='#f1f8ed';ctx.font='34px Arial';ctx.fillText('قهوة  ·  عصائر  ·  وجبات خفيفة',384,139);ctx.fillText('COFFEE  /  FRESH FOOD',384,197);const tex=new T.CanvasTexture(canvas);tex.encoding=T.sRGBEncoding;mesh(g,new T.PlaneGeometry(4.42,1.47),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}),-816,BASE+2.8,-524.94)}
+  const belt=new T.Group();belt.name='Public arrivals luggage carousel';belt.position.set(-805,BASE,-524.4);g.add(belt);
+  mesh(belt,rounded(6.1,.64,2.3,.28),pearl,0,.32,0);
+  mesh(belt,rounded(5.85,.10,2.08,.24),rubber,0,.69,0);mesh(belt,rounded(3.2,.10,.88,.14),chrome,0,.77,0);
+  const luggageBelt=[];for(let i=0;i<5;i++){const bag=new T.Group();bag.name='Moving baggage '+i;mesh(bag,rounded(.66,.34,.43,.075),[navy,cafe,crust,grey,dark][i],0,.18,0);for(const x of [-.19,.19])box(bag,.035,.35,.45,dark,x,.18,0);box(bag,.22,.055,.07,chrome,0,.38,0);belt.add(bag);luggageBelt.push(bag)}
+  if(doc){const c=doc.createElement('canvas');c.width=640;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#153247';ctx.fillRect(0,0,640,128);ctx.font='bold 38px Arial';ctx.fillStyle='#f4cf81';ctx.textAlign='center';ctx.fillText('استلام الأمتعة   BAGGAGE 01',320,80);const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;mesh(g,new T.PlaneGeometry(4.1,.82),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}),-805,BASE+2.3,-522.7)}
   // Low-height greenery adds scale and softer corners without blocking doors.
   const planter=m(0x65726d,.43),foliage=m(0x547c4b,.84),plantGeo=new T.SphereGeometry(1,12,7);
   for(const [x,z] of [[-821.8,-561],[-820.5,-524],[-796.1,-541]]){ic(.65,.52,planter,x,BASE+.26,z);ic(.09,.75,wood,x,BASE+.78,z);for(let j=0;j<5;j++){const k=j*Math.PI*2/5;instance(plantGeo,foliage,x+Math.cos(k)*.24,BASE+1.08,z+Math.sin(k)*.24,.32,.39,.28)}}
@@ -436,7 +483,7 @@
    const look=kind==='woman'?{shirt:colors[(i+3)%colors.length],outer:'off',scarf:'off'}:traditional?{top:'thobe',shirt:colors[i%colors.length],headwear:i%3===0?'ghutra':i%3===1?'shemagh':'off',outer:'off',scarf:'off'}:{top:i%2?'long':'tee',shirt:colors[i%colors.length],bottom:i%3?'denim':'cargo',pants:'#273747',headwear:'off',outer:'off',scarf:'off'};
    const p=residents?residents.create(kind,seed,look):new T.Group();p.name='Passenger '+(i+1);g.add(p);
    const luggage=suitcase(p,i);if(residents)luggage.g.visible=false;
-   people.push({p,luggage,arrival:i>=8,delay:(i%8)*3.5,phase:i*.47,pace:1.15+(i%4)*.10,loaded:false});
+   people.push({p,luggage,arrival:i>=8,dropIndex:Math.floor(i/4),exitDelay:1.2+(i%4)*1.5,delay:(i%8)*3.5,phase:i*.47,pace:1.15+(i%4)*.10,loaded:false});
   }
   if(residents)for(let i=0;i<3;i++){
    const p=residents.create(i===1?'woman':'man',401+i*17,{shirt:colors[i+2],outer:'off',scarf:'off'});
@@ -459,11 +506,28 @@
    p.name='Fictional airport civil security '+(i+1);p.position.set(-815+(i%2)*3,BASE,-543-i*2.8);p.rotation.y=i%2?-Math.PI/2:Math.PI/2;g.add(p);
    people.push({p,luggage:{g:{visible:false},wheels:[]},stationary:true,staff:true,phase:i*.85,pace:0,loaded:false});
   }
-  const dep=[[-835,-550],[-821,-550],[-813,-550],[-814.0,-565],[-813.3,-566.4],[-808.6,-567.2],[-806,gate.doorZ-.65],[-792,gate.doorZ-.65],[gate.doorX,gate.doorZ-.65]];
+  let seller=null,delivery=null;
+  if(residents){seller=residents.create('man',917,{top:'long',shirt:'#e7e1ce',pants:'#263e3a',bottom:'cargo',headwear:'off',outer:'off',scarf:'off',hair:'fade'});seller.name='Airport cafe seller';seller.position.set(-816,BASE,-524.0);seller.rotation.y=Math.PI;g.add(seller);people.push({p:seller,luggage:{g:{visible:false},wheels:[]},stationary:true,staff:true,phase:.8,pace:0,loaded:false});delivery=new T.Group();delivery.name='Cafe purchase delivery';delivery.visible=false;box(delivery,.22,.27,.13,coffeePaper,0,.135,0);mesh(delivery,new T.TorusGeometry(.075,.012,6,16,Math.PI),crust,0,.276,0);delivery.position.set(-816,BASE+1.25,-525.55);g.add(delivery)}
+  const dropCars=[];
+  const inCurve=new T.CatmullRomCurve3([[-965,-510],[-914,-510],[-865,-510],[-841,-510],[-834,-511],[-832.85,-520],[DROP.x,DROP.z]].map(([x,z])=>v(x,0,z)),false,'centripetal');
+  const outCurve=new T.CatmullRomCurve3([[DROP.x,DROP.z],[-832.85,-560],[-833.1,-571],[-834.7,-572],[-835.35,-568],[-835.35,-540],[-835.3,-520],[-834,-510],[-841,-510],[-866,-510],[-965,-510]].map(([x,z])=>v(x,0,z)),false,'centripetal');
+  for(let i=0;i<2;i++){
+   const car=new T.Group();car.name='Airport passenger drop-off vehicle '+(i+1);car.visible=false;g.add(car);
+   const fallback=new T.Group();car.add(fallback);const mat=carMats[(i+1)%carMats.length];
+   mesh(fallback,carGeo,mat,0,.63,0);mesh(fallback,cabGeo,glassCar,0,1.17,-.18);
+   for(const x of [-.90,.90])for(const z of [-1.25,1.25]){const wheel=mesh(fallback,tyreGeo,rubber,x,.35,z);wheel.rotation.z=Math.PI/2;const rim=mesh(fallback,rimGeo,chrome,x+Math.sign(x)*.1,.35,z);rim.rotation.z=Math.PI/2}
+   for(const x of [-.63,.63]){box(fallback,.35,.14,.05,frontLight,x,.75,2.04);box(fallback,.35,.14,.05,redLight,x,.75,-2.04)}
+   dropCars.push({car,fallback,model:null,id:i?'gmc':'corolla',time:-i*57,stopped:false,visible:false,heading:0});
+  }
+  // Marked public drop-off curb outside the fictional terminal doors.
+  b(3.1,.016,6.2,pavement,-830.8,BASE+.056,-550).name='Passenger unloading kerb';
+  for(const x of [-831.0,-830.4])b(.09,.018,6.0,gold,x,BASE+.071,-550);
+  if(doc){const c=doc.createElement('canvas');c.width=768;c.height=144;const t=c.getContext('2d');t.fillStyle='#315665';t.fillRect(0,0,768,144);t.fillStyle='#fff';t.font='bold 49px Arial';t.textAlign='center';t.fillText('إنزال الركاب   DROP OFF',384,90);const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;const sign=mesh(g,new T.PlaneGeometry(3.5,.65),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}),-829.6,BASE+2.9,-549.5);sign.rotation.y=-Math.PI/2}
+  const dep=[[DROP.entryX,DROP.entryZ],[-829.0,-550],[-821,-550],[-813,-550],[-814.0,-565],[-813.3,-566.4],[-808.6,-567.2],[-806,gate.doorZ-.65],[-792,gate.doorZ-.65],[gate.doorX,gate.doorZ-.65]];
   const arr=[[gate.doorX,gate.doorZ+.65],[-792,gate.doorZ+.65],[-806,gate.doorZ+.65],[-811,-562],[-813,-544],[-811,-532],[-824,-532],[-835,-532]];
-  const depWait=dep.slice(0,5),arrHall=arr.slice(3);
+  const depWait=dep.slice(0,6),arrHall=arr.slice(3);
   function route(points){const dist=[0];for(let i=1;i<points.length;i++)dist.push(dist.at(-1)+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));return {points,dist,end:dist.at(-1)}}
-  instances.set(parent,{g,people,residents,doors,bridgeDoors,parking,vehicleProvider,T,ticketGeo,ticketMat,badgeGeo,badgeMat:gold,parkChanged:-Infinity,dep:route(dep),arr:route(arr),depWait:route(depWait),arrHall:route(arrHall),elapsed:0,wasGate:null});return g;
+  instances.set(parent,{g,people,residents,refreshBoard,luggageBelt,seller,delivery,deliveryUntil:0,doors,bridgeDoors,passLeaves,passSignal,passOpen:0,dropCars,inCurve,outCurve,parking,vehicleProvider,groundProvider,T,ticketGeo,ticketMat,badgeGeo,badgeMat:gold,parkChanged:-Infinity,dep:route(dep),arr:route(arr),depWait:route(depWait),arrHall:route(arrHall),elapsed:0,wasGate:null});return g;
  }
  function updateParking(a,time,viewer){
   if(!a.vehicleProvider||!viewer||time-a.parkChanged<.45)return;a.parkChanged=time;
@@ -482,15 +546,40 @@
    for(const {list,idx} of s.tokens){list.batch.setMatrixAt(idx,shown?hidden:list[idx]);list.batch.instanceMatrix.needsUpdate=true}
   }
  }
- function update(parent,dt,atGate,time,viewer=null,openProgress=null,others=[]){
-  const a=instances.get(parent);if(!a)return;updateDoors(a,dt,viewer,others);updateParking(a,time,viewer);const opening=clamp(openProgress??(atGate?1:0),0,1);for(const {leaf,side} of a.bridgeDoors)leaf.position.z=BRIDGE.z+side*(.30+.66*opening);
-  if(a.wasGate!==atGate){a.elapsed=0;a.wasGate=atGate}
-  a.elapsed+=dt;
+ function updateDropCars(a,dt,viewer){
+  const T=a.T;
+  for(const q of a.dropCars){
+   const previous=q.time;let next=previous+dt;if(next>DROP.cycle)next-=DROP.cycle;
+   const phase=t=>t<0?'wait':t<DROP.arrive?'arrive':t<DROP.arrive+DROP.stop?'stop':t<DROP.arrive+DROP.stop+DROP.depart?'leave':'wait';
+   const sample=t=>{const mode=phase(t);if(mode==='stop')return {p:new T.Vector3(DROP.x,0,DROP.z),h:Math.PI,mode};
+    if(mode==='wait')return {p:new T.Vector3(-965,0,-510),h:Math.PI/2,mode};
+    const curve=mode==='arrive'?a.inCurve:a.outCurve,u=clamp((mode==='arrive'?t:t-DROP.arrive-DROP.stop)/(mode==='arrive'?DROP.arrive:DROP.depart),0,1);
+    const ease=u*u*(3-2*u),p=curve.getPointAt(ease),d=curve.getTangentAt(ease);return {p,h:Math.atan2(d.x,d.z),mode}};
+   let pos=sample(next);
+   // A shuttle slows rather than pushing people; parked players already off the lane do not block it.
+   if(pos.mode!=='wait'&&pos.mode!=='stop'&&viewer&&Math.abs(viewer.y-(a.groundProvider?.(pos.p.x,pos.p.z)??BASE))<2&&Math.hypot(pos.p.x-viewer.x,pos.p.z-viewer.z)<2.65&&Math.hypot(pos.p.x-viewer.x,pos.p.z-viewer.z)<Math.hypot(q.car.position.x-viewer.x,q.car.position.z-viewer.z)){next=previous;pos=sample(next)}
+   q.time=next;q.stopped=pos.mode==='stop';q.visible=pos.mode!=='wait';q.car.visible=q.visible;
+   q.car.position.set(pos.p.x,(a.groundProvider?.(pos.p.x,pos.p.z)??BASE)+.015,pos.p.z);q.car.rotation.y=q.heading=pos.h;
+   if(q.visible&&!q.model&&a.vehicleProvider?.(q.id)&&(!viewer||Math.hypot(pos.p.x-viewer.x,pos.p.z-viewer.z)<220)){
+    const model=a.vehicleProvider(q.id).clone(true),box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());if(size.x>.1&&size.z>.1){model.position.set(-center.x,-box.min.y,-center.z);model.scale.multiplyScalar(Math.min(1,2.30/size.x,5.12/size.z));q.car.add(model);q.model=model;q.fallback.visible=false}
+   }
+  }
+ }
+ function deliver(parent){const a=instances.get(parent);if(!a?.seller)return;a.deliveryUntil=performance.now()/1000+3;a.seller.userData.flightGesture='ticket';a.delivery.visible=true;const hand=a.seller.userData.actor?.getObjectByName('Hand.L');if(hand){hand.add(a.delivery);a.delivery.position.set(.02,.04,.10);a.delivery.rotation.set(0,0,.2)}else{a.g.add(a.delivery);a.delivery.position.set(-816,BASE+1.25,-525.55);a.delivery.rotation.set(0,0,0)}}
+ function update(parent,dt,atGate,time,viewer=null,openProgress=null,others=[],gateAccess=false){
+  const a=instances.get(parent);if(!a)return;updateDoors(a,dt,viewer,others);updateParking(a,time,viewer);updateDropCars(a,dt,viewer);const opening=clamp(openProgress??(atGate?1:0),0,1);for(const {leaf,side} of a.bridgeDoors)leaf.position.z=BRIDGE.z+side*(.30+.66*opening);
+  const authorizedNPC=atGate&&a.people.some(q=>!q.stationary&&!q.seated&&q.p.visible&&q.loaded&&Math.abs(q.p.position.x-BRIDGE.start)<2.4&&Math.abs(q.p.position.z-BRIDGE.z)<2.5);
+  const passTarget=atGate&&(gateAccess||authorizedNPC)?1:0;a.passOpen=clamp(a.passOpen+(passTarget?3.2:-2.6)*dt,0,1);
+  for(const {leaf,side} of a.passLeaves)leaf.position.z=BRIDGE.z+side*(1.06+a.passOpen*1.95);a.passSignal.material.color.set(gateAccess&&atGate?0x80e9b0:0xe5bd66);
+  if(a.wasGate!==atGate){a.elapsed=0;a.wasGate=atGate;a.refreshBoard?.(atGate)}
+  if(!viewer||Math.hypot(viewer.x+805,viewer.z+524.4)<90)for(let i=0;i<a.luggageBelt.length;i++){const ang=time*.21+i*Math.PI*2/a.luggageBelt.length,b=a.luggageBelt[i];b.position.set(2.34*Math.cos(ang),.74,.80*Math.sin(ang));b.rotation.y=Math.atan2(-2.34*Math.sin(ang),.8*Math.cos(ang))}
+  a.elapsed+=dt;if(a.delivery&&a.delivery.visible&&time>=a.deliveryUntil){a.delivery.visible=false;a.seller.userData.flightGesture=""}
   const candidates=[];
   for(const q of a.people){
    if(q.seated||q.stationary){const {x,y,z}=q.p.position;q.distance=viewer?Math.hypot(x-viewer.x,z-viewer.z,y-viewer.y):0;if(q.distance<70)candidates.push(q);continue}
    const route=q.arrival?(atGate?a.arr:a.arrHall):(atGate?a.dep:a.depWait);
-   const clock=(a.elapsed+120-q.delay)%120,queueAt=!q.arrival?route.dist[3]/q.pace:Infinity,wait=Number.isFinite(queueAt)&&clock>=queueAt&&clock<queueAt+2.4;
+   const clock=q.arrival?(a.elapsed+120-q.delay)%120:a.dropCars[q.dropIndex].time-DROP.arrive-q.exitDelay,queueAt=!q.arrival?route.dist[4]/q.pace:Infinity,wait=Number.isFinite(queueAt)&&clock>=queueAt&&clock<queueAt+2.4;
+   if(clock<0){q.p.visible=false;continue}
    const travelClock=clock>queueAt?Math.max(queueAt,clock-2.4):clock,walk=travelClock<route.end/q.pace,progress=Math.min(route.end,travelClock*q.pace);q.waiting=wait;if(wait)q.p.userData.flightGesture='ticket';else if(q.p.userData.flightGesture==='ticket')q.p.userData.flightGesture='';
    if(!walk){q.p.visible=false;continue}
    let j=1;while(j<route.dist.length-1&&route.dist[j]<progress)j++;
@@ -513,9 +602,10 @@
   }
  }
 
- function peopleCollision(parent,p,r,from){const a=instances.get(parent);if(!a||!from)return false;let hit=false;for(const q of a.people){if(!q.loaded||!q.p.visible||q.seated)continue;
+ function peopleCollision(parent,p,r,from){const a=instances.get(parent);if(!a||!from)return false;let hit=false;for(const q of a.dropCars){if(!q.visible||Math.abs((from.y??BASE)-q.car.position.y)>1.6)continue;for(const d of [-1.2,0,1.2]){const x=q.car.position.x+Math.sin(q.heading)*d,z=q.car.position.z+Math.cos(q.heading)*d,dx=p.x-from.x,dz=p.z-from.z,ox=from.x-x,oz=from.z-z,rr=r+1.02,aa=dx*dx+dz*dz,cc=ox*ox+oz*oz-rr*rr;if(cc<0){if(Math.hypot(p.x-x,p.z-z)<Math.hypot(ox,oz)){p.x=from.x;p.z=from.z;hit=true}continue}if(aa<1e-8)continue;const bb=ox*dx+oz*dz,disc=bb*bb-aa*cc;if(disc>=0){const t=(-bb-Math.sqrt(disc))/aa;if(t>=0&&t<=1){p.x=from.x+dx*Math.max(0,t-.01);p.z=from.z+dz*Math.max(0,t-.01);hit=true}}}}
+ for(const q of a.people){if(!q.loaded||!q.p.visible||q.seated)continue;
   const o=q.p.position;if(Math.abs((from.y??BASE)-o.y)>1.1)continue;const dx=p.x-from.x,dz=p.z-from.z,ox=from.x-o.x,oz=from.z-o.z,rr=r+.23,C=ox*ox+oz*oz-rr*rr,A=dx*dx+dz*dz;
   if(C<0){if(Math.hypot(p.x-o.x,p.z-o.z)<Math.hypot(ox,oz)){p.x=from.x;p.z=from.z;hit=true}continue}if(A<1e-9)continue;const B=ox*dx+oz*dz,D=B*B-A*C;if(D<0)continue;const t=(-B-Math.sqrt(D))/A;if(t>=0&&t<=1){const k=Math.max(0,t-.01);p.x=from.x+dx*k;p.z=from.z+dz*k;hit=true}
  }return hit}
- window.FrontierTerminal={gate,BRIDGE,ROOF,weatherShelters,sheltered,DOORS,doorCollision,peopleCollision,FENCES,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
+ window.FrontierTerminal={SHOP,buyShopItem,consumeShopItem,deliver,gate,BRIDGE,DROP,protectPlayerGate,ROOF,weatherShelters,sheltered,DOORS,doorCollision,peopleCollision,FENCES,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
 })();

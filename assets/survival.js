@@ -404,15 +404,18 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   const offset=list.dataset.tab===tab?list.querySelector('.sv-grid')?.scrollTop||0:0;
   list.dataset.tab=tab;
   const building=['build','decor','ready'].includes(tab),catalog=building?recipes:tools,inventory=tab==='pack';
-  const keys=inventory?resources:Object.keys(catalog).filter(id=>tab==='ready'?ready(id):tab==='decor'?decor(id):!decor(id)&&!ready(id));
+  const cafe=inventory?(window.FrontierTerminal?.SHOP||[]).filter(p=>(state.airportFood?.[p.id]||0)>0):[],cafeItem=k=>cafe.find(p=>'cafe-'+p.id===k);
+  const keys=inventory?[...resources,...cafe.map(p=>'cafe-'+p.id)]:Object.keys(catalog).filter(id=>tab==='ready'?ready(id):tab==='decor'?decor(id):!decor(id)&&!ready(id));
   if(!keys.includes(selected))selected=keys[0];
-  const art=k=>image(inventory?resourceArt[k]:k);
+  const art=k=>cafeItem(k)?'<span style="font-size:clamp(32px,6vw,64px)">'+cafeItem(k).icon+'</span>':image(inventory?resourceArt[k]:k);
+  const itemLabel=k=>cafeItem(k)?.name||label(k);
   const owned=tab==='tools'&&state.owned.includes(selected);
-  const cards=keys.map(k=>button('select-'+k,art(k)+'<span>'+label(k)+'</span>','aria-pressed="'+(k===selected)+'"')).join('');
-  const cost=inventory?amount(selected,state[selected]):owned?icon('check')+t('مملوك','Owned'):amount('wood',catalog[selected][1])+amount('stone',catalog[selected][2]);
+  const cards=keys.map(k=>button('select-'+k,art(k)+'<span>'+itemLabel(k)+'</span>','aria-pressed="'+(k===selected)+'"')).join('');
+  const cost=inventory?(cafeItem(selected)?'<b>'+state.airportFood[cafeItem(selected).id]+' ×</b>':amount(selected,state[selected])):owned?icon('check')+t('مملوك','Owned'):amount('wood',catalog[selected][1])+amount('stone',catalog[selected][2]);
   let primary='';
   if(inventory){
-   if(selected==='food'||selected==='water')primary=button(selected==='food'?'eat':'drink',icon(selected)+t(selected==='food'?'أكل':'شرب',selected==='food'?'Eat':'Drink'));
+   if(cafeItem(selected))primary=button('consume-cafe-'+cafeItem(selected).id,t(cafeItem(selected).resource==='food'?'تناول المنتج':'اشرب المنتج','Use item'));
+   else if(selected==='food'||selected==='water')primary=button(selected==='food'?'eat':'drink',icon(selected)+t(selected==='food'?'أكل':'شرب',selected==='food'?'Eat':'Drink'));
   }else primary=button((building?'build-':'tool-')+selected,icon(building?'build':'tools')+(building?t('معاينة البناء','Place on map'):owned?(state.tool===selected?t('مجهّز','Equipped'):t('تجهيز','Equip')):t('صناعة وتجهيز','Craft & equip')));
   if(building&&modern.supports(selected)&&!cloud?.assisting)primary+=button('studio',t('تشطيبات وتجديد','Finishes & upgrades'));
   const spec=kit[selected];
@@ -426,7 +429,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    primary+=button('sell-'+selected,t('بيع','Sell')+' · '+price);
   }
   const team=cloud?button('team',cloud.assisting?t('تساعد ','Helping ')+cloud.target:t('فريق البناء','Build team'),cloud.assisting?'class="helping"':''):'';
-  list.innerHTML='<header><div class="sv-brand">'+icon('camp')+'<h2>'+camp+'</h2></div>'+team+button('menu',icon('close'),'aria-label="'+t('إغلاق','Close')+'"')+'</header><div class="sv-stock">'+stats()+'</div><nav>'+tabs.map(([k,a,e])=>button('tab-'+k,icon(k)+t(a,e),'aria-pressed="'+(k===tab)+'"')).join('')+'</nav><div class="sv-body"><div class="sv-grid">'+cards+'</div><article><div class="sv-stage">'+art(selected)+size+'</div><h3>'+label(selected)+'</h3>'+(tab==='tools'?'<p class="sv-guide">'+toolGuide(selected)+'</p>':'')+'<div class="sv-price">'+cost+'</div><div class="sv-primary">'+primary+'</div></article></div><footer><span class="sv-feedback" role="status"></span>'+footer+button('upgrade',icon('repair')+t('تقوية قطعة','Reinforce'))+button('remove',icon('remove')+t('تفكيك قطعة','Dismantle'))+'</footer>';
+  list.innerHTML='<header><div class="sv-brand">'+icon('camp')+'<h2>'+camp+'</h2></div>'+team+button('menu',icon('close'),'aria-label="'+t('إغلاق','Close')+'"')+'</header><div class="sv-stock">'+stats()+'</div><nav>'+tabs.map(([k,a,e])=>button('tab-'+k,icon(k)+t(a,e),'aria-pressed="'+(k===tab)+'"')).join('')+'</nav><div class="sv-body"><div class="sv-grid">'+cards+'</div><article><div class="sv-stage">'+art(selected)+size+'</div><h3>'+itemLabel(selected)+'</h3>'+(tab==='tools'?'<p class="sv-guide">'+toolGuide(selected)+'</p>':'')+'<div class="sv-price">'+cost+'</div><div class="sv-primary">'+primary+'</div></article></div><footer><span class="sv-feedback" role="status"></span>'+footer+button('upgrade',icon('repair')+t('تقوية قطعة','Reinforce'))+button('remove',icon('remove')+t('تفكيك قطعة','Dismantle'))+'</footer>';
   list.querySelector('.sv-feedback').textContent=feedback;
   list.querySelector('.sv-grid').scrollTop=offset;
   const nav=list.querySelector('nav'),current=nav.querySelector('[aria-pressed=true]');
@@ -742,6 +745,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    const v=nearbyPart(4);if(!v){notify('اقترب من القطعة');return}
    if(a==='upgrade'){if(!['hammer','mallet'].includes(state.tool)){notify(t('جهز مطرقة','Equip a hammer'));return}if(v.p.grade>=3){notify(t('وصلت لأعلى تقوية','Maximum reinforcement reached'));return}const next=(v.p.grade||0)+1;if(!pay(next,next*2))return;v.p.grade=next;v.p.hp=5+next*5;reinforce(v);work(v.p.x,v.p.z)}
    else dismantle(v)
+  }else if(a.startsWith('consume-cafe-')){if(!window.FrontierTerminal?.consumeShopItem(state,a.slice(13)))return;notify('تم استخدام المنتج');
   }else if(a==='eat'||a==='drink'){
    const food=a==='eat',resource=food?'food':'water';if(!state[resource]){notify('اجمع '+names[resource]+' أولًا');return}
    state[resource]--;const k=food?'hunger':'thirst';state[k]=Math.min(100,state[k]+30)
@@ -847,7 +851,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
     label:window.diyar[p.kind].ar,low:p.kind==='sadu',anchor:m});
   }
  }
- return {structures,credit(amount){if(!Number.isInteger(amount)||amount<1||amount>32)return false;state.coins+=amount;save();return true},nearSeats,swingTool,get carrying(){return !!held?.visible},poolAt,shareBuild,receiveBuild,removeBuild,camera:design.camera,tick(dt){
+ return {structures,buyAirportFood(id){if(writing||cloud?.busy)return {ok:false,reason:'انتظر اكتمال العملية السابقة'};const result=window.FrontierTerminal?.buyShopItem(state,id);if(result?.ok){save();render()}return result||{ok:false,reason:'المقهى غير متاح'}},credit(amount){if(!Number.isInteger(amount)||amount<1||amount>32)return false;state.coins+=amount;save();return true},nearSeats,swingTool,get carrying(){return !!held?.visible},poolAt,shareBuild,receiveBuild,removeBuild,camera:design.camera,tick(dt){
   ui.hidden=!active();hotbar.hidden=ui.hidden||panel;updateInteraction();
   if(held)held.visible=!ui.hidden&&canCarry()&&!window.arsenal?.armed;
   if(ui.hidden)return;

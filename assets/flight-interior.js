@@ -1,7 +1,7 @@
 /* Original lightweight flight deck, passenger windows and world-locked cloud banks. */
 (function(){
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
- const modes=['منظور خارجي','قمرة القيادة','شباك اليسار','شباك اليمين','قمرة واسعة مع مساعد الطيار'];
+ const modes=['منظور خارجي','قمرة القيادة','شباك اليسار','شباك اليمين','قمرة واسعة مع مساعد الطيار','مقعد مساعد الطيار','مقعد الراكب'];
  function create(T,scene,doc,residents=null){
   const root=new T.Group(),deck=new T.Group(),cabin=new T.Group();root.name='Aircraft interiors';root.userData.noSnow=true;root.add(deck,cabin);scene.add(root);root.visible=false;
   const mat=(c,r=.74,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -214,6 +214,7 @@
    const p={g,role,kind,x,z,seated,speed:0,uniform:null};staff.push(p);return p;
   }
   const copilot=makeStaff('Co-pilot','man',672,{shirt:'#f4f2eb',pants:'#17273c',hair:'fade',stubble:0},.72,16.08,true);
+  let aiCaptain=null;
   const welcome=makeStaff('Cabin attendant woman','woman',676,{shirt:'#243b55',pants:'#243b55',hair:'knot',stubble:0},1.00,15.5);
   const service=makeStaff('Cabin attendant man','man',681,{shirt:'#243b55',pants:'#243b55',hair:'sweep',stubble:0},.82,.4);
   const uniformGeos=new Map();
@@ -255,7 +256,7 @@
   let crewTime=null,lastSpeech=-Infinity,dialogueIndex=0,caption=null;
   const greeting=['حياكم الله على متن الرحلة.','تفضلوا، الممر من هنا واستخدموا أماكن الانتظار.','اجلسوا براحة واستمتعوا بالرحلة.'];
   const passengerLines=['يا سلام، الأجواء جميلة اليوم.','وين وجهتك؟','متحمس أشوف الغيوم من الشباك.','رحلة ممتعة إن شاء الله.'];
-  function moveCrew(st,now,walking,viewer,external=[],visible=true){
+  function moveCrew(st,now,walking,viewer,external=[],visible=true,role='captain'){
    const t=now/1000,dt=Math.min(.1,Math.max(0,crewTime===null?.025:t-crewTime));crewTime=t;
    const targets=[],secured=!st.atGate||st.taxi||!st.grounded;
    for(const [p,x,z,face] of [[welcome,1.0,15.35,Math.PI],[service,.90,-13.75,0]])if(p){
@@ -275,7 +276,9 @@
     const obstacles=[...(viewer?[viewer]:[]),...external];for(const o of obstacles)if(Math.hypot(nx-o.x,nz-o.z)<.59&&Math.hypot(nx-o.x,nz-o.z)<Math.hypot(q.x-o.x,q.z-o.z))blocked=true;
     service.speed=blocked||dist<.025?0:step/Math.max(dt,.001);if(!blocked){q.x=nx;q.z=nz}if(service.speed>.04||near){const aim=service.speed>.04?Math.atan2(tx,tz):Math.atan2(viewer.x-q.x,viewer.z-q.z);service.g.rotation.y+=Math.atan2(Math.sin(aim-service.g.rotation.y),Math.cos(aim-service.g.rotation.y))*Math.min(1,dt*5)}service.g.userData.flightGesture=near&&service.speed<.1?'welcome':'';targets.push(service);
    }else if(service)targets.push(service);
-   if(copilot){copilot.g.userData.flightGesture='pilot';residents.animate(copilot.g,0,t,.3,visible?2:100,0);dressUniform(copilot)}
+   if(role!=='captain'&&!aiCaptain)aiCaptain=makeStaff('AI Captain','man',679,{shirt:'#f4f2eb',pants:'#17273c',hair:'fade',stubble:0},-.72,16.08,true);
+   if(aiCaptain){aiCaptain.g.visible=role!=='captain';residents.animate(aiCaptain.g,0,t,.3,role!=='captain'&&visible?2:100,0);dressUniform(aiCaptain)}
+   if(copilot){copilot.g.visible=role!=='copilot';copilot.g.userData.flightGesture='pilot';residents.animate(copilot.g,0,t,.3,visible&&role!=='copilot'?2:100,0);dressUniform(copilot)}
    for(const p of targets){residents.animate(p.g,p.speed,t,p.kind==='woman'?1:2,visible?4:100,0);dressUniform(p)}
   }
   function speak(x,z,st,now=0,force=false){
@@ -288,16 +291,16 @@
    else if(force){name='طاقم الضيافة';line='اقترب من أحد الركاب أو طاقم الضيافة.'}else return null;
    lastSpeech=now;caption={name,line,at:now};return caption;
   }
-  function apply(plane,view,st,now,walking=false,viewer=null,external=[]){
+  function apply(plane,view,st,now,walking=false,viewer=null,external=[],role='captain'){
    root.visible=view>0||walking;deck.visible=view>0||walking;cabin.visible=view>0||walking;root.position.copy(plane.position);root.quaternion.copy(plane.quaternion);const doorAmount=clamp(st.doorProgress??(st.atGate&&!st.taxi?1:0),0,1);for(const seat of jumpSeats)seat.visible=!st.atGate||st.taxi||!st.grounded;insideDoor.position.z=15.315+doorAmount*1.24;insideDoor.visible=doorAmount<.97;
    if(deck.visible){instruments(st,now);cockpitLamp.intensity=st.grounded?.62:.43;for(const o of throttleLevers)o.rotation.x=mix(.40,-.60,clamp(st.throttle,0,1));for(const o of sticks){o.rotation.x=clamp(st.pitch*1.5,-.4,.4);o.rotation.z=clamp(st.bank*1.5,-.42,.42)}for(let i=0;i<lamps.length;i++)lamps[i].material.color.set(i===0?(st.gear?0x7bfcc1:0xffc15a):i===1?(st.landing?0xffc15a:0x274749):i===2?((st.doorProgress??0)>0?0xffb867:0x7bfcc1):i<3+Math.round(st.throttle*5)?0x83f6c2:0x274749)}
    for(let i=0;i<seats.length;i++){const g=seats[i];if((g.userData.talkUntil||0)<now)g.userData.flightGesture='';residents.animate(g,0,now/1000,i*.7,cabin.visible&&root.visible&&(view!==1||walking)?5:100,0)}
-   if(residents)moveCrew(st,now,walking,viewer,external,root.visible);
+   if(residents)moveCrew(st,now,walking,viewer,external,root.visible,role);
   }
   function camera(T,view,pan=0,tilt=0){
    if(view===0)return {eye:new T.Vector3(0,15,-42),look:new T.Vector3(0,4.8,6),fov:57};
-   const side=view===2?-1:1,eye=view===4?new T.Vector3(0,5.48,14.83):view===1?new T.Vector3(-.68,5.15,16.79):new T.Vector3(side*1.09,5.13,2.64);
-   const dir=view===1||view===4?new T.Vector3(Math.sin(pan),Math.sin(tilt)*.9-.115,Math.cos(pan)):new T.Vector3(side*.68,-.21+Math.sin(tilt)*.58,-.64).applyAxisAngle(new T.Vector3(0,1,0),clamp(pan,-1.25,1.25));
+   const side=view===2||view===6?-1:1,eye=view===5?new T.Vector3(.68,5.15,16.79):view===6?new T.Vector3(-1.22,4.95,8.65):view===4?new T.Vector3(0,5.48,14.83):view===1?new T.Vector3(-.68,5.15,16.79):new T.Vector3(side*1.09,5.13,2.64);
+   const dir=view===1||view===4||view===5?new T.Vector3(Math.sin(pan),Math.sin(tilt)*.9-.115,Math.cos(pan)):new T.Vector3(side*.68,-.21+Math.sin(tilt)*.58,-.64).applyAxisAngle(new T.Vector3(0,1,0),clamp(pan,-1.25,1.25));
    return {eye,look:eye.clone().addScaledVector(dir,65),fov:view===4?83:view===1?74:65};
   }
   return {root,deck,cabin,apply,camera,modes,seats,staff,resolveWalk,speak,get telemetry(){return telemetry},releasePassengers:now=>{if(residents){for(let i=0;i<seats.length;i++)residents.animate(seats[i],0,now/1000,i*.7,100,0);for(const p of staff)residents.animate(p.g,0,now/1000,0,100,0)}}};
