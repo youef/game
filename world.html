@@ -87,7 +87,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/marine-fx.js?v=sahl30"></script>
 <script src="./assets/marine-console.js?v=sahl30"></script>
 <script src="./assets/rideable-ship.js?v=ship-vessel2-pilot-sahl30"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21-input2"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17-input2"></script>
-<script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=crowd2-personcontact1"></script>
+<script src="./assets/streets.js?v=prom1"></script><script src="./assets/pickup-transport.js?v=bed1"></script><script src="./assets/encounters.js?v=cradlepro2-bed1"></script><script src="./assets/pedestrians.js?v=crowd2-personcontact1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=adaptive1-sahl30"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
 <script src="./assets/context-actions.js?v=icons21"></script>
@@ -4551,7 +4551,7 @@ moves=window.createMotion({S,m:locomotion,mp:worldMP,msg,ex:expedition,player,ri
  },
  robe:()=>appearance?.top==='thobe',covered:()=>['shemagh','ghutra'].includes(appearance?.headwear),
  ready:()=>window.frontierPlaying&&!S.dead&&!S.car&&!S.paused&&!S.over&&!S.towerFall&&!aboard&&!menuOpen&&!worldMP.isRiding()&&!window.patrol?.locked&&!window.landmarkLift?.riding});
-window.encounters=window.createEncounters({S,guards:militaryBase.guards,camp:NPS,paths:pedestrians.paths,combat,patrol,msg,residents,ground:surfaceAt,pose:poseBone,rig,character:()=>currentCharacter,
+window.encounters=window.createEncounters({S,guards:militaryBase.guards,camp:NPS,paths:pedestrians.paths,combat,patrol,msg,residents,ground:surfaceAt,pose:poseBone,rig,character:()=>currentCharacter,transport:window.FrontierPickupTransport.create(THREE,scene,S,()=>VEH),
  ready:()=>window.frontierPlaying&&!S.dead&&!S.paused&&!S.car&&!S.over&&!S.towerFall&&!menuOpen&&!aboard&&!patrol.locked&&!moves.sitting&&!expedition.special&&!locomotion.wet&&!worldMP.isRiding()&&!window.landmarkLift?.riding});
 window.islandHunt=window.createIslandHunt({T:THREE,scene,S,island:lostIsland,combat,network:worldMP,msg});
 // The tower has its own road geometry, outside the main RG index.

@@ -1,5 +1,5 @@
 // Keep the same scene node through contact, combat, carrying and recovery.
-window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,residents,ground,pose,rig,ready,character}){
+window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,residents,ground,pose,rig,ready,character,transport}){
  const active=new Map(),contacts=new WeakSet(),pick=a=>a[Math.floor(Math.random()*a.length)];
  let reply=null,held=null,time=0,speakAt=0;
  function* people(){
@@ -31,7 +31,7 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   reply=null;
   const g=n.g,u=g.userData;
   if(!active.has(n)){
-   active.set(n,{home:g.position.clone(),yaw:g.rotation.y,sit:u.sit,attack:time+.52,seq:0});
+   active.set(n,{home:g.position.clone(),parent:g.parent,yaw:g.rotation.y,sit:u.sit,attack:time+.52,seq:0});
    n.engaged=u.encounter=true;u.sit=false;
   }
   const a=active.get(n);
@@ -60,6 +60,8 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
  }
  function restore(n,a){
   const g=n.g;
+  if(a.transport)transport?.remove(a.transport);
+  if(a.parent&&g.parent!==a.parent)a.parent.add(g);
   if(n.role&&g.userData.rotate)g.userData.rotate('Body',0,0,0);
   if(a.basic){g.remove(a.basic);FrontierCrew.release(a.basic)}
   if(g.userData.actor)g.userData.actor.visible=true;
@@ -68,7 +70,7 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
  }
  function nearest(){
   let target=null,r=2.3;
-  for(const [n,a] of active)if(n.down&&dist(a.floor)<r&&combat.reach({...S,yaw:Math.atan2(a.floor.x-S.x,a.floor.z-S.z)},a.floor,r)){
+  for(const [n,a] of active)if(n.down&&!a.transport&&dist(a.floor)<r&&combat.reach({...S,yaw:Math.atan2(a.floor.x-S.x,a.floor.z-S.z)},a.floor,r)){
    target=n;r=dist(a.floor);
   }
   return target;
@@ -79,6 +81,39 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   a.release={at:time,p:held.g.position.clone(),q:held.g.quaternion.clone()};
   a.floor.set(S.x+Math.sin(S.fa)*1.16,S.y,S.z+Math.cos(S.fa)*1.16);
   a.floor.y=ground(a.floor.x,a.floor.z);a.until=time+60;held=null;
+ }
+ function cargoPose(n,a,t){
+  const u=n.g.userData,rotate=a.rotateBasic||u.rotate;
+  if(rotate){
+   window.motionPose('carried',rotate,t);
+   // Compact, relaxed fetal-height knee bend for short pickup beds.
+   for(const side of ['.L','.R']){
+    rotate('Thigh'+side,1.45,0,side==='.L'?.10:-.10);
+    rotate('Shin'+side,-2.15,0,0);rotate('Foot'+side,.48,0,0);
+   }
+  }
+  const actor=a.basic||u.actor||n.g;
+  if(actor)window.FrontierCrew.clothMotion(actor,t,0,0,0,0,0,null,1);
+  return actor;
+ }
+ function loadCargo(){
+  if(!held||!ready()||!S.grounded||!transport)return;
+  const v=transport.near(false),n=held,a=active.get(n);
+  if(!v||!a)return;
+  const actor=cargoPose(n,a,time);
+  const state=transport.load(v,n,actor);
+  if(!state){msg('لا توجد مساحة مناسبة في الحوض');return}
+  a.transport=state;a.lift=null;a.release=null;n.g.userData.carriedPose=1;held=null;
+  msg('تم وضع المصاب في حوض السيارة');
+ }
+ function unloadCargo(){
+  if(held||!ready()||!S.grounded||!transport)return;
+  const v=transport.near(true),state=transport.find(v);
+  if(!state)return;
+  const n=state.n,a=active.get(n);if(!a)return;
+  transport.remove(state);a.transport=null;a.release=null;
+  held=n;a.lift={at:time,p:n.g.position.clone(),q:n.g.quaternion.clone()};
+  a.until=time+60;msg('تم حمل المصاب من الحوض');
  }
  function carry(){
   if(held)return drop();
@@ -120,7 +155,7 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
  }
  const take=button('تفتيش',search),wear=button('أخذ الزي',()=>{
   const n=nearest();if(n&&!held&&ready())clothes(n,active.get(n)).catch(()=>msg('تعذّر نقل الزي'));
- }),lift=button('حمل',carry);
+ }),lift=button('حمل',carry),loadBed=button('وضع في الحوض',loadCargo),unloadBed=button('حمل من الحوض',unloadCargo);
  const apology=button('اعتذار',()=>{
   if(!reply||!ready())return;
   msg(reply.role?'أنت · المعذرة يا حضرة العسكري.   العسكري · تفضّل بالمرور.':
@@ -136,6 +171,11 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   for(const [n,a] of active){
    const g=n.g,p=g.position,u=g.userData;
    const ramp=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+   if(a.transport){
+    if(!transport.update(a.transport)){restore(n,a);continue}
+    // The same real actor, not a proxy, follows the chassis every frame.
+    u.carriedPose=1;continue;
+   }
    u.carriedPose=n===held?ramp((time-a.lift.at)/.55):a.release?1-ramp((time-a.release.at)/.45):0;
    if(n!==held&&time>a.until){restore(n,a);continue}
    if(!n.role)residents.animate(g,!n.down&&dist(p)>1.5&&dist(p)<4&&!n.fixed?1.65:0,t,0,0,0);
@@ -199,6 +239,9 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   take.style.display=a&&!a.searched?'flex':'none';
   wear.style.display=a&&!n.changed&&n.g.userData.clothing?'flex':'none';
   lift.style.display=held||n?'flex':'none';
+  const cargoReady=!!transport&&ready()&&S.grounded;
+  loadBed.style.display=cargoReady&&held&&transport.near(false)?'flex':'none';
+  unloadBed.style.display=cargoReady&&!held&&transport.near(true)?'flex':'none';
   if(lift.dataset.held!==String(!!held)){lift.dataset.held=String(!!held);lift.textContent=held?'إنزال':'حمل'}
  }
  return {step,collide,punch,hit,get carrying(){return !!held}};
