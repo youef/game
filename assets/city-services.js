@@ -11,8 +11,12 @@ window.createCityServices = function(api) {
     ['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette','رياضية']],
     ['porsche',['بورش 911',null,'Porsche 911','رياضية']],
     ['kodiak',['شيفروليه كودياك',null,'Chevrolet Kodiak','شاحنة']],
+    ['caprice',['شيفروليه كابرس 2013',null,'Chevrolet Caprice 2013','سيدان']],
     ['trail-bike',['دراجة جبلية',null,'Mountain bike','دراجة']]
   ]);
+  const tuning=window.FrontierVehicleGarage,profiles=tuning?.createStorage(localStorage);let selectedTune='gmc';
+  const customize=v=>{if(!v||!profiles?.has(v.modelId))return;v.garageProfile=tuning.apply(THREE,v.g,v.modelId,profiles.get(v.modelId));};
+  function applySaved(id){const v=S.car?.modelId===id?S.car:summoned?.modelId===id?summoned:id==='trail-bike'?api.trailBike:null;if(v){v.garageProfile=tuning.apply(THREE,v.g,id,profiles.get(id));if(v===S.car)api.invalidateDriverFit?.();if(!profiles.has(id)){delete v.garageProfile;paintVehicle(v)}}}
   const unavailable=new Set();let gallery=null;
   const en=()=>window.GameI18n?.get?.()==='en',tr=(ar,english)=>en()?english:ar;
   const ready=id=>id==='trail-bike'?!!api.trailBike:!!catalog.get(id)?.[1];
@@ -34,7 +38,7 @@ window.createCityServices = function(api) {
   function save(){try{localStorage.setItem('desert-city-store',JSON.stringify(saved))}catch{}}
   let summoned=null,travel=0,lastX=null,lastZ=null;
   function registerVehicle(id,label,prototype){
-    const old=catalog.get(id);catalog.set(id,[label,prototype,old?.[2]||label,old?.[3]||'مركبة']);
+    tuning?.register(id);const old=catalog.get(id);catalog.set(id,[label,prototype,old?.[2]||label,old?.[3]||'مركبة']);
     unavailable.delete(id);updateTile(id);
   }
   function markVehicleFailed(id){unavailable.add(id);updateTile(id)}
@@ -110,14 +114,14 @@ window.createCityServices = function(api) {
       S.x=spot.x;S.z=spot.z;S.y=spot.y;
       enterCar(bike);
       if(S.car!==bike){Object.assign(bike,old);api.place(bike.g,bike.x,bike.z,bike.th);Object.assign(S,previous);msg(tr('تعذّر الركوب الآن، حاول بعد إنهاء النشاط','Cannot ride now; finish the current activity and try again'));return false}
-      api.closeMenu();msg(tr('تمت استعادة الدراجة','Bike recovered'));return true;
+      customize(bike);api.closeMenu();msg(tr('تمت استعادة الدراجة','Bike recovered'));return true;
     }
     let next=null;
     try{
       next=mkVeh(item[1],spot.x,spot.z,S.yaw+Math.PI,null,'spawn-'+(window.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36)));
       if(!next)throw Error('Vehicle builder did not return an instance');
       if(id==='gmc'||id==='kodiak')next.big=true;
-      paintVehicle(next);
+      if(profiles?.has(id))customize(next);else paintVehicle(next);
       S.x=spot.x;S.z=spot.z;S.y=spot.y;
       enterCar(next);
       if(S.car!==next)throw Error('Vehicle entry was blocked');
@@ -138,6 +142,7 @@ window.createCityServices = function(api) {
     }else{lastX=null;lastZ=null}
   }
   function render(tab,body){
+    if(tab==='tuning'&&tuning){tuning.render(body,{catalog,store:profiles,S,summon,applySaved,selected:selectedTune,onSelect:id=>selectedTune=id});return true}
     if(!['garage','store','plan'].includes(tab))return false;
     const title=document.createElement('div');title.className='menu-section-title';body.appendChild(title);
     const grid=document.createElement('div');grid.className='menu-grid';
@@ -171,7 +176,7 @@ window.createCityServices = function(api) {
         const owned=saved.unlocked.includes(id),selected=saved.paint===id;
         grid.append(menuCard(label,selected?'اللون المختار':owned?'اختيار اللون':'شراء · '+cost,'car',()=>{
           if(!owned){if(saved.credits<cost){msg('الرصيد غير كافٍ');return}saved.credits-=cost;saved.unlocked.push(id)}
-          saved.paint=id;save();if(S.car)paintVehicle(S.car);msg('تم اختيار اللون');
+          saved.paint=id;save();if(S.car&&!profiles?.has(S.car.modelId))paintVehicle(S.car);msg('تم اختيار اللون');
           api.refreshMenu();
         },selected));
       }
@@ -191,5 +196,5 @@ window.createCityServices = function(api) {
     if(tab!=='plan')body.append(grid);return true;
   }
   function earn(amount){if(Number.isFinite(amount)&&amount>0){saved.credits+=Math.floor(amount);save()}}
-  return {registerVehicle,markVehicleFailed,render,step,summon,earn,paintVehicle,balance:()=>saved.credits};
+  return {registerVehicle,markVehicleFailed,render,step,summon,earn,paintVehicle,customize,balance:()=>saved.credits};
 };

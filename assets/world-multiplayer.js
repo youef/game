@@ -124,18 +124,19 @@ window.createWorldMultiplayer=function(){
       p.tag=tagFor(label);p.root.add(p.tag);p.label=label;
     }
     const paint=['sand','ocean','forest','ruby','pearl'].includes(v.paint)?v.paint:'sand';
+    const garage=v.garage&&window.FrontierVehicleGarage?.ids.includes(kind)?window.FrontierVehicleGarage.sanitize(v.garage,kind):null;
     const skin=window.FrontierWardrobe.unpack(character,v.outfit,v.look);
     // Changes to gear only toggle existing layers, never reload an avatar.
     const kit=Number.isInteger(v.kit)?v.kit&7:0;
     if(kit!==p.kit){
       p.kit=kit;p.body?.setKit?.(kit);p.occupant?.setKit?.(kit);
     }
-    const appearance=marine?'vessel:'+marine.kind+':'+character+':'+JSON.stringify(skin):JSON.stringify(skin)+':'+(riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character);
+    const appearance=marine?'vessel:'+marine.kind+':'+character+':'+JSON.stringify(skin):JSON.stringify(skin)+':'+(riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+JSON.stringify(garage)+':'+character:'walk:'+character);
     if(appearance!==p.appearance){
       p.appearance=appearance;const version=++p.version;
       if(p.body){p.body.releaseActor?.();p.root.remove(p.body);p.body=null}
       if(p.occupant){p.occupant.releaseActor?.();p.root.remove(p.occupant);p.occupant=null}
-      Promise.resolve(riding?game.seatedAvatar(character,rideModel,1,skin):marine?game.vesselModel?.(marine.kind,character,skin):kind?game.vehicle(kind,paint):game.avatar(character,skin)).then(async body=>{
+      Promise.resolve(riding?game.seatedAvatar(character,rideModel,1,skin):marine?game.vesselModel?.(marine.kind,character,skin):kind?game.vehicle(kind,paint,garage):game.avatar(character,skin)).then(async body=>{
         if(peers.get(v.id)!==p||version!==p.version){body?.releaseActor?.();return}
         if(!body){p.appearance=null;return}
         body.setKit?.(p.kit);p.body=body;p.root.add(body);

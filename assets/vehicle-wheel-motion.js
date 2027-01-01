@@ -13,6 +13,7 @@ const MODELS={
  blazer:{slots:sym(.903,.421,1.514,-1.262,.421,.20),materials:/^(tire|material)$/i},
  corvette:{slots:[[.829,.321,1.3,.321,.19],[-.829,.321,1.3,.321,.19],[.826,.338,-1.459,.338,.19],[-.826,.338,-1.459,.338,.19]],materials:/^(Tire_Treads|Tire_Sidewall|material|Brake_Disc)$/i},
  porsche:{slots:[[.656,.292,1.091,.292,.19],[-.656,.292,1.09,.292,.19],[.660,.293,-1.041,.302,.25],[-.652,.292,-1.105,.302,.25]],materials:/^(rubber|silver)$/i},
+ caprice:{slots:sym(.684,.300,1.490,-1.124,.300,.14),materials:/^(material|material__7207|black__spec|chrome|gold)$/i},
  kodiak:{slots:[[.976,.486,3.309,.486,.20],[-.976,.486,3.309,.486,.20],[.982,.504,-1.339,.486,.35],[-.982,.504,-1.339,.486,.35]],materials:/^(ford_clt9000_wheel_mat|GMC9500_wheels_mat)$/i}
 };
 function indices(geo){return geo.index?geo.index.array:Array.from({length:geo.attributes.position.count},(_,i)=>i)}
