@@ -8,7 +8,7 @@ const paths={hilux:'./assets/hilux-2014.glb?v=hilux20',caprice:'./assets/chevrol
 function disposeTree(root,shared=false){if(!root)return;const geos=new Set(),mats=new Set(),tex=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)tex.add(v)}});if(!shared){for(const t of tex)t.dispose();for(const m of mats)m.dispose();for(const geo of geos)geo.dispose()}}
 async function load(T,id,signal){
  if(id==='trail-bike')return g.createTrailBike(T);
- let url=packed[id]?'./assets/packed/'+packed[id]:paths[id]||'./assets/'+(!g.frontierMobile&&id.startsWith('gulf-')?'models/':'models-mobile/')+id+'.glb';
+ let url=packed[id]?'./assets/packed/'+packed[id]:paths[id]||'./assets/'+(!g.frontierMobile&&id.startsWith('gulf-')?'models/':'models-mobile/')+id+'.glb'+(id.startsWith('gulf-')?'?v=gulf2':'');
  const r=await fetch(url,{signal});if(!r.ok)throw Error('Preview asset '+r.status);let data;
  if(packed[id]){if(typeof DecompressionStream!=='function')throw Error('Compressed preview unavailable');data=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
  else data=await r.arrayBuffer();

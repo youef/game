@@ -3,7 +3,7 @@ window.installFreeModels=async function(api){
  const {THREE,loadGLBFile,roads,roadWidth,decorClear,nearSite,isW,hAt,OB,mkVeh,VEH,PS,HALF}=api;
  const mobile=!!window.frontierMobile;
  const cars=[['corolla','تويوتا كورولا'],['hilux','تويوتا هايلكس 2014 غمارتين'],['blazer','شيفروليه بليزر'],['corvette','شيفروليه كورفيت'],['porsche','بورش 911'],['kodiak','شيفروليه كودياك'],['caprice','شيفروليه كابرس 2013'],['gulf-pickup','بيك أب غمارتين – البر'],['gulf-suv','دفع رباعي – الرحلات']];
- const url=id=>'./assets/models'+(mobile?'-mobile':'')+'/'+id+'.glb';
+ const url=id=>'./assets/models'+(mobile?'-mobile':'')+'/'+id+'.glb'+(id.startsWith('gulf-')?'?v=gulf2':'');
  if(mobile&&!window.frontierPlaying)await new Promise(resolve=>window.addEventListener('frontier-enter',resolve,{once:true}));
  function prepare(gltf){
   const model=gltf.scene,box=new THREE.Box3().setFromObject(model);
