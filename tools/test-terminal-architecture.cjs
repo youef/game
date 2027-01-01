@@ -28,7 +28,7 @@ test('Fictional parked cars and building walls resolve collision while public do
 test('Geometry keeps entrance, bridge, actual aircraft stand and public parking separate',()=>{
  const p=terminal.getObjectByName('Rounded public parking court');const b=new T.Box3().setFromObject(p);assert(b.max.z>-450&&b.min.z>-490);
  for(let x=B.BRIDGE.start;x<=B.BRIDGE.end;x+=.2){const h=A.surface(x,B.BRIDGE.z);assert(h>=4.26&&h<=7.56);const q={x,z:B.BRIDGE.z};B.collide(q,.35);assert(Math.abs(q.z-B.BRIDGE.z)<.01)}
- const world=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8');assert(world.includes('flight-terminal.js?v=crew31'));assert(world.includes('route([-965,-510],[-914,-510],[-865,-510],[-838,-510])'));
+ const world=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8');assert(world.includes('flight-terminal.js?v=cabin32'));assert(world.includes('route([-965,-510],[-914,-510],[-865,-510],[-838,-510])'));
 });
 test('Arcade boarding card can be collected at the public counter and is required only for initial boarding',()=>{
  const desk={x:-814,z:-565,y:4.26},gate={x:B.gate.doorX,z:B.gate.doorZ,y:7.56};

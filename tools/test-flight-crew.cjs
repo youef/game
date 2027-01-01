@@ -26,12 +26,12 @@ pass('Live instruments, compass and animated throttle/sidesticks follow the actu
  const s=A.gateFresh();for(let i=0;i<160;i++){inside.apply(plane,4,s,1000+i*100,true,{x:0,z:15.3});if(inside.staff.every(p=>p.g.userData.motion))break;await new Promise(r=>setTimeout(r,20))}
  assert.equal(inside.staff.length,3);assert(inside.staff.every(p=>p.g.userData.motion));for(const p of inside.staff){assert(p.g.userData.actor.getObjectByName('frontier-skin')?.isSkinnedMesh);assert(p.g.userData.actor.getObjectByName('Crew name badge'));assert(p.g.userData.clothing.top==='long');assert.equal(p.g.userData.clothing.headwear,'off')}
  const copilot=inside.staff[0];assert(copilot.g.userData.airlineSeat&&copilot.g.userData.actor.getObjectByName('Pilot peak cap'));assert(inside.staff.some(p=>p.kind==='woman'));
- const welcome=inside.staff[1].g.position,msg=inside.speak(welcome.x,welcome.z,s,30000,true);assert(msg.name.includes('مضيفة')&&msg.line.length>8);
+ const welcome=inside.staff[1].g.position,msg=inside.speak(welcome.x-.85,welcome.z,s,30000,true);assert(msg.name.includes('مضيفة')&&msg.line.length>8);
  const person=inside.seats[0],line=inside.speak(person.position.x,person.position.z,s,40000,true);assert(line.name==='راكب');
  inside.releasePassengers(45000);assert(inside.staff.every(p=>!p.g.userData.actor));
  pass('Real glTF co-pilot and both cabin attendant rigs, tailored uniform attachments, seated pose, nearby conversation and resource release');
  const w=fs.readFileSync(path.join(root,'world.html'),'utf8'),mp=fs.readFileSync(path.join(root,'assets/world-multiplayer.js'),'utf8');
- for(const key of ['flight-interior.js?v=crew31','cabin:"gate-a1"','cabinPeers:()=>','flight.collidePeople','animateBoarding:'])assert(w.includes(key),key);
+ for(const key of ['flight-interior.js?v=cabin32','cabin:"gate-a1"','cabinPeers:()=>','flight.collidePeople','animateBoarding:'])assert(w.includes(key),key);
  assert(mp.includes("v.cabin==='gate-a1'"));
  pass('Actual game exposes remote boarding avatars, crew collision and cinematic player animation');
 })().catch(e=>{console.error(e);process.exitCode=1});

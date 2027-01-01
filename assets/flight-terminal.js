@@ -219,6 +219,11 @@
   b(.62,.16,1.27,rubber,end+.27,DECK-.015,BRIDGE.z);
   for(const side of [-1,1]){b(.52,1.98,.16,rubber,end+.20,DECK+1.04,BRIDGE.z+side*.65);b(.42,2.05,.065,chrome,end+.19,DECK+1.04,BRIDGE.z+side*.76)}
   b(.55,.18,1.58,rubber,end+.20,DECK+2.10,BRIDGE.z);
+  // Fictional bridge-end sliding leaves, visibly close with the aircraft's arcade door state.
+  const bridgeDoors=[];for(const side of [-1,1]){
+   const leaf=new T.Group();leaf.name='Boarding bridge door '+side;leaf.position.set(end+.02,DECK+1.03,BRIDGE.z+side*.95);g.add(leaf);
+   box(leaf,.12,2.05,.62,pearl,0,0,0);box(leaf,.135,.59,.39,glass,0,.37,0);box(leaf,.15,.06,.20,chrome,-.025,-.12,0);bridgeDoors.push({leaf,side});
+  }
   if(doc){
    function label(t,x,y,z,w,h,rot=0){const c=doc.createElement('canvas');c.width=768;c.height=144;const ctx=c.getContext('2d');ctx.fillStyle='#102f4d';ctx.fillRect(0,0,768,144);ctx.fillStyle='#ffdf8b';ctx.font='bold 50px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,384,72);const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;const o=mesh(g,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}),x,y,z);o.rotation.y=rot}
    label('مطار عرعر الدولي  |  ARAR INTERNATIONAL',-823.75,BASE+6.6,-541,24,1.45,-Math.PI/2);
@@ -397,7 +402,7 @@
   const arr=[[gate.doorX,gate.doorZ+.65],[-792,gate.doorZ+.65],[-806,gate.doorZ+.65],[-811,-562],[-813,-544],[-811,-532],[-824,-532],[-835,-532]];
   const depWait=dep.slice(0,5),arrHall=arr.slice(3);
   function route(points){const dist=[0];for(let i=1;i<points.length;i++)dist.push(dist.at(-1)+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));return {points,dist,end:dist.at(-1)}}
-  instances.set(parent,{g,people,residents,parking,vehicleProvider,T,ticketGeo,ticketMat,badgeGeo,badgeMat:gold,parkChanged:-Infinity,dep:route(dep),arr:route(arr),depWait:route(depWait),arrHall:route(arrHall),elapsed:0,wasGate:null});return g;
+  instances.set(parent,{g,people,residents,bridgeDoors,parking,vehicleProvider,T,ticketGeo,ticketMat,badgeGeo,badgeMat:gold,parkChanged:-Infinity,dep:route(dep),arr:route(arr),depWait:route(depWait),arrHall:route(arrHall),elapsed:0,wasGate:null});return g;
  }
  function updateParking(a,time,viewer){
   if(!a.vehicleProvider||!viewer||time-a.parkChanged<.45)return;a.parkChanged=time;
@@ -416,8 +421,8 @@
    for(const {list,idx} of s.tokens){list.batch.setMatrixAt(idx,shown?hidden:list[idx]);list.batch.instanceMatrix.needsUpdate=true}
   }
  }
- function update(parent,dt,atGate,time,viewer=null){
-  const a=instances.get(parent);if(!a)return;updateParking(a,time,viewer);
+ function update(parent,dt,atGate,time,viewer=null,openProgress=null){
+  const a=instances.get(parent);if(!a)return;updateParking(a,time,viewer);const opening=clamp(openProgress??(atGate?1:0),0,1);for(const {leaf,side} of a.bridgeDoors)leaf.position.z=BRIDGE.z+side*(.30+.66*opening);
   if(a.wasGate!==atGate){a.elapsed=0;a.wasGate=atGate}
   a.elapsed+=dt;
   const candidates=[];

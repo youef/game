@@ -115,7 +115,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=crew31"></script><script src="./assets/last-position.js?v=position30"></script><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=winter14"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
-<script src="./assets/residents.js?v=crew31"></script>
+<script src="./assets/residents.js?v=cabin32"></script>
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
 <link rel="stylesheet" href="./assets/weather-panel.css?v=sharedwx18">
 <script src="./assets/weather-panel.js?v=sharedwx18"></script>
@@ -127,10 +127,10 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <link rel="stylesheet" href="./assets/play-hud.css?v=snowhud17">
 <link rel="stylesheet" href="./assets/garage.css?v=hilux20">
 <link rel="stylesheet" href="./assets/hud-icons.css?v=icons21">
-<script src="./assets/flight-interior.js?v=crew31"></script>
-<script src="./assets/flight-terminal.js?v=crew31"></script>
-<script src="./assets/airport.js?v=crew31"></script>
-<link rel="stylesheet" href="./assets/airport.css?v=crew31">
+<script src="./assets/flight-interior.js?v=cabin32"></script>
+<script src="./assets/flight-terminal.js?v=cabin32"></script>
+<script src="./assets/airport.js?v=cabin32"></script>
+<link rel="stylesheet" href="./assets/airport.css?v=cabin32">
 </head><body>
 <canvas id="cv"></canvas>
 <div class="orientation-lock" id="orientationLock" aria-live="polite"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 17h8M12 6v5m-2-2 2 2 2-2"/></svg><div>لف الجهاز بالعرض للعب</div><small>اللعبة مصممة للأيفون والآيباد بالوضع الأفقي</small></div>
@@ -1823,7 +1823,7 @@ function evaluateHeroPose(m,t,dt,grounded,running,wet,vy,sliding,pose){
  return {height:-.026*stride+.026*Math.cos(ph*2)*stride-.07*impact-.05*slide,tilt:swim*.27};
 }
 const footCorrections=[];
-function animateCharacter(t,moving,running,grounded,dt){
+function animateCharacter(t,moving,running,grounded,dt,flatFloor=null){
  for(const [bone,angle] of footCorrections)bone.rotateX(-angle);
  footCorrections.length=0;
  if(!rig)return;
@@ -1853,6 +1853,7 @@ function animateCharacter(t,moving,running,grounded,dt){
   let clearance=Infinity;const feet=[Infinity,Infinity];
   for(const c of soleContacts){
    c.bone.updateWorldMatrix(true,false);soleWorld.copy(c.point).applyMatrix4(c.bone.matrixWorld);
+   if(Number.isFinite(flatFloor)){clearance=Math.min(clearance,soleWorld.y-flatFloor);continue}
    const ground=surfaceAt(soleWorld.x,soleWorld.z);
    if(onDeck){clearance=Math.min(clearance,soleWorld.y-S.y);continue}
    const support=window.frontierSurvival?.surface(soleWorld.x,soleWorld.z,S.y,ground)??ground;
@@ -1861,7 +1862,8 @@ function animateCharacter(t,moving,running,grounded,dt){
    feet[i]=Math.min(feet[i],gap);clearance=Math.min(clearance,gap);
   }
   // Lower the pelvis toward the lower support and solve each leg independently.
-  if(!onDeck&&locomotion.speed<5&&feet.every(Number.isFinite)){
+  if(Number.isFinite(flatFloor)){if(Number.isFinite(clearance))modelRoot.position.y-=clamp(clearance-.008,-.75,.75);}
+  else if(!onDeck&&locomotion.speed<5&&feet.every(Number.isFinite)){
    const shift=clamp(Math.max(...feet),-.19,.11);
    modelRoot.position.y-=shift;
    for(const [i,side] of ['L','R'].entries()){
@@ -4392,7 +4394,7 @@ window.snowPlay=window.FrontierSnowPlay.create({
   return items;
  }
 });
-flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,animateBoarding:(t,moving,dt)=>{locomotion.speed=moving?.65:0;animateCharacter(t,moving,false,true,dt)},cabinPeers:()=>[...worldMP.targets()].filter(([,p])=>p.target?.cabin==='gate-a1'&&p.target.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),vehicleProvider:id=>worldVehicleModels.get(id),walkInput:()=>({x:J.x,y:J.y}),ground:surfaceAt,clear:clearInput,msg,icon:key=>window.HudIcons.svg(key),weather:()=>({light:A.L,cover:A.cl}),ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!window.landmarkLift?.riding&&!expedition.busy&&!gear.open&&!window.encounters?.carrying});
+flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,animateBoarding:(t,moving,dt,floor)=>{locomotion.speed=moving?.65:0;locomotion.wet=false;animateCharacter(t,moving,false,true,dt,floor)},cabinPeers:()=>[...worldMP.targets()].filter(([,p])=>p.target?.cabin==='gate-a1'&&p.target.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),vehicleProvider:id=>worldVehicleModels.get(id),walkInput:()=>({x:J.x,y:J.y}),ground:surfaceAt,clear:clearInput,msg,icon:key=>window.HudIcons.svg(key),weather:()=>({light:A.L,cover:A.cl}),ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!window.landmarkLift?.riding&&!expedition.busy&&!gear.open&&!window.encounters?.carrying});
  const aircraftPrototype=flight.plane.clone(true);aircraftPrototype.position.set(0,0,0);aircraftPrototype.rotation.set(0,0,0);aircraftPrototype.visible=true;worldVehicleModels.set('a321neo',aircraftPrototype);
  createCheckpoint();
  worldMP.bindGame(worldGame);

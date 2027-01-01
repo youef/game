@@ -23,10 +23,14 @@
  function protectBridge(p,r,from){return !!Terminal?.protect(p,r,from)}
  function cameraClip(tx,tz,ex,ez,y){return Terminal?.cameraClip(tx,tz,ex,ez,y)??1}
  function collide(p,rad,from){if(Terminal)return Terminal.collide(p,rad,from);for(const b of buildings){const dx=p.x-b.x,dz=p.z-b.z,ax=b.w/2+rad-Math.abs(dx),az=b.d/2+rad-Math.abs(dz);if(ax>0&&az>0){if(ax<az)p.x+=dx<0?-ax:ax;else p.z+=dz<0?-az:az}}}
- const fresh=()=>({x:X,z:END,y:groundHeight,heading:Math.PI,pitch:0,bank:0,speed:0,throttle:0,vs:0,grounded:true,gear:true,landing:false,stage:0,brake:false});
- const gateFresh=()=>Terminal?{...fresh(),x:Terminal.gate.x,z:Terminal.gate.z,heading:0,atGate:true,taxi:false,taxiDistance:0}:fresh();
+ const fresh=()=>({x:X,z:END,y:groundHeight,heading:Math.PI,pitch:0,bank:0,speed:0,throttle:0,vs:0,grounded:true,gear:true,landing:false,stage:0,brake:false,doorProgress:0});
+ const gateFresh=()=>Terminal?{...fresh(),x:Terminal.gate.x,z:Terminal.gate.z,heading:0,atGate:true,taxi:false,taxiDistance:0,doorProgress:1}:fresh();
  function step(s,dt,input,ground){
-  dt=clamp(dt,0,.08);if(!dt)return s;if(Terminal?.taxi(s,dt,input))return s;let steer=clamp(input.turn||0,-1,1),pitch=clamp(input.pitch||0,-1,1);
+  dt=clamp(dt,0,.08);if(!dt)return s;
+  // The game aircraft cannot start moving until the boarding aperture has fully closed.
+  if(s.atGate&&(s.taxi||input.power>0)){s.taxi=true;s.doorProgress=Math.max(0,(s.doorProgress??1)-dt/.95);if(s.doorProgress>1e-5){s.speed=0;s.throttle=0;s.vs=0;return s}s.doorProgress=0}
+  else if(!s.atGate)s.doorProgress=0;
+  if(Terminal?.taxi(s,dt,input))return s;let steer=clamp(input.turn||0,-1,1),pitch=clamp(input.pitch||0,-1,1);
   if(input.power)s.throttle=clamp(s.throttle+input.power*dt*.56,0,1);
   let auto=s.landing&&!s.grounded;
   if(auto){
@@ -248,18 +252,18 @@
  function boardingScene(seconds){
   const t=clamp(seconds,0,30),ler=(a,b,k)=>lerp(a,b,clamp(k,0,1)),e=(v)=>{v=clamp(v,0,1);return v*v*(3-2*v)};
   if(t<7){const f=e(t/7);return {x:ler(-4.2,-2.20,f),y:ler(3.30,3.5,f),z:15.3,yaw:Math.PI/2,eye:[ler(-5.8,-3.3,f),5.05,13.85],look:[ler(-4.2,-2.0,f),4.5,15.3],outside:true,phase:'مرحباً بكم على متن الرحلة'}}
-  if(t<14){const f=e((t-7)/7);return {x:ler(-2.2,0,f),y:3.5,z:15.3,yaw:Math.PI/2,eye:[ler(-.20,.75,f),5.2,15.90],look:[ler(-1.7,.35,f),4.55,15.3],outside:false,phase:'طاقم الضيافة يرحّب بالركاب'}}
-  if(t<23){const f=e((t-14)/9);return {x:0,y:3.5,z:ler(15.3,11.2,f),yaw:Math.PI,eye:[.20,5.35,ler(13.7,9.75,f)],look:[0,4.6,ler(15.1,11.2,f)],outside:false,phase:'داخل مقصورة الخطوط السعودية'}}
-  const f=e((t-23)/7);return {x:0,y:3.5,z:11.2,yaw:Math.PI,eye:[ler(.25,0,f),ler(5.4,5.1,f),ler(12.55,11.2,f)],look:[0,ler(4.5,5.1,f),ler(9.5,7.0,f)],outside:false,phase:'رحلة ممتعة · استكمل التجول بنفسك'}
+  if(t<14){const f=e((t-7)/7);return {x:ler(-2.2,0,f),y:3.5,z:15.3,yaw:Math.PI/2,eye:[ler(-.18,0,f),5.30,15.64],look:[ler(-1.7,.35,f),4.55,15.3],outside:false,phase:'طاقم الضيافة يرحّب بالركاب'}}
+  if(t<23){const f=e((t-14)/9);return {x:0,y:3.5,z:ler(15.3,11.2,f),yaw:Math.PI,eye:[0,5.32,ler(13.7,9.75,f)],look:[0,4.6,ler(15.1,11.2,f)],outside:false,phase:'داخل مقصورة الخطوط السعودية'}}
+  const f=e((t-23)/7);return {x:0,y:3.5,z:11.2,yaw:Math.PI,eye:[0,ler(5.4,5.15,f),ler(12.55,11.2,f)],look:[0,ler(4.5,5.1,f),ler(9.5,7.0,f)],outside:false,phase:'رحلة ممتعة · استكمل التجول بنفسك'}
  }
  function create(c){
   const {T,scene,S,player,cam,ground,clear,msg,ready}=c,doc=document;
   const airport=build(T,scene,doc,c.residents,c.vehicleProvider),plane=geometry(T,true,doc);scene.add(plane);
   const interiors=Interior?.create(T,scene,doc,c.residents),clouds=Interior?.clouds(T,scene,doc);
   let coPilotSpeech=-Infinity,coPilotCaption=null;
-  let st=gateFresh(),active=false,boarding=false,walkX=-1.25,walkZ=15.25,walkYaw=0,walkTilt=0,lastWalkTime=0,view=0,lastPhase='',key=Object.create(null),held=Object.create(null),lastView=-1,lookPan=0,lookTilt=0,drag=null,normalFov=cam.fov,boardingPass=false,gateVerified=false,lastBoardAction='none',cinematic=null,walkSpeed=0;
+  let st=gateFresh(),active=false,boarding=false,walkX=-1.25,walkZ=15.25,walkYaw=0,walkTilt=0,lastWalkTime=0,view=0,lastPhase='',key=Object.create(null),held=Object.create(null),lastView=-1,lookPan=0,lookTilt=0,drag=null,normalFov=cam.fov,normalNear=cam.near,boardingPass=false,gateVerified=false,lastBoardAction='none',cinematic=null,walkSpeed=0;
   const gear=plane.getObjectByName('landing-gear'),door=plane.getObjectByName('boarding-door');let doorOpen=0;
-  function pose(dt=0){plane.position.set(st.x,st.y,st.z);plane.rotation.order='YXZ';plane.rotation.set(-st.pitch,st.heading,st.bank);gear.visible=st.gear||st.grounded;if(door){const target=st.atGate&&!st.taxi?1:0;doorOpen=dt?approach(doorOpen,target,dt*5):target;door.position.set(-doorOpen*.22,0,doorOpen*1.33)}}
+  function pose(dt=0){plane.position.set(st.x,st.y,st.z);plane.rotation.order='YXZ';plane.rotation.set(-st.pitch,st.heading,st.bank);gear.visible=st.gear||st.grounded;if(door){doorOpen=clamp(st.doorProgress??(st.atGate&&!st.taxi?1:0),0,1);door.position.set(-doorOpen*.22,0,doorOpen*1.33)}}
   pose();
   const board=doc.createElement('button');board.type='button';board.id='airportBoard';board.className='airport-board';board.hidden=true;board.title='ركوب الطائرة';board.setAttribute('aria-label',board.title);board.innerHTML=c.icon('plane')||c.icon('door-enter');doc.body.append(board);
   const panel=doc.createElement('section');panel.id='flightHUD';panel.hidden=true;panel.setAttribute('aria-label','Flight instruments');
@@ -289,17 +293,17 @@
   const skipBtn=button('.flight-top','skip','arrow-right','تخطي المشهد',false,finishCinema);skipBtn.hidden=true;
   function localPeers(){if(!boarding||!st.atGate)return [];plane.updateMatrixWorld(true);return (c.cabinPeers?.()||[]).map(p=>{const v=plane.worldToLocal(new T.Vector3(p.x,p.y,p.z));return {x:v.x,z:v.z,y:v.y}}).filter(p=>Math.abs(p.y-3.5)<1.2&&Math.abs(p.x)<1.7&&p.z>=-15&&p.z<=18)}
   const exitBtn=button('.flight-top','exit','door-exit','النزول بعد التوقف · F',false,()=>leave());
-  function boardable(){if(active||!st.grounded||st.speed>=.5||!ready())return false;if(st.atGate&&Terminal)return Math.hypot(S.x-Terminal.gate.doorX,S.z-Terminal.gate.doorZ)<4.2&&Math.abs(S.y-7.56)<1.8;return Math.hypot(S.x-st.x,S.z-st.z)<24}
+  function boardable(){if(active||!st.grounded||st.taxi||st.speed>=.5||!ready())return false;if(st.atGate&&Terminal)return Math.hypot(S.x-Terminal.gate.doorX,S.z-Terminal.gate.doorZ)<4.2&&Math.abs(S.y-7.56)<1.8;return Math.hypot(S.x-st.x,S.z-st.z)<24}
   function takePilotSeat(){
    if(!boarding||cinematic||walkZ<16.2)return;boarding=false;doc.body.classList.remove('boarding-active');panel.classList.remove('boarding-mode');pilotBtn.hidden=true;clear();key={};held={};view=1;lastView=-1;lookPan=lookTilt=0;
    msg('أنت الكابتن الآن · اضغط أيقونة التحرك للمدرج'); 
   }
   function enter(){
-   if(!boardable())return;if(st.atGate&&!boardingPass){msg('خذ بطاقة اللعب من كاونتر تسجيل الركاب أولاً');return}if(st.atGate&&!gateVerified){msg('فعّل بطاقة الرحلة عند موظف البوابة A1');return}active=true;boarding=!!(st.atGate&&interiors);view=interiors?1:0;lastView=-1;normalFov=cam.fov;lookPan=lookTilt=0;clear();key={};held={};st.brake=false;player.visible=false;S.grounded=st.grounded;S.vy=0;doc.body.classList.add('flight-active');panel.hidden=false;board.hidden=true;
+   if(!boardable())return;if(st.atGate&&!boardingPass){msg('خذ بطاقة اللعب من كاونتر تسجيل الركاب أولاً');return}if(st.atGate&&!gateVerified){msg('فعّل بطاقة الرحلة عند موظف البوابة A1');return}active=true;boarding=!!(st.atGate&&interiors);view=interiors?1:0;lastView=-1;normalFov=cam.fov;normalNear=cam.near;lookPan=lookTilt=0;clear();key={};held={};st.brake=false;player.visible=false;S.grounded=st.grounded;S.vy=0;doc.body.classList.add('flight-active');panel.hidden=false;board.hidden=true;
    if(boarding){walkX=-1.12;walkZ=15.25;walkYaw=0;walkTilt=0;cinematic={started:performance.now(),elapsed:0};panel.classList.add('cinematic-mode');skipBtn.hidden=false;exitBtn.disabled=false;doc.body.classList.add('boarding-active');panel.classList.add('boarding-mode');msg('ادخل المقصورة، اتجه إلى وسط الطائرة لرؤية الركاب أو امشِ للأمام لمقعد الكابتن')}
    else msg('A321neo · اضغط + ثم ارفع المقدمة للإقلاع');
   }
-  function leave(force=false){if(!active)return;if(!force&&(!st.grounded||st.speed>1||st.taxi)){msg('أوقف الطائرة على الأرض أولاً');return}active=false;boarding=false;cinematic=null;panel.classList.remove('cinematic-mode');skipBtn.hidden=true;doc.body.classList.remove('boarding-active');panel.classList.remove('boarding-mode');pilotBtn.hidden=true;panel.hidden=true;if(interiors){interiors.root.visible=false;interiors.releasePassengers?.(performance.now())}if(clouds)clouds.group.visible=false;for(const o of plane.children)if(o.userData.innerHide)o.visible=true;cam.up.set(0,1,0);cam.fov=normalFov;cam.updateProjectionMatrix();doc.body.classList.remove('flight-active');key={};held={};clear();st.brake=false;st.throttle=0;st.speed=0;S.x=st.atGate&&Terminal?Terminal.gate.doorX-2:st.x-11;S.z=st.atGate&&Terminal?Terminal.gate.doorZ:st.z;S.y=ground(S.x,S.z);S.vy=0;S.grounded=true;S.dist=5.2;S.pitch=.32;S.fa=st.heading;S.yaw=wrap(st.heading+Math.PI);player.position.set(S.x,S.y,S.z);player.visible=true;msg('تم النزول من الطائرة')}
+  function leave(force=false){if(!active)return;if(!force&&(!st.grounded||st.speed>1||st.taxi)){msg('أوقف الطائرة على الأرض أولاً');return}active=false;boarding=false;cinematic=null;panel.classList.remove('cinematic-mode');skipBtn.hidden=true;doc.body.classList.remove('boarding-active');panel.classList.remove('boarding-mode');pilotBtn.hidden=true;panel.hidden=true;if(interiors){interiors.root.visible=false;interiors.releasePassengers?.(performance.now())}if(clouds)clouds.group.visible=false;for(const o of plane.children)if(o.userData.innerHide)o.visible=true;cam.up.set(0,1,0);cam.fov=normalFov;cam.near=normalNear;cam.updateProjectionMatrix();doc.body.classList.remove('flight-active');key={};held={};clear();st.brake=false;st.throttle=0;st.speed=0;S.x=st.atGate&&Terminal?Terminal.gate.doorX-2:st.x-11;S.z=st.atGate&&Terminal?Terminal.gate.doorZ:st.z;S.y=ground(S.x,S.z);S.vy=0;S.grounded=true;S.dist=5.2;S.pitch=.32;S.fa=st.heading;S.yaw=wrap(st.heading+Math.PI);player.position.set(S.x,S.y,S.z);player.visible=true;msg('تم النزول من الطائرة')}
   function currentBoardAction(){return boardingAction(S,!!st.atGate,boardingPass,boardable(),!active&&!S.dead&&ready(),gateVerified)}
   function interactBoard(){const act=currentBoardAction();if(act==='collect'){boardingPass=true;msg('تم استلام بطاقة صعود الرحلة داخل اللعبة · اتجه إلى البوابة A1');return}if(act==='needPass'){msg('خذ بطاقة اللعب من كاونتر تسجيل الركاب أولاً');return}if(act==='verify'){gateVerified=true;msg('تم التحقق من بطاقة رحلة اللعبة · البوابة A1');return}if(act==='needVerify'){msg('فعّل بطاقة الرحلة عند موظف البوابة A1 أولاً');return}if(act==='board')enter()}
   board.onclick=interactBoard;
@@ -320,12 +324,12 @@
    if(boardAction!==lastBoardAction){lastBoardAction=boardAction;board.title=boardAction==='collect'?'استلام بطاقة صعود اللعبة':boardAction==='needPass'?'تحتاج بطاقة صعود من كاونتر التسجيل':boardAction==='verify'?'تأكيد بطاقة الرحلة عند البوابة':boardAction==='needVerify'?'تحتاج تأكيد بطاقة الرحلة':'ركوب الطائرة';board.setAttribute('aria-label',board.title);
     board.innerHTML=boardAction==='collect'||boardAction==='needPass'||boardAction==='verify'||boardAction==='needVerify'?(c.icon('key')||c.icon('door-enter')||c.icon('plane')):(c.icon('plane')||c.icon('door-enter'))}
    airport.visible=active||Math.hypot(S.x-X,S.z-Z)<900;plane.visible=active||Math.hypot(S.x-st.x,S.z-st.z)<850;
-   Terminal?.update(airport,dt,st.atGate&&!st.taxi,performance.now()/1000,S);
+   Terminal?.update(airport,dt,st.atGate&&!st.taxi,performance.now()/1000,S,st.doorProgress);
    if(!active)return false;
    if(S.dead||!window.frontierPlaying){st=gateFresh();boardingPass=false;gateVerified=false;pose();leave(true);return false}
    chatBtn.hidden=!boarding||!!cinematic;
    if(boarding){
-    if(cinematic){cinematic.elapsed=(performance.now()-cinematic.started)/1000;if(cinematic.elapsed>=30)finishCinema();else{const shot=boardingScene(cinematic.elapsed);walkX=shot.x;walkZ=shot.z;walkYaw=shot.yaw;walkSpeed=cinematic.elapsed<23?.65:0;const local=new T.Vector3(shot.x,shot.y,shot.z).applyQuaternion(plane.quaternion).add(plane.position);S.x=local.x;S.y=local.y;S.z=local.z;S.vy=0;S.grounded=true;S.fa=S.face=st.heading+shot.yaw;player.position.copy(local);player.rotation.y=S.fa;player.visible=true;c.animateBoarding?.(performance.now()/1000,cinematic.elapsed<23,dt);el('flightPhase').textContent=shot.phase+' · '+Math.ceil(30-cinematic.elapsed);pilotBtn.hidden=true;taxiBtn.hidden=true;showSpeech(null);return true}}
+    if(cinematic){cinematic.elapsed=(performance.now()-cinematic.started)/1000;if(cinematic.elapsed>=30)finishCinema();else{const shot=boardingScene(cinematic.elapsed);walkX=shot.x;walkZ=shot.z;walkYaw=shot.yaw;walkSpeed=cinematic.elapsed<23?.65:0;const local=new T.Vector3(shot.x,shot.y,shot.z).applyQuaternion(plane.quaternion).add(plane.position);S.x=local.x;S.y=local.y;S.z=local.z;S.vy=0;S.grounded=true;S.fa=S.face=st.heading+shot.yaw;player.position.copy(local);player.rotation.y=S.fa;player.visible=true;c.animateBoarding?.(performance.now()/1000,cinematic.elapsed<23,dt,local.y);el('flightPhase').textContent=shot.phase+' · '+Math.ceil(30-cinematic.elapsed);pilotBtn.hidden=true;taxiBtn.hidden=true;showSpeech(null);return true}}
     const j=c.walkInput?.()||{x:0,y:0},f=clamp((j.y||0)+down('up','KeyW','ArrowUp')-down('down','KeyS','ArrowDown'),-1,1),r=clamp((j.x||0)+down('right','KeyD','ArrowRight')-down('left','KeyA','ArrowLeft'),-1,1);
     const before={x:walkX,z:walkZ};walkX+=dt*1.65*(Math.sin(walkYaw)*f+Math.cos(walkYaw)*r);walkZ+=dt*1.65*(Math.cos(walkYaw)*f-Math.sin(walkYaw)*r);
     const pos=interiors.resolveWalk({x:walkX,z:walkZ},before,localPeers());walkX=pos.x;walkZ=pos.z;walkSpeed=Math.hypot(walkX-before.x,walkZ-before.z)/Math.max(dt,.001);showSpeech(interiors.speak(walkX,walkZ,st,performance.now()));
@@ -336,7 +340,7 @@
    if(!st.landing||!st.grounded)st.brake=!!down('brake','Space');
    if(!S.paused)step(st,dt,input,ground);
    pose(dt);S.x=st.x;S.z=st.z;S.y=st.y+4.2;S.fa=st.heading;S.yaw=wrap(st.heading+Math.PI);S.vy=0;S.grounded=st.grounded;player.position.set(S.x,S.y,S.z);player.visible=false;
-   const phase=st.grounded?(st.atGate?(st.taxi?'TAXI':'GATE'):st.speed<1?'PARK':st.speed>=30?'ROTATE':'TAXI'):(st.landing?'APPROACH':'FLIGHT');
+   const phase=st.grounded?(st.atGate?(st.taxi?(st.doorProgress>0?'DOOR':'TAXI'):'GATE'):st.speed<1?'PARK':st.speed>=30?'ROTATE':'TAXI'):(st.landing?'APPROACH':'FLIGHT');
    if(lastPhase!==phase){lastPhase=phase;el('flightPhase').textContent=phase}
    const speechNow=performance.now();
    if(view===1||view===4){if(speechNow-coPilotSpeech>18000){coPilotSpeech=speechNow;coPilotCaption={name:'مساعد الطيار',line:st.grounded?'نحن على الأرض، اللوحة تعرض حركة الطائرة.':'الاتجاه '+Math.round((st.heading*180/Math.PI+360)%360)+'° · الارتفاع '+Math.round(Math.max(0,st.y-groundHeight))+' متر'}}showSpeech(speechNow-coPilotSpeech<3800?coPilotCaption:null)}
@@ -347,17 +351,17 @@
   }
   function camera(dt){
    if(!active)return false;
-   if(cinematic&&interiors){const shot=boardingScene(cinematic.elapsed);interiors.apply(plane,1,st,performance.now(),true,{x:shot.x,z:shot.z},localPeers());for(const o of plane.children)if(o.userData.innerHide)o.visible=shot.outside;cam.position.copy(new T.Vector3(...shot.eye).applyQuaternion(plane.quaternion).add(plane.position));cam.up.set(0,1,0);cam.lookAt(new T.Vector3(...shot.look).applyQuaternion(plane.quaternion).add(plane.position));cam.fov=68;cam.updateProjectionMatrix();player.visible=true;return true}
+   if(cinematic&&interiors){const shot=boardingScene(cinematic.elapsed);interiors.apply(plane,1,st,performance.now(),true,{x:shot.x,z:shot.z},localPeers());for(const o of plane.children)if(o.userData.innerHide)o.visible=shot.outside;cam.position.copy(new T.Vector3(...shot.eye).applyQuaternion(plane.quaternion).add(plane.position));cam.up.set(0,1,0);cam.lookAt(new T.Vector3(...shot.look).applyQuaternion(plane.quaternion).add(plane.position));cam.near=.075;cam.fov=68;cam.updateProjectionMatrix();player.visible=cinematic.elapsed<27;return true}
    if(boarding&&interiors){
     interiors.apply(plane,1,st,performance.now(),true,{x:walkX,z:walkZ},localPeers());for(const o of plane.children)if(o.userData.innerHide)o.visible=false;
-    const eye=new T.Vector3(walkX,5.10,walkZ).applyQuaternion(plane.quaternion).add(plane.position),dir=new T.Vector3(Math.sin(walkYaw)*Math.cos(walkTilt),Math.sin(walkTilt),Math.cos(walkYaw)*Math.cos(walkTilt)).applyQuaternion(plane.quaternion);cam.position.copy(eye);cam.up.set(0,1,0);cam.lookAt(eye.clone().add(dir));if(cam.fov!==72){cam.fov=72;cam.updateProjectionMatrix()}
+    const eye=new T.Vector3(walkX,5.10,walkZ).applyQuaternion(plane.quaternion).add(plane.position),dir=new T.Vector3(Math.sin(walkYaw)*Math.cos(walkTilt),Math.sin(walkTilt),Math.cos(walkYaw)*Math.cos(walkTilt)).applyQuaternion(plane.quaternion);cam.position.copy(eye);cam.up.set(0,1,0);cam.lookAt(eye.clone().add(dir));if(cam.fov!==72||cam.near!==.075){cam.fov=72;cam.near=.075;cam.updateProjectionMatrix()}
    }else if(interiors){
     const v=interiors.camera(T,view,lookPan,lookTilt);interiors.apply(plane,view,st,performance.now());
     for(const o of plane.children)if(o.userData.innerHide)o.visible=view===0;
     const eye=v.eye.applyQuaternion(plane.quaternion).add(plane.position),target=v.look.applyQuaternion(plane.quaternion).add(plane.position);
     if(lastView!==view||view>0)cam.position.copy(eye);else cam.position.lerp(eye,Math.min(1,dt*8));
     cam.up.set(0,1,0);if(view>0)cam.up.applyQuaternion(plane.quaternion);cam.lookAt(target);
-    if(cam.fov!==v.fov){cam.fov=v.fov;cam.updateProjectionMatrix()}lastView=view;
+    const near=view===0?normalNear:.075;if(cam.fov!==v.fov||cam.near!==near){cam.fov=v.fov;cam.near=near;cam.updateProjectionMatrix()}lastView=view;
    }else{const v=new T.Vector3(0,view?5.25:15,view?18.5:-42).applyQuaternion(plane.quaternion).add(plane.position);cam.position.lerp(v,Math.min(1,dt*8));cam.lookAt(plane.position.x,plane.position.y+4.8,plane.position.z)}
    if(clouds){
     const weather=c.weather?.()||{light:.9,cover:.35};const density=clouds.update(st.x,st.y,st.z,weather.light,weather.cover);

@@ -56,3 +56,6 @@ body.flight-active.boarding-active #joy{display:block!important}
 #flightHUD.cinematic-mode .flight-top{z-index:2;top:calc(8dvh + env(safe-area-inset-top,0px))}
 #flightHUD.cinematic-mode .flight-top button:not([data-flight=skip]){display:none!important}
 body.flight-active.boarding-active:has(#flightHUD.cinematic-mode) #joy{display:none!important}
+/* Keep HUD meters out of the cinematic letterbox and keep the skip icon visible. */
+body.flight-active.boarding-active:has(#flightHUD.cinematic-mode) :is(#vitals,#top,#mini,#compass){visibility:hidden!important}
+#flightHUD.cinematic-mode .flight-instruments{box-shadow:none;border-color:#a4d1e645;background:linear-gradient(150deg,#102432b8,#132c3ec8)}

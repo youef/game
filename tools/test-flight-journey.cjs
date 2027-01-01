@@ -23,7 +23,7 @@ test('Pilot can climb through both cloud layers to 1200m, then return and fully 
 test('3D deck, transparent windows, instrument panels and passenger cabin are generated',()=>{
  const scene=new T.Scene(),i=I.create(T,scene,null),p=A.geometry(T,true,null);
  let cabinParts=0;i.cabin.traverse(o=>{if(o.isMesh)cabinParts+=o.isInstancedMesh?o.count:1});assert(i.deck.children.length>50&&cabinParts>750);assert(i.cabin.children.some(o=>o.material?.transparent));assert(i.deck.children.some(o=>o.material?.transparent));assert(p.children.filter(o=>o.userData.innerHide).length>10);
- for(let mode=0;mode<4;mode++){const q=i.camera(T,mode,.1,.1);assert(q.eye.toArray().every(Number.isFinite));assert(q.look.distanceTo(q.eye)>20);i.apply(p,mode,A.fresh(),200);assert.equal(i.root.visible,mode>0);assert.equal(i.deck.visible,mode===1);assert.equal(i.cabin.visible,mode>=2)}
+ for(let mode=0;mode<4;mode++){const q=i.camera(T,mode,.1,.1);assert(q.eye.toArray().every(Number.isFinite));assert(q.look.distanceTo(q.eye)>20);i.apply(p,mode,A.fresh(),200);assert.equal(i.root.visible,mode>0);assert.equal(i.deck.visible,mode>0);assert.equal(i.cabin.visible,mode>0)}
  const l=i.camera(T,2),r=i.camera(T,3);assert(l.eye.x<0&&r.eye.x>0&&l.look.x<l.eye.x&&r.look.x>r.eye.x);
 });
 test('Cloud banks are world-locked, visibly dense inside and clear above',()=>{
@@ -34,7 +34,7 @@ test('Passenger NPCs visibly move through terminal to boarding bridge',()=>{
 });
 test('Integration caps high altitudes only for civilian aircraft, preserves all other bounds',()=>{
  const world=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8'),mp=fs.readFileSync(path.join(__dirname,'../assets/world-multiplayer.js'),'utf8'),airport=fs.readFileSync(path.join(__dirname,'../assets/airport.js'),'utf8');
- for(const q of ['flight-interior.js?v=crew31','flight-terminal.js?v=crew31','airport.js?v=crew31','AIRPORT.surface(x,z,y)','!flight.state.atGate','weather:()=>({light:A.L,cover:A.cl})'])assert(world.includes(q),q);
+ for(const q of ['flight-interior.js?v=cabin32','flight-terminal.js?v=cabin32','airport.js?v=cabin32','AIRPORT.surface(x,z,y)','!flight.state.atGate','weather:()=>({light:A.L,cover:A.cl})'])assert(world.includes(q),q);
  assert(mp.includes("v.vehicle==='a321neo'?1210:160"));assert(airport.includes('SAUDIA'));assert(airport.includes('السعودية'));assert(airport.includes('Terminal?.taxi'));assert(airport.includes('cycleView'));assert(airport.includes('cameraBtn'));
 });
 console.log(n+' flight journey checks passed');

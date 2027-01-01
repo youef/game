@@ -27,7 +27,7 @@ async function load(g,time){for(let i=0;i<140&&!g.userData.motion;i++){res.anima
  const cabin=FrontierFlightInterior.create(T,scene,null,res);
  let instances=0,rounded=0,windows=0,materials=new Set();
  cabin.cabin.traverse(o=>{if(o.isInstancedMesh){instances+=o.count;materials.add(o.material);if(o.geometry.type==='ExtrudeGeometry')windows+=o.count;if(o.geometry.type==='BoxGeometry'&&o.geometry.attributes.position.count>150)rounded+=o.count}});
- assert(instances>700&&rounded>200&&windows>40);assert([...materials].some(m=>m.bumpMap&&m.roughness<.5));assert([...materials].some(m=>m.transparent&&m.clearcoat===1));
+ assert(instances>700&&rounded>200&&windows>40);assert([...materials].some(m=>m.bumpMap&&m.roughness>=.55&&m.roughness<=.80&&m.bumpScale<.005));assert([...materials].some(m=>m.transparent&&m.clearcoat===1));
  pass('Detailed cabin repeats padded leather, seams, rounded windows and seat backs with efficient instances');
  const p=FrontierAirport.geometry(T,true,null);const {eye,look,fov}=cabin.camera(T,1);
  const nd=eye.clone().sub(look).normalize();const screen=new T.Vector3(-.58,4.61,18.178);

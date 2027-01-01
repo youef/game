@@ -5,18 +5,18 @@
  function create(T,scene,doc,residents=null){
   const root=new T.Group(),deck=new T.Group(),cabin=new T.Group();root.name='Aircraft interiors';root.add(deck,cabin);scene.add(root);root.visible=false;
   const mat=(c,r=.74,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-  const graphite=mat(0x202b33,.47,.08),dark=mat(0x10171d,.46,.09),shell=mat(0xcbd1d1,.52),trim=mat(0x697a82,.34,.28),fabric=mat(0x18384a,.35,.05),headrest=mat(0x254c5c,.43),carpet=mat(0x222d37,.92),metal=mat(0xa0adb4,.29,.65),warm=mat(0xe3dfd4,.52),glass=new T.MeshPhysicalMaterial({color:0xb9e7ff,transparent:true,opacity:.10,roughness:.12,metalness:.02,clearcoat:1,clearcoatRoughness:.12,depthWrite:false,side:T.DoubleSide});
+  const graphite=mat(0x202b33,.47,.08),dark=mat(0x10171d,.46,.09),shell=mat(0xcbd1d1,.52),trim=mat(0x697a82,.34,.28),fabric=mat(0x183443,.68,.01),headrest=mat(0x244451,.68),carpet=mat(0x222d37,.92),metal=mat(0xa0adb4,.29,.65),warm=mat(0xe3dfd4,.52),glass=new T.MeshPhysicalMaterial({color:0xb9e7ff,transparent:true,opacity:.10,roughness:.12,metalness:.02,clearcoat:1,clearcoatRoughness:.12,depthWrite:false,side:T.DoubleSide});
   const seam=mat(0xa2a696,.52),piping=mat(0x1c6e65,.40),plastic=mat(0x38474e,.47,.10);
   function texture(kind,rx,ry){
    const n=96,data=new Uint8Array(n*n*4);let seed=719;
    for(let y=0;y<n;y++)for(let x=0;x<n;x++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const v=seed/4294967296;
-    let c=kind==='leather'?(.78+v*.19+.032*Math.sin(x*2.35+y*3.21)):(.63+v*.16+.10*((x+y)%3===0)+.065*Math.sin(x*Math.PI*.5));
+    let c=kind==='leather'?(.91+v*.055+.012*Math.sin(x*2.35+y*3.21)):(.63+v*.16+.10*((x+y)%3===0)+.065*Math.sin(x*Math.PI*.5));
     const k=(y*n+x)*4;data[k]=data[k+1]=data[k+2]=Math.round(clamp(c,0,1)*255);data[k+3]=255}
    const t=new T.DataTexture(data,n,n,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.magFilter=T.LinearFilter;t.minFilter=T.LinearFilter;t.needsUpdate=true;return t;
   }
-  const leatherGrain=texture('leather',5,5);for(const m of [fabric,headrest]){m.map=leatherGrain;m.bumpMap=leatherGrain;m.bumpScale=.011;m.roughnessMap=leatherGrain}
-  const weave=texture('carpet',10,42);carpet.map=weave;carpet.bumpMap=weave;carpet.bumpScale=.012;
-  const runner=mat(0x30444c,.88);runner.map=weave;runner.bumpMap=weave;runner.bumpScale=.013;
+  const leatherGrain=texture('leather',5,5);for(const m of [fabric,headrest]){m.map=leatherGrain;m.bumpMap=leatherGrain;m.bumpScale=.0017}
+  const weave=texture('carpet',10,42);carpet.map=weave;carpet.bumpMap=weave;carpet.bumpScale=.003;
+  const runner=mat(0x30444c,.88);runner.map=weave;runner.bumpMap=weave;runner.bumpScale=.003;
   const mesh=(p,g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);o.receiveShadow=true;return o};
   const box=(p,w,h,d,m,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z);
   function rounded(w,h,d,r){
@@ -29,6 +29,18 @@
   function lightStrip(p,w,h,d,x,y,z,color=0xeaf4ff){return box(p,w,h,d,new T.MeshBasicMaterial({color,fog:false}),x,y,z)}
   function beam(p,a,b,width,m){const v=new T.Vector3(...b).sub(new T.Vector3(...a)),o=box(p,width,v.length(),width,m,(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
   function pane(p,a,b,c,d){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...d],3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();mesh(p,g,glass,0,0,0);for(const [u,v] of [[a,b],[b,c],[c,d],[d,a]])beam(p,u,v,.065,graphite)}
+  const lining=warm.clone();lining.side=T.DoubleSide;
+  function cover(p,a,b,c,d,m=lining){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...d],3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();return mesh(p,geo,m,0,0,0)}
+  for(const side of [-1,1]){
+   const a=[side*1.51,4.63,16.2],b=[side*1.43,4.69,18.55],c=[side*.07,4.69,20.15];
+   // Opaque lower sill and nose lining prevents the ground and engines being seen through missing panels.
+   cover(deck,[side*1.51,3.52,16.2],[side*1.43,3.52,18.55],b,a).name='Cockpit lower sidewall';
+   cover(deck,[side*1.43,3.52,18.55],[side*.07,3.52,20.15],c,b).name='Cockpit nose lining';
+   cover(deck,[side*1.51,5.86,16.2],[side*1.36,5.86,18.18],[side*1.12,6.05,18.18],[side*1.25,6.05,16.2]).name='Cockpit upper side trim';
+   cover(deck,[side*1.36,5.86,18.18],[side*.07,5.88,19.75],[side*.07,6.05,19.25],[side*1.12,6.05,18.18]).name='Cockpit windshield roof seal';
+  }
+  box(deck,3.00,.12,3.15,shell,0,6.04,17.61).name='Enclosed cockpit ceiling';
+  box(deck,.14,1.11,.42,shell,0,4.12,20.05).name='Cockpit nose center seal';
   // Sculpted, matte anti-glare flight deck with sculpted side panels and an instrument face ahead of the pilot.
   box(deck,3.0,.13,5.6,carpet,0,3.46,17.35);
   soft(deck,3.03,.64,.64,.09,graphite,0,4.42,18.57);
@@ -38,13 +50,14 @@
   soft(deck,.49,.78,2.04,.07,graphite,0,3.95,17.15);soft(deck,.45,.11,1.5,.035,dark,0,4.40,17.15);
   const sticks=[],throttleLevers=[];
   for(const side of [-1,1]){
-   soft(deck,.18,1.02,3.3,.055,shell,side*1.51,3.98,17.4);
+   soft(deck,.16,1.08,2.23,.04,shell,side*1.51,4.04,17.32);
    soft(deck,.46,.18,1.37,.06,graphite,side*1.28,4.53,16.7);
    const A=[side*1.43,4.69,18.55],B=[side*.07,4.69,20.15],C=[side*.07,5.88,19.75],D=[side*1.36,5.86,18.18];pane(deck,A,B,C,D);
    pane(deck,[side*1.51,4.63,16.2],A,D,[side*1.51,5.86,16.2]);
-   soft(deck,.56,.19,.66,.08,fabric,side*.72,3.85,16.08);const seatBack=soft(deck,.56,.91,.19,.08,fabric,side*.72,4.35,15.75);seatBack.rotation.x=-.10;
-   soft(deck,.38,.28,.20,.065,headrest,side*.72,4.91,15.70);
-   for(const dx of [-.34,.34])soft(deck,.10,.13,.48,.035,dark,side*.72+dx,4.13,16.08);
+   soft(deck,.55,.18,.64,.075,fabric,side*.72,4.035,16.08).name='Pilot seat cushion';const seatBack=soft(deck,.54,.77,.17,.070,fabric,side*.72,4.49,15.75);seatBack.rotation.x=-.10;
+   soft(deck,.42,.41,.48,.055,plastic,side*.72,3.74,16.08);
+   soft(deck,.34,.23,.17,.055,headrest,side*.72,4.99,15.70);
+   for(const dx of [-.34,.34])soft(deck,.10,.13,.48,.035,dark,side*.72+dx,4.31,16.08);
    const stick=new T.Group();stick.name='Animated sidestick';stick.position.set(side*1.30,4.62,17.32);deck.add(stick);sticks.push(stick);
    soft(stick,.13,.34,.13,.045,dark,0,.17,0);soft(stick,.21,.105,.17,.04,metal,0,.345,-.02);soft(stick,.056,.035,.065,.015,plastic,0,.40,.015);
    // Footwell rudder pedals, rails and side-console controls.
@@ -100,7 +113,7 @@
      g.save();g.beginPath();g.arc(0,0,69,0,Math.PI*2);g.clip();g.strokeStyle='#294c50';for(let n=-3;n<4;n++){const a=n*24+(st.x||0)%24,b=n*24+(st.z||0)%24;g.beginPath();g.moveTo(a,-90);g.lineTo(a,90);g.moveTo(-90,b);g.lineTo(90,b);g.stroke()}g.restore();g.restore();
      g.strokeStyle='#86ffce';g.lineWidth=2;g.beginPath();g.moveTo(160,199);g.lineTo(160,66);g.stroke();g.fillStyle='#ffe39b';g.beginPath();g.moveTo(160,116);g.lineTo(150,145);g.lineTo(160,139);g.lineTo(170,145);g.closePath();g.fill();g.textAlign='left';g.font='bold 15px monospace';g.fillStyle='#d2f7e8';g.fillText('TRACK',13,20);g.fillText('HDG '+String(Math.round(heading)%360).padStart(3,'0')+'°',13,240);g.fillText(Math.round(speed)+' km/h',197,240);
     }else{
-     g.fillStyle='#c2f7d6';g.fillText(type==='ecam'?'ENG  1   /   2':'FLIGHT COMPUTER',18,23);for(let i=0;i<2;i++){const x=82+i*155;g.strokeStyle='#385958';g.lineWidth=8;g.beginPath();g.arc(x,105,48,Math.PI,0);g.stroke();g.strokeStyle='#62e0a9';g.beginPath();g.arc(x,105,48,Math.PI,Math.PI+Math.PI*st.throttle);g.stroke();g.fillText(Math.round(st.throttle*100)+'%',x-19,110)}g.fillText('GEAR '+(st.gear?'DOWN':'UP'),16,202);g.fillText(st.landing?'APPROACH':telemetry.phase+'  VS '+telemetry.vertical.toFixed(1),16,232)
+     g.fillStyle='#c2f7d6';g.fillText(type==='ecam'?'ENG  1   /   2':'FLIGHT COMPUTER',18,23);for(let i=0;i<2;i++){const x=82+i*155;g.strokeStyle='#385958';g.lineWidth=8;g.beginPath();g.arc(x,105,48,Math.PI,0);g.stroke();g.strokeStyle='#62e0a9';g.beginPath();g.arc(x,105,48,Math.PI,Math.PI+Math.PI*st.throttle);g.stroke();g.fillText(Math.round(st.throttle*100)+'%',x-19,110)}g.fillText((st.doorProgress??0)>0?'DOOR OPEN':'DOOR CLOSED',16,202);g.fillText(st.landing?'APPROACH':telemetry.phase+'  VS '+telemetry.vertical.toFixed(1),16,232)
     }tex.needsUpdate=true;
    }
   }
@@ -154,8 +167,33 @@
   box(cabin,3.45,2.55,.12,shell,0,4.72,-15.2);
   for(const x of [-1.08,1.08])box(cabin,1.29,2.55,.12,shell,x,4.72,14.25);
   soft(cabin,.85,.20,.12,.025,graphite,0,5.89,14.25);
-  for(const z of [14.45,16.15])soft(cabin,.14,2.4,.10,.02,trim,-1.70,4.69,z);soft(cabin,.14,.12,1.8,.025,trim,-1.70,5.86,15.30);
-  box(cabin,.11,2.37,2.40,glass,1.70,4.69,15.1);
+  box(cabin,3.42,.12,1.94,warm,0,6.01,15.18).name='Front galley overhead lining';
+  for(const side of [-1,1]){
+   const x=side*1.70;
+   if(side>0){
+    soft(cabin,.13,2.48,2.0,.034,warm,x,4.75,15.23).name='Front galley solid wall';
+   }else{
+    box(cabin,.14,2.47,.42,shell,x,4.74,14.46);
+    box(cabin,.14,2.47,.37,shell,x,4.74,16.015);
+    box(cabin,.14,.33,1.18,shell,x,5.84,15.32);
+    box(cabin,.13,.05,1.18,metal,x,3.525,15.32);
+   }
+  }
+  const insideDoor=new T.Group();insideDoor.name='Interior boarding door';insideDoor.position.set(-1.66,4.58,15.315);cabin.add(insideDoor);
+  soft(insideDoor,.13,2.10,1.17,.038,warm,0,0,0);
+  soft(insideDoor,.142,.43,.35,.045,trim,.018,.49,0);
+  soft(insideDoor,.155,.35,.27,.040,glass,.02,.49,0);
+  soft(insideDoor,.19,.055,.20,.018,metal,.052,-.13,.29);
+  lightStrip(insideDoor,.148,.042,.18,.018,.84,0,0x8ad9a1);
+  // Solid bulkhead skirts and overhead joins around the cockpit access.
+  for(const side of [-1,1])box(cabin,1.15,.35,.09,warm,side*1.01,5.97,14.25);
+  // Two compact crew jump seats, kept folded at the gate and unfolded in motion.
+  const jumpSeats=[];
+  for(const [x,z,face] of [[1.00,15.35,Math.PI],[.90,-13.75,0]]){
+   const o=new T.Group();o.name='Cabin crew jump seat';o.position.set(x,3.51,z);o.rotation.y=face;cabin.add(o);jumpSeats.push(o);
+   soft(o,.45,.13,.49,.045,graphite,0,.385,0);soft(o,.44,.77,.12,.035,headrest,0,.79,-.23);soft(o,.34,.20,.13,.03,headrest,0,1.23,-.23);
+   for(const s of [-1,1])soft(o,.072,.09,.35,.02,plastic,s*.25,.62,0);soft(o,.08,.66,.024,.01,trim,0,.78,-.145);
+  }
   lightStrip(cabin,.09,.035,29.8,0,5.98,.1,0xfff0d6);
   for(const z of [-7,7]){const l=new T.PointLight(0xfff0df,.60,9,2);l.position.set(0,5.78,z);cabin.add(l)}
   // Seated passengers use the same explorer rig and clothes as public NPCs.
@@ -171,8 +209,8 @@
   // Civilian crew use the same skinned player assets, tailored uniform and seat IK.
   const staff=[],uniformMat=mat(0x192d43,.57),goldMat=mat(0xd6ad59,.4,.32),shirtMat=mat(0xf3eee5,.6),silkMat=mat(0x367f77,.33);
   function makeStaff(role,kind,seed,look,x,z,seated=false){
-   if(!residents)return null;const g=residents.create(kind,seed,{top:'long',bottom:'denim',headwear:'off',outer:'off',scarf:'off',fabric:'cotton',shoes:'#20242c',...look});g.name=role;g.userData.crewRole=role;g.position.set(x,FLOOR,z);
-   if(seated){g.userData.sit=true;g.userData.airlineSeat={floor:FLOOR,cushion:3.945};deck.add(g)}else cabin.add(g);
+   if(!residents)return null;const g=residents.create(kind,seed,{top:'long',bottom:'denim',headwear:'off',outer:'off',scarf:'off',fabric:'cotton',shoes:'#20242c',...look});g.name=role;g.userData.crewRole=role;g.userData.flatSupport=true;g.position.set(x,FLOOR,z);
+   if(seated){g.userData.sit=true;g.userData.airlineSeat={floor:FLOOR,cushion:4.125,pilot:true};g.scale.multiplyScalar(1.045);deck.add(g)}else cabin.add(g);
    const p={g,role,kind,x,z,seated,speed:0,uniform:null};staff.push(p);return p;
   }
   const copilot=makeStaff('Co-pilot','man',672,{shirt:'#f4f2eb',pants:'#17273c',hair:'fade',stubble:0},.72,16.08,true);
@@ -182,17 +220,17 @@
   const accessory=(a,bone,name,geo,m,x,y,z,rx=0)=>{const parent=a.getObjectByName(bone);if(!parent){geo.dispose();return}if(uniformGeos.has(name)){geo.dispose();geo=uniformGeos.get(name)}else uniformGeos.set(name,geo);const o=new T.Mesh(geo,m);o.name=name;o.position.copy(parent.worldToLocal(a.localToWorld(new T.Vector3(x,y,z))));o.rotation.x=rx;parent.add(o);return o};
   function dressUniform(p){
    const a=p.g.userData.actor;if(!a||!p.g.userData.motion||p.uniform===a)return;p.uniform=a;a.updateMatrixWorld(true);
-   accessory(a,'Body','Crew name badge',rounded(.073,.032,.012,.005),goldMat,-.105,1.36,.136);
-   accessory(a,'Body','Uniform front placket',rounded(.027,.215,.008,.004),shirtMat,0,1.29,.144);
+   accessory(a,'Body','Crew name badge',rounded(.067,.028,.005,.002),goldMat,-.095,1.36,.105);
+   if(!p.seated)accessory(a,'Body','Uniform front placket',rounded(.021,.16,.004,.002),shirtMat,0,1.30,.102);
    if(p.seated){
-    accessory(a,'Body','Pilot tie',rounded(.044,.26,.016,.008),uniformMat,0,1.32,.16);
+    accessory(a,'Body','Pilot tie',rounded(.035,.19,.005,.002),uniformMat,0,1.32,.116);
     for(const side of [-1,1])for(let i=0;i<3;i++)accessory(a,'Body','Pilot shoulder stripe',rounded(.046,.014,.070,.003),goldMat,side*(.175+i*.020),1.465,.025);
-    accessory(a,'Head','Pilot peak cap',new T.CylinderGeometry(.136,.15,.055,24),uniformMat,0,1.73,.015);
-    accessory(a,'Head','Pilot cap visor',rounded(.24,.022,.14,.014),uniformMat,0,1.70,.105);
-    accessory(a,'Head','Pilot cap band',rounded(.13,.020,.012,.005),goldMat,0,1.72,.142);
+    accessory(a,'Head','Pilot peak cap',new T.CylinderGeometry(.104,.115,.045,24),uniformMat,0,1.712,.008);
+    accessory(a,'Head','Pilot cap visor',rounded(.195,.017,.091,.008),uniformMat,0,1.689,.091);
+    accessory(a,'Head','Pilot cap band',rounded(.108,.014,.006,.002),goldMat,0,1.705,.112);
    }else {
-    accessory(a,'Body','Uniform neck scarf',rounded(.10,.10,.028,.024),silkMat,0,1.44,.135);
-    accessory(a,'Body','Uniform scarf fold',rounded(.045,.15,.022,.012),silkMat,.027,1.35,.152);
+    accessory(a,'Body','Uniform neck scarf',rounded(.072,.085,.009,.004),silkMat,0,1.44,.104);
+    accessory(a,'Body','Uniform scarf fold',rounded(.034,.10,.007,.003),silkMat,.024,1.37,.112);
    }
   }
   function aisleWidth(z){
@@ -201,14 +239,14 @@
    const rear=.25+.70*sm(-14.15,-14,z)*(1-sm(-13.3,-12.95,z));return Math.max(.25,galley,passing,rear);
   }
   function crowd(external=[]){
-   const people=staff.filter(p=>!p.seated).map(p=>({x:p.g.position.x,z:p.g.position.z,r:.22}));
+   const people=staff.filter(p=>!p.seated&&!p.g.userData.airlineSeat).map(p=>({x:p.g.position.x,z:p.g.position.z,r:.27}));
    for(const p of external)if(Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<1.8&&p.z>=-15&&p.z<=18)people.push({x:p.x,z:p.z,r:.25});
    return people;
   }
   function resolveWalk(p,from,external=[]){
    p.z=clamp(p.z,-14.15,17.75);p.x=clamp(p.x,-aisleWidth(p.z),aisleWidth(p.z));const ax=from.x,az=from.z;
    for(const o of crowd(external)){
-    const radius=.23+o.r,dx=p.x-ax,dz=p.z-az,ox=ax-o.x,oz=az-o.z,A=dx*dx+dz*dz,C=ox*ox+oz*oz-radius*radius;
+    const radius=.27+o.r,dx=p.x-ax,dz=p.z-az,ox=ax-o.x,oz=az-o.z,A=dx*dx+dz*dz,C=ox*ox+oz*oz-radius*radius;
     if(C<0){const d0=Math.hypot(ox,oz),d1=Math.hypot(p.x-o.x,p.z-o.z);if(d1<=d0){p.x=ax;p.z=az}continue}
     if(A<1e-9)continue;const B=ox*dx+oz*dz,D=B*B-A*C;if(D<0)continue;const t=(-B-Math.sqrt(D))/A;if(t>=0&&t<=1){const u=Math.max(0,t-.01);p.x=ax+dx*u;p.z=az+dz*u}
    }
@@ -219,9 +257,13 @@
   const passengerLines=['يا سلام، الأجواء جميلة اليوم.','وين وجهتك؟','متحمس أشوف الغيوم من الشباك.','رحلة ممتعة إن شاء الله.'];
   function moveCrew(st,now,walking,viewer,external=[],visible=true){
    const t=now/1000,dt=Math.min(.1,Math.max(0,crewTime===null?.025:t-crewTime));crewTime=t;
-   const targets=[];
-   if(welcome){welcome.g.rotation.y=-Math.PI/2;welcome.g.userData.flightGesture=walking?'welcome':'';targets.push(welcome)}
-   if(service){
+   const targets=[],secured=!st.atGate||st.taxi||!st.grounded;
+   for(const [p,x,z,face] of [[welcome,1.0,15.35,Math.PI],[service,.90,-13.75,0]])if(p){
+    if(secured){p.g.position.set(x,FLOOR,z);p.g.rotation.y=face;p.g.userData.airlineSeat={floor:FLOOR,cushion:3.96};p.g.userData.flightGesture='';p.speed=0}
+    else if(p.g.userData.airlineSeat){delete p.g.userData.airlineSeat;p.g.position.set(p===welcome?1.0:.82,FLOOR,p===welcome?15.5:.4)}
+   }
+   if(welcome){if(!secured){const q=welcome.g.position;const close=walking&&viewer&&Math.hypot(viewer.x-q.x,viewer.z-q.z)<2.4;const aim=close?Math.atan2(viewer.x-q.x,viewer.z-q.z):-Math.PI/2;welcome.g.rotation.y+=Math.atan2(Math.sin(aim-welcome.g.rotation.y),Math.cos(aim-welcome.g.rotation.y))*Math.min(1,dt*5);welcome.g.userData.flightGesture=close?'welcome':''}targets.push(welcome)}
+   if(service&&!secured){
     const q=service.g.position,near=walking&&viewer&&Math.abs(viewer.z-q.z)<4.7;
     const cycle=t%24,stop=st.grounded&&st.speed>3||!st.grounded&&Math.abs(st.bank)>.13;
     const targetZ=near?(viewer.z>q.z+.2?-13.8:.4):stop?.4:cycle<7?.4:cycle<15?-6.0:.4;
@@ -230,32 +272,32 @@
     let nx=q.x+(dist>.01?tx/dist*step:0),nz=q.z+(dist>.01?tz/dist*step:0);
     // Move out into the widened service bay as a guest approaches; keep a clear lane.
     nx=clamp(nx,-aisleWidth(nz),aisleWidth(nz));let blocked=false;
-    const obstacles=[...(viewer?[viewer]:[]),...external];for(const o of obstacles)if(Math.hypot(nx-o.x,nz-o.z)<.47&&Math.hypot(nx-o.x,nz-o.z)<Math.hypot(q.x-o.x,q.z-o.z))blocked=true;
-    service.speed=blocked||dist<.025?0:step/Math.max(dt,.001);if(!blocked){q.x=nx;q.z=nz}if(service.speed>.04)service.g.rotation.y=Math.atan2(tx,tz);else if(near)service.g.rotation.y=Math.atan2(viewer.x-q.x,viewer.z-q.z);service.g.userData.flightGesture=near?'welcome':'';targets.push(service);
-   }
+    const obstacles=[...(viewer?[viewer]:[]),...external];for(const o of obstacles)if(Math.hypot(nx-o.x,nz-o.z)<.59&&Math.hypot(nx-o.x,nz-o.z)<Math.hypot(q.x-o.x,q.z-o.z))blocked=true;
+    service.speed=blocked||dist<.025?0:step/Math.max(dt,.001);if(!blocked){q.x=nx;q.z=nz}if(service.speed>.04||near){const aim=service.speed>.04?Math.atan2(tx,tz):Math.atan2(viewer.x-q.x,viewer.z-q.z);service.g.rotation.y+=Math.atan2(Math.sin(aim-service.g.rotation.y),Math.cos(aim-service.g.rotation.y))*Math.min(1,dt*5)}service.g.userData.flightGesture=near&&service.speed<.1?'welcome':'';targets.push(service);
+   }else if(service)targets.push(service);
    if(copilot){copilot.g.userData.flightGesture='pilot';residents.animate(copilot.g,0,t,.3,visible?2:100,0);dressUniform(copilot)}
    for(const p of targets){residents.animate(p.g,p.speed,t,p.kind==='woman'?1:2,visible?4:100,0);dressUniform(p)}
   }
   function speak(x,z,st,now=0,force=false){
-   const nearest=staff.filter(p=>!p.seated).map(p=>({p,d:Math.hypot(x-p.g.position.x,z-p.g.position.z)})).sort((a,b)=>a.d-b.d)[0];
+   const nearest=staff.filter(p=>!p.seated&&!p.g.userData.airlineSeat).map(p=>({p,d:Math.hypot(x-p.g.position.x,z-p.g.position.z)})).sort((a,b)=>a.d-b.d)[0];
    const seat=seats.map(g=>({g,d:Math.hypot(x-g.position.x,z-g.position.z)})).sort((a,b)=>a.d-b.d)[0];
    if(!force&&now-lastSpeech<6500)return caption&&now-caption.at<4200?caption:null;
    let name,line;
-   if(nearest&&nearest.d<2.1){name=nearest.p.kind==='woman'?'مضيفة الطيران':'مضيف الطيران';line=st.atGate?greeting[dialogueIndex++%greeting.length]:['رحلة ممتعة، يسعدنا خدمتكم.','يرجى إبقاء الممر خاليًا.'][dialogueIndex++%2]}
+   if(nearest&&nearest.d<2.4&&nearest.d>.52){name=nearest.p.kind==='woman'?'مضيفة الطيران':'مضيف الطيران';line=st.atGate?greeting[dialogueIndex++%greeting.length]:['رحلة ممتعة، يسعدنا خدمتكم.','يرجى إبقاء الممر خاليًا.'][dialogueIndex++%2]}
    else if(seat&&seat.d<2.5){name='راكب';line=passengerLines[dialogueIndex++%passengerLines.length];seat.g.userData.flightGesture='talk';seat.g.userData.talkUntil=now+3000}
    else if(force){name='طاقم الضيافة';line='اقترب من أحد الركاب أو طاقم الضيافة.'}else return null;
    lastSpeech=now;caption={name,line,at:now};return caption;
   }
   function apply(plane,view,st,now,walking=false,viewer=null,external=[]){
-   root.visible=view>0||walking;deck.visible=view===1||view===4||walking;cabin.visible=view===2||view===3||walking||view===4;root.position.copy(plane.position);root.quaternion.copy(plane.quaternion);
-   if(deck.visible){instruments(st,now);cockpitLamp.intensity=st.grounded?.62:.43;for(const o of throttleLevers)o.rotation.x=mix(.40,-.60,clamp(st.throttle,0,1));for(const o of sticks){o.rotation.x=clamp(st.pitch*1.5,-.4,.4);o.rotation.z=clamp(st.bank*1.5,-.42,.42)}for(let i=0;i<lamps.length;i++)lamps[i].material.color.set(i===0?(st.gear?0x7bfcc1:0xffc15a):i===1?(st.landing?0xffc15a:0x274749):i<3+Math.round(st.throttle*5)?0x83f6c2:0x274749)}
-   for(let i=0;i<seats.length;i++){const g=seats[i];if((g.userData.talkUntil||0)<now)g.userData.flightGesture='';residents.animate(g,0,now/1000,i*.7,cabin.visible&&root.visible?5:100,0)}
+   root.visible=view>0||walking;deck.visible=view>0||walking;cabin.visible=view>0||walking;root.position.copy(plane.position);root.quaternion.copy(plane.quaternion);const doorAmount=clamp(st.doorProgress??(st.atGate&&!st.taxi?1:0),0,1);for(const seat of jumpSeats)seat.visible=!st.atGate||st.taxi||!st.grounded;insideDoor.position.z=15.315+doorAmount*1.24;insideDoor.visible=doorAmount<.97;
+   if(deck.visible){instruments(st,now);cockpitLamp.intensity=st.grounded?.62:.43;for(const o of throttleLevers)o.rotation.x=mix(.40,-.60,clamp(st.throttle,0,1));for(const o of sticks){o.rotation.x=clamp(st.pitch*1.5,-.4,.4);o.rotation.z=clamp(st.bank*1.5,-.42,.42)}for(let i=0;i<lamps.length;i++)lamps[i].material.color.set(i===0?(st.gear?0x7bfcc1:0xffc15a):i===1?(st.landing?0xffc15a:0x274749):i===2?((st.doorProgress??0)>0?0xffb867:0x7bfcc1):i<3+Math.round(st.throttle*5)?0x83f6c2:0x274749)}
+   for(let i=0;i<seats.length;i++){const g=seats[i];if((g.userData.talkUntil||0)<now)g.userData.flightGesture='';residents.animate(g,0,now/1000,i*.7,cabin.visible&&root.visible&&(view!==1||walking)?5:100,0)}
    if(residents)moveCrew(st,now,walking,viewer,external,root.visible);
   }
   function camera(T,view,pan=0,tilt=0){
    if(view===0)return {eye:new T.Vector3(0,15,-42),look:new T.Vector3(0,4.8,6),fov:57};
-   const side=view===2?-1:1,eye=view===4?new T.Vector3(-.15,5.50,14.95):view===1?new T.Vector3(-.68,5.15,16.79):new T.Vector3(side*1.23,5.02,2.0);
-   const dir=view===1||view===4?new T.Vector3(Math.sin(pan),Math.sin(tilt)*.9-.115,Math.cos(pan)):new T.Vector3(side*Math.cos(pan),Math.sin(tilt)*.85,Math.sin(pan)-.08);
+   const side=view===2?-1:1,eye=view===4?new T.Vector3(0,5.48,14.83):view===1?new T.Vector3(-.68,5.15,16.79):new T.Vector3(side*1.09,5.13,2.64);
+   const dir=view===1||view===4?new T.Vector3(Math.sin(pan),Math.sin(tilt)*.9-.115,Math.cos(pan)):new T.Vector3(side*.68,-.21+Math.sin(tilt)*.58,-.64).applyAxisAngle(new T.Vector3(0,1,0),clamp(pan,-1.25,1.25));
    return {eye,look:eye.clone().addScaledVector(dir,65),fov:view===4?83:view===1?74:65};
   }
   return {root,deck,cabin,apply,camera,modes,seats,staff,resolveWalk,speak,get telemetry(){return telemetry},releasePassengers:now=>{if(residents){for(let i=0;i<seats.length;i++)residents.animate(seats[i],0,now/1000,i*.7,100,0);for(const p of staff)residents.animate(p.g,0,now/1000,0,100,0)}}};

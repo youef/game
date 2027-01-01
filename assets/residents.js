@@ -144,9 +144,11 @@ window.createResidents=function(pose){
     u.rotate('Forearm'+k,.79,0,-.34*sign);
    }
   }
-  if(u.flightGesture==='welcome'&&speed<.15&&!u.airlineSeat){u.rotate('Body',.02,0,0);u.rotate('Head',.02,.18*Math.sin(t*.9+phase),0);u.rotate('Arm.L',-.25,0,-.43);u.rotate('Forearm.L',1.15+.15*Math.sin(t*3.7),0,0)}
+  if(u.flightGesture==='welcome'&&speed<.15&&!u.airlineSeat){u.rotate('Body',.025,0,0);u.rotate('Head',.035*Math.sin(t*1.25),.07*Math.sin(t*.9+phase),0);u.rotate('Arm.L',.12,0,-.12);u.rotate('Forearm.L',.60+.13*Math.sin(t*2.2),0,0)}
   else if(u.flightGesture==='ticket'&&!u.airlineSeat){u.rotate('Arm.L',.31,0,-.16);u.rotate('Forearm.L',1.25,0,0);u.rotate('Head',.045,.08,0)}
   else if(u.flightGesture==='talk'||u.flightGesture==='pilot'){u.rotate('Head',.045*Math.sin(t*1.8+phase),.16*Math.sin(t*.65+phase),0)}
+  // Crew walking on a flat cabin floor use ankle contacts in the cabin frame.
+  if(u.flatSupport&&!u.airlineSeat&&!u.sit){let min=Infinity;g.updateWorldMatrix(true,true);for(const side of ['.L','.R']){const foot=a.getObjectByName('Foot'+side);if(!foot)continue;for(const z of [-.069,.175]){const p=g.worldToLocal(foot.localToWorld(new T.Vector3(0,.125,z)));min=Math.min(min,p.y)}}if(Number.isFinite(min))a.position.y-=Math.max(-.45,Math.min(.45,min-.008))}
   F.clothMotion(a,t,u.carriedPose?0:speed,u.carriedPose?0:breeze,g.rotation.y,0,u.airlineSeat?1:0,seatContact,u.carriedPose||0);
   const blink=(t+phase)%4.2;
   F.expression(a,blink<.2?Math.sin(blink*15.7):0,0);
