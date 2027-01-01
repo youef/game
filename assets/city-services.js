@@ -6,6 +6,7 @@ window.createCityServices = function(api) {
     ['gmc',['جي إم سي',gmcP,'GMC','دفع رباعي']],
     ['nissan',['نيسان',nisP,'Nissan','مركبة برية']],
     ['corolla',['تويوتا كورولا',null,'Toyota Corolla','سيدان']],
+    ['police-corolla',['كورولا دورية قفار',null,'QAFAR Patrol Corolla','دورية']],
     ['hilux',['تويوتا هايلكس 2014 غمارتين',null,'Toyota Hilux 2014 Double Cab','بيك أب']],
     ['gulf-hilux-vigo',['تويوتا هايلكس فيغو 2009 غمارة',null,'Toyota Hilux Vigo 2009 Single Cab','بيك أب']],
     ['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer','SUV']],
@@ -49,6 +50,7 @@ window.createCityServices = function(api) {
   function paintVehicle(v,paintId=saved.paint){
     const paint=paints.find(p=>p[0]===paintId);if(!paint)return;
     // Hilux uses a shared texture atlas (including lights/interior); preserve factory finish.
+    if(v.modelId==='police-corolla'){v.paintId='sand';return}
     if(v.modelId==='hilux'||v.g.userData.worldModelId==='hilux'){v.paintId='sand';return}
     if(v.modelId==='gulf-hilux-vigo'||v.g.userData.worldModelId==='gulf-hilux-vigo'){
       v.paintId=paintId;v.g.traverse(o=>{if(!o.isMesh||!o.material)return;if(!originalMaterials.has(o))originalMaterials.set(o,o.material);const original=originalMaterials.get(o);const recolor=m=>{if(paintId==='sand'||!/^paint_body(?:\.\d+)?$/.test(m?.name||''))return m;const n=m.clone();n.color.setHex(paint[2]);return n};o.material=Array.isArray(original)?original.map(recolor):recolor(original)});return;

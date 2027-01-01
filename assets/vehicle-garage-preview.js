@@ -3,7 +3,7 @@
 (function(g){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const packed={gmc:'G_TRUCK.bin',nissan:'G_NISSAN.bin',corolla:'G_COROLLA.bin'};
+const packed={gmc:'G_TRUCK.bin',nissan:'G_NISSAN.bin',corolla:'G_COROLLA.bin','police-corolla':'G_COROLLA.bin'};
 const paths={hilux:'./assets/hilux-2014.glb?v=hilux20',caprice:'./assets/chevrolet_caprice_2013.glb'};
 function disposeTree(root,shared=false){if(!root)return;const geos=new Set(),mats=new Set(),tex=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)tex.add(v)}});if(!shared){for(const t of tex)t.dispose();for(const m of mats)m.dispose();for(const geo of geos)geo.dispose()}}
 async function load(T,id,signal){
@@ -21,7 +21,7 @@ async function load(T,id,signal){
  if(box.isEmpty())throw Error('Empty preview model');
  model.position.set(-center.x,-box.min.y,-center.z);
  if(id==='gmc'||id==='nissan')root.add(model);else{body.add(model);if(size.x>size.z)body.rotation.y=Math.PI/2;if(id==='corvette'||id==='porsche')body.rotation.y+=Math.PI;root.add(body)}
- root.userData.worldModelId=id;g.FrontierWheelMotion?.prepare(T,root,id);return root
+ root.userData.worldModelId=id;g.FrontierWheelMotion?.prepare(T,root,id==='police-corolla'?'corolla':id);if(id==='police-corolla')g.FrontierPolice.dress(T,root);return root
 }
 function create(host,notify){
  const T=g.THREE,G=g.FrontierVehicleGarage;let renderer,scene,camera,environment,shadow,studio,root=null,modelId='',shared=false,loader=null,disposed=false,revision=0,frame=0,changeTimer=0,profile={},angle=.70,elevation=.24,distance=1,baseDistance=7,target=T?new T.Vector3(0,.9,0):null,canvas,lastWidth=0,lastHeight=0;
