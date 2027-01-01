@@ -156,62 +156,37 @@
   load();
   return {load,get data(){load();return data},bagAction,observeFlight,startJob,jobAction,jobChoices,finishJob,cancelJob,setAudio,next,isNear:(s,id,car)=>isNear(s,id,ground,car)};
  }
+ // Use the same master bus and global mute/volume as the rest of the game.
+ // Optional spoken PA retains its own local opt-in, never starts a second audio context.
  function createAudio(){
-  let ctx=null,master=null,noise=null,ambience=null,ambientGain=null,enabled=false,lastPA=-Infinity,near=false,lastDoor=-Infinity,lastCar=-Infinity,nearDoor=false,nearCar=false;
-  function unlock(){
-   const Audio=ROOT.AudioContext||ROOT.webkitAudioContext;if(!Audio)return false;
-   try{
-    if(!ctx){
-     ctx=new Audio();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
-     noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const a=noise.getChannelData(0);let smooth=0,seed=721;
-     for(let i=0;i<a.length;i++){seed=(((Math.imul(seed,1664525)+1013904223)>>>0));smooth=.88*smooth+(.12*((seed/4294967296)*2-1));a[i]=smooth}
-     ambience=ctx.createBufferSource();ambience.buffer=noise;ambience.loop=true;
-     const low=ctx.createBiquadFilter();low.type='lowpass';low.frequency.value=410;
-     ambientGain=ctx.createGain();ambientGain.gain.value=.035;ambience.connect(low);low.connect(ambientGain);ambientGain.connect(master);ambience.start();
-    }
-    const resumed=ctx.resume?.();resumed?.catch?.(()=>{});
-    enabled=true;return true;
-   }catch{return false}
-  }
-  function mute(){enabled=false;if(ctx)master.gain.setTargetAtTime(0,ctx.currentTime,.14)}
-  function burst(type){
-   if(!ctx||!enabled||!near)return;
-   const t=ctx.currentTime;
-   try{
-    if(type==='tag'||type==='reward'||type==='stage'){
-     // Single short scanner confirmation tone; no music or melody.
-     const osc=ctx.createOscillator(),g=ctx.createGain();osc.type='sine';osc.frequency.value=type==='reward'?740:540;
-     g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.055,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.15);osc.connect(g);g.connect(master);osc.start(t);osc.stop(t+.16);osc.onended=()=>{osc.disconnect();g.disconnect()};
-    }else{
-     const s=ctx.createBufferSource();s.buffer=noise;const filter=ctx.createBiquadFilter();filter.type=type==='car'?'lowpass':'bandpass';filter.frequency.value=type==='car'?150:type==='door'?570:1200;filter.Q.value=.9;
-     const g=ctx.createGain(),length=type==='car'?1.7:type==='door'?.72:.28;
-     g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(type==='car'?.065:.045,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+length);
-     s.connect(filter);filter.connect(g);g.connect(master);s.start();s.stop(t+length);s.onended=()=>{s.disconnect();filter.disconnect();g.disconnect()};
-    }
-   }catch{}
-  }
+  let enabled=false,lastPA=-Infinity,near=false,lastDoor=-Infinity,lastCar=-Infinity,nearDoor=false,nearCar=false,utterance=null;
+  const sound=()=>ROOT.FrontierGameSound;
+  function unlock(){const bus=sound();if(!bus)return false;bus.unlock();enabled=true;return true}
+  function cancelAnnouncement(){if(utterance&&ROOT.speechSynthesis){try{ROOT.speechSynthesis.cancel()}catch{}utterance=null}}
+  function mute(){enabled=false;cancelAnnouncement()}
+  function burst(type){if(!near||!sound()?.isAudible())return;const key=type==='tag'||type==='stage'?'scan':type==='reward'?'reward':type==='door'?'door':type==='car'?'enter':null;if(key)sound().event(key,{strength:.65})}
   function announcement(text){
-   if(!enabled||!near||!ROOT.speechSynthesis||!ROOT.SpeechSynthesisUtterance||ROOT.speechSynthesis.speaking)return;
-   try{const u=new ROOT.SpeechSynthesisUtterance(text);u.lang='ar-SA';u.rate=.93;u.volume=.35;ROOT.speechSynthesis.speak(u)}catch{}
+   if(!enabled||!near||!sound()?.isAudible()||!ROOT.speechSynthesis||!ROOT.SpeechSynthesisUtterance||ROOT.speechSynthesis.speaking)return;
+   try{const u=new ROOT.SpeechSynthesisUtterance(text);u.lang='ar-SA';u.rate=.93;u.volume=.35*sound().volume();utterance=u;u.onend=u.onerror=()=>{if(utterance===u)utterance=null};ROOT.speechSynthesis.speak(u)}catch{}
   }
   function update(now,s,active){
    const airport=airportAt(s);near=!!airport&&!active&&!s?.dead&&!s?.over&&!s?.paused;
-   if(!ctx||!enabled)return;
-   master.gain.setTargetAtTime(near?.78:0,ctx.currentTime,.25);
-   if(!near)return;
+   if(!near||!sound()?.isAudible()){cancelAnnouncement();nearDoor=nearCar=false;return}
    const door=airport==='home'&&([-550,-532].some(z=>Math.hypot(s.x+823.5,s.z-z)<3.3));
    const car=airport==='home'&&Math.hypot(s.x+833,s.z+550)<14;
    if(door&&!nearDoor&&now-lastDoor>5){lastDoor=now;burst('door')}
    if(car&&!nearCar&&now-lastCar>7){lastCar=now;burst('car')}
    nearDoor=door;nearCar=car;
-   if(now-lastPA>55){lastPA=now;announcement(airport==='home'?'أهلاً بكم في المطار. يرجى مراجعة لوحة الرحلات ومراجعة رقم الأمتعة عند الوصول.':'أهلاً بكم في مطار الواحة. نتمنى لكم إقامة ممتعة.')}
+   if(enabled&&now-lastPA>55){lastPA=now;announcement(airport==='home'?'أهلاً بكم في المطار. يرجى مراجعة لوحة الرحلات ومراجعة رقم الأمتعة عند الوصول.':'أهلاً بكم في مطار الواحة. نتمنى لكم إقامة ممتعة.')}
   }
+  ROOT.addEventListener?.('pagehide',cancelAnnouncement);ROOT.addEventListener?.('frontier-audio-silenced',cancelAnnouncement);
   return {unlock,mute,update,burst,announcement,get enabled(){return enabled}};
  }
  function create(c){
   const {T,scene,S}=c,doc=c.document||(typeof document==='undefined'?null:document);
   const audio=createAudio(),notify=(m,e)=>{c.msg?.(m);if(e==='announcement')audio.announcement(m);else audio.burst(e)};
   const machine=createMachine({ground:c.ground,storage:c.storage,storageKey:c.storageKey,clock:c.clock,notify,creditJob:c.creditJob});
+  if(machine.data.audio)ROOT.addEventListener?.('pointerdown',()=>audio.unlock(),{once:true,capture:true});
   let tab='travel',category='all',selected=null,receipt='',paying=false,lastFrame=-Infinity,lastSignature='',opened=false;
   const root=T&&scene?new T.Group():null;let bagModel=null,claimModel=null,pin=null;
   if(root){root.name='Interactive airport public bag and job marker';root.visible=false;scene.add(root);
@@ -326,7 +301,7 @@
    body=element('div',null,'ap-public-content');ui.append(body);
    if(tab==='travel')travelView();else if(tab==='jobs')jobsView();else marketView();
    if(receipt)body.append(element('div',receipt,'ap-public-receipt'));
-   const sound=button(audio.enabled?'🔊 أصوات المطار تعمل':'🔇 تشغيل أصوات المطار',()=>{if(audio.enabled){audio.mute();machine.setAudio(false)}else if(audio.unlock()){machine.setAudio(true);audio.announcement('أهلاً بكم في المطار')}else notify('الصوت غير متاح على هذا الجهاز','error');render(true)});body.append(sound);
+   const sound=button(audio.enabled?'🔊 إعلانات المطار تعمل':'🔇 تشغيل إعلانات المطار',()=>{if(audio.enabled){audio.mute();machine.setAudio(false)}else if(audio.unlock()){machine.setAudio(true);audio.announcement('أهلاً بكم في المطار')}else notify('الصوت غير متاح على هذا الجهاز','error');render(true)});body.append(sound);
   }
   function update(dt,tm){
    const now=finite(tm)?tm:(typeof performance!=='undefined'?performance.now()/1000:Date.now()/1000),f=c.flight?.();

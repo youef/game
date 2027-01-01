@@ -247,7 +247,7 @@ window.startArsenal=async function({T,scene,S,cam,bones,pose,guards,sites,ground
   const g=guns[current],ammo=g.id+'Ammo';
   next=performance.now()+g.delay;
   if(!save[ammo]){held=false;msg('اجمع ذخيرة '+g.name);return}
-  lastShot=performance.now();save[ammo]--;store();
+  lastShot=performance.now();save[ammo]--;store();window.FrontierGameSound?.event('action',{strength:1});
   const start=weapon.localToWorld(new T.Vector3(0,.11,g.length));
   const ray=new T.Ray(cam.position.clone(),cam.getWorldDirection(new T.Vector3()));
   let best=g.range+cam.position.distanceTo(start),hit=null;

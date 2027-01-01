@@ -13,7 +13,7 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
  function damage(amount,reason,vehicle=false){
   const t=now();if(!(vehicle?hp>0&&vehicleAllowed()&&!safe()&&t>=guard:vulnerable())||t-lastHit<350||!Number.isFinite(amount)||amount<=0)return false;
   lastHit=t;const loss=Math.min(hp,mitigate(Math.round(amount)));hp-=loss;draw();note(reason+'  −'+loss);
-  flash.style.opacity='1';recoil=1;
+  flash.style.opacity='1';recoil=1;window.FrontierGameSound?.event('hit',{strength:Math.min(1.3,.6+loss/40)});
   if(!hp)die();
   return true;
  }
@@ -33,7 +33,7 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
  }
  function attack(){
   if(window.encounters?.carrying||!allowed()||safe()||!S.grounded||now()-swing<640||hp<=0)return;
-  swing=now();spent=false;seq++;
+  swing=now();spent=false;seq++;window.FrontierGameSound?.event('action',{strength:.65});
   window.frontierSurvival?.swingTool?.();
  }
  hit.onpointerdown=e=>{e.preventDefault();e.stopPropagation();attack()};

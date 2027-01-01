@@ -171,7 +171,7 @@ function create(T,scene,{mobile=false,surface,smoke,wind=()=>0,notify=()=>{},ran
   drops.push({g,r,life:2.6,vx:v.vx*.36+Math.cos(v.th)*2.2,vz:v.vz*.36-Math.sin(v.th)*2.2});
   st.damage=1;st.wear=1;
   if(onRoad)for(let i=0;i<12;i++)spark(p,v,i%3===0);
-  notify('⚠️ انفجر الإطار الخلفي • الجنط مستمر • غيّر السيارة للإصلاح');
+  notify('⚠️ انفجر الإطار الخلفي • الجنط مستمر • غيّر السيارة للإصلاح');window.FrontierGameSound?.event('burst',{strength:1});
  }
  function billow(v,st,wheels,dt,speed,damaged=-1){
   if(speed<3.2||st.slip<.24){st.emit=0;return}
@@ -225,7 +225,7 @@ function create(T,scene,{mobile=false,surface,smoke,wind=()=>0,notify=()=>{},ran
   if(sparkCount){for(let i=0;i<particles.length;i++){const q=particles[i];if(q.life>0){q.life=Math.max(0,q.life-dt);q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vy-=dt*6;sparkP.set([q.x,q.y,q.z],i*3);sparkA[i]=q.life/q.max;sparkS[i]=q.hot?.76:.32;sparkC.set(q.hot?[1,.24,.01]:[1,.73,.15],i*3);if(!q.life)sparkCount--;}else sparkA[i]=0;}for(const a of Object.values(sparkGeo.attributes))a.needsUpdate=true;sparkMesh.visible=sparkCount>0;}
   for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.life-=dt;d.g.position.x+=d.vx*dt;d.g.position.z+=d.vz*dt;d.vx*=Math.exp(-dt*.8);d.vz*=Math.exp(-dt*.8);d.g.position.y=surface(d.g.position.x,d.g.position.z)+d.r+Math.max(0,Math.sin(d.life*7)*d.life*.12);d.g.rotation.x+=Math.hypot(d.vx,d.vz)*dt/d.r;d.g.rotation.z+=(Math.PI/2-d.g.rotation.z)*dt*.8;if(d.life<=0){scene.remove(d.g);drops.splice(i,1)}}
  }
- return {step,tick,select,handling,inspect:v=>({...state(v),markCount,sparkCount,drops:drops.length,smoke:tireSmoke.inspect()})};
+ return {step,tick,select,handling,audioState:v=>{const s=states.get(v);return {slip:s?.slip||0,damaged:!!s?.damage}},inspect:v=>({...state(v),markCount,sparkCount,drops:drops.length,smoke:tireSmoke.inspect()})};
 }
 root.FrontierDriftFX={create};
 if(typeof module==='object')module.exports={create};

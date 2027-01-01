@@ -421,7 +421,7 @@
      `<p>${t('اسحب لتدوير الكاميرا. على الكمبيوتر استخدم C للانحناء وX للتفاعل وV للمنظور وM للقائمة.','Drag to look. C stance · X interact · V view · M menu.')}</p>`;
    }else if(panel==='audio'){
     content=slider('volume',t('مستوى المؤثرات','Effects volume'),0,100)+toggle('muted',t('كتم الصوت','Mute'))+
-     `<p>${t('يتحكم بمستوى أصوات الخطوات والطقس والطائرة وكاشف المعادن.','Adjusts footsteps, weather, aircraft and detector sounds.')}</p>`;
+     `<p>${t('يتحكم بأصوات الحركة والطقس والمركبات والاحتكاك والصفارات والطائرات.','Controls movement, weather, engines, tire effects, sirens and aircraft.')}</p>`;
    }else{
     content=choices('server',t('اختر الغرفة','Choose room'),[['public-1','01'],['public-2','02'],['public-3','03'],['private',t('خاصة','Private')]])+
      (draft.server==='private'?row(t('رمز الغرفة','Room code'),'<input type="text" id="dfCode" maxlength="6" dir="ltr" placeholder="A1B2C3" autocomplete="off" autocapitalize="characters" spellcheck="false">')+

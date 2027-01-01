@@ -56,7 +56,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
  }
  function alert(){
   if(custody)return;
-  if(!alarm)msg('الحرس يلاحقك · ابتعد عن القاعدة');
+  if(!alarm){msg('الحرس يلاحقك · ابتعد عن القاعدة');window.FrontierGameSound?.event('alert',{position:{x:b.x,y,z:b.z},range:120})}
   alertX=S.x;alertZ=S.z;alarm=24;
  }
  const actors=[];
@@ -255,7 +255,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
  const speaker=caption.querySelector('small'),line=caption.querySelector('[role]'),progress=caption.lastElementChild.lastElementChild.firstElementChild;
  let fired=false,charge='',visits=0;
  function arrest(){
-  exitCar();clearInput();window.arsenal?.holster();alarm=0;custody=15;
+  exitCar();clearInput();window.arsenal?.holster();alarm=0;custody=15;window.FrontierGameSound?.event('lock');
   charge=fired?'سجّلنا إطلاق نار على الدورية. سلاحك يبقى في الحقيبة.':'اعتديت على الحرس. بنراجع تسجيل البوابة.';
   fired=false;visits++;caption.hidden=false;document.body.classList.add('inCustody');
   signal.material.color.setHex(0xe74825);
@@ -365,5 +365,5 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
    if(visible)a.step(t,o.userData.live,t-(o.userData.shot??-10)<.13?1:0);
   }
  }
- return {ready,step,film,impact,alert,received:p=>bodyMark(player,new V(p.x,p.y,p.z)),get locked(){return custody>0}};
+ return {ready,step,film,impact,alert,received:p=>bodyMark(player,new V(p.x,p.y,p.z)),get locked(){return custody>0},get audioState(){return {active:alarm>0&&!custody,x:b.x,y,z:b.z}}};
 };
