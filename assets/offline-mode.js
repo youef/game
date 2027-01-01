@@ -19,10 +19,11 @@
  function topURL(mode,version){const u=new URL('./',location.href);u.search='';u.hash='';if(mode==='offline'){u.searchParams.set('offline','1');u.searchParams.set('pack',version)}else u.searchParams.set('online','1');return u.href}
  function navigate(mode,v){try{window.top.location.href=topURL(mode,v)}catch{location.href=topURL(mode,v)}}
  let registration=null,dialog=null,state=null,loading=false,downloadPort=null;
- async function worker(){
+ async function worker(update=false){
   if(!('serviceWorker'in navigator)||!window.isSecureContext)throw Error('unsupported');
   registration??=await navigator.serviceWorker.getRegistration('./')||await navigator.serviceWorker.register('./sw.js',{scope:'./'});
-  const reg=await navigator.serviceWorker.ready;return navigator.serviceWorker.controller||reg.active||registration.active;
+  if(update&&navigator.onLine)try{await Promise.race([registration.update(),new Promise(resolve=>setTimeout(resolve,4000))])}catch{}
+  const reg=await navigator.serviceWorker.ready;return reg.active||registration.active||navigator.serviceWorker.controller;
  }
  function ask(type,data={},onProgress){
   return new Promise(async(resolve,reject)=>{
@@ -81,7 +82,7 @@
   const help=document.createElement('small');help.textContent=t('التنزيل الأول يحتاج اتصالًا، ويفضل Wi‑Fi ومساحة كافية. على iPhone أضف اللعبة للشاشة الرئيسية وافتحها منها ثم نزّل الحزمة هناك. أبقِ التطبيق مفتوحًا أثناء التنزيل. قد يحذف المتصفح الملفات عند نقص المساحة؛ اللعب الجماعي والحسابات تحتاج إنترنت.','First download needs internet (Wi-Fi recommended) and free space. On iPhone, Add to Home Screen, open the installed app, then download there. Keep it open while downloading. Browsers may evict data under storage pressure. Accounts and multiplayer need internet.');body.append(help);
  }
  async function refresh(check=navigator.onLine&&!active){
-  try{state=await ask('STATUS',{check});paint()}
+  try{if(check)await worker(true);state=await ask('STATUS',{check});paint()}
   catch(e){paint();dialog.querySelector('#offNote').textContent=msg(e.message)}
  }
  async function begin(cand,missing,requiredStorage){

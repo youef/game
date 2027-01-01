@@ -1,5 +1,6 @@
 'use strict';
 /* Explicit, integrity-checked single-player asset packs; online requests stay online. */
+const BUILD_HINT='__QAFAR_OFFLINE_BUILD__';
 const SCOPE=new URL(self.registration.scope),PREFIX='qafar-offline-pack-',META='qafar-offline-meta-v1';
 const at=p=>new URL(p,SCOPE).href,metaKey=at('.offline-ready'),markerKey=at('.offline-pack-complete');
 const versionOK=v=>typeof v==='string'&&/^[a-f0-9]{20}$/.test(v);
@@ -33,7 +34,16 @@ async function getPack(v,verify=false){
  if(verify){const keys=new Set((await c.keys()).map(r=>canonical(r.url)));if(m.files.some(f=>!keys.has(f.path))){complete.delete(v);return null}}
  const pack={manifest:m,cache:c};complete.set(v,pack);return pack;
 }
-async function onlineManifest(){const r=await fetch(at('offline-manifest.json'),{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('manifest-unavailable');return validate(await r.json())}
+async function onlineManifest(){
+ // Pages edges can temporarily cache a 404 for a stable path during deployment.
+ // A build-specific URL cannot inherit that prior negative cache. Stable copies
+ // let existing older workers find newer releases and provide independent fallbacks.
+ const unique=/^[a-f0-9]{20,40}$/.test(BUILD_HINT)?'assets/offline-manifests/'+BUILD_HINT+'.json':null;
+ for(const path of [unique,'offline-manifest.json','assets/offline-manifest.json'].filter(Boolean)){
+  try{const r=await fetch(at(path),{cache:'no-store',credentials:'same-origin'});if(!r.ok)continue;const m=validate(await r.json());if(path===unique&&m.build!==BUILD_HINT)continue;return m}catch{}
+ }
+ throw Error('manifest-unavailable');
+}
 async function staged(m){
  const c=await caches.open(PREFIX+m.version),keys=new Set((await c.keys()).map(r=>canonical(r.url))),present=m.files.filter(f=>keys.has(f.path));
  const oldV=await getActive(),old=oldV&&oldV!==m.version?await getPack(oldV,true):null,usable=new Map();
