@@ -69,8 +69,18 @@ function createPivot(T,root,x,y,z,r,front,index){
  const group=new T.Group();group.name=P+index;group.position.set(x,y,z);group.userData.frontierWheel={radius:r,front:!!front};
  const roll=new T.Group();roll.name=SPIN+index;group.add(roll);root.add(group);return roll;
 }
+function prepareNamed(T,root,id){
+ const names=['wheel_FL','wheel_FR','wheel_RL','wheel_RR'],nodes=names.map(n=>root.getObjectByName(n));
+ if(nodes.some(n=>!n))return null;
+ root.updateMatrixWorld(true);
+ const specs=nodes.map(n=>{const pos=root.worldToLocal(n.getWorldPosition(new T.Vector3()));const box=new T.Box3().setFromObject(n),size=box.getSize(new T.Vector3());return {pos,radius:Math.max(size.y,size.z)*.5}});
+ if(specs.some(q=>!(q.radius>.15&&q.radius<.8)))return null;
+ nodes.forEach((n,i)=>{const q=specs[i],roll=createPivot(T,root,q.pos.x,q.pos.y,q.pos.z,q.radius,i<2,i);root.updateMatrixWorld(true);roll.attach(n)});
+ const info={id,wheels:4,named:true};root.userData.frontierWheelRig=info;root.updateMatrixWorld(true);return info;
+}
 function prepare(T,root,id){
  if(!root||root.userData.frontierWheelRig)return root?.userData.frontierWheelRig||null;
+ if(id.startsWith('gulf-'))return prepareNamed(T,root,id);
  const spec=MODELS[id];if(!spec)return null;
  root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),plans=[],totals=[0,0,0,0],meshList=[];
  root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o.geometry?.attributes.position&&!Array.isArray(o.material))meshList.push(o)});
@@ -119,5 +129,5 @@ function motion(root,dx,dz,oldHeading,newHeading,dt,steer=null){
  const target=steer===null?(Math.abs(distance)>.008?clamp(Math.atan2(turn*2.4*Math.sign(distance),Math.abs(distance)),-.46,.46):0):steer;
  return step(root,distance,target,dt)
 }
-global.FrontierWheelMotion={prepare,step,motion,rig,createPivot,models:Object.keys(MODELS)};
+global.FrontierWheelMotion={prepare,step,motion,rig,createPivot,models:[...Object.keys(MODELS),'gulf-pickup','gulf-suv']};
 })(typeof window!=='undefined'?window:globalThis);

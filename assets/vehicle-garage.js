@@ -1,7 +1,7 @@
 /* Vehicle Garage: local cosmetic profiles; never changes physics or wheel pivots. */
 (function(g){
 'use strict';
-const ids=['gmc','nissan','corolla','hilux','blazer','corvette','porsche','kodiak','caprice','trail-bike'];
+const ids=['gmc','nissan','corolla','hilux','blazer','corvette','porsche','kodiak','caprice','gulf-pickup','gulf-suv','trail-bike'];
 const key='frontier-vehicle-garage-v1',defaults={color:'',finish:'gloss',tint:0,front:0,rear:0,frontText:'',rearText:'',sideText:''};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+n)?+n:0));
 const clean=s=>typeof s==='string'?[...s.normalize('NFC').replace(/[^\p{L}\p{N}\p{M} ._!+\-]/gu,'')].slice(0,22).join('').trim():'';
@@ -86,7 +86,7 @@ function apply(T,root,id,raw){
  return p;
 }
 const catalog=()=>new Map([
- ['gmc',['جي إم سي',null,'GMC']],['nissan',['نيسان',null,'Nissan']],['corolla',['تويوتا كورولا',null,'Toyota Corolla']],['hilux',['تويوتا هايلكس 2014 غمارتين',null,'Toyota Hilux 2014 Double Cab']],['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer']],['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette']],['porsche',['بورش 911',null,'Porsche 911']],['kodiak',['شيفروليه كودياك',null,'Chevrolet Kodiak']],['caprice',['شيفروليه كابرس 2013',null,'Chevrolet Caprice 2013']],['trail-bike',['دراجة جبلية',null,'Mountain bike']]
+ ['gmc',['جي إم سي',null,'GMC']],['nissan',['نيسان',null,'Nissan']],['corolla',['تويوتا كورولا',null,'Toyota Corolla']],['hilux',['تويوتا هايلكس 2014 غمارتين',null,'Toyota Hilux 2014 Double Cab']],['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer']],['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette']],['porsche',['بورش 911',null,'Porsche 911']],['kodiak',['شيفروليه كودياك',null,'Chevrolet Kodiak']],['caprice',['شيفروليه كابرس 2013',null,'Chevrolet Caprice 2013']],['gulf-pickup',['بيك أب غمارتين – البر',null,'Crew-Cab Desert Pickup']],['gulf-suv',['دفع رباعي – الرحلات',null,'Touring SUV']],['trail-bike',['دراجة جبلية',null,'Mountain bike']]
  ]);
  g.FrontierVehicleGarage={ids,catalog,register:id=>{if(typeof id==='string'&&/^[a-z0-9-]{1,32}$/.test(id)&&!ids.includes(id))ids.push(id)},defaults,sanitize,createStorage,apply,role};
 })(typeof window!=='undefined'?window:globalThis);

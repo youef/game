@@ -12,6 +12,8 @@ window.createCityServices = function(api) {
     ['porsche',['بورش 911',null,'Porsche 911','رياضية']],
     ['kodiak',['شيفروليه كودياك',null,'Chevrolet Kodiak','شاحنة']],
     ['caprice',['شيفروليه كابرس 2013',null,'Chevrolet Caprice 2013','سيدان']],
+    ['gulf-pickup',['بيك أب غمارتين – البر',null,'Crew-Cab Desert Pickup','بيك أب']],
+    ['gulf-suv',['دفع رباعي – الرحلات',null,'Touring SUV','دفع رباعي']],
     ['trail-bike',['دراجة جبلية',null,'Mountain bike','دراجة']]
   ]);
   const tuning=window.FrontierVehicleGarage,profiles=tuning?.createStorage(localStorage);let selectedTune='gmc';
