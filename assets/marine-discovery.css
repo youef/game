@@ -1,0 +1,15 @@
+#marineDiscoveryHud{position:fixed;left:50%;bottom:calc(117px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:52;width:min(42vw,330px);padding:8px 11px;box-sizing:border-box;display:grid;gap:5px;background:linear-gradient(140deg,#123a49ee,#0c2239ed);border:1px solid #86c8c2a0;border-radius:13px;color:#e8f4fa;box-shadow:0 6px 24px #0006;font:600 11px system-ui;pointer-events:auto}
+#marineDiscoveryHud[hidden],body:not(.game-active) #marineDiscoveryHud{display:none!important}
+#marineDiscoveryHud.bite{border-color:#ffcf78;background:linear-gradient(140deg,#57431d,#1a3744)}
+#marineDiscoveryHud .marine-status{line-height:1.4;text-align:center}
+#marineDiscoveryHud .marine-meter{width:100%;height:6px;border-radius:9px;accent-color:#78decb;appearance:none;overflow:hidden;background:#061b23}
+#marineDiscoveryHud .marine-meter::-webkit-progress-bar{background:#061b23}#marineDiscoveryHud .marine-meter::-webkit-progress-value{background:#76dabb}#marineDiscoveryHud.bite .marine-meter::-webkit-progress-value{background:#ffd071}
+#marineDiscoveryHud .marine-controls{display:flex;gap:6px}#marineDiscoveryHud button{min-height:39px;touch-action:manipulation;border-radius:10px;padding:5px;color:#f2f8f9;background:#375b66;border:1px solid #c5dddf55}
+#marineDiscoveryHud .marine-action{flex:1}#marineDiscoveryHud.bite .marine-action{background:#d2a14b;color:#172a39;font-weight:800}#marineDiscoveryHud .marine-action:disabled{opacity:.55}#marineDiscoveryHud .marine-close{width:40px;display:grid;place-items:center;font-size:20px}#marineDiscoveryHud .marine-close svg{width:19px;height:19px}
+#gameMenu .marine-log{display:grid;gap:10px;color:#e2f2f5}
+#gameMenu .marine-head{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px;border-radius:14px;border:1px solid #81c9bb80;background:linear-gradient(130deg,#205969,#102b45)}
+#gameMenu .marine-head h2{font-size:16px;margin:0}#gameMenu .marine-head p,#gameMenu .marine-hint{font-size:11px;color:#b9d5de;line-height:1.6;margin:3px 0 0}#gameMenu .marine-head strong{color:#abf3c8;font-size:17px;direction:ltr;white-space:nowrap}
+#gameMenu .marine-species{display:grid;gap:6px}#gameMenu .marine-species-row{display:flex;align-items:center;gap:10px;padding:8px;background:#ffffff0c;border:1px solid #ffffff20;border-radius:11px}
+#gameMenu .marine-fish{width:34px;height:34px;display:grid;place-items:center;background:#143b4a;border-radius:10px;border:1px solid #b2e0dd40;font-size:20px}#gameMenu .marine-species-row strong,#gameMenu .marine-species-row small{display:block;font-size:12px}#gameMenu .marine-species-row small{font-size:10px;color:#abc3ce;margin-top:3px}
+#gameMenu .marine-menu-buttons{display:flex;gap:6px;flex-wrap:wrap}#gameMenu .marine-menu-buttons button{min-height:42px;border-radius:11px;padding:7px 10px}#gameMenu .marine-menu-start{background:#215e5d;color:#aef6df;flex:1}#gameMenu .marine-menu-start:disabled{opacity:.4}
+#marineDiscoveryHud .marine-action{display:grid;place-items:center;font-size:22px}#marineDiscoveryHud .marine-action svg{width:23px;height:23px}
