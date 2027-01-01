@@ -34,6 +34,7 @@
   left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',
   rotate:'M3 12a9 9 0 1 1 2.8 6.5M3 5v7h7',
   ready:'M12 2l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6l9-4ZM8 12l3 3 5-6',
+  garage:'M4 18v-6l2.5-5h11l2.5 5v6M4 12h16M7 15h1m8 0h1M6 18v2m12-2v2M3 4h18',
   spark:'M12 2l2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z'
  };
  const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
@@ -274,6 +275,7 @@
      <div class="df-regions"><div class="df-section-title"><strong>${t('وجهات للاستكشاف','Explore the world')}</strong><span>${t('داخل اللعبة','IN GAME')}</span></div><ul>${regions.map(([glyph,name,desc])=>`<li><i>${icon(glyph)}</i><div><b>${name}</b><small>${desc}</small></div></li>`).join('')}</ul></div>
      <button type="button" class="df-name" id="flAccount">${icon('person')}<div><span></span><strong id="flName" dir="auto"></strong></div>${icon('back')}</button>
      <button type="button" id="flServer">${icon('server')}<span><small>${t('غرفة اللعب','PLAY ROOM')}</small><b>${serverName(room)}</b></span>${icon('back')}</button>
+     <button type="button" id="flGarage">${icon('garage')}<span>${t('كراج السيارات','Vehicle Garage')}</span></button>
      <div id="flLaunchState" class="df-launch-status" role="status"><i></i><span>${game?t('العودة إلى عالمك','RETURN TO YOUR WORLD'):t('يبدأ الاتصال عند الدخول','CONNECT ON ENTRY')}</span></div>
      <button type="button" class="df-gold" id="flPlay"><span>${game?t('متابعة اللعب','RESUME'):t('ابدأ اللعب','PLAY')}</span>${icon('play')}</button>
      <span id="flNote" role="alert"></span>
@@ -296,6 +298,7 @@
     preview?.select();
    };
    q('flPlay').onclick=enter;
+   q('flGarage').onclick=openGarage;
    q('flTheme').onclick=()=>{prefs.theme=prefs.theme==='moon'?'dunes':'moon';theme();write('frontier-prefs',JSON.stringify(prefs))};
    q('flLang').onclick=()=>{window.GameI18n.set(t('en','ar'));home()};
    q('flGear').onclick=()=>open('account',false);
@@ -360,7 +363,21 @@
    panel=page;settings();
    q('dfClose').focus({preventScroll:true});
   }
+  let garageSelected='gmc';
+  function openGarage(){
+   if(busy||!window.FrontierVehicleGarage)return;
+   stopPreview();quick=false;panel='garage';
+   const overlay=shell.querySelector('.df-overlay'),area=overlay.querySelector('.df-panel');
+   overlay.hidden=false;area.classList.add('df-garage-panel');
+   shell.querySelectorAll('.df-top,.df-launch,.df-roster,.df-inspect,.df-model,.df-preview-info').forEach(o=>o.inert=true);
+   area.innerHTML='<header><h2 id="dfTitle">'+icon('garage')+t('كراج السيارات','Vehicle Garage')+'</h2><button type="button" id="dfClose" aria-label="'+t('إغلاق الكراج','Close garage')+'">'+icon('close')+'</button></header><div class="df-panel-body df-garage-body"></div>';
+   let storage;try{storage=window.localStorage}catch{storage={getItem(){throw Error('Unavailable')},setItem(){throw Error('Unavailable')}}}
+   const G=window.FrontierVehicleGarage;
+   G.render(area.querySelector('.df-garage-body'),{catalog:G.catalog(),store:G.createStorage(storage),pregame:true,selected:garageSelected,onSelect:value=>garageSelected=value});
+   q('dfClose').onclick=close;q('dfClose').focus({preventScroll:true});
+  }
   function close(){
+   if(panel==='garage'){home();q('flGarage').focus({preventScroll:true});return}
    if(quick){resume();return}
    home();q('flGear').focus();
   }

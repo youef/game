@@ -6,7 +6,11 @@ const key='frontier-vehicle-garage-v1',defaults={color:'',finish:'gloss',tint:0,
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+n)?+n:0));
 const clean=s=>typeof s==='string'?[...s.normalize('NFC').replace(/[^\p{L}\p{N}\p{M} ._!+\-]/gu,'')].slice(0,22).join('').trim():'';
 const sanitize=(p,id)=>{p=p&&typeof p==='object'?p:{};const bike=id==='trail-bike';return {color:typeof p.color==='string'&&/^#[a-f0-9]{6}$/i.test(p.color)?p.color.toLowerCase():'',finish:['gloss','matte','metallic'].includes(p.finish)?p.finish:'gloss',tint:bike?0:Math.round(clamp(p.tint,0,80)),front:bike?0:Math.round(clamp(p.front,-12,15)),rear:bike?0:Math.round(clamp(p.rear,-12,15)),frontText:bike?'':clean(p.frontText),rearText:bike?'':clean(p.rearText),sideText:clean(p.sideText)}};
-function createStorage(storage){let all={};try{const raw=JSON.parse(storage.getItem(key)||'{}');for(const id of Object.keys(raw||{}))if(/^[a-z0-9-]{1,32}$/.test(id)&&!['constructor','prototype','__proto__'].includes(id)&&raw[id])all[id]=sanitize(raw[id],id)}catch{}return {get:id=>sanitize(all[id],id),has:id=>Object.hasOwn(all,id),save(id,p){if(!ids.includes(id))return;all[id]=sanitize(p,id);try{storage.setItem(key,JSON.stringify(all))}catch{}return all[id]},reset(id){all[id]=sanitize({},id);try{storage.setItem(key,JSON.stringify(all))}catch{}}}}
+function createStorage(storage){let all={},dirty=false;const state={persisted:true};
+ function refresh(){if(dirty)return;try{const raw=JSON.parse(storage.getItem(key)||'{}'),next={};for(const id of Object.keys(raw||{}))if(/^[a-z0-9-]{1,32}$/.test(id)&&!['constructor','prototype','__proto__'].includes(id)&&raw[id])next[id]=sanitize(raw[id],id);all=next}catch{state.persisted=false}}
+ function write(){try{storage.setItem(key,JSON.stringify(all));dirty=false;state.persisted=true}catch{dirty=true;state.persisted=false}}
+ return Object.assign(state,{get(id){refresh();return sanitize(all[id],id)},has(id){refresh();return Object.hasOwn(all,id)},save(id,p){if(!ids.includes(id))return;refresh();all[id]=sanitize(p,id);write();return all[id]},reset(id){if(!ids.includes(id))return;refresh();all[id]=sanitize({},id);write()}})}
+
 const nameOf=m=>String(m.name||'').toLowerCase(),glass=/^(glass|window[s]?|r_glass|d_glass|windshield|other_glasses_than_windshield|windowglass)$/i;
 function role(id,m,o){const n=nameOf(m),on=o.name||'';if(/wheel|tyre|tire/i.test(on))return '';
  if(id==='trail-bike')return m.isMeshPhysicalMaterial?'paint':'';
@@ -75,24 +79,29 @@ function apply(T,root,id,raw){
  for(const which of ['frontText','rearText','sideText'])decal(T,holder,st,root,id,p[which],which);
  return p;
 }
-g.FrontierVehicleGarage={ids,register:id=>{if(typeof id==='string'&&/^[a-z0-9-]{1,32}$/.test(id)&&!ids.includes(id))ids.push(id)},defaults,sanitize,createStorage,apply,role};
+const catalog=()=>new Map([
+ ['gmc',['جي إم سي',null,'GMC']],['nissan',['نيسان',null,'Nissan']],['corolla',['تويوتا كورولا',null,'Toyota Corolla']],['hilux',['تويوتا هايلكس 2014 غمارتين',null,'Toyota Hilux 2014 Double Cab']],['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer']],['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette']],['porsche',['بورش 911',null,'Porsche 911']],['kodiak',['شيفروليه كودياك',null,'Chevrolet Kodiak']],['caprice',['شيفروليه كابرس 2013',null,'Chevrolet Caprice 2013']],['trail-bike',['دراجة جبلية',null,'Mountain bike']]
+ ]);
+ g.FrontierVehicleGarage={ids,catalog,register:id=>{if(typeof id==='string'&&/^[a-z0-9-]{1,32}$/.test(id)&&!ids.includes(id))ids.push(id)},defaults,sanitize,createStorage,apply,role};
 })(typeof window!=='undefined'?window:globalThis);
 (function(g){
 const G=g.FrontierVehicleGarage;
 G.render=function(body,api){
- const {catalog,store,S,summon,applySaved}=api,en=g.GameI18n?.get?.()==='en',tr=(a,b)=>en?b:a;
+ const {catalog,store,S={},summon,applySaved=()=>{},pregame=false}=api,en=g.GameI18n?.get?.()==='en',tr=(a,b)=>en?b:a;
  const wrap=document.createElement('section');wrap.className='vg-panel';wrap.dir=en?'ltr':'rtl';body.append(wrap);
  const put=(parent,tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;parent.append(x);return x};
- const head=put(wrap,'div','vg-header');put(head,'span','vg-kicker','✦ CUSTOM STUDIO');put(head,'h2','',tr('كراج السيارات','Vehicle Garage'));put(head,'p','',tr('تعديل المظهر · حفظ مستقل لكل مركبة','Cosmetic tuning · saved independently for each vehicle'));
+ const head=put(wrap,'div','vg-header');put(head,'span','vg-kicker','✦ CUSTOM STUDIO');put(head,'h2','',tr('كراج السيارات','Vehicle Garage'));put(head,'p','',pregame?tr('جهّز مركبتك قبل اللعب. تُطبق التعديلات المحفوظة عند استدعائها داخل العالم.','Customize now. Your saved tuning is applied when you summon the vehicle in the world.'):tr('تعديل المظهر · حفظ مستقل لكل مركبة','Cosmetic tuning · saved independently for each vehicle'));
  const carbar=put(wrap,'div','vg-select');const select=put(carbar,'select','');select.setAttribute('aria-label',tr('اختر مركبة','Choose vehicle'));
  for(const [id,[label,,english]] of catalog){const op=put(select,'option','',tr(label,english));op.value=id}
  select.value=catalog.has(S.car?.modelId)?S.car.modelId:(api.selected||'gmc');
  const hero=put(wrap,'div','vg-hero');const img=put(hero,'img','');img.alt='';const meter=put(hero,'div','vg-meter');const colorSwatch=put(meter,'span','vg-swatch');const summary=put(meter,'span','');
+ if(pregame)put(hero,'small','vg-preview-label',tr('صورة المركبة الأصلية · اختيار اللون في الأسفل','Original vehicle preview · choose color below'));
  const form=put(wrap,'div','vg-form');const actions=put(wrap,'div','vg-actions');const status=put(wrap,'p','vg-status','');status.setAttribute('role','status');let p,id;
  function button(parent,label,fn,cls=''){const b=put(parent,'button',cls,label);b.type='button';b.onclick=fn;return b}
- const save=button(actions,tr('✓ حفظ التعديلات','✓ Save tuning'),()=>{store.save(id,p);applySaved(id);status.textContent=tr('تم الحفظ للمركبة','Saved for this vehicle')},'vg-primary');
- button(actions,tr('↗ حفظ واستدعاء','↗ Save & summon'),()=>{store.save(id,p);applySaved(id);if(!summon(id))status.textContent=tr('تم الحفظ، لم يتم الاستدعاء','Saved; summon unavailable')});
- button(actions,tr('↺ استعادة المصنع','↺ Factory reset'),()=>{store.reset(id);applySaved(id);show();status.textContent=tr('استعيد مظهر المصنع','Factory appearance restored')});
+ const savedMessage=()=>store.persisted===false?tr('التخزين غير متاح؛ لم تُحفظ التعديلات بشكل دائم','Storage unavailable; changes were not saved permanently'):pregame?tr('حُفظت للمركبة · ستظهر عند استدعائها داخل اللعب','Saved · applied when you summon this vehicle in the game'):tr('تم الحفظ للمركبة','Saved for this vehicle');
+ const save=button(actions,tr('✓ حفظ التعديلات','✓ Save tuning'),()=>{p=store.save(id,p)||p;applySaved(id);status.textContent=savedMessage()},'vg-primary');
+ if(!pregame)button(actions,tr('↗ حفظ واستدعاء','↗ Save & summon'),()=>{p=store.save(id,p)||p;applySaved(id);if(!summon(id))status.textContent=tr('تم الحفظ، لم يتم الاستدعاء','Saved; summon unavailable')});
+ button(actions,tr('↺ استعادة المصنع','↺ Factory reset'),()=>{store.reset(id);applySaved(id);show();status.textContent=store.persisted===false?savedMessage():tr('استعيد مظهر المصنع','Factory appearance restored')});
  function row(text){return put(form,'fieldset','vg-group',undefined)}
  function group(label){const f=row();put(f,'legend','',label);return f}
  function update(){colorSwatch.style.background=p.color||'#b5c1c6';summary.textContent=(p.color||tr('لون المصنع','Factory color'))+' · '+(p.finish==='matte'?tr('مطفي','Matte'):p.finish==='metallic'?tr('معدني','Metallic'):tr('لامع','Gloss'))}
