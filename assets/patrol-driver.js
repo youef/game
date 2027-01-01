@@ -69,9 +69,9 @@ async function attach(T,v){
   const brim=new T.Mesh(new T.SphereGeometry(1,18,8),fabric);brim.scale.set(.108,.012,.09);brim.position.set(0,.177,.11);kit.add(brim);
   const band=new T.Mesh(new T.BoxGeometry(.034,.038,.008),badge.material);band.position.set(0,.216,.12);kit.add(band);
   const state={root,car,bones,rest,steer,scale,turn:0,appliedTurn:0,th:v.th,badge,kit,fabric};states.set(v,state);pose(T,state,0);
- }catch(e){C.release(root);root.removeFromParent();console.warn('Patrol driver unavailable',e)}finally{pending.delete(v)}
+ }catch(e){C.release(root);root.parent?.remove(root);console.warn('Patrol driver unavailable',e)}finally{pending.delete(v)}
 }
-function detach(v){const s=states.get(v);if(!s)return;s.root.removeFromParent();s.badge.geometry.dispose();s.badge.material.dispose();s.kit.traverse(o=>o.geometry?.dispose());s.fabric.dispose();g.FrontierCrew.release(s.root);states.delete(v)}
+function detach(v){const s=states.get(v);if(!s)return;s.root.parent?.remove(s.root);s.badge.geometry.dispose();s.badge.material.dispose();s.kit.traverse(o=>o.geometry?.dispose());s.fabric.dispose();g.FrontierCrew.release(s.root);states.delete(v)}
 let elapsed=1;
 function tick(T,units,player,dt){
  elapsed+=dt;
