@@ -1,9 +1,10 @@
-// The lobby, local player and peers use the same three articulated explorers.
+// The lobby, local player and peers use the same articulated explorers.
 (function(){
  const profiles=[
   {id:'rakan',name:'عز',en:'Ezz',role:'دليل الصحراء',title:'Dune scout',color:'#ffb638',vest:0xe89331,shorts:0x202d44,scarf:0xcc4822,skin:0xc5794c,hair:0x35231e},
   {id:'nawaf',name:'زياد',en:'Ziyad',role:'رحّال الواحة',title:'Oasis ranger',color:'#5be0c3',vest:0x40786b,shorts:0xd7c49e,scarf:0x095352,skin:0xd38a55,hair:0x201b22},
-  {id:'mazin',name:'فواز',en:'Fawaz',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff',vest:0x8242a5,shorts:0x241f32,scarf:0x552a82,skin:0x995230,hair:0x171523}
+  {id:'mazin',name:'فواز',en:'Fawaz',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff',vest:0x8242a5,shorts:0x241f32,scarf:0x552a82,skin:0x995230,hair:0x171523},
+  {id:'yusuf',name:'يوسف',en:'Yusuf',role:'رحّال الشمال',title:'Northern explorer',color:'#e3ceb1',vest:0x82786d,shorts:0x2d2830,scarf:0xedece6,skin:0xd18b60,hair:0x201815}
  ];
  const outfits={
   original:{ar:'الأصلية',en:'Original',shirt:0x252936,vest:true,scarf:true},
@@ -21,6 +22,8 @@
  };
  const isOutfit=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(outfits,id);
  const actors=new WeakMap(),designs=new Map();
+ let ghutraWeave;
+ function whiteWeave(){if(ghutraWeave)return ghutraWeave;const T=window.THREE,n=256,pixels=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=Math.max(0,Math.min(1,.92+.04*Math.cos(x*Math.PI/8)*Math.cos(y*Math.PI/8)+.016*Math.sin(x*Math.PI/2)));const i=(y*n+x)*4;pixels[i]=pixels[i+1]=Math.round(a*255);pixels[i+2]=Math.round(Math.min(1,a*1.025)*255);pixels[i+3]=255;}const tex=ghutraWeave=new T.DataTexture(pixels,n,n,T.RGBAFormat);tex.name='Yusuf white woven cotton';tex.encoding=T.sRGBEncoding;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;return tex}
  const sides=[-1,1],tau=Math.PI*2,clamp=x=>Math.min(1,Math.max(0,x));
  // Rest coordinates in millimetres, looking along +Z. Limb frames have local +Y
  // pointing down the limb so a positive pitch moves the limb forward.
@@ -575,8 +578,8 @@
    if(key==='crown'){
     material.name='Explorer hair';material.roughness=.84;
    }
-   if(key==='iris')material.color.multiplyScalar(.53);
-   design[key]={geo,material};
+   if(key==='iris'&&p.id!=='yusuf')material.color.multiplyScalar(.53);
+   design[key]={geo,material,morphNames:mesh.morphTargetDictionary};
   });
   for(const key of ['skin','shirt','shorts','trim','sleeves','legs','crown','iris']){
    if(!design[key])throw Error('Missing explorer layer '+key);
@@ -605,10 +608,10 @@
    discard(part);
   }
   a.pieces={};a.grip=0;a.design=design;a.face=null;
-  for(const [key,{geo,material,rigid,slot,dye}] of Object.entries({...design,...extras})){
-   const own=!!dye||['helmet','armor','skin','vest','rank','shirt','shorts','trim','trousers','trainers','crown','brows','iris','sash'].includes(key);
+  for(const [key,{geo,material,rigid,slot,dye,morphNames}] of Object.entries({...design,...extras})){
+   const own=!!dye||['helmet','armor','skin','vest','rank','shirt','shorts','trim','trousers','trainers','crown','brows','iris','sash','collar'].includes(key);
    const mat=own?material.clone():material;
-   const part=rigid?new T.Mesh(geo,mat):new T.SkinnedMesh(geo,mat);
+   const part=rigid?new T.Mesh(geo,mat):new T.SkinnedMesh(geo,mat);if(morphNames)part.morphTargetDictionary={...morphNames};
    part.name='frontier-'+key;part.userData={ownMaterial:own,slot,dye,textured:!!material.map};
    part.frustumCulled=false;part.castShadow=true;part.receiveShadow=true;
    if(rigid){
@@ -686,8 +689,9 @@
   const request={};a.request=request;
   const W=window.FrontierWardrobe,look=W.normalize(p.id,outfit);
   const hair=look.headwear==='off'&&look.hair!=='bare'&&look.hair!==W.defaultHair[p.id]?look.hair+'.glb':null;
-  const scarf=look.drape==='classic'?'shemagh.glb':'shemagh-'+look.drape+'.glb';
-  const files=[hair,W.catalog.top[look.top][2],W.catalog.bottom[look.bottom][2],look.headwear==='off'?null:scarf];
+  const customGhutra=p.id==='yusuf'&&look.headwear==='ghutra'&&look.drape==='daily';
+  const scarf=customGhutra?'yusuf-ghutra.glb':look.drape==='classic'?'shemagh.glb':'shemagh-'+look.drape+'.glb';
+  const files=[hair,p.id==='yusuf'&&look.top==='thobe'?'yusuf-thobe.glb':W.catalog.top[look.top][2],W.catalog.bottom[look.bottom][2],look.headwear==='off'?null:scarf];
   const [design,...options]=await Promise.all([prepare(p),...files.map(file=>file&&accessory(file))]);
   if(!actors.has(root)||a.request!==request)return false;
   const pieces={};
@@ -700,7 +704,10 @@
   }
   if(design.shirt)options[3]?.forEach(layer=>{
    const name=layer.material.name;
-   if(name==='Shemagh'&&look.headwear==='ghutra'){
+   if(customGhutra){pieces[name]=layer;}else if(look.headwear==='ghutra'&&p.id==='yusuf'&&(name==='Shemagh'||name==='Selvedge')){
+    if(!layer.whiteYusuf){const m=layer.whiteYusuf=layer.material.clone();m.map=name==='Shemagh'?whiteWeave():null;m.color.setHex(name==='Shemagh'?0xffffff:0xd9dfe5).convertSRGBToLinear();m.needsUpdate=true}
+    pieces[name]={...layer,material:layer.whiteYusuf};
+   }else if(name==='Shemagh'&&look.headwear==='ghutra'){
     if(!layer.white){
      layer.white=layer.material.clone();
      layer.white.map=null;
@@ -713,11 +720,13 @@
   if(a.design!==design||a.signature!==signature){
    mount(root,a,design,pieces);a.signature=signature;
   }
+  root.userData.frontierCharacter=p.id;
   root.userData.missingItem=!design.shirt||files.some((file,i)=>file&&!options[i]);
   window.FrontierAtelier.dress(a,p,look);
   const v=a.pieces;
   a.thobe=look.top==='thobe'&&!!v.top0;
   a.covered=!!v.Shemagh;
+  if(v.pen)v.pen.visible=a.thobe;if(v.collar){v.collar.visible=a.thobe;v.collar.material.color.set(look.shirt).convertSRGBToLinear();window.FrontierAtelier.finishFabric?.(v.collar.material,'cotton')}
   if(a.thobe){
    for(const name of ['shorts','legs','trousers','waist','trim','cargo','straps','sash']){
     if(v[name])v[name].visible=false;
@@ -875,7 +884,7 @@
    actor.hemTime=time;
   }
   const cloth=actors.get(root)?.cloth;
-  if(!cloth?.length)return;
+  if(!cloth?.length&&!actor?.pieces.beard)return;
   const travel=clamp(speed/8),wind=clamp(breeze*.72);
   const side=Math.cos(yaw)-.31*Math.sin(yaw);
   const headwind=-Math.sin(yaw)-.31*Math.cos(yaw);
@@ -883,13 +892,16 @@
   const cross=Math.max(-1,Math.min(1,wind*side*(.87+.13*wave)+travel*.12*Math.sin(time*5)));
   const wake=clamp(travel*.79+wind*(.29+.57*Math.max(0,headwind))+.1*travel*wave);
   const flutter=clamp(.69*travel+wind)*wave;
-  for(const part of cloth){
+  for(const key of ['beard','beardStubble','moustache']){const beard=actor?.pieces[key],flex=beard?.morphTargetDictionary?.BeardFlutter;if(Number.isInteger(flex))beard.morphTargetInfluences[flex]=flutter*(key==='beard'?.35:.15);}
+  for(const part of cloth||[]){
    const w=part.morphTargetInfluences;
    w[0]=cross;w[1]=wake;w[2]=flutter;
   }
  }
- function expression(root,closed,gaze){
-  const {bones,pieces:{eyes,iris}}=actors.get(root);
+ function expression(root,closed,gaze,jaw=0,smile=0){
+  const {bones,pieces:{eyes,iris,skin,beard,beardBase,beardStubble,moustache,moustacheBase,brows}}=actors.get(root);
+  for(const m of [skin,beard,beardBase,beardStubble,moustache,moustacheBase])if(m?.morphTargetDictionary&&m.morphTargetInfluences){for(const [k,val] of [['JawOpen',jaw],['Smile',smile]]){const i=m.morphTargetDictionary[k];if(Number.isInteger(i))m.morphTargetInfluences[i]=clamp(val)}}
+  if(brows?.morphTargetDictionary&&brows.morphTargetInfluences){const i=brows.morphTargetDictionary.BrowLift;if(Number.isInteger(i))brows.morphTargetInfluences[i]=clamp(smile*.35)}
   if(!iris)return;
   if(eyes){
    eyes.scale.y=iris.scale.y=1-.95*clamp(closed);
@@ -902,6 +914,18 @@
    bones[index['orbicularis03'+side]].rotation.x=.38*clamp(closed);
    bones[index['orbicularis04'+side]].rotation.x=-.12*clamp(closed);
   }
+ }
+ // Low-cost procedural micro-expressions; the existing skinned face
+ // and its groom morph together without moving a texture or changing identity.
+ function naturalExpression(root,t,closed,gaze){
+  if(!Number.isFinite(t))return;
+  const cycle=((t%12.7)+12.7)%12.7;
+  const pulse=(c,d)=>{const phase=(cycle-c)/d;return phase>=0&&phase<1?Math.sin(Math.PI*phase)**2:0};
+  const blink=closed??Math.max(pulse(.8,.19),pulse(4.1,.16),pulse(8.6,.18),pulse(8.94,.15));
+  const look=gaze??(.0026*Math.sin(t*.67)+.0013*Math.sin(t*2.13));
+  const jaw=.018+.022*(.5+.5*Math.sin(t*1.56));
+  const smile=.065+.055*(.5+.5*Math.sin(t*.43+.8));
+  expression(root,clamp(blink),look,jaw,smile);
  }
  function fabric(root,pores,weave){
   for(const [name,mesh] of Object.entries(actors.get(root).pieces)){
@@ -952,5 +976,5 @@
  }
  function preload(id){return prepare(profiles.find(p=>p.id===id)||profiles[0])}
  const prepareScarf=drape=>accessory(drape==='classic'?'shemagh.glb':'shemagh-'+drape+'.glb');
- window.FrontierCrew={prepareScarf,adjustScarf,restGear,profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,clothMotion,expression,fabric,release,stance};
+ window.FrontierCrew={prepareScarf,adjustScarf,restGear,profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,clothMotion,expression,naturalExpression,fabric,release,stance};
 })();

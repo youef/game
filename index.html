@@ -18,7 +18,7 @@ const world=document.createElement('iframe');
 world.title=document.title;
 world.allow='fullscreen; autoplay; clipboard-write';
 const source=new URL('./world.html'+location.search+location.hash,location.href);
-source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14','snowplay15','snowzones16','snowhud17','sharedwx18','climate15','airport33','garage19','hilux20','icons21','airport22','airport22b','roadlabels23','flight24','passenger25','bridge26','cabin27','lobby28','snow-reply29','sahl30'].filter(Boolean).join('-'));
+source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14','snowplay15','snowzones16','snowhud17','sharedwx18','climate15','airport33','garage19','hilux20','icons21','airport22','airport22b','roadlabels23','flight24','passenger25','bridge26','cabin27','lobby28','snow-reply29','sahl30','yusuf29'].filter(Boolean).join('-'));
 world.src=source.href;
 document.body.append(world);
 // Fill the actual visible viewport during Safari toolbar/orientation

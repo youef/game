@@ -21,20 +21,20 @@
   fabric:{cotton:['قطن','Cotton'],twill:['نسيج قطري','Twill'],wool:['صوف متعرج','Herringbone wool'],check:['مربعات','Plaid'],camo:['تمويه','Camo'],stripe:['مخطط','Stripes']},
   scarf:{off:['بدون','None'],on:['وشاح','Scarf']}
  };
- const defaultHair={rakan:'sweep',nawaf:'knot',mazin:'curls'};
+ const defaultHair={rakan:'sweep',nawaf:'knot',mazin:'curls',yusuf:'fade'};
  const faceKeys=['jaw','nose','mouth','brow','chin','stubble'];
  const paints=['hairColor','skin','iris','shirt','accent','pants','shoes','neck'];
  const has=(dict,v)=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(dict,v);
  const hex=n=>'#'+n.toString(16).padStart(6,'0');
  function preset(id,key='original'){
   const p=F.profiles.find(p=>p.id===id)||F.profiles[0];
-  const base=F.isOutfit(key)?key:'original',look=F.outfits[base];
-  return {base,hair:defaultHair[p.id],hairColor:'#302018',skin:'',iris:'',
+  const base=F.isOutfit(key)?key:'original',custom=p.id==='yusuf'&&base==='original',look=custom?{...F.outfits.najd,headwear:'off'}:F.outfits[base];
+  return {base,hair:custom?'bare':defaultHair[p.id],hairColor:custom?'#181313':'#302018',skin:'',iris:'',
    top:look.thobe?'thobe':look.sleeves?'long':'tee',headwear:look.headwear||'off',
-   drape:'classic',bottom:look.bottom||(look.pants?'cargo':'shorts'),outer:look.vest?'field':'off',
+   drape:custom?'daily':'classic',bottom:look.bottom||(look.pants?'cargo':'shorts'),outer:look.vest?'field':'off',
    fabric:look.fabric||'cotton',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
    shirt:hex(look.shirt),accent:hex(look.accent??p.vest),pants:hex(look.shorts??p.shorts),
-   shoes:'#ffffff',neck:hex(p.scarf),jaw:0,nose:0,mouth:0,brow:0,chin:0,stubble:0};
+   shoes:custom?'#30231d':'#ffffff',neck:hex(p.scarf),jaw:0,nose:0,mouth:0,brow:0,chin:0,stubble:0};
  }
  function normalize(id,raw){
   if(!raw||typeof raw!=='object')return preset(id,raw);
@@ -70,7 +70,7 @@
  const cleanName=name=>typeof name==='string'?name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,32):'';
  let data,legacy;
  try{legacy=localStorage.getItem('frontier-outfit');data=JSON.parse(localStorage.getItem(key))}catch{}
- for(const {id} of F.profiles)currentById.set(id,normalize(id,data?.active?.[id]??legacy));
+ for(const {id} of F.profiles)currentById.set(id,normalize(id,data?.active?.[id]??(id==='yusuf'?undefined:legacy)));
  if(Array.isArray(data?.library)){
   for(const record of data.library){
    if(currentById.has(record?.id)&&cleanName(record.name)&&record.look)

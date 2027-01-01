@@ -148,8 +148,8 @@
   if(a.face===value)return;
   a.face=value;
   const bell=(x,w)=>Math.exp(-((x/w)**2));
-  for(const key of ['skin','brows']){
-   const mesh=a.pieces[key],base=a.design[key].geo;
+  for(const key of ['skin','brows','beard','beardBase','beardStubble','moustache','moustacheBase']){
+   const mesh=a.pieces[key],base=a.design[key]?.geo;if(!mesh||!base)continue;
    if(!mesh.userData.ownGeometry){
     if(faceFields.every(k=>!look[k]))continue;
     mesh.geometry=base.clone();mesh.userData.ownGeometry=true;
@@ -262,7 +262,7 @@
   }
   const skin=v.skin.material;
   if(look.skin){
-   const ref={rakan:[.75,.4,.26],nawaf:[.62,.35,.23],mazin:[.116,.054,.028]}[profile.id];
+   const ref={rakan:[.75,.4,.26],nawaf:[.62,.35,.23],mazin:[.116,.054,.028],yusuf:[.57,.37,.24]}[profile.id];
    skin.color.set(look.skin).convertSRGBToLinear();
    skin.color.r/=ref[0];skin.color.g/=ref[1];skin.color.b/=ref[2];
   }else skin.color.copy(base.skin.material.color);
@@ -275,7 +275,8 @@
   tint(v.brows,look.hairColor);
   v.brows.material.color.multiply(new THREE.Color(24,37,46));
   finishHair(v.crown.material);finishHair(v.brows.material);
-  v.iris.material.roughness=.28;v.iris.material.metalness=0;
+  v.iris.material.roughness=profile.id==='yusuf'?.115:.28;v.iris.material.metalness=0;
+  if(profile.id==='yusuf'&&'clearcoat' in v.iris.material){v.iris.material.clearcoat=.9;v.iris.material.clearcoatRoughness=.055;}
   eyes(v.iris.material,look.iris);
   stubble(skin,look.stubble);
   sculpt(a,look);

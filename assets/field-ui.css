@@ -42,7 +42,7 @@ body #vitals{
  position:relative;grid-row:1/3;aspect-ratio:1;overflow:hidden;
  border-radius:4px;border:1px solid #f5c062;background:linear-gradient(140deg,#b58840,#142238);
 }
-#hudPortrait:before{content:"";position:absolute;top:3%;height:380%;aspect-ratio:1;left:50%;transform:translateX(-50%);background:var(--df-crew) var(--pos) top/300% 100% no-repeat}
+#hudPortrait:before{content:"";position:absolute;top:3%;height:380%;aspect-ratio:1;left:50%;transform:translateX(-50%);background:var(--df-crew) var(--pos) top/400% 100% no-repeat}
 #hudName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:800 13px/20px system-ui;text-align:left;color:white}
 #vitals b{color:#ff6572;font-size:14px}
 #lifeValue{font-size:11px;font-weight:800}

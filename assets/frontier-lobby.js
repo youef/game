@@ -191,6 +191,7 @@
     if(now-lastWind>=50&&!canvas.hidden&&!shell.hidden){
      lastWind=now;
      F.clothMotion(actor,now/1000,0,.44+.21*Math.sin(now*.0019),actor.rotation.y);
+     if(id==='yusuf')F.naturalExpression(actor,now/1000)
      draw();
     }
     windFrame=requestAnimationFrame(windPreview);
@@ -234,9 +235,9 @@
   function choose(next){
    id=next;const p=profile(),i=profiles.indexOf(p);
    write('frontier-character',id);shell.style.setProperty('--accent',p.color);
-   if(!preview&&!previewBlocked&&draped(W.current(id)))inspect();
+   if(!preview&&!previewBlocked&&draped(W.current(id))&&id!=='yusuf')inspect();
    else preview?.select();
-   q('flPortrait').style.backgroundPositionX=(50*i)+'%';
+   q('flPortrait').style.backgroundPositionX=(100*i/Math.max(1,profiles.length-1))+'%';
    q('flPortrait').classList.remove('arrive');void q('flPortrait').offsetWidth;q('flPortrait').classList.add('arrive');
    q('flHeroName').textContent=t(p.name,p.en);q('flRole').textContent=t(p.role,p.title);
    q('flSelectedIndex').textContent=String(i+1).padStart(2,'0')+' / '+String(profiles.length).padStart(2,'0');
@@ -267,7 +268,7 @@
     </div>
     <section class="df-roster" aria-label="${t('اختيار الشخصية','Explorer selection')}"><div class="df-tag"><i></i>${t('اختر شخصيتك','CHOOSE EXPLORER')}<b id="flSelectedIndex" dir="ltr"></b></div>
      <div class="df-identity"><span class="df-identity-label">${t('الشخصية المختارة','SELECTED EXPLORER')}</span><h1 id="flHeroName"></h1><div id="flRole"></div></div>
-     <div id="flRoster" role="group" aria-label="${t('الشخصيات','Explorers')}">${profiles.map((p,i)=>`<button type="button" data-character="${p.id}" style="--tone:${p.color};--pos:${i*50}%" aria-label="${t(p.name,p.en)}"><i aria-hidden="true"></i><span>${t(p.name,p.en)}<small>${t(p.role,p.title)}</small></span><b aria-hidden="true">${icon('check')}</b></button>`).join('')}</div>
+     <div id="flRoster" role="group" aria-label="${t('الشخصيات','Explorers')}">${profiles.map((p,i)=>`<button type="button" data-character="${p.id}" style="--tone:${p.color};--pos:${i*100/Math.max(1,profiles.length-1)}%" aria-label="${t(p.name,p.en)}"><i aria-hidden="true"></i><span>${t(p.name,p.en)}<small>${t(p.role,p.title)}</small></span><b aria-hidden="true">${icon('check')}</b></button>`).join('')}</div>
      <small class="df-roster-note">${icon('ready')}${t('اختيارك محفوظ على هذا الجهاز','Your selection is saved on this device')}</small>
     </section>
     <section class="df-launch" aria-label="${t('دخول العالم','Enter world')}">
