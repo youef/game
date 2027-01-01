@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-global.window=global;const T=require('../vendor/three.min.js');require('../assets/prehistoric-island.js');require('../assets/rideable-ship.js');
+global.window=global;const T=require('../vendor/three.min.js');require('../assets/prehistoric-island.js');require('../assets/rideable-ship.js');require('../assets/adventure-journal.js');
 const I=PrehistoricIsland,SHIP=FrontierShip,world=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8');
 // Use the actual game's coastline carve, terrain interpolation and island floor, not an invented ocean.
 const C={THREE:T,lostIsland:I,N:641,CELL:4,HALF:1280};vm.createContext(C);
@@ -36,7 +36,8 @@ function el(tag='div'){const children=[],obj={tag,children,hidden:false,textCont
  Object.defineProperty(obj,'innerHTML',{set(s){for(const m of s.matchAll(/id="([^"]+)"/g)){const field=el();field.id=m[1]}},get(){return ''}});return obj}
 const document={createElement:el,body:el('body'),head:el('head'),getElementById:id=>ids.get(id)};
 const S={x:634,y:1.655,z:397,car:null},player=new T.Group(),scene=new T.Scene(),POI=[],messages=[],gameCam=new T.PerspectiveCamera(58,1.5,.1,3000);
-const room={window:{FrontierShip:SHIP},THREE:T,document,msg:t=>messages.push(t),S,scene,cam:gameCam,player,bd:{},resetLocomotion(){},setControl(){},POI,HALF:1280,lostIsland:I,ix:-160,iz:345,isW:C.isW,hAt:C.hAt,waterLevel:C.waterLevel,portDeckHeight:C.portDeckHeight,surfaceAt:env.surface};
+const journalData=new Map(),journal=FrontierAdventureJournal.create({storage:{getItem:k=>journalData.get(k),setItem:(k,v)=>journalData.set(k,v)}});
+const room={adventureJournal:journal,window:{FrontierShip:SHIP},THREE:T,document,msg:t=>messages.push(t),S,scene,cam:gameCam,player,bd:{},resetLocomotion(){},setControl(){},POI,HALF:1280,lostIsland:I,ix:-160,iz:345,isW:C.isW,hAt:C.hAt,waterLevel:C.waterLevel,portDeckHeight:C.portDeckHeight,surfaceAt:env.surface};
 vm.createContext(room);const i=world.indexOf('const boats=[],SHIP='),j=world.indexOf('let driverFit=',i);assert(i>=0&&j>i);
 vm.runInContext(world.slice(i,j)+';this.boats=boats;this.getAboard=()=>aboard;this.toggleBoat=toggleBoat;this.boatStep=boatStep;this.boatVisualStep=boatVisualStep;',room);
 assert(room.boats.length>=5);assert(POI.some(q=>q[0].includes('مرسى السفن')));assert(room.toggleBoat());let ship=room.getAboard();
@@ -44,6 +45,9 @@ assert.equal(ship.kind,'ship');assert.equal(player.visible,false);assert.equal(i
 ids.get('shipCamera').click();assert.equal(ship.cameraMode,'bridge');SHIP.camera(T,gameCam,ship,.05);assert.equal(gameCam.fov,65);
 ids.get('shipRoute').click();assert.equal(ship.assist.target,'island');
 let arrived=false;for(let n=0;n<2200;n++){room.boatStep(.05,0,0,n*.05);if(n===350){assert(room.toggleBoat());assert.equal(room.getAboard(),ship)}if(ship.arrival==='island'){arrived=true;break}}
-assert(arrived);assert(messages.some(m=>m.includes('وصلت إلى جزيرة الديناصورات')));
+assert(arrived);assert(messages.some(m=>m.includes('وصلت إلى جزيرة الديناصورات')));assert.equal(journal.snapshot().sea,1);assert(journal.snapshot().seaFlags.island);
 assert(room.toggleBoat());assert.equal(room.getAboard(),null);assert.equal(ids.get('shipHud').hidden,true);assert.equal(player.visible,true);assert.equal(S.z,510);assert.equal(S.y,2.6);assert.equal(gameCam.fov,58);
+assert(room.toggleBoat());assert.equal(room.getAboard(),ship);ids.get('shipRoute').click();assert.equal(ship.assist.target,'home');
+for(let n=0;n<2200&&ship.arrival!=='home';n++)room.boatStep(.05,0,0,n*.05);
+assert.equal(ship.arrival,'home');assert.equal(journal.snapshot().sea,2);assert(journal.snapshot().seaFlags.home);assert(room.toggleBoat());assert.equal(room.getAboard(),null);
 console.log('PASS actual world entry: city pier boarding, visible ship HUD, camera, assisted route, safe docking, exit on dinosaur pier and restore player/camera');

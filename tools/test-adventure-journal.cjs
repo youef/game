@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+require('../assets/adventure-journal.js');const {create,PREFIX}=global.FrontierAdventureJournal;
+class E{constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.className='';this.textContent=''}append(...c){this.children.push(...c)}replaceChildren(...c){this.children=c}setAttribute(k,v){this.attrs[k]=String(v)}}
+const doc={createElement:tag=>new E(tag)},body=new E('div'),walk=e=>[e,...e.children.flatMap(walk)];
+let room='solo',lang='ar',places=0,fish={},photoCount=0,jobs={},fail=false,writes=0,notices=[],nav=[];
+const mem=new Map(),storage={getItem:k=>mem.get(k),setItem(k,v){if(fail)throw Error('quota');writes++;mem.set(k,v)}};
+const opt={doc,storage,room:()=>room,lang:()=>lang,passport:()=>({total:11,count:()=>places}),marine:()=>({counts:()=>fish}),photos:()=>({count:()=>photoCount}),jobLedger:()=>jobs,notice:(...a)=>notices.push(a),icon:()=>'<svg/>'};
+const j=create(opt);assert.equal(j.milestones().length,11);assert.equal(j.milestones().filter(c=>c.done).length,0);
+assert(!j.record('sea','regional'));assert(!j.record('air','island'));assert(!j.record('v','home'));assert.equal(writes,0);
+assert(j.record('sea','island','solo'));assert(!j.record('sea','island','solo'));assert.equal(writes,1);assert.equal(notices.length,1);
+const tab=create(opt);assert(tab.record('sea','home','solo'));assert.deepEqual(j.snapshot().seaFlags,{home:true,island:true});assert.equal(writes,2);
+assert(j.record('air','regional','solo'));assert(j.record('air','home','solo'));assert.equal(j.snapshot().air,2);
+room='private-X1Y2Z3';assert.equal(j.snapshot().air,0);assert(!j.record('sea','island','solo'));assert(j.record('air','regional',room));room='solo';assert.equal(j.snapshot().air,2);
+room='public-1';fail=true;assert(!j.record('air','home'));assert.equal(j.snapshot().air,0);fail=false;
+room='public-2';mem.set(PREFIX+room,JSON.stringify({v:1,sea:{home:1,island:true},air:{regional:'true',home:true,extra:true}}));assert.deepEqual(j.snapshot().seaFlags,{home:false,island:true});assert.deepEqual(j.snapshot().airFlags,{home:true,regional:false});
+room='solo';places=11;fish={silver:2,azure:1,gold:1,wrong:200};photoCount=3;jobs={checkin:10,luggage:20,shop:30,taxi:40,other:90};
+const walletBefore=JSON.stringify(jobs),snapshot=j.snapshot();assert.equal(snapshot.jobTypes,4);assert.equal(snapshot.fish,3);assert.equal(j.milestones().filter(c=>c.done).length,11);
+assert.equal(JSON.stringify(jobs),walletBefore,'never mutates reward ledger');
+j.render(body,{navigate:k=>nav.push(k)});assert.equal(walk(body).filter(n=>n.className.includes('journal-card')).length,11);assert(walk(body).some(n=>n.textContent==='رحّال أسطوري'));assert.equal(walk(body).find(n=>n.className==='journal-total').textContent,'11 / 11');
+photoCount=0;jobs={checkin:10,luggage:0,shop:'30'};lang='en';j.render(body,{navigate:k=>nav.push(k)});assert.equal(body.children[0].attrs.dir,'ltr');assert(walk(body).some(n=>n.textContent==='Adventure journal'));const next=walk(body).find(n=>n.className==='journal-next');next.onclick();assert.equal(nav.at(-1),'photos');assert.equal(j.snapshot().jobTypes,1);
+const world=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8'),air=fs.readFileSync(path.join(__dirname,'../assets/airport.js'),'utf8');
+assert(world.includes('adventure-journal.js?v=journal1'));assert(world.includes('adventureJournal.render(body'));assert(world.includes("adventureJournal?.record('sea',p.dock,b.journalScope)"));assert(world.includes("adventureJournal?.record('sea',b.arrival,b.journalScope)"));assert(world.includes('b.journalDeparture=b.arrival'));assert(air.includes('mission.airborne&&!mission.journaled&&st.grounded'));assert(air.includes("st.destination==='regional'?st.atRegional:st.atGate"));assert(air.includes('c.journey?.(st.destination,mission.journalScope)'));
+for(const m of world.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new vm.Script(m[1]);
+console.log('PASS eleven cosmetic milestones, true voyage flags, room isolation, duplicate prevention, cross-tab merge, failed storage, existing job ledger read-only, Arabic/English progress and real arrival hook integration');
