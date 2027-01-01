@@ -118,7 +118,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1-offline1"></script>
-<script src="./assets/vehicle-wheel-motion.js?v=wheel2-gulf1-vigo09"></script><script src="./assets/vehicle-person-contact.js?v=person-contact1"></script><script src="./assets/vehicle-water.js?v=water1"></script><script src="./assets/vehicle-contact.js?v=contact1"></script><script src="./assets/vehicle-drift-fx.js?v=drift-smoke3"></script><script src="./assets/road-traffic.js?v=traffic1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet2-impact"></script><script src="./assets/world-multiplayer.js?v=garage1-crew31-vessel2-pilot-room2-offline1"></script><script src="./assets/last-position.js?v=position32-clockspawn"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1-sahl30"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=qafarbrand1"></script><script src="./assets/hero-ground-motion.js?v=groundmotion1"></script><script src="./assets/frontier-crew.js?v=falls11-cc0-yusuf4"></script><script src="./assets/wardrobe.js?v=drape1-cc0-yusuf4"></script><script src="./assets/atelier.js?v=detail12-cc0-yusuf4"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/vehicle-wheel-motion.js?v=wheel2-gulf1-vigo09"></script><script src="./assets/vehicle-person-contact.js?v=person-contact1"></script><script src="./assets/vehicle-water.js?v=water1"></script><script src="./assets/vehicle-contact.js?v=contact1"></script><script src="./assets/vehicle-drift-fx.js?v=drift-smoke3"></script><script src="./assets/road-traffic.js?v=traffic1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet2-impact"></script><script src="./assets/world-multiplayer.js?v=garage1-crew31-vessel2-pilot-room2-offline1"></script><script src="./assets/last-position.js?v=position32-clockspawn"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1-sahl30"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=qafarbrand1"></script><script src="./assets/hero-ground-motion.js?v=groundmotion2-roll"></script><script src="./assets/frontier-crew.js?v=falls11-cc0-yusuf4"></script><script src="./assets/wardrobe.js?v=drape1-cc0-yusuf4"></script><script src="./assets/atelier.js?v=detail12-cc0-yusuf4"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1-cc0"></script><script src="./assets/survival.js?v=airport35-pro1-buildcc0-input2-offline1"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=qafarbrand1-offline1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=glassstage2"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14-clean3">
 <script src="./assets/residents.js?v=cabin32-crowd2"></script>
@@ -1743,8 +1743,8 @@ function rebuildGrass(cx,cz){gCx=cx;gCz=cz;const st=.78,i0=Math.floor((cx-GR)/st
 const player=new THREE.Group();player.rotation.order='YXZ';scene.add(player);
 let moves=null,gear=null,effects=null,expedition=null,flight=null,airportActivities=null,airportHub=null;
 let rig=null,modelRoot=null,cs=null,rigBones={},modelBaseY=0,currentCharacter=initialCharacter,characterMoving=false,characterRunning=false;
-const locomotion={vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0};
-function resetLocomotion(){groundMotion?.reset();Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0});characterMoving=characterRunning=false}
+const locomotion={vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0,speedSample:0,accel:0};
+function resetLocomotion(){groundMotion?.reset();Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0,speedSample:0,accel:0});characterMoving=characterRunning=false}
 const wardrobe=window.FrontierWardrobe;
 let outfit,appearance,lookPatch;
 async function applyOutfit(){
@@ -1804,50 +1804,71 @@ function poseBone(name,x,y,z,blend=1){const bone=rigBones[name],rest=boneRest.ge
 // Continuous state blending: avoid phase jumps when switching from walking to sprinting.
 const damp=(x,y,rate,dt)=>lerp(x,y,1-Math.exp(-rate*dt));
 function evaluateHeroPose(m,t,dt,grounded,running,wet,vy,sliding,pose){
- const w=m.blend=damp(m.blend,grounded?clamp(m.speed/1.35,0,1):0,14,dt);
- const run=m.sprint=damp(m.sprint,running?clamp((m.speed-3)/5,0,1):0,9,dt);
+ const w=m.blend=damp(m.blend,grounded?clamp(m.speed/1.25,0,1):0,13,dt);
+ const run=m.sprint=damp(m.sprint,running?clamp((m.speed-3)/5,0,1):0,8,dt);
  const air=m.air=damp(m.air,!grounded&&!wet?1:0,12,dt);
  const swim=m.swim=damp(m.swim,wet?1:0,8,dt);
  const slide=m.slide=damp(m.slide,sliding?1:0,9,dt);
- m.land=Math.max(0,m.land-dt*3.7);
+ const acceleration=dt>.001&&Number.isFinite(m.speedSample)?clamp((m.speed-m.speedSample)/(dt*12),-1,1):0;
+ m.speedSample=m.speed;m.accel=damp(m.accel||0,grounded&&!wet?acceleration:0,7,dt);
+ m.land=Math.max(0,m.land-dt*3.2);
  const stride=w*(1-swim)*(1-slide*.8),impact=Math.sin(Math.PI*m.land)*Math.sqrt(m.land),rise=clamp(vy/7,0,1),grade=m.grade||0;
- // Stance travels backward by the distance covered on the ground.
- const reach=lerp(.34,.49,run)*(1-.24*Math.abs(grade)),stance=lerp(.56,.30,run);
- const cadence=Math.min(3.25,m.speed*stance/(2*reach));
+ const turn=clamp(m.turn||0,-1,1),accel=m.accel*(1-air)*(1-swim);
+ const smooth=(a,b,x)=>{const q=clamp((x-a)/(b-a),0,1);return q*q*(3-2*q)};
+ // Keep the grounded travel distance consistent with stride length. Walking
+ // uses a longer double-support phase; sprinting has brief airborne phases.
+ const reach=lerp(lerp(.22,.375,clamp(m.speed/1.95,0,1)),.515,run)*(1-.19*Math.abs(grade));
+ const stance=lerp(.58,.245,run);
+ const cadence=Math.min(2.42,m.speed*stance/(2*reach*Math.max(.28,w)));
  m.phase=(m.phase+dt*(wet?5.4:grounded?cadence*Math.PI*2:0))%(Math.PI*2);
- const ph=m.phase,breath=Math.sin(t*2.5),twist=Math.cos(ph)*stride,fall=clamp(-vy/7,0,1);
- // Transfer weight to the planted leg and counter-rotate the shoulders.
- const balance=Math.sin(ph+.17)*stride*(1-.48*run);
- const compression=Math.sin(2*ph+.35)*stride;
- pose('Root',0,-twist*(.075+.035*run),-.042*balance);
- pose('Body',.012*breath+.06*stride+.20*run+.023*compression+.31*grade+.12*air+.20*swim+.19*impact-.18*(m.brake||0),twist*(.18+.055*run),m.turn*.10+.068*balance);
- pose('Head',-.055*stride-.14*run-.017*compression-.12*air+grade*.28-.23*swim-.11*impact,-twist*.09-m.turn*.18+(m.focus||0),-m.turn*.08-.025*balance);
+ // On braking, quietly settle toward the nearest neutral double-support
+ // phase instead of freezing halfway through an elevated step.
+ if(grounded&&!wet&&m.speed<.18&&w<.2){
+  const target=Math.round(m.phase/Math.PI)*Math.PI;
+  m.phase+=Math.atan2(Math.sin(target-m.phase),Math.cos(target-m.phase))*(1-Math.exp(-8*dt));
+  m.phase=(m.phase+Math.PI*2)%(Math.PI*2);
+ }
+ const ph=m.phase,breath=Math.sin(t*2.35),twist=Math.cos(ph)*stride,fall=clamp(-vy/7,0,1);
+ // Pelvis turns toward the advancing leg, shoulders counter-rotate, and
+ // acceleration/braking adds a modest whole-body lean independent of speed.
+ const balance=Math.sin(ph+.13)*stride*(1-.48*run);
+ const compression=-Math.cos(2*ph)*stride;
+ pose('Root',0,-twist*(.080+.040*run),-.044*balance+.025*turn*stride);
+ pose('Body',.010*breath+.052*stride+.22*run+.020*compression+.30*grade+.10*accel+.12*air+.20*swim+.22*impact-.13*(m.brake||0),twist*(.17+.065*run)+.025*turn,.10*turn+.065*balance+.04*turn*stride);
+ pose('Head',-.048*stride-.15*run-.014*compression-.073*accel-.12*air+grade*.25-.23*swim-.11*impact,-twist*.075-turn*.16+(m.focus||0),-turn*.075-.027*balance);
  for(const side of ['L','R']){
   const sign=side==='L'?1:-1,u=(ph/(2*Math.PI)+(sign<0?.5:0))%1;
   const swing=u>=stance,f=swing?(u-stance)/(1-stance):u/stance;
-  // The heel rises first, then the knee extends before contact.
-  const lift=swing?Math.sin(Math.PI*(f+.10*Math.sin(Math.PI*f)))**2:0;
-  const heel=swing?0:Math.max(0,(f-.72)/.28)**2;
-  const toe=swing?0:Math.max(0,1-f/.20)**2;
+  // Knee accepts weight just after heel strike, straightens through
+  // midstance, then flexes at toe-off. Swing peaks before mid-flight.
+  const lift=swing?Math.sin(Math.PI*(f+.11*Math.sin(Math.PI*f)))**2:0;
+  const load=swing?0:Math.sin(Math.PI*smooth(0,.46,f))**2;
+  const push=swing?0:smooth(.62,1,f);
+  const heelStrike=swing?0:1-smooth(0,.23,f);
   const z=reach*(swing?2*f*f*(3-2*f)-1:1-2*f);
-  // Two-link solution in the sagittal plane using the rig's thigh and shin lengths.
+  // Two-link geometry approximates the authored thigh/shin lengths.
   const upper=.416,lower=.365;
-  const down=Math.sqrt((upper+lower-.006)**2-z*z)-lift*(lerp(.115,.34,run)+.15*Math.max(0,grade))-heel*.035;
+  const down=Math.sqrt((upper+lower-.008)**2-z*z)-lift*(lerp(.135,.285,run)+.12*Math.max(0,grade))-load*lerp(.040,.048,run)-push*.029;
   const dist=clamp(Math.hypot(down,z),.05,upper+lower-.001);
   const bend=Math.acos(clamp((dist*dist-upper**2-lower**2)/(2*upper*lower),-1,1));
   const hip=Math.atan2(z,down)+Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend));
   const flutter=Math.sin(ph+sign*1.57);
-  const knee=bend*stride+air*(.68+.24*sign+.25*rise-.32*fall)+swim*(.25+.2*flutter)+.67*impact+.30*slide;
-  const thigh=hip*stride+air*(.43+.28*sign+.25*rise-.26*fall)+swim*flutter*.32+.34*impact+.15*slide;
-  pose('Thigh.'+side,thigh,0,sign*.025*stride);
+  const knee=bend*stride+air*(.68+.24*sign+.25*rise-.32*fall)+swim*(.25+.2*flutter)+.68*impact+.30*slide;
+  const thigh=hip*stride+air*(.43+.28*sign+.25*rise-.26*fall)+swim*flutter*.32+.35*impact+.15*slide;
+  pose('Thigh.'+side,thigh,sign*.018*stride,sign*(.024+.016*run)*stride+turn*.032*stride);
   pose('Shin.'+side,-knee,0,0);
-  pose('Foot.'+side,knee-thigh+stride*(.13*toe-.22*heel-lift*lerp(.35,1.05,run)*(1-f))-.29*air-.25*swim,0,0);
-  const swingArm=-sign*Math.cos(ph+.20+.35*run)*stride;
-  pose('Arm.'+side,swingArm*lerp(.39,.71,run)-.055-.16*run+.018*breath+air*(.32-.35*sign+.65*rise-.35*fall)+swim*(1.1+flutter*.8),sign*.04,sign*(.03+.035*stride+.42*slide+.23*swim+.22*air+.27*air*fall));
-  pose('Forearm.'+side,.15+.23*stride+.85*run+.21*swingArm-.09*sign*Math.sin(ph+.24)*stride+.22*air+.50*swim,0,-sign*(.07+.09*stride));
-  pose('Hand.'+side,-.07-.07*run-.075*swingArm,sign*(.035+.045*swingArm),sign*(breath*.014+.05*swingArm));
+  // Smooth ankle continuity across toe-off and touchdown (no pose discontinuity).
+  const strike=lerp(.18,.12,run),off=lerp(.30,.40,run);
+  const roll=swing?lerp(-off,strike,smooth(0,.84,f))-.10*lift: strike*heelStrike-off*push;
+  pose('Foot.'+side,knee-thigh+stride*roll-.29*air-.25*swim,0,0);
+  const swingArm=-sign*Math.cos(ph+.12+.27*run)*stride;
+  pose('Arm.'+side,swingArm*lerp(.38,.68,run)-.045-.15*run+.015*breath+air*(.32-.35*sign+.65*rise-.35*fall)+swim*(1.1+flutter*.8),sign*(.025+.025*run),sign*(.030+.028*stride+.065*run+.42*slide+.23*swim+.22*air+.27*air*fall));
+  pose('Forearm.'+side,.15+.23*stride+.75*run+.23*swingArm-.085*sign*Math.sin(ph+.28)*stride+.22*air+.50*swim,0,-sign*(.055+.075*stride));
+  // Only wrist bones are authored here; fingers and grip variants belong to
+  // the existing equipment/seat systems and are never replaced by gait.
+  pose('Hand.'+side,-.055-.065*run-.055*swingArm,sign*(.028+.034*swingArm),sign*(breath*.013+.045*swingArm));
  }
- return {height:-.026*stride+.026*Math.cos(ph*2)*stride-.07*impact-.05*slide,tilt:swim*.27,stance,stride};
+ return {height:-.029*stride+compression*lerp(.018,.031,run)-.075*impact-.05*slide,tilt:swim*.27,stance,stride,cadence};
 }
 function animateCharacter(t,moving,running,grounded,dt,flatFloor=null){
  if(!rig)return;

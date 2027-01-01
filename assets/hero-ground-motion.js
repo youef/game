@@ -9,7 +9,7 @@ function create(THREE,bones,modelRoot){
  const v=()=>new V(),q=()=>new Q();
  const legs=['L','R'].map(side=>({
   thigh:bones['Thigh.'+side],shin:bones['Shin.'+side],foot:bones['Foot.'+side],
-  anchor:v(),nom:v(),heel:v(),toe:v(),target:v(),orientation:q(),planted:false,gap:0,stance:false,prior:[q(),q(),q()],corrected:[q(),q(),q()],modified:false
+  anchor:v(),footAxis:v(),pivot:v(),nom:v(),heel:v(),toe:v(),target:v(),orientation:q(),planted:false,gap:0,stance:false,prior:[q(),q(),q()],corrected:[q(),q(),q()],modified:false
  }));
  const hip=v(),knee=v(),ankle=v(),axis=v(),pole=v(),bend=v(),goal=v(),a=v(),b=v(),forward=v(),wp=q(),delta=q(),parent=q();
  let previous=v(),valid=false;
@@ -78,7 +78,7 @@ function create(THREE,bones,modelRoot){
   }
   // A flying phase during sprint must not drag the pelvis into the floor.
   if(Number.isFinite(groundGap)){
-   const shift=clamp(groundGap-.014,-.14,.09);
+   const shift=clamp(groundGap-.014,-.14,idle?.09:.13);
    modelRoot.position.y-=shift;modelRoot.updateWorldMatrix(true,true);
   }
   for(let i=0;i<2;i++){
@@ -92,9 +92,23 @@ function create(THREE,bones,modelRoot){
     if(l.gap<-.018){l.target.copy(l.nom);l.target.y+=clamp(.015-l.gap,0,.18);solve(l)}
     continue;
    }
-   if(!l.planted||Math.hypot(l.anchor.x-l.nom.x,l.anchor.z-l.nom.z)>.30){l.anchor.copy(l.nom);l.planted=true}
-   const weight=idle?.80:clamp(stride,.15,.92);
-   l.target.copy(l.nom);l.target.x=lerp(l.nom.x,l.anchor.x,weight);l.target.z=lerp(l.nom.z,l.anchor.z,weight);
+   const u=((phase/(Math.PI*2)+i*.5)%1+1)%1,f=clamp(u/Math.max(.01,stance),0,1);
+   // Roll through a stationary footprint: support moves from the heel to
+   // the toe while the ankle compensates for changing foot pitch.
+   const p=idle?.5:clamp((f-.16)/.68,0,1),roll=p*p*(3-2*p);
+   l.pivot.copy(l.heel).lerp(l.toe,roll);
+   const capture=()=>{
+    l.footAxis.subVectors(l.toe,l.heel);l.footAxis.y=0;
+    if(l.footAxis.lengthSq()<.0001)l.footAxis.copy(forward);
+    l.footAxis.normalize().multiplyScalar(.244);
+    l.anchor.copy(l.pivot).addScaledVector(l.footAxis,-roll);l.planted=true;
+   };
+   if(!l.planted)capture();
+   l.target.copy(l.anchor).addScaledVector(l.footAxis,roll);
+   if(Math.hypot(l.target.x-l.pivot.x,l.target.z-l.pivot.z)>.30){capture();l.target.copy(l.anchor).addScaledVector(l.footAxis,roll)}
+   const weight=idle?.80:clamp(stride,.15,.985);
+   const adjustX=(l.target.x-l.pivot.x)*weight,adjustZ=(l.target.z-l.pivot.z)*weight;
+   l.target.copy(l.nom);l.target.x+=adjustX;l.target.z+=adjustZ;
    const dx=l.target.x-l.nom.x,dz=l.target.z-l.nom.z;
    const terrainGap=Math.min(l.heel.y-surface(l.heel.x+dx,l.heel.z+dz),l.toe.y-surface(l.toe.x+dx,l.toe.z+dz));
    l.target.y-=clamp(terrainGap-.013,-.23,.23);
