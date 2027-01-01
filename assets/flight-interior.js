@@ -151,6 +151,39 @@
   function batch(geo,m,x,y,z,rx=0,ry=0,rz=0){const key=geo.uuid+'-'+m.uuid;let a=batches.get(key);if(!a){a={geo,m,trans:[]};batches.set(key,a)}q.setFromEuler(new T.Euler(rx,ry,rz));instMatrix.compose(v.set(x,y,z),q,scale);a.trans.push(instMatrix.clone())}
   const armLeg=rounded(.07,.45,.32,.02),legGeo=rounded(.065,.41,.10,.018),seamGeo=rounded(.012,.012,.52,.005),ifeFrame=rounded(.32,.225,.045,.023),ifeGeo=new T.PlaneGeometry(.26,.16),trayGeo=rounded(.34,.20,.025,.018);
   const binGeo=rounded(.64,.34,1.55,.095),binLatch=rounded(.13,.035,.03,.009),wallBottom=new T.BoxGeometry(.13,1.10,28.95),wallTop=new T.BoxGeometry(.13,.54,28.95);
+  // Individual passenger-service units and numbered row plaques. All repeated parts
+  // share geometry/materials; the labels share one atlas and a single draw call.
+  const servicePanelGeo=rounded(.52,.052,.53,.025),plaqueGeo=rounded(.064,.155,.38,.022),ventGeo=new T.CylinderGeometry(.049,.044,.016,12);
+  const lensGeo=new T.CylinderGeometry(.026,.031,.014,12),callGeo=rounded(.052,.018,.047,.009);
+  const serviceMat=mat(0xe5e1d7,.51),ventMat=mat(0x65747e,.53,.14),lensMat=new T.MeshBasicMaterial({color:0xf4e8c8,fog:false}),callMat=new T.MeshBasicMaterial({color:0x75b9bb,fog:false});
+  const labels=[],labelPositions=[],labelUV=[],labelIndices=[],atlasCols=4,atlasRows=16,cellW=128,cellH=64;
+  function label(a,b,c,d,title,subtitle){
+   const i=labels.length,col=i%atlasCols,row=Math.floor(i/atlasCols),u0=(col*cellW+2)/(atlasCols*cellW),u1=((col+1)*cellW-2)/(atlasCols*cellW),v0=1-((row+1)*cellH-2)/(atlasRows*cellH),v1=1-(row*cellH+2)/(atlasRows*cellH),n=labelPositions.length/3;
+   labels.push({title,subtitle,col,row});labelPositions.push(...a,...b,...c,...d);labelUV.push(u0,v0,u1,v0,u1,v1,u0,v1);labelIndices.push(n,n+1,n+2,n,n+2,n+3);
+  }
+  function rowLabel(side,z,row){
+   const x=side*1.016,half=.167,y=5.573,h=.063,l=z-side*half,r=z+side*half;
+   label([x,y-h,l],[x,y-h,r],[x,y+h,r],[x,y+h,l],String(row),side<0?'A · B':'C · D');
+  }
+  function cabinSign(z,front,title,subtitle){
+   const y=5.835,h=.085,w=.32,l=front?w:-w,r=-l;
+   label([l,y-h,z],[r,y-h,z],[r,y+h,z],[l,y+h,z],title,subtitle);
+  }
+  function finishLabels(){
+   let tex=null;
+   if(doc){const canvas=doc.createElement('canvas');canvas.width=atlasCols*cellW;canvas.height=atlasRows*cellH;const g=canvas.getContext('2d');
+    if(g){g.fillStyle='#152932';g.fillRect(0,0,canvas.width,canvas.height);
+     for(const l of labels){const x=l.col*cellW,y=l.row*cellH;g.fillStyle='#263c48';g.fillRect(x+2,y+2,cellW-4,cellH-4);g.strokeStyle='#83babb';g.lineWidth=2;g.strokeRect(x+4,y+4,cellW-8,cellH-8);
+      g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff0cb';g.font='bold '+(/^\d+$/.test(l.title)?'30px':'20px')+' Arial';g.fillText(l.title,x+cellW/2,y+23);g.fillStyle='#d9e8ed';g.font='bold 15px Arial';g.fillText(l.subtitle,x+cellW/2,y+47);
+     }
+     tex=new T.CanvasTexture(canvas);tex.encoding=T.sRGBEncoding;
+    }
+   }
+   if(!tex)return; // the physical plaques and panels remain when canvas is unavailable
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(labelPositions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(labelUV,2));geo.setIndex(labelIndices);geo.computeVertexNormals();geo.computeBoundingSphere();
+   const o=mesh(cabin,geo,new T.MeshBasicMaterial({map:tex,fog:false,polygonOffset:true,polygonOffsetFactor:-1}),0,0,0);o.name='Bilingual passenger row and cabin signs';o.userData.labels=labels.map(l=>[l.title,l.subtitle]);o.receiveShadow=false;
+  }
+
   for(const side of [-1,1]){
    const x=side*1.79;
    box(cabin,.13,1.10,29.0,warm,x,4.055,-.7);box(cabin,.13,.54,29.0,warm,x,5.74,-.7);
@@ -161,6 +194,12 @@
     batch(glassGeo,windowGlass,side*1.802,4.92,z,0,side*Math.PI/2);
     batch(binGeo,shell,side*1.40,5.68,z);batch(binLatch,trim,side*1.07,5.57,z);
     if(Math.abs(z-.4)<.1||Math.abs(z+14)<.1)continue;
+    const row=11+Math.round((13.2-z)/1.6);
+    batch(plaqueGeo,graphite,side*1.05,5.573,z);rowLabel(side,z,row);
+    batch(servicePanelGeo,serviceMat,side*1.38,5.478,z);
+    for(const dz of [-.125,.125]){batch(ventGeo,ventMat,side*1.51,5.440,z+dz);batch(lensGeo,lensMat,side*1.28,5.440,z+dz);}
+    batch(callGeo,callMat,side*1.40,5.438,z);
+
     for(const sx of [side*.68,side*1.22]){
      batch(cushionGeo,fabric,sx,TOP-.0725,z-.025);
      if(!(side<0&&sx<-1&&Math.abs(z-8.4)<.05)){
@@ -177,7 +216,8 @@
     }
    }
   }
-  for(const a of batches.values()){const o=new T.InstancedMesh(a.geo,a.m,a.trans.length);a.trans.forEach((m,i)=>o.setMatrixAt(i,m));o.instanceMatrix.needsUpdate=true;o.frustumCulled=false;o.receiveShadow=true;cabin.add(o)}
+  cabinSign(14.174,true,'المقصورة','CABIN');cabinSign(-15.132,false,'أهلاً بكم','WELCOME');finishLabels();
+  for(const a of batches.values()){const o=new T.InstancedMesh(a.geo,a.m,a.trans.length);if(a.geo===servicePanelGeo)o.name='Passenger overhead service panels';else if(a.geo===plaqueGeo)o.name='Passenger row plaque frames';else if(a.geo===ventGeo)o.name='Passenger overhead air vents';else if(a.geo===lensGeo)o.name='Passenger overhead reading light lenses';else if(a.geo===callGeo)o.name='Passenger overhead call buttons';a.trans.forEach((m,i)=>o.setMatrixAt(i,m));o.instanceMatrix.needsUpdate=true;o.frustumCulled=false;o.receiveShadow=true;cabin.add(o)}
   // Dedicated seat 14A with an independently moving upholstered back, a fold-down tray and live seatback screen.
   const passengerSeat=new T.Group();passengerSeat.name='Reclining passenger seat 14A';passengerSeat.position.set(-1.22,4.025,8.095);cabin.add(passengerSeat);
   mesh(passengerSeat,backGeo,fabric,0,.355,-.005);mesh(passengerSeat,shellGeo,plastic,0,.335,-.09);mesh(passengerSeat,headGeo,headrest,0,.855,-.045);
