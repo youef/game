@@ -112,7 +112,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1"></script>
-<script src="./assets/vehicle-wheel-motion.js?v=wheel1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=crew31-vessel1"></script><script src="./assets/last-position.js?v=position31"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11-cc0"></script><script src="./assets/wardrobe.js?v=drape1-cc0"></script><script src="./assets/atelier.js?v=detail12-cc0"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/vehicle-wheel-motion.js?v=wheel1"></script><script src="./assets/road-traffic.js?v=traffic1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=crew31-vessel1"></script><script src="./assets/last-position.js?v=position31"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11-cc0"></script><script src="./assets/wardrobe.js?v=drape1-cc0"></script><script src="./assets/atelier.js?v=detail12-cc0"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1-cc0"></script><script src="./assets/survival.js?v=airport35-pro1-buildcc0"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1-adaptive1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17-premium1"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <script src="./assets/residents.js?v=cabin32-crowd2"></script>
@@ -1923,21 +1923,20 @@ function mkVeh(p,x,z,th,ai,instanceId){const modelId=p===gmcP?'gmc':p===nisP?'ni
 const vOff=V=>V.modelId==="trail-bike"?[.61,-.62]:V.big?[1.9,-1.9]:[1.5,-1.5],vRad=V=>V.modelId==="trail-bike"?.24:V.big?1.4:1.2;
 function resolveV(p,rad,self){let hit=false;for(const V of VEH){if(V===self||V.remoteBusy)continue;const s=Math.sin(V.th),c=Math.cos(V.th),R=vRad(V)+rad;for(const o of vOff(V)){const dx=p.x-(V.x+s*o),dz=p.z-(V.z+c*o);if(dx>R||dx<-R||dz>R||dz<-R)continue;const d=Math.hypot(dx,dz);if(d<R){const k=(R-d)/(d||1e-3);p.x+=dx*k;p.z+=dz*k;hit=true}}}return hit}
 function aiStep(dt){
- for(const V of VEH){
-  const a=V.ai;if(!a||V.remoteBusy)continue;
+ const traffic=window.FrontierRoadTraffic,fleet=traffic.snapshot(VEH,vRad,vOff);
+ for(const info of fleet){
+  const V=info.v,a=V.ai;if(!a)continue;
   const rd=a.Rd,nearEnd=Math.min(a.s,rd.len-a.s);
   const approach=pointAt(rd,a.s+a.d*10);
   const crossing=slowZones.some(j=>Math.abs(j.x-approach.x)<j.r+4&&Math.abs(j.z-approach.z)<j.r+4);
-  const target=Math.min(a.v,crossing?6:18,2+nearEnd*.7);
-  a.speed=lerp(a.speed??target,target,1-Math.exp(-dt*3));
-  a.s=clamp(a.s+a.d*a.speed*dt,0,rd.len);
-  if(a.s>=rd.len||a.s<=0)a.d=-a.d;
-  const p=pointAt(rd,a.s),q=pointAt(rd,a.s+a.d*3),b=pointAt(rd,a.s-a.d*3);
-  const fx=q.x-b.x,fz=q.z-b.z,len=Math.hypot(fx,fz)||1;
-  // Ease toward the centre for the turnaround instead of jumping across lanes.
-  const offset=(rd.kind==='highway'?7.8:rd.kind==='urban'?3.9:2.7)*sst(0,12,nearEnd);
+  const cruise=Math.min(a.v,crossing?6:18,2+nearEnd*.7);
+  const at=traffic.pose(a,pointAt);
+  const guide=traffic.guidance(info,at,fleet,cruise),move=traffic.advance(a.speed,guide,dt);
+  a.speed=move.speed;a.s=clamp(a.s+a.d*move.travel,0,rd.len);
+  if((a.s>=rd.len&&a.d>0)||(a.s<=0&&a.d<0))a.d=-a.d;
+  const p=traffic.pose(a,pointAt);
   const oldX=V.x,oldZ=V.z,oldTh=V.th;
-  V.x=p.x-fz/len*offset;V.z=p.z+fx/len*offset;V.th=Math.atan2(fx,fz);if(AIRPORT.protectFence(V,vRad(V)+Math.max(...vOff(V).map(Math.abs)),{x:oldX,z:oldZ})){V.x=oldX;V.z=oldZ;a.d=-a.d;a.speed=0;}place(V.g,V.x,V.z,V.th);window.FrontierWheelMotion?.motion(V.g,V.x-oldX,V.z-oldZ,oldTh,V.th,dt);
+  V.x=p.x;V.z=p.z;V.th=p.th;if(AIRPORT.protectFence(V,vRad(V)+Math.max(...vOff(V).map(Math.abs)),{x:oldX,z:oldZ})){V.x=oldX;V.z=oldZ;a.d=-a.d;a.speed=0;}place(V.g,V.x,V.z,V.th);window.FrontierWheelMotion?.motion(V.g,V.x-oldX,V.z-oldZ,oldTh,V.th,dt);
   if(dt>0&&!S.car&&!S.dead)combat.car(V,V.x,V.g.position.y,V.z,V.th,Math.min(a.speed,Math.hypot(V.x-oldX,V.z-oldZ)/dt),V.big);
  }
 }
@@ -1947,7 +1946,7 @@ const trailBike=mkVeh(window.createTrailBike(THREE),spawnX+3,spawnZ+2,.38,null,"
 trailBike.wheels=["front-rim","rear-rim"].map(n=>trailBike.g.getObjectByName(n));trailBike.crank=trailBike.g.getObjectByName("crank");trailBike.fork=trailBike.g.getObjectByName("steering");
 trailBike.pedals=["left-pedal","right-pedal"].map(n=>trailBike.g.getObjectByName(n));
 mkVeh(gmcP,PARK.x,PARK.z,PARK.th);
-[[0,1],[0,-1],[2,1],[1,1],[3,-1],[4,1],[4,-1],[5,1],[6,-1],[6,1],[7,1],[8,-1],[9,1],[10,-1],[12,1]].forEach(([ri,d],n)=>{const Rd=roads[ri];if(!Rd)return;const a={Rd,s:Rd.len*(.2+.25*n)%Rd.len,d,v:9+n%3*2};const p=pointAt(Rd,a.s);mkVeh(n%2?gmcP:nisP,p.x,p.z,0,a)});
+[[0,1],[0,-1],[2,1],[1,1],[3,-1],[4,1],[4,-1],[5,1],[6,-1],[6,1],[7,1],[8,-1],[9,1],[10,-1],[12,1]].forEach(([ri,d],n)=>{const Rd=roads[ri];if(!Rd)return;const a={Rd,s:Rd.len*(.2+.25*n)%Rd.len,d,v:9+n%3*2,speed:0};const p=window.FrontierRoadTraffic.pose(a,pointAt);mkVeh(n%2?gmcP:nisP,p.x,p.z,p.th,a)});
 // ======== particles (fire / smoke) ========
 const spc=document.createElement('canvas');spc.width=spc.height=64;{const x=spc.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}
 const sprite=new THREE.CanvasTexture(spc),PSC={value:600};
