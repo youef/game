@@ -761,7 +761,8 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   save();render();preview();
  }
  ui.onclick=e=>{const b=e.target.closest('button');if(b)action(b.dataset.a)};
- window.addEventListener('keydown',e=>{if(e.repeat||!active()||e.target.matches('input,textarea,select'))return;
+ window.addEventListener('keydown',e=>{if(e.repeat||!active()||e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])'))return;
+  if((e.code==='Space'||e.code==='Enter')&&e.target?.closest?.('button,a[href],[role=button]')&&e.target.matches?.(':focus-visible'))return;
   if(/^Digit[1-7]$/.test(e.code)){const id=state.owned[Number(e.code.slice(-1))-1];if(id){e.preventDefault();action('tool-'+id)}return}
   const a={KeyB:'menu',KeyF:'use',KeyR:kind&&'rotate',Enter:kind&&'place',Escape:kind?'cancel':panel?'menu':''}[e.code];if(a){e.preventDefault();e.stopImmediatePropagation();action(a)}},true);
  function local(p,x,z){const a=p.r*Math.PI/2,c=Math.cos(a),s=Math.sin(a),dx=x-p.x,dz=z-p.z;return [dx*c-dz*s,dx*s+dz*c]}

@@ -145,7 +145,7 @@ window.createDesertQuests=function(api){
     state.cool[n.id]=Date.now()+180000;n.obj.visible=false;nearby=null;save();advance();
   }
   button.onclick=use;
-  addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat)use()});
+  addEventListener('keydown',e=>{if(window.frontierPlaying&&e.code==='KeyH'&&!e.repeat&&!(e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])')))use()});
   function step(dt,tm){
     if(S.paused)return;
     if(S.car){

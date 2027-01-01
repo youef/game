@@ -354,7 +354,7 @@
    for(const [g,a] of npcAnimations){const q=(now-a.start)/a.duration;if(q>=1||!g.parent||!g.visible){npcAnimations.delete(g);continue}if(!g.userData.encounter&&g.userData.rotate)pose(a.kind,q,(name,x,y,z)=>g.userData.rotate(name,x,y,z))}
    for(const [id,a] of animations)if(now-a.start>a.duration+200)animations.delete(id);
   }
-  window.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])'))return;
+  window.addEventListener('keydown',e=>{if(e.repeat||e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])'))return;
    const fn={KeyU:collect,KeyT:throwBall,KeyK:buildSnowman}[e.code];if(fn&&fn())e.preventDefault();
   });
   return {step,receive,peerPose,clearRemote,collect,throwBall,buildSnowman,get inventory(){return inventory},root};

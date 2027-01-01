@@ -508,7 +508,7 @@
    }
    prompt.onclick=activate;
    addEventListener('keydown',e=>{
-    if(e.code==='KeyE'&&!e.repeat&&available()){e.stopImmediatePropagation();activate()}
+    if(e.code==='KeyE'&&!e.repeat&&!(e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])'))&&available()){e.preventDefault();e.stopImmediatePropagation();activate()}
    },true);
    function step(dt,t){
     const playing=window.frontierPlaying&&!S.paused;

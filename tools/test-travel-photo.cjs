@@ -35,7 +35,7 @@ const original=album.read()[0];store.set(KEY,JSON.stringify({v:1,photos:[origina
 store.set(KEY,'not-json');assert.equal(album.read(),null);assert(!album.request());
 const world=fs.readFileSync(path.join(root,'world.html'),'utf8'),flight=fs.readFileSync(path.join(root,'assets/airport.js'),'utf8');
 assert(world.includes('travel-photo.js?v=album1'));assert.equal((world.match(/expedition\.render\(R\);travelPhoto\?\.afterRender\(\)/g)||[]).length,2);
-assert(!world.includes('preserveDrawingBuffer:true'));assert(world.includes('travelPhoto.render(body'));assert(world.includes("e.code==='KeyK'&&!e.repeat"));assert(world.includes('photo:()=>travelPhoto?.request()'));assert(world.includes("flight?.active?'plane':aboard?'ship':S.car?'car'"));
+assert(!world.includes('preserveDrawingBuffer:true'));assert(world.includes('travelPhoto.render(body'));assert(world.includes("e.code==='KeyO'&&!e.repeat"));assert(world.includes('photo:()=>travelPhoto?.request()'));assert(world.includes("flight?.active?'plane':aboard?'ship':S.car?'car'"));
 assert(flight.includes("if(c.photo)addOption('flightCameraGrid','photo'"));assert(flight.includes('closeComfort();c.photo()'));
 for(const m of world.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new vm.Script(m[1]);
 console.log('PASS next-frame copy, mobile 960px JPEG budget, flight/ship context, quality fallback, debounce, cancel, full and quota handling, restored album, two-step deletion, download, bilingual UI, both actual rendering entry points and no preserved GPU buffer');
