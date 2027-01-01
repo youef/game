@@ -255,7 +255,7 @@
    shell.innerHTML=`<div class="df-backdrop"></div>
     <header class="df-top"><div class="df-logo">${mark}<div><strong>${t('مغامرة البر','Desert Frontier')}</strong><small dir="ltr">DESERT FRONTIER <i></i> OPEN WORLD</small></div></div>
      <div class="df-top-tag"><i></i>${t('عالم مفتوح · استكشف بطريقتك','OPEN WORLD · YOUR ADVENTURE')}</div>
-     <div class="df-tools"><button id="flTheme" type="button"></button><button id="flLang" type="button" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" type="button" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button></div></header>
+     <div class="df-tools"><button id="flTheme" type="button"></button><button id="flLang" type="button" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" type="button" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button><button type="button" id="flGarage" title="${t('كراج السيارات','Vehicle Garage')}" aria-label="${t('كراج السيارات','Vehicle Garage')}">${icon('garage')}<span>${t('كراج السيارات','Vehicle Garage')}</span></button></div></header>
     <section id="flModel" class="df-model" aria-label="${t('معاينة الشخصية','Explorer preview')}"><div class="df-platform" aria-hidden="true"></div><div id="flPortrait" role="img"></div><div id="flStudioFallback" hidden>${t('معاينة ثابتة · خيارات التخصيص فعّالة','Artwork only · customization remains available')}</div></section>
     <div class="df-preview-info"><span id="flPreviewState" aria-live="polite">${t('صورة الشخصية','ARTWORK')}</span><b id="flPreviewName"></b><small id="flPreviewHint"></small></div>
     <div class="df-inspect df-cycle-nav" role="group" aria-label="${t('تبديل الشخصية','Switch explorer')}">
@@ -275,7 +275,6 @@
      <div class="df-regions"><div class="df-section-title"><strong>${t('وجهات للاستكشاف','Explore the world')}</strong><span>${t('داخل اللعبة','IN GAME')}</span></div><ul>${regions.map(([glyph,name,desc])=>`<li><i>${icon(glyph)}</i><div><b>${name}</b><small>${desc}</small></div></li>`).join('')}</ul></div>
      <button type="button" class="df-name" id="flAccount">${icon('person')}<div><span></span><strong id="flName" dir="auto"></strong></div>${icon('back')}</button>
      <button type="button" id="flServer">${icon('server')}<span><small>${t('غرفة اللعب','PLAY ROOM')}</small><b>${serverName(room)}</b></span>${icon('back')}</button>
-     <button type="button" id="flGarage">${icon('garage')}<span>${t('كراج السيارات','Vehicle Garage')}</span></button>
      <div id="flLaunchState" class="df-launch-status" role="status"><i></i><span>${game?t('العودة إلى عالمك','RETURN TO YOUR WORLD'):t('يبدأ الاتصال عند الدخول','CONNECT ON ENTRY')}</span></div>
      <button type="button" class="df-gold" id="flPlay"><span>${game?t('متابعة اللعب','RESUME'):t('ابدأ اللعب','PLAY')}</span>${icon('play')}</button>
      <span id="flNote" role="alert"></span>
@@ -283,7 +282,7 @@
     <div class="df-overlay" hidden><section class="df-panel" role="dialog" aria-modal="true" aria-labelledby="dfTitle"></section></div>`;
    shell.hidden=false;theme();choose(id);if(!preview)artwork();
    window.frontierLoad(0);
-   window.FrontierLand.account(q('flAccount'),name=>{nick=name});
+   window.FrontierLand.account(q('flAccount'),name=>{nick=name;const signedIn=!!window.FrontierLand.uid;const card=q('flAccount');if(card)card.hidden=signedIn;shell.classList.toggle('account-signed-in',signedIn)});
    q('flInspect').onclick=()=>{previewBlocked=false;inspect()};
    q('flPrevious').onclick=()=>cycle(-1);q('flNext').onclick=()=>cycle(1);
    q('flStyle').onclick=()=>customize();

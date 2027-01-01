@@ -182,3 +182,33 @@ body #gameMenu.tuning-open{width:min(1180px,calc(100vw - 24px - env(safe-area-in
    Preserve the supplied Vigo model's visible attribution link. */
 :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse .vg-hero-over h3{display:none!important}
 :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse:not([data-selected-vehicle=gulf-hilux-vigo]) .vg-hero-over small{display:none!important}
+
+/* One workshop from edge to edge. The camera renders behind every control;
+   translucent editor and picker replace separate opaque model/panel boxes. */
+#frontierLobby .df-panel.df-garage-panel .df-garage-body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#10191f}
+#frontierLobby .df-overlay .df-panel.df-garage-panel{border:0!important;border-radius:0!important}
+.vg-studio.vg-stage-ready .vg-full-stage{border-radius:0!important;box-shadow:none!important;background:#18232a}
+.vg-studio.vg-stage-ready .vg-full-stage .vg-preview-img{position:absolute;inset:10% auto auto var(--vg-fit-left,0px);width:var(--vg-fit-width,100%);height:76%;object-fit:contain}
+.vg-studio.vg-stage-ready .vg-hero{border:0!important;border-radius:0!important;box-shadow:none!important}
+.vg-studio.vg-stage-ready .vg-header{border:0!important;border-radius:0;padding:7px 10px 5px;background:linear-gradient(180deg,rgba(9,20,27,.52),rgba(10,20,27,.04));text-shadow:0 1px 5px #000b}
+.vg-studio.vg-stage-ready .vg-details{padding-inline:9px;border-radius:0;background:linear-gradient(0deg,rgba(8,15,21,.32),rgba(8,15,21,0));color:#fff}
+.vg-studio.vg-stage-ready.vg-browse .vg-rail.vg-picker{margin-bottom:6px;background:linear-gradient(145deg,rgba(81,111,123,.46),rgba(13,29,40,.67));border:1px solid #d2e1e45f;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff28,0 5px 18px #0004}
+.vg-studio.vg-stage-ready .vg-controls{margin:0 8px 7px 0;padding:9px;background:linear-gradient(145deg,rgba(19,35,46,.76),rgba(9,22,31,.83));border:1px solid #d1e2e42e;border-radius:13px;box-shadow:inset 0 1px 0 #ffffff22,0 5px 18px #0004;color:#fff}
+.vg-studio.vg-stage-ready .vg-group{background:rgba(15,30,41,.36);border:1px solid #c8dadf3e;color:#f4f7f9}
+.vg-studio.vg-stage-ready .vg-group legend,.vg-studio.vg-stage-ready .vg-control-head strong{color:#fff0cd;text-shadow:0 1px 5px #0009}
+.vg-studio.vg-stage-ready .vg-note,.vg-studio.vg-stage-ready .vg-control-head small,.vg-studio.vg-stage-ready .vg-custom,.vg-studio.vg-stage-ready .vg-range-label,.vg-studio.vg-stage-ready .vg-letter{color:#e9f1f4;text-shadow:0 1px 4px #0007}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-picker .vg-cycle,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-top-actions button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-segments button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-secondary,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{background:linear-gradient(150deg,rgba(100,136,151,.39),rgba(13,28,39,.59));border-color:#d1e0e253;color:#f7fafb;box-shadow:inset 0 1px 0 #ffffff1f;text-shadow:0 1px 4px #0006}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[aria-pressed=true],:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button[aria-pressed=true],:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card[aria-pressed=true],:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-edit-button[aria-pressed=true],:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button[aria-pressed=true]{background:linear-gradient(145deg,rgba(190,153,88,.55),rgba(79,62,40,.62));color:#ffe6ad;border-color:#f0ca88ad}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions .vg-primary{background:linear-gradient(135deg,rgba(255,241,199,.95),rgba(226,167,86,.9));color:#14222b;border-color:#fff0c2b6;text-shadow:none;box-shadow:inset 0 1px 0 #fff9,0 4px 12px #0003}
+.vg-studio.vg-stage-ready .vg-camera{background:rgba(16,31,42,.45);border:1px solid #dadfdc4a;box-shadow:inset 0 1px 0 #ffffff26,0 3px 12px #0004;border-radius:9px}
+.vg-studio.vg-stage-ready .vg-hero-over small a{color:#fff1be}
+.vg-studio.vg-stage-ready.vg-edit .vg-hero-over h3{font-size:clamp(14px,1.7vw,22px);color:#fff4d9}
+.vg-studio .vg-letter input{background:rgba(9,24,36,.48);border-color:#d5e0e45c;color:#fff}
+.vg-studio .vg-color{background:#15263197;border-color:#e5edf092}
+@media(max-height:500px) and (orientation:landscape){.vg-studio.vg-stage-ready .vg-header{padding:4px 7px 3px}.vg-studio.vg-stage-ready .vg-controls{margin:0 5px 4px 0;padding:5px}.vg-studio.vg-stage-ready.vg-browse .vg-rail.vg-picker{margin-bottom:4px}.vg-studio.vg-stage-ready .vg-details{padding-inline:7px}.vg-studio.vg-stage-ready.vg-edit .vg-hero-over h3{font-size:14px}}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){.vg-studio.vg-stage-ready .vg-controls{margin:0 7px 7px}.vg-studio.vg-stage-ready .vg-header{padding:5px 6px}.vg-studio.vg-stage-ready.vg-browse .vg-rail.vg-picker{width:calc(100% - 12px)}}
+/* Gold remains the primary action, with translucent reflective finish. */
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-top-actions .vg-launch-button{background:linear-gradient(145deg,rgba(255,239,194,.9),rgba(218,160,75,.74));color:#14222b;border-color:#fff0c2bd;box-shadow:inset 0 1px 0 #fff8,0 4px 12px #0003;text-shadow:none}
+/* Only two camera presets remain, so each can have a comfortable hit area. */
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{min-width:52px;min-height:38px;font-size:12px;padding:4px 8px}
+@media(max-height:500px) and (orientation:landscape){:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{min-width:46px;min-height:34px;font-size:11px;padding:3px 6px}}
