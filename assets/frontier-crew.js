@@ -18,7 +18,7 @@
   travel:{ar:'مسافر أنيق',en:'Weekend traveler',accent:0x807b71,shirt:0xd8c7b1,shorts:0x3b5366,sleeves:true,pants:true,bottom:'denim',fabric:'twill'},
   formal:{ar:'زي الضيافة',en:'Civilian hospitality',accent:0xb4a16e,shirt:0xf1efe5,shorts:0x24364a,sleeves:true,pants:true,bottom:'cargo',fabric:'cotton'},
   workwear:{ar:'زي العمل الميداني',en:'Everyday workwear',accent:0x6b6c51,shirt:0x546253,shorts:0x3e4542,sleeves:true,pants:true,bottom:'cargo',fabric:'twill',vest:true},
-  qafarstreet:{ar:'قفار ستريت',en:'QAFAR Street',shirt:0x232326,shorts:0x252a30,bottom:'denim',pants:true,headwear:'qafarcap',fabric:'twill'},
+  qafarstreet:{ar:'قفار ستريت',en:'QAFAR Street',top:'qafartee',shirt:0x232326,shorts:0x252a30,bottom:'qafarjeans',pants:true,headwear:'qafarcap',fabric:'twill'},
   saudiunder:{ar:'الزي السعودي الداخلي',en:'Saudi underlayers',top:'undershirt',shirt:0xf8f6ef,shorts:0xf8f6ef,bottom:'sirwal',pants:true,headwear:'off'},
   winterwool:{ar:'الصوف الشتوي',en:'Winter wool',accent:0x55616b,shirt:0xadb9bc,shorts:0x333e4b,sleeves:true,pants:true,bottom:'denim',fabric:'wool',scarf:true}
  };
@@ -696,9 +696,10 @@
   const scarf=customGhutra?'yusuf-ghutra.glb':look.drape==='classic'?'shemagh.glb':'shemagh-'+look.drape+'.glb';
   const headwear=scarfed?scarf:look.headwear==='qafarcap'?'yusuf-qafar-cap.glb':look.headwear==='taqiyah'?'yusuf-taqiyah.glb':null;
   const inner=yusuf&&look.top==='thobe';
+  const fittedPack=yusuf&&!inner&&!scarfed&&['qafartee','tee','long'].includes(look.top)&&look.outer!=='field';
   // Underlayers are real rigged geometry but are not drawn through an opaque
   // moving thobe. They can also be selected as standalone white garments.
-  const files=[hair,yusuf&&look.top==='thobe'?'yusuf-thobe.glb':W.catalog.top[look.top][2],inner?null:W.catalog.bottom[look.bottom][2],headwear,inner?'yusuf-undershirt.glb':null,inner?'yusuf-sirwal.glb':null,yusuf&&scarfed?'yusuf-taqiyah.glb':null];
+  const files=[hair,yusuf&&look.top==='thobe'?'yusuf-thobe.glb':W.catalog.top[look.top][2],inner?null:W.catalog.bottom[look.bottom][2],headwear,inner?'yusuf-undershirt.glb':null,inner?'yusuf-sirwal.glb':null,yusuf&&scarfed?'yusuf-taqiyah.glb':null,fittedPack?'yusuf-qafar-fitted-backpack.glb':null];
   const [design,...options]=await Promise.all([prepare(p),...files.map(file=>file&&accessory(file))]);
   if(!actors.has(root)||a.request!==request)return false;
   const pieces={};
@@ -724,7 +725,7 @@
     pieces[name]={...layer,material:layer.white};
    }else pieces[name]=layer;
   });
-  if(design.shirt)for(const [i,slot] of [[4,'underTop'],[5,'underBottom'],[6,'taqiyah']])options[i]?.forEach((layer,j)=>pieces[slot+j]={...layer,slot});
+  if(design.shirt)for(const [i,slot] of [[4,'underTop'],[5,'underBottom'],[6,'taqiyah'],[7,'pack']])options[i]?.forEach((layer,j)=>pieces[slot+j]={...layer,slot});
   const signature=files.map((file,i)=>options[i]?file:'').join('/')+':'+look.headwear;
   if(a.design!==design||a.signature!==signature){
    mount(root,a,design,pieces);a.signature=signature;
@@ -737,6 +738,7 @@
   a.covered=!!v.Shemagh;
   a.headwear=a.covered||!!v.headwear0;
   a.underwear=look.top==='undershirt';
+  a.street=look.top==='qafartee';a.customPack=!!v.pack0;a.packWanted=look.pack!=='off';
   // Control visibility after every dress call, including repeated tint changes.
   for(const [name,m] of Object.entries(v)){
    if(/^under(?:Top|Bottom)/.test(name))m.visible=!a.thobe;
@@ -745,7 +747,7 @@
    // during all eight drape movements. Standalone taqiyah renders both.
    if(/^taqiyah/.test(name))m.visible=m.material.name==='SaudiWhiteSeam';
   }
-  if(a.underwear){for(const key of ['harness','straps','webbing','vest'])if(v[key])v[key].visible=false;if(v.sleeves)v.sleeves.visible=true}
+  if(a.underwear||a.street){for(const key of ['harness','straps','webbing','vest'])if(v[key])v[key].visible=false;if(v.sleeves)v.sleeves.visible=true}
   if(v.pen)v.pen.visible=a.thobe;if(v.collar){v.collar.visible=a.thobe;v.collar.material.color.set(look.shirt).convertSRGBToLinear();window.FrontierAtelier.finishFabric?.(v.collar.material,'cotton')}
   if(a.thobe){
    for(const name of ['shorts','legs','trousers','waist','trim','cargo','straps','sash']){
@@ -774,8 +776,13 @@
    piece.material.metalness=.12+level*.13;
    piece.material.roughness=.72-level*.08;
   }
-  v.bag.visible=v.rank.visible=!g.chute&&!a.thobe&&!a.covered&&!a.underwear;
-  if(a.covered||a.underwear){
+  const bagShown=a.packWanted!==false&&!g.chute&&!a.thobe&&!a.covered&&!a.underwear;
+  v.bag.visible=v.rank.visible=bagShown&&!a.customPack;
+  // The fitted bag follows Body rather than either swinging arm. Remove it
+  // while sitting/resting (the player keeps all inventory capacity).
+  for(const [key,mesh] of Object.entries(v))if(/^pack\d+$/.test(key))mesh.visible=bagShown&&!a.rest;
+  if(a.customPack||a.packWanted===false){if(v.harness)v.harness.visible=false;if(v.straps)v.straps.visible=false}
+  if(a.covered||a.underwear||a.street){
    if(v.harness)v.harness.visible=false;
    if(v.straps)v.straps.visible=false;
   }

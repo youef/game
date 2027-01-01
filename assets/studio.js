@@ -83,13 +83,14 @@
     +(covered?'<p>'+t('يخفي غطاء الرأس الخوذة والحقيبة مع بقاء الحماية وسعة التخزين.','Headwear hides the helmet and backpack. Protection and capacity stay the same.')+'</p>':
       thobe?'<p>'+t('تختفي الحقيبة مع الثوب وتبقى سعتها كما هي.','The thobe hides the backpack without changing capacity.')+'</p>':'')
     +(id==='yusuf'&&thobe?'<p>'+t('تحت الثوب فنيلة وسروال قطني أبيض، بدون تداخل مع القماش.','White cotton undershirt and sirwal are fitted under the thobe without overlap.')+'</p>':'')
-    +choice('top',t('اللباس','Garment'))+(draft.top==='undershirt'?'':paint('shirt',thobe?t('لون الثوب','Thobe color'):t('لون القماش','Fabric color')));
+    +choice('top',t('اللباس','Garment'))+(['undershirt','qafartee'].includes(draft.top)?'':paint('shirt',thobe?t('لون الثوب','Thobe color'):t('لون القماش','Fabric color')));
    const shoes=paint('shoes',t('لون الحذاء','Shoes'));
    if(thobe)return main+shoes;
-   return main+choice('fabric',t('النقشة','Pattern'))
+   return main+(draft.top==='qafartee'?'':choice('fabric',t('النقشة','Pattern')))
     +(external?'':choice('outer',t('السترة','Vest')))
     +((!external&&draft.outer==='field')||draft.bottom==='shorts'?paint('accent',t('السترة والحواف','Vest & trim')):'')
-    +choice('bottom',t('القطعة السفلية','Bottoms'))+(draft.bottom==='sirwal'?'':paint('pants',t('لون البنطال','Bottom color')))
+    +choice('bottom',t('القطعة السفلية','Bottoms'))+(['sirwal','qafarjeans'].includes(draft.bottom)?'':paint('pants',t('لون البنطال','Bottom color')))
+    +(id==='yusuf'&&!covered&&draft.top!=='undershirt'?choice('pack',t('حقيبة الظهر','Backpack')):'')
     +(covered?'':choice('scarf',t('إكسسوارات','Accessories'))+(draft.scarf==='on'?paint('neck',t('لون الوشاح','Scarf color')):''))
     +shoes;
   }
@@ -173,7 +174,9 @@
      else if(key==='top'&&value==='thobe'&&draft.top!=='thobe'){
       draft.top=value;draft.shirt='#f8f6ef';
      }
+     else if(key==='top'&&value==='qafartee'){draft.top=value;draft.shirt='#232326';draft.outer='off';draft.scarf='off'}
      else if(key==='top'&&value==='undershirt'){draft.top=value;draft.shirt='#f8f6ef';draft.outer='off';draft.scarf='off'}
+     else if(key==='bottom'&&value==='qafarjeans'){draft.bottom=value;draft.pants='#252a30'}
      else if(key==='bottom'&&value==='sirwal'){draft.bottom=value;draft.pants='#f8f6ef'}
      else draft[key]=value;
      if(key==='drape'&&draft.headwear!=='shemagh'&&draft.headwear!=='ghutra')draft.headwear='shemagh';

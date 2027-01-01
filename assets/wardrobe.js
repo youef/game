@@ -8,7 +8,7 @@
   top:{
    thobe:['ثوب سعودي','Saudi thobe','thobe.glb'],
    tee:['قميص قصير','T-shirt'],long:['كم طويل','Long sleeve'],
-   summit:['جاكيت بسحّاب','Trail jacket','summit.glb'],undershirt:['فنيلة سعودية بيضاء','White Saudi undershirt','yusuf-undershirt.glb']
+   summit:['جاكيت بسحّاب','Trail jacket','summit.glb'],undershirt:['فنيلة سعودية بيضاء','White Saudi undershirt','yusuf-undershirt.glb'],qafartee:['تيشيرت قفار ستريت','QAFAR Street tee','yusuf-qafar-street-tee.glb']
   },
   headwear:{off:['بدون','None'],shemagh:['شماغ أحمر وعقال','Red shemagh & agal'],ghutra:['غترة بيضاء وعقال','White ghutra & agal'],taqiyah:['طاقية بيضاء','White taqiyah'],qafarcap:['كاب قفار','QAFAR cap']},
   drape:{
@@ -17,11 +17,12 @@
    falcon:['الصقر','Falcon'],royal:['الملكية','Royal']
   },
   outer:{off:['بدون','None'],field:['سترة جيوب','Field vest']},
-  bottom:{shorts:['شورت','Shorts'],cargo:['كارغو','Cargo'],denim:['جينز','Jeans'],sirwal:['سروال سعودي أبيض','White Saudi sirwal','yusuf-sirwal.glb']},
+  bottom:{shorts:['شورت','Shorts'],cargo:['كارغو','Cargo'],denim:['جينز','Jeans'],sirwal:['سروال سعودي أبيض','White Saudi sirwal','yusuf-sirwal.glb'],qafarjeans:['جينز قفار ستريت','QAFAR Street denim','yusuf-qafar-street-jeans.glb']},
   fabric:{cotton:['قطن','Cotton'],twill:['نسيج قطري','Twill'],wool:['صوف متعرج','Herringbone wool'],check:['مربعات','Plaid'],camo:['تمويه','Camo'],stripe:['مخطط','Stripes']},
-  scarf:{off:['بدون','None'],on:['وشاح','Scarf']}
+  scarf:{off:['بدون','None'],on:['وشاح','Scarf']},
+  pack:{on:['مع الحقيبة','Backpack on'],off:['بدون حقيبة','Backpack off']}
  };
- const yusufOnly=new Set(['undershirt','sirwal','taqiyah','qafarcap','qafarstreet','saudiunder']);
+ const yusufOnly=new Set(['undershirt','sirwal','taqiyah','qafarcap','qafarstreet','saudiunder','qafartee','qafarjeans']);
  const allowed=(id,value)=>id==='yusuf'||!yusufOnly.has(value);
  function choices(id,key,values=catalog[key]){return Object.fromEntries(Object.entries(values).filter(([k])=>allowed(id,k)))}
  const defaultHair={rakan:'sweep',nawaf:'knot',mazin:'curls',yusuf:'fade'};
@@ -35,7 +36,7 @@
   return {base,hair:custom?'bare':defaultHair[p.id],hairColor:custom?'#181313':'#302018',skin:'',iris:'',
    top:look.top||(look.thobe?'thobe':look.sleeves?'long':'tee'),headwear:look.headwear||'off',
    drape:custom?'daily':'classic',bottom:look.bottom||(custom?'sirwal':look.pants?'cargo':'shorts'),outer:look.vest?'field':'off',
-   fabric:look.fabric||'cotton',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
+   fabric:look.fabric||'cotton',pack:'on',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
    shirt:hex(look.shirt),accent:hex(look.accent??p.vest),pants:hex(look.shorts??p.shorts),
    shoes:custom?'#30231d':'#ffffff',neck:hex(p.scarf),jaw:0,nose:0,mouth:0,brow:0,chin:0,stubble:0};
  }
@@ -45,6 +46,10 @@
   for(const key of Object.keys(catalog))if(has(catalog[key],raw[key])&&allowed(id,raw[key]))result[key]=raw[key];
   for(const k of paints)if(typeof raw[k]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[k]))result[k]=raw[k].toLowerCase();
   for(const k of faceKeys)if(Number.isFinite(raw[k]))result[k]=Math.max(k==='stubble'?0:-100,Math.min(100,Math.round(raw[k])));
+  if(id==='yusuf'&&result.base==='qafarstreet'&&!Object.hasOwn(raw,'pack')){
+   if(raw.top==='tee'&&result.shirt==='#232326')result.top='qafartee';
+   if(raw.bottom==='denim'&&result.pants==='#252a30')result.bottom='qafarjeans';
+  }
   return result;
  }
  // Presets change clothing only. A named snapshot also includes face and hair.
