@@ -70,32 +70,65 @@ window.createCityServices = function(api) {
     });
   }
   function summon(id){
-    const item=catalog.get(id);if(!item)return;if(!ready(id)){msg(tr('المركبة ليست جاهزة بعد','Vehicle is not ready yet'));return}
+    const item=catalog.get(id);if(!item)return false;
+    if(!ready(id)){msg(tr('المركبة ليست جاهزة بعد','Vehicle is not ready yet'));return false}
+    if(api.canSummon?.()===false){msg(tr('أنهِ النشاط الحالي أولاً لاستدعاء مركبة','Finish the current activity before summoning a vehicle'));return false}
     const bike=id==='trail-bike'?api.trailBike:null;
-    if(bike?.remoteBusy){msg('الدراجة مستخدمة الآن');return}
-    if(bike&&S.car===bike){api.closeMenu();return}
-    let spot=null;
-    for(let r=7;r<=23&&!spot;r+=4)for(let k=0;k<16;k++){
-      const a=k*Math.PI/8,x=S.x+Math.sin(a)*r,z=S.z+Math.cos(a)*r;
-      if(Math.abs(x)>(bike?api.mapLimit:630)||Math.abs(z)>(bike?api.mapLimit:630)||isW(x,z)||VEH.some(v=>v!==bike&&Math.hypot(v.x-x,v.z-z)<6))continue;
-      const p={x,z};resolve(p,2);resolveV(p,2,bike);
-      if(Math.hypot(p.x-x,p.z-z)<.1){spot=p;break}
+    if(bike?.remoteBusy){msg(tr('الدراجة مستخدمة الآن','The bike is in use'));return false}
+    if(bike&&S.car===bike){api.closeMenu();return true}
+    const limit=Number.isFinite(api.mapLimit)&&api.mapLimit>0?api.mapLimit:630;
+    const radius=bike?1.2:(id==='gmc'||id==='kodiak'?3:2.2);
+    const origin={x:S.x,z:S.z,y:S.y};
+    if(![origin.x,origin.z].every(Number.isFinite)||Math.abs(origin.x)>limit+64||Math.abs(origin.z)>limit+64){
+      msg(tr('استدعاء السيارة متاح على اليابسة داخل خريطة القيادة','Car summoning is available on land inside the driving map'));return false;
     }
-    if(!spot){msg(bike?'لا توجد مساحة كافية لاستعادة الدراجة':'لا توجد مساحة كافية لاستدعاء السيارة');return}
-    if(api.isAboard())api.leaveBoat();
+    let spot=null;
+    // Use the live driving bounds for every vehicle, not the former small city-only limit.
+    // Search beyond the immediate courtyard if nearby parking is full.
+    for(let r=7;r<=63&&!spot;r+=4)for(let k=0;k<16;k++){
+      const a=k*Math.PI/8,x=origin.x+Math.sin(a)*r,z=origin.z+Math.cos(a)*r;
+      if(Math.abs(x)>limit-radius||Math.abs(z)>limit-radius||isW(x,z)||VEH.some(v=>v!==bike&&Math.hypot(v.x-x,v.z-z)<radius+3.8))continue;
+      const y=surfaceAt(x,z);
+      if(!Number.isFinite(y))continue;
+      let clear=true;
+      for(const [dx,dz] of [[radius,0],[-radius,0],[0,radius],[0,-radius]]){
+        const sideY=surfaceAt(x+dx,z+dz);
+        if(isW(x+dx,z+dz)||!Number.isFinite(sideY)||Math.abs(sideY-y)>1.4){clear=false;break}
+      }
+      if(!clear||api.summonClear?.(origin,{x,y,z},radius)===false)continue;
+      const p={x,y,z};resolve(p,radius);resolveV(p,radius,bike);
+      if(Math.hypot(p.x-x,p.z-z)<.1){spot={x,z,y};break}
+    }
+    if(!spot){msg(bike?tr('لا توجد مساحة كافية لاستعادة الدراجة','No safe space to recover the bike'):tr('لا توجد مساحة آمنة قريبة لاستدعاء السيارة، اتجه إلى طريق أو ساحة مفتوحة','No safe parking nearby; move to an open road or plaza'));return false}
+    if(api.isAboard()){api.leaveBoat();if(api.isAboard()){msg(tr('انزل عند المرسى أولاً لاستدعاء مركبة','Disembark at the pier before summoning a vehicle'));return false}}
     if(S.car)exitCar();
+    const previous={x:S.x,y:S.y,z:S.z};
     if(bike){
+      const old={x:bike.x,z:bike.z,th:bike.th,vx:bike.vx,vz:bike.vz,lean:bike.lean,cadence:bike.cadence};
       bike.x=spot.x;bike.z=spot.z;bike.th=S.fa;bike.vx=bike.vz=bike.lean=bike.cadence=0;
       api.place(bike.g,bike.x,bike.z,bike.th);
-      S.x=bike.x;S.z=bike.z;S.y=surfaceAt(bike.x,bike.z);
-      enterCar(bike);api.closeMenu();msg('تمت استعادة الدراجة');return;
+      S.x=spot.x;S.z=spot.z;S.y=spot.y;
+      enterCar(bike);
+      if(S.car!==bike){Object.assign(bike,old);api.place(bike.g,bike.x,bike.z,bike.th);Object.assign(S,previous);msg(tr('تعذّر الركوب الآن، حاول بعد إنهاء النشاط','Cannot ride now; finish the current activity and try again'));return false}
+      api.closeMenu();msg(tr('تمت استعادة الدراجة','Bike recovered'));return true;
     }
-    if(summoned){api.removeVehicle(summoned);summoned=null}
-    summoned=mkVeh(item[1],spot.x,spot.z,S.yaw+Math.PI,null,'spawn-'+(window.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36)));
-    if(id==='gmc'||id==='kodiak')summoned.big=true;
-    paintVehicle(summoned);
-    S.x=spot.x;S.z=spot.z;S.y=surfaceAt(spot.x,spot.z);
-    enterCar(summoned);api.closeMenu();msg('تم استدعاء '+item[0]);
+    let next=null;
+    try{
+      next=mkVeh(item[1],spot.x,spot.z,S.yaw+Math.PI,null,'spawn-'+(window.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36)));
+      if(!next)throw Error('Vehicle builder did not return an instance');
+      if(id==='gmc'||id==='kodiak')next.big=true;
+      paintVehicle(next);
+      S.x=spot.x;S.z=spot.z;S.y=spot.y;
+      enterCar(next);
+      if(S.car!==next)throw Error('Vehicle entry was blocked');
+    }catch(error){
+      if(next&&S.car!==next)api.removeVehicle(next);
+      if(S.car!==next)Object.assign(S,previous);
+      msg(tr('تعذّر استدعاء المركبة الآن، جرّب مرة أخرى','Vehicle summoning failed; try again'));return false;
+    }
+    // Keep the previous spawned vehicle until the new vehicle is successfully entered.
+    if(summoned&&summoned!==next&&!summoned.remoteBusy)api.removeVehicle(summoned);
+    summoned=next;api.closeMenu();msg(tr('تم استدعاء '+item[0],'Summoned '+item[2]));return true;
   }
   function step(){
     if(S.car){
