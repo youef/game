@@ -106,3 +106,8 @@ body #gameMenu.tuning-open{width:min(1180px,calc(100vw - 24px - env(safe-area-in
 .vg-stripe-colors{display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-height:500px) and (orientation:landscape){.vg-studio.vg-edit .vg-view{grid-template-rows:minmax(110px,1fr) auto}.vg-studio .vg-nav.vg-five-tabs button{font-size:8px;gap:1px}.vg-stripe-card svg{height:15px}.vg-stripe-colors .vg-custom{font-size:10px;flex-wrap:wrap}.vg-stripe-colors .vg-color{width:34px;height:24px}}
 @media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){.vg-studio.vg-edit .vg-view{grid-template-rows:clamp(220px,43vh,340px) auto}}
+
+/* Detailed vector decals have wider, legible preview tiles. */
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card{min-height:53px;padding:6px 4px;gap:2px}
+.vg-stripe-card svg{width:100%;height:26px;display:block;overflow:visible}
+@media(max-height:500px) and (orientation:landscape){:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card{min-height:43px;padding:4px 3px}.vg-stripe-card svg{height:21px}}

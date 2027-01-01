@@ -151,12 +151,12 @@ G.render=function(body,api){
    const presets=put(gr,'div','vg-segments');const set=(a,b)=>{p.front=a;p.rear=b;f.input.value=a;r.input.value=b;f.out.textContent=a+' cm';r.out.textContent=b+' cm';update()};
    button(presets,tr('منخفض','Low'),()=>set(-10,-10));button(presets,tr('قياسي','Stock'),()=>set(0,0));button(presets,tr('مرتفع','Raised'),()=>set(12,12));button(gr,tr('موازنة الارتفاع','Balance ride height'),()=>{const h=Math.round((p.front+p.rear)/2);set(h,h)},'vg-secondary');
   }else if(active==='stripe'){
-   const gr=group(tr('خطوط البيك أب الخليجية','Gulf pickup stripes'),tr('تصاميم أصلية مستوحاة من طابع الخطوط القديمة والحديثة · على الجانبين','Original period-inspired graphics · applied on both sides'));
+   const gr=group(tr('خطوط البيك أب الخليجية','Gulf pickup stripes'),tr('ثمانية تصاميم أصلية متعددة الطبقات · على الجانبين','Eight original layered designs · applied on both sides'));
    const cards=put(gr,'div','vg-stripe-kits');const all=G.stripes.kits;
    const choose=key=>{p.stripeStyle=key;p.stripeColor='';p.stripeAccent='';renderForm();update();preview?.view('side');preview?.zoom(.16);for(const [i,b] of viewButtons.entries())b.setAttribute('aria-pressed',String(i===2))};
    for(const [key,kit] of [['',null],...Object.entries(all)]){
     const b=button(cards,'',()=>choose(key),'vg-stripe-card');b.dataset.stripe=key||'none';b.setAttribute('aria-pressed',String(p.stripeStyle===key));
-    if(kit){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 120 30');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',kit.preview);path.setAttribute('fill',kit.color);path.setAttribute('stroke',kit.accent);path.setAttribute('stroke-width','1.4');svg.append(path);b.append(svg)}else put(b,'span','vg-stripe-none','—');
+    if(kit){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 55 1000 155');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');const mix=(color,to,t)=>{const v=parseInt(color.slice(1),16),q=parseInt(to.slice(1),16);return '#'+[16,8,0].map(shift=>Math.round(((v>>shift)&255)*(1-t)+((q>>shift)&255)*t).toString(16).padStart(2,'0')).join('')};const primary=p.stripeStyle===key?p.stripeColor||kit.color:kit.color,accent=p.stripeStyle===key?p.stripeAccent||kit.accent:kit.accent;const colors={primary,accent,shadow:mix(primary,'#000000',.39),highlight:mix(accent,'#f1eee1',.58),cut:p.stripeStyle===key?'#494334':'#203a49'};for(const l of kit.layers){const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',l.path);path.setAttribute('fill',colors[l.role]);svg.append(path)}b.append(svg)}else put(b,'span','vg-stripe-none','—');
     put(b,'span','',kit?tr(kit.ar,kit.en):tr('بدون خط','No stripe'));
    }
    if(p.stripeStyle){const kit=all[p.stripeStyle],palette=put(gr,'div','vg-stripe-colors');
