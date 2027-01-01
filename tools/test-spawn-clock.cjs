@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
+const P=vm.runInNewContext(fs.readFileSync(require('path').join(__dirname,'../assets/last-position.js'),'utf8')+'\nglobalThis.FrontierPosition', {Math});
+for(const [prev,now,want] of [[null,1000,0],[undefined,1000,0],[20000,900,0],[NaN,900,0],[0,16,.016],[0,20000,.05],[10,10,0],[0,Infinity,0]])assert.equal(P.frameDelta(prev,now),want);
+// Old negative time turns a small damping correction into a huge impulse.
+const old=(900-20000)/1000;assert(Math.abs(1-Math.exp(-10*old))>1e50);assert.equal(P.frameDelta(20000,900),0);
+const seed={x:0,z:0,yaw:1,face:2},away={x:100,z:100,yaw:0,face:0};
+assert.deepEqual(JSON.parse(JSON.stringify(P.chooseSpawn([seed,away],(x,z)=>x===0&&z===0?{x,y:2,z}:null))),{x:0,z:0,y:2,yaw:1,face:2});
+const found=P.chooseSpawn([seed,away],(x,z)=>x>4.5&&x<5.5&&Math.abs(z)<.1?{x,y:3,z}:null);assert(found&&found.x>4.5&&found.x<5.5&&found.y===3);
+const alternate=P.chooseSpawn([seed,away],(x,z)=>x===100&&z===100?{x,y:5,z}:null);assert(alternate&&alternate.x===100&&alternate.y===5);
+assert.equal(P.chooseSpawn([seed],()=>null),null);
+let stored=new Map(),fallback=0,applied=0,active='solo';
+const storage={getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)};
+const make=()=>P.create({storage,room:()=>active,state:()=>null,validate:p=>p.y>0?p:null,apply:()=>applied++,fallback:()=>fallback++,fallbackOnFirst:true});
+let r=make();assert.equal(r.enter(),'new');assert.equal(fallback,1);assert.equal(r.enter(),'same');assert.equal(fallback,1);
+stored.set('frontier-position-v1:solo',JSON.stringify({v:1,x:77.8,y:4.42,z:40,yaw:2.56,face:-.58,pitch:.32,dist:5.2}));
+r=make();assert.equal(r.enter(),'restored');assert.equal(applied,1);assert.equal(fallback,1);
+stored.set('frontier-position-v1:solo',JSON.stringify({v:1,x:77.8,y:-.8,z:40,yaw:2.56,face:-.58,pitch:.32,dist:5.2}));
+r=make();assert.equal(r.enter(),'new');assert.equal(fallback,2);assert.equal(applied,1);
+const world=fs.readFileSync(require('path').join(__dirname,'../world.html'),'utf8');
+for(const text of ['let last=null;','const dt=window.FrontierPosition.frameDelta(last,t);last=t;','clearInput();last=null;resize();','fallbackOnFirst:true,fallback:()=>applyCheckpoint(safeSpawnGround())','const base=surfaceAt(x,z),p=restoreGround({x,y:base,z},false);'])assert(world.includes(text),text);
+console.log('PASS 8 frame-clock cases, old backwards-time blow-up reproduced, ground candidate search and fresh/valid/invalid save isolation');

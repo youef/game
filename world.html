@@ -118,7 +118,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 </style>
 <script src="./vendor/supabase-2.121.0.js"></script>
 <script src="./assets/frontier-land.js?v=land1-offline1"></script>
-<script src="./assets/vehicle-wheel-motion.js?v=wheel2-gulf1-vigo09"></script><script src="./assets/vehicle-person-contact.js?v=person-contact1"></script><script src="./assets/vehicle-water.js?v=water1"></script><script src="./assets/vehicle-contact.js?v=contact1"></script><script src="./assets/vehicle-drift-fx.js?v=drift-smoke3"></script><script src="./assets/road-traffic.js?v=traffic1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet2-impact"></script><script src="./assets/world-multiplayer.js?v=garage1-crew31-vessel2-pilot-room2-offline1"></script><script src="./assets/last-position.js?v=position31"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1-sahl30"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=qafarbrand1"></script><script src="./assets/hero-ground-motion.js?v=groundmotion1"></script><script src="./assets/frontier-crew.js?v=falls11-cc0-yusuf4"></script><script src="./assets/wardrobe.js?v=drape1-cc0-yusuf4"></script><script src="./assets/atelier.js?v=detail12-cc0-yusuf4"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
+<script src="./assets/vehicle-wheel-motion.js?v=wheel2-gulf1-vigo09"></script><script src="./assets/vehicle-person-contact.js?v=person-contact1"></script><script src="./assets/vehicle-water.js?v=water1"></script><script src="./assets/vehicle-contact.js?v=contact1"></script><script src="./assets/vehicle-drift-fx.js?v=drift-smoke3"></script><script src="./assets/road-traffic.js?v=traffic1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet2-impact"></script><script src="./assets/world-multiplayer.js?v=garage1-crew31-vessel2-pilot-room2-offline1"></script><script src="./assets/last-position.js?v=position32-clockspawn"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1-sahl30"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=qafarbrand1"></script><script src="./assets/hero-ground-motion.js?v=groundmotion1"></script><script src="./assets/frontier-crew.js?v=falls11-cc0-yusuf4"></script><script src="./assets/wardrobe.js?v=drape1-cc0-yusuf4"></script><script src="./assets/atelier.js?v=detail12-cc0-yusuf4"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1-cc0"></script><script src="./assets/survival.js?v=airport35-pro1-buildcc0-input2-offline1"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=qafarbrand1-offline1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=glassstage2"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14-clean3">
 <script src="./assets/residents.js?v=cabin32-crowd2"></script>
@@ -3307,7 +3307,8 @@ let resizeTimer;
 function queueResize(){clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,80)}
 addEventListener('resize',queueResize);window.visualViewport?.addEventListener('resize',queueResize);
 addEventListener('orientationchange',()=>{clearInput();queueResize();setTimeout(resize,350)});resize();
-let last=performance.now();
+// rAF timestamps belong to the frame timeline, not the end of long startup work.
+let last=null;
 let lastMapDraw=-Infinity;
 function drawMini(){
  const c=mini.getContext('2d'),s=mini.width,m=s/2,scale=s/(440+420*sst(540,800,Math.max(Math.abs(S.x),Math.abs(S.z)))),mapX=x=>m+(x-S.x)*scale,mapY=z=>m-(z-S.z)*scale;
@@ -3953,7 +3954,7 @@ function seatDriver(){
  player.position.set(f.x,f.y,f.z).applyMatrix4(v.g.matrix);
  player.quaternion.copy(v.g.quaternion);player.scale.setScalar(f.scale);
 }
-let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);advanceWeather();atmStep();const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
+let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);advanceWeather();atmStep();const dt=window.FrontierPosition.frameDelta(last,t);last=t;const tm=t/1000;
  airportActivities?.update(dt,tm);airportHub?.update(dt,tm);
  if(flight?.update(dt)){
   pedestrians?.suspend(tm);marineDiscovery?.cancel();suspendCampLife(tm);checkpoint?.save();flight.camera(dt);sky.position.copy(cam.position);wu.uFogC.value.copy(scene.fog.color);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
@@ -4183,7 +4184,7 @@ cv.addEventListener('webglcontextlost',()=>{
  clearInput();S.run=false;br.classList.remove('on');
 });
 cv.addEventListener('webglcontextrestored',()=>{
- clearInput();last=performance.now();resize();
+ clearInput();last=null;resize();
  msg('تمت استعادة الرسوم');
 });
 gear=window.createSummitGear({THREE,scene,S,player,avatar:cs,pose:poseBone,peaks,surface:surfaceAt,terrain:hAt,
@@ -4255,10 +4256,23 @@ function applyCheckpoint(q){
  player.position.set(S.x,S.y,S.z);player.rotation.y=S.fa;player.visible=true;cam.position.set(S.x+Math.sin(S.yaw)*S.dist,S.y+2.5,S.z+Math.cos(S.yaw)*S.dist);
  if(lostIsland.inside(S.x,S.z))prehistoric.step(S.x,S.z);
 }
+function safeSpawnGround(){
+ const preferred={x:spawnX,z:spawnZ,yaw:landmarkSite?Math.PI/2:2.56,face:landmarkSite?-Math.PI/2:-.58};
+ const original={x:PS[0],z:PS[1],yaw:2.56,face:-.58};
+ const candidate=window.FrontierPosition.chooseSpawn([preferred,original,...SITES.camps.map(c=>({x:c.x,z:c.z,yaw:2.56,face:-.58}))],(x,z)=>{
+  const base=surfaceAt(x,z),p=restoreGround({x,y:base,z},false);
+  if(!p||window.frontierSurvival?.poolAt(p.x,p.z,p.y))return null;
+  return p;
+ });
+ if(candidate)return {...candidate,pitch:.32,dist:window.frontierMobile?4.45:5.2};
+ // The normal map always supplies dry preferred/alternate/camp candidates.
+ // Keep fallback bounded if a future map has no valid ground at all.
+ return {...preferred,y:surfaceAt(preferred.x,preferred.z),pitch:.32,dist:window.frontierMobile?4.45:5.2};
+}
 function createCheckpoint(){
  let storage=null;try{storage=localStorage}catch{}
  const room=()=>window.FrontierLand?.solo?'solo':worldMP.room();
- checkpoint=window.FrontierPosition.create({storage,room,state:checkpointRecord,canSave:checkpointSafe,validate:q=>restoreGround(q,true),apply:applyCheckpoint,fallback:()=>applyCheckpoint({x:spawnX,y:surfaceAt(spawnX,spawnZ),z:spawnZ,yaw:landmarkSite?Math.PI/2:2.56,face:landmarkSite?-Math.PI/2:-.58,pitch:.32,dist:window.frontierMobile?4.45:5.2})});
+ checkpoint=window.FrontierPosition.create({storage,room,state:checkpointRecord,canSave:checkpointSafe,validate:q=>restoreGround(q,true),apply:applyCheckpoint,fallbackOnFirst:true,fallback:()=>applyCheckpoint(safeSpawnGround())});
  addEventListener('pagehide',()=>checkpoint.save(true));addEventListener('beforeunload',()=>checkpoint.save(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint.save(true)});
 }
 const worldGame={combat,
