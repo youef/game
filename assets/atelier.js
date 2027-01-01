@@ -215,13 +215,13 @@
    p.needsUpdate=true;mesh.geometry.computeVertexNormals();
   }
  }
- function stubble(mat,amount){
+ function stubble(mat,amount,anatomy=false){
   if(!mat.userData.beard){
    const strength=mat.userData.beard={value:0};
    mat.onBeforeCompile=shader=>{
     shader.uniforms.beardStrength=strength;
-    shader.vertexShader='varying vec3 skinPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n skinPoint=position;');
-    shader.fragmentShader='varying vec3 skinPoint; uniform float beardStrength;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.vertexShader='varying vec3 skinPoint; varying vec3 skinNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n skinPoint=position; skinNormal=normal;');
+    shader.fragmentShader='varying vec3 skinPoint; varying vec3 skinNormal; uniform float beardStrength;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
      #include <map_fragment>
      vec3 p=skinPoint;
      float ax=abs(p.x);
@@ -236,11 +236,64 @@
      float noseWarm=exp(-noseU*noseU-noseV*noseV)*smoothstep(.05,.105,p.z);
      float warmth=clamp(faceWarm*.55+noseWarm*.55,0.,1.);
      diffuseColor.rgb*=vec3(1.+.035*warmth,1.-.018*warmth,1.-.032*warmth);
+     ${anatomy?`     // The masks are in the exported avatar's bind coordinates, so the
+     // nail plates and crease landmarks stay attached in all skinned poses.
+     float handZone=smoothstep(.19,.213,ax)*(1.-smoothstep(.816,.835,p.y));
+     float outer=smoothstep(-.08,.49,skinNormal.x*sign(p.x));
+     float palm=(1.-smoothstep(-.73,-.15,skinNormal.x*sign(p.x)));
+     // Five separate existing digits: pinky, ring, middle, index, thumb.
+     vec2 f=vec2(p.z,p.y);
+     vec2 q0=(f-vec2(-.010,.711))/vec2(.0052,.0090);
+     vec2 q1=(f-vec2(.014,.685))/vec2(.0059,.0105);
+     vec2 q2=(f-vec2(.049,.674))/vec2(.0062,.0105);
+     vec2 q3=(f-vec2(.092,.691))/vec2(.0060,.0103);
+     vec2 q4=(f-vec2(.109,.746))/vec2(.0050,.0086);
+     float d=min(min(dot(q0,q0),dot(q1,q1)),min(min(dot(q2,q2),dot(q3,q3)),dot(q4,q4)));
+     float nd=handZone*outer;
+     float nail=nd*(1.-smoothstep(.73,1.00,d));
+     float nailRim=nd*smoothstep(.62,.80,d)*(1.-smoothstep(.86,1.08,d));
+     // Fine fingertip fold bands follow each existing finger's length,
+     // rather than drawing stripes across adjacent finger or palm.
+     float c0=exp(-pow(abs((p.z+.004)/.012),2.))*exp(-pow(abs((p.y-.730)/.0013),2.));
+     float c1=exp(-pow(abs((p.z-.018)/.010),2.))*max(exp(-pow(abs((p.y-.707)/.0012),2.)),.65*exp(-pow(abs((p.y-.726)/.0011),2.)));
+     float c2=exp(-pow(abs((p.z-.049)/.010),2.))*max(exp(-pow(abs((p.y-.697)/.0013),2.)),.65*exp(-pow(abs((p.y-.719)/.0013),2.)));
+     float c3=exp(-pow(abs((p.z-.083)/.011),2.))*max(exp(-pow(abs((p.y-.713)/.0013),2.)),.65*exp(-pow(abs((p.y-.735)/.0012),2.)));
+     float c4=exp(-pow(abs((p.z-.103)/.012),2.))*exp(-pow(abs((p.y-.765)/.0012),2.));
+     float digitFold=handZone*max(max(c0,c1),max(max(c2,c3),c4));
+     float palmArea=handZone*smoothstep(.018,.030,p.z)*(1.-smoothstep(.074,.093,p.z))*smoothstep(.737,.748,p.y)*(1.-smoothstep(.799,.817,p.y));
+     float life=p.y-(.803-.75*(p.z-.035)+8.*pow(abs(p.z-.055),2.));
+     float heart=p.y-(.758+.29*(p.z-.048)+3.*pow(abs(p.z-.05),2.));
+     float head=p.y-(.776-.34*(p.z-.05));
+     float palmFold=palmArea*palm*max(exp(-pow(abs(life/.0015),2.)),max(.82*exp(-pow(abs(heart/.0012),2.)),.72*exp(-pow(abs(head/.0011),2.))));
+     float knuckle=handZone*outer*exp(-pow(abs((p.y-.745)/.016),2.))*(.5+.5*cos(p.z*225.));
+     float legZone=(1.-smoothstep(.19,.21,ax))*smoothstep(.40,.45,p.y)*(1.-smoothstep(.55,.61,p.y));
+     float kneeFront=legZone*smoothstep(.13,.74,skinNormal.z);
+     float kneeBack=legZone*(1.-smoothstep(-.76,-.17,skinNormal.z));
+     float kneeArc=p.y-.495-2.*pow(abs(ax-.12),2.);
+     float kneeFold=kneeFront*(exp(-pow(abs(kneeArc/.0018),2.))+.55*exp(-pow(abs((kneeArc-.009)/.0018),2.)))+kneeBack*.8*exp(-pow(abs((p.y-.488)/.002),2.));
+     float jointTint=max(knuckle*.065,kneeFront*.065);
+     diffuseColor.rgb*=vec3(1.+.04*jointTint,1.-jointTint,1.-jointTint*.9);
+     diffuseColor.rgb*=1.-.15*digitFold-.18*palmFold-.13*kneeFold-.086*nailRim;
+     // Natural translucent nail tone, not opaque white or painted nails.
+     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.40,1.49)+vec3(.028,.021,.017),nail*.90);
+`:''}
     `).replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
      roughnessFactor=clamp(roughnessFactor-.06*noseWarm+.025*faceWarm,.52,.78);
+     ${anatomy?'roughnessFactor=mix(roughnessFactor,.43,nail); roughnessFactor=clamp(roughnessFactor+.08*max(digitFold,max(palmFold,kneeFold)),.39,.89);':''}
+    `).replace('#include <normal_fragment_maps>', `
+    #include <normal_fragment_maps>
+    ${anatomy?`
+    #ifdef USE_BUMPMAP
+    // Fractional millimetre relief follows the original crease mask;
+    // derivatives respect the visible animated/skinned geometry.
+    float relief=-.00014*(digitFold+palmFold+kneeFold)+.00009*nail;
+    normal=perturbNormalArb(-vViewPosition,normal,vec2(dFdx(relief),dFdy(relief)),faceDirection);
+    #endif
+    `:''}
     `);
    };
+   mat.customProgramCacheKey=()=>anatomy?'frontier-skin-yusuf-anatomy-v1':'frontier-skin-stubble';
    mat.needsUpdate=true;
   }
   mat.userData.beard.value=amount/100;
@@ -323,7 +376,7 @@
   v.iris.material.roughness=profile.id==='yusuf'?.115:.28;v.iris.material.metalness=0;
   if(profile.id==='yusuf'&&'clearcoat' in v.iris.material){v.iris.material.clearcoat=.9;v.iris.material.clearcoatRoughness=.055;}
   eyes(v.iris.material,look.iris);
-  stubble(skin,look.stubble);
+  stubble(skin,look.stubble,profile.id==='yusuf');
   sculpt(a,look);
  }
  window.FrontierAtelier={prepareCloth,dress,textile,finishFabric,finishSkin,archiveMap};

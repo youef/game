@@ -84,7 +84,7 @@
       thobe?'<p>'+t('تختفي الحقيبة مع الثوب وتبقى سعتها كما هي.','The thobe hides the backpack without changing capacity.')+'</p>':'')
     +(id==='yusuf'&&thobe?'<p>'+t('تحت الثوب فنيلة وسروال قطني أبيض، بدون تداخل مع القماش.','White cotton undershirt and sirwal are fitted under the thobe without overlap.')+'</p>':'')
     +choice('top',t('اللباس','Garment'))+(['undershirt','qafartee'].includes(draft.top)?'':paint('shirt',thobe?t('لون الثوب','Thobe color'):t('لون القماش','Fabric color')));
-   const shoes=paint('shoes',t('لون الحذاء','Shoes'));
+   const shoes=paint('shoes',t('لون الحذاء','Shoes'))+(id==='yusuf'?choice('watch',t('الساعات','Wristwatches')):'');
    if(thobe)return main+shoes;
    return main+(draft.top==='qafartee'?'':choice('fabric',t('النقشة','Pattern')))
     +(external?'':choice('outer',t('السترة','Vest')))
