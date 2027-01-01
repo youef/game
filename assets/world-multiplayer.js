@@ -69,7 +69,7 @@ window.createWorldMultiplayer=function(){
   toggle.onclick=()=>{panel.hidden=!panel.hidden;draw()};
   function disposePeer(p){p.body?.releaseActor?.();p.occupant?.releaseActor?.();if(p.root)game?.scene.remove(p.root);if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose()}}
   function remove(k){const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
-  function clear(){strike=null;window.snowPlay?.clearRemote();if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());count=1}
+  function clear(){strike=null;window.snowPlay?.clearRemote();if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());game?.syncVessels?.(new Map());count=1}
   function switchRoom(r){
     if(room!==r)game?.saveCheckpoint?.();
     if(room!==r&&window.FrontierLand?.online){write('world-room',r);location.reload();return}
@@ -99,17 +99,20 @@ window.createWorldMultiplayer=function(){
   function receive(v){
     if(!game||!v||v.id===id||typeof v.id!=='string'||v.id.length>80)return;
     if(![v.x,v.y,v.z,v.yaw].every(Number.isFinite)||v.x< -1280||v.x>(window.PrehistoricIsland?.MAXX??1280)+48||Math.abs(v.z)>1280||Math.abs(v.y)>(v.vehicle==='a321neo'?1210:160))return;
+    const marine=v.vessel==null?null:window.FrontierShip?.decodeNetwork?.(v.vessel);
+    if(v.vessel!=null&&(!marine||!game.validateVessel?.(marine,v.x,v.z,v.yaw)))return;
+    const remoteY=marine?marine.y:v.y;
     let p=peers.get(v.id);
     if(!p){
       if(peers.size>=maxVisible)return;
       const T=window.THREE,root=new T.Group();game.scene.add(root);
       p={root,body:null,tag:null,version:0,last:0};peers.set(v.id,p);
-      root.position.set(v.x,v.y,v.z);root.rotation.y=v.yaw;
+      root.position.set(v.x,remoteY,v.z);root.rotation.y=v.yaw;
       count=Math.max(count,peers.size+1);
     }
     const character=game.characters.includes(v.character)?v.character:game.characters[0];
-    const kind=game.vehicleIds.includes(v.vehicle)?v.vehicle:'';
-    const riding=typeof v.ride==='string'&&v.ride!==v.id&&v.ride.length<=80&&game.vehicleIds.includes(v.rideModel)&&v.rideModel!=='a321neo'?v.ride:'';
+    const kind=marine?'sea-'+marine.kind:game.vehicleIds.includes(v.vehicle)?v.vehicle:'';
+    const riding=!marine&&typeof v.ride==='string'&&v.ride!==v.id&&v.ride.length<=80&&game.vehicleIds.includes(v.rideModel)&&v.rideModel!=='a321neo'?v.ride:'';
     const rideModel=riding?v.rideModel:'';
     const hp=Number.isInteger(v.hp)&&v.hp>=0&&v.hp<=100?v.hp:100;
     const label=(typeof v.name==='string'?v.name.slice(0,20):'لاعب')+' · ♥ '+hp;
@@ -124,27 +127,27 @@ window.createWorldMultiplayer=function(){
     if(kit!==p.kit){
       p.kit=kit;p.body?.setKit?.(kit);p.occupant?.setKit?.(kit);
     }
-    const appearance=JSON.stringify(skin)+':'+(riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character);
+    const appearance=marine?'vessel:'+marine.kind:JSON.stringify(skin)+':'+(riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character);
     if(appearance!==p.appearance){
       p.appearance=appearance;const version=++p.version;
       if(p.body){p.body.releaseActor?.();p.root.remove(p.body);p.body=null}
       if(p.occupant){p.occupant.releaseActor?.();p.root.remove(p.occupant);p.occupant=null}
-      Promise.resolve(riding?game.seatedAvatar(character,rideModel,1,skin):kind?game.vehicle(kind,paint):game.avatar(character,skin)).then(async body=>{
+      Promise.resolve(riding?game.seatedAvatar(character,rideModel,1,skin):marine?game.vesselModel?.(marine.kind):kind?game.vehicle(kind,paint):game.avatar(character,skin)).then(async body=>{
         if(peers.get(v.id)!==p||version!==p.version){body?.releaseActor?.();return}
         if(!body){p.appearance=null;return}
         body.setKit?.(p.kit);p.body=body;p.root.add(body);
-        if(kind&&!riding&&kind!=='a321neo'){
+        if(kind&&!marine&&!riding&&kind!=='a321neo'){
           const occupant=await game.seatedAvatar(character,kind,0,skin);
           if(peers.get(v.id)!==p||version!==p.version){occupant?.releaseActor?.();return}
           occupant.setKit?.(p.kit);p.occupant=occupant;p.root.add(occupant);
         }
       }).catch(()=>{if(version===p.version)p.appearance=null});
     }
-    p.tag.position.set(kind ? .8 : riding ? -.8 : 0,kind==='a321neo'?13.3:kind||riding?2.35:2.08,0);
-    const vehicleRef=kind&&typeof v.vehicleRef==='string'&&v.vehicleRef.length<=100?v.vehicleRef:'';
+    p.tag.position.set(kind ? .8 : riding ? -.8 : 0,marine?marine.kind==='ship'?6.2:2.65:kind==='a321neo'?13.3:kind||riding?2.35:2.08,0);
+    const vehicleRef=marine?marine.ref:kind&&typeof v.vehicleRef==='string'&&v.vehicleRef.length<=100?v.vehicleRef:'';
     p.root.visible=hp>0;
     const now=performance.now(),prior=p.target,elapsed=now-p.last;
-    if(kind&&kind!=='a321neo'&&prior?.vehicle===kind&&prior.vehicleRef===vehicleRef&&elapsed>30&&elapsed<500){
+    if(kind&&!marine&&kind!=='a321neo'&&prior?.vehicle===kind&&prior.vehicleRef===vehicleRef&&elapsed>30&&elapsed<500){
       const speed=Math.hypot(v.x-prior.x,v.z-prior.z)*1000/elapsed;
       if(speed<55)game.combat.car(p,v.x,v.y,v.z,v.yaw,speed,kind==='gmc');
     }
@@ -161,13 +164,13 @@ window.createWorldMultiplayer=function(){
      {hand:v.scarfPose.hand,phase:Math.max(0,Math.min(1,v.scarfPose.phase))}:null;
     p.target={hp,hunt:v.hunt,scarfPose,upper:['wave','salute','stretch','yawn','scarf'].includes(v.upper)?v.upper:'',gesture:typeof v.gesture==='string'?v.gesture.slice(0,12):'',
       partner:typeof v.partner==='string'?v.partner.slice(0,80):'',invite:['shake','carry','hug'].includes(v.invite)?v.invite:'',
-      cabin:!kind&&!riding&&v.cabin==='gate-a1'?'gate-a1':'',damageable:v.damageable===true&&hp>0,x:v.x,y:v.y,z:v.z,yaw:v.yaw,moving:!!v.moving,pace,swim:!kind&&!riding&&Number.isFinite(v.swim)&&v.swim>=0?Math.min(100,v.swim):null,vehicle:kind,vehicleRef,flightPitch:kind==='a321neo'&&Number.isFinite(v.flightPitch)?Math.max(-.4,Math.min(.4,v.flightPitch)):0,flightBank:kind==='a321neo'&&Number.isFinite(v.flightBank)?Math.max(-.55,Math.min(.55,v.flightBank)):0,flightGear:v.flightGear!==false,ride:riding,rideModel};p.last=performance.now();
+      cabin:!kind&&!riding&&v.cabin==='gate-a1'?'gate-a1':'',damageable:!marine&&v.damageable===true&&hp>0,x:v.x,y:remoteY,z:v.z,yaw:v.yaw,moving:!!v.moving,pace,swim:!kind&&!riding&&Number.isFinite(v.swim)&&v.swim>=0?Math.min(100,v.swim):null,vehicle:kind,vehicleRef,vessel:marine,flightPitch:marine?marine.pitch:kind==='a321neo'&&Number.isFinite(v.flightPitch)?Math.max(-.4,Math.min(.4,v.flightPitch)):0,flightBank:marine?marine.bank:kind==='a321neo'&&Number.isFinite(v.flightBank)?Math.max(-.55,Math.min(.55,v.flightBank)):0,flightGear:v.flightGear!==false,ride:riding,rideModel};p.last=performance.now();
   }
   function nearestDriver(){
     if(!game||ride||!game.canRide())return null;
     const me=game.snapshot();let best=null,dist=5.5;
     for(const [key,p] of peers){
-      if(!p.target?.vehicle||p.target.vehicle==='trail-bike'||p.target.vehicle==='a321neo'||p.target.ride||!p.body)continue;
+      if(!p.target?.vehicle||p.target.vessel||p.target.vehicle==='trail-bike'||p.target.vehicle==='a321neo'||p.target.ride||!p.body)continue;
       const d=Math.hypot(me.x-p.root.position.x,me.z-p.root.position.z);
       if(d<dist){dist=d;best={key,p}}
     }
@@ -253,12 +256,14 @@ window.createWorldMultiplayer=function(){
       else {r.position.x+=(t.x-r.position.x)*blend;r.position.y+=(t.y-r.position.y)*blend;r.position.z+=(t.z-r.position.z)*blend}
       r.rotation.order='YXZ';r.rotation.y+=Math.atan2(Math.sin(t.yaw-r.rotation.y),Math.cos(t.yaw-r.rotation.y))*blend;
       r.rotation.x+=(t.flightPitch-r.rotation.x)*blend;r.rotation.z+=(t.flightBank-r.rotation.z)*blend;
-      if(t.vehicle&&t.vehicle!=='a321neo'&&p.body)window.FrontierWheelMotion?.motion(p.body,r.position.x-oldX,r.position.z-oldZ,oldHeading,r.rotation.y,dt);
+      if(t.vehicle&&!t.vessel&&t.vehicle!=='a321neo'&&p.body)window.FrontierWheelMotion?.motion(p.body,r.position.x-oldX,r.position.z-oldZ,oldHeading,r.rotation.y,dt);
+      if(t.vessel)p.body?.remoteVesselVisual?.(t.vessel);
       if(t.vehicle==='a321neo'){const gear=p.body?.getObjectByName('landing-gear');if(gear)gear.visible=t.flightGear}
       if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving,now-(p.swingAt??-Infinity),p.seq,t.swim,t.pace,t.gesture,t.upper,t.scarfPose);
       if(!t.vehicle&&!t.ride&&t.swim==null&&t.hp>0&&!t.gesture&&!t.upper&&p.body?.snowPose)window.snowPlay?.peerPose(k,p.body.snowPose);
     }
-    const local=game.snapshot(),remoteVehicles=new Map();
+    const local=game.snapshot(),remoteVehicles=new Map(),remoteVessels=new Map(),vesselOwners=new Map();
+    for(const [key,p] of peers){const v=p.target?.vessel;if(!v||p.target.hp<=0)continue;const owner=vesselOwners.get(v.ref);if(!owner||key<owner)vesselOwners.set(v.ref,key)}
     // Both bodies have now been animated at their interpolated locations.
     // Match wrists to the partner's actual torso/knees for observers too.
     for(const [key,p] of peers){
@@ -271,6 +276,11 @@ window.createWorldMultiplayer=function(){
     for(const [key,p] of peers){
       const ref=p.target?.vehicleRef;
       p.root.visible=true;
+      if(p.target?.vessel){const v=p.target.vessel;
+        // Presentation only: never force a locally driven boat to surrender at sea.
+        if(p.target.hp<=0||local.vessel?.ref===v.ref||vesselOwners.get(v.ref)!==key){p.root.visible=false;continue}
+        if(p.body)remoteVessels.set(v.ref,p.root);continue;
+      }
       if(!ref||!p.target.vehicle)continue;
       if(local.vehicleRef===ref){
         if(key<id)game.yieldVehicle();
@@ -278,15 +288,15 @@ window.createWorldMultiplayer=function(){
       }
       remoteVehicles.set(ref,p.root);
     }
-    game.syncVehicles(remoteVehicles);
+    game.syncVehicles(remoteVehicles);game.syncVessels?.(remoteVessels);
     // Passengers follow the same interpolated vehicle as the driver.
     for(const p of peers.values()){
       const driver=p.target?.ride&&peers.get(p.target.ride);
-      if(driver?.target?.vehicle){p.root.position.copy(driver.root.position);p.root.quaternion.copy(driver.root.quaternion)}
+      if(driver?.target?.vehicle&&!driver.target.vessel){p.root.position.copy(driver.root.position);p.root.quaternion.copy(driver.root.quaternion)}
     }
     if(ride){
       const driver=peers.get(ride.driver);
-      const lost=!driver?.target?.vehicle||driver.target.vehicle!==ride.model;
+      const lost=!driver?.target?.vehicle||!!driver.target.vessel||driver.target.vehicle!==ride.model;
       let earlier=false;for(const [key,p] of peers)if(p.target?.ride===ride.driver&&key<id)earlier=true;
       if((lost&&now-ride.started>2500)||earlier){exitRide();game.message(earlier?'مقعد الراكب مشغول':'انتهت الرحلة')}
       else if(driver&&!lost)game.updateRide(driver.root);

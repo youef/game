@@ -40,7 +40,12 @@ const journalData=new Map(),journal=FrontierAdventureJournal.create({storage:{ge
 const saveCalls=[];const room={checkpoint:{save:force=>saveCalls.push([force,S.x,S.z])},adventureJournal:journal,window:{FrontierShip:SHIP},THREE:T,document,msg:t=>messages.push(t),S,scene,cam:gameCam,player,bd:{},resetLocomotion(){},setControl(){},POI,HALF:1280,lostIsland:I,ix:-160,iz:345,isW:C.isW,hAt:C.hAt,waterLevel:C.waterLevel,portDeckHeight:C.portDeckHeight,surfaceAt:env.surface};
 vm.createContext(room);const i=world.indexOf('const boats=[],SHIP='),j=world.indexOf('let driverFit=',i);assert(i>=0&&j>i);
 vm.runInContext(world.slice(i,j)+';this.boats=boats;this.getAboard=()=>aboard;this.toggleBoat=toggleBoat;this.boatStep=boatStep;this.boatVisualStep=boatVisualStep;',room);
-assert(room.boats.length>=5);assert(POI.some(q=>q[0].includes('مرسى السفن')));assert(room.toggleBoat());let ship=room.getAboard();
+assert(room.boats.length>=5);assert(POI.some(q=>q[0].includes('مرسى السفن')));
+const localVessel=room.boats.find(b=>b.kind==='ship');assert.equal(localVessel.worldId,SHIP.networkRef('ship',SHIP.DOCKS.home.x,SHIP.DOCKS.home.z));
+const syncText=world.match(/syncVessels:remotes=>\{[^\n]+\},/)[0].slice('syncVessels:'.length,-1);vm.runInContext('this.syncVessels='+syncText,room);
+room.syncVessels(new Map([[localVessel.worldId,new T.Group()]]));assert(localVessel.remoteBusy);assert(!localVessel.g.visible);assert(!room.toggleBoat(),'remote-occupied vessel is not boardable');
+room.syncVessels(new Map());room.boatVisualStep(.05,1);assert(!localVessel.remoteBusy);assert(localVessel.g.visible);assert(room.toggleBoat());let ship=room.getAboard();
+room.syncVessels(new Map([[ship.worldId,new T.Group()]]));assert(!ship.remoteBusy,'no forced surrender of the local boat');
 assert.equal(ship.kind,'ship');assert.equal(saveCalls.length,1);assert.equal(saveCalls[0][0],true);assert.equal(player.visible,false);assert.equal(ids.get('shipHud').hidden,false);
 ids.get('shipCamera').click();assert.equal(ship.cameraMode,'bridge');SHIP.camera(T,gameCam,ship,.05);assert.equal(gameCam.fov,65);
 ids.get('shipRoute').click();assert.equal(ship.assist.target,'island');

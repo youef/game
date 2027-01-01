@@ -230,6 +230,29 @@
   cam.position.copy(pos);cam.up.set(0,1,0);cam.lookAt(target);const fov=bridge?65:side?50:56;
   if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}return true;
  }
+ // Optional v2 move-packet visual data. It never grants control, seats, damage or rewards.
+ function networkRef(kind,x,z){return 'sea-'+(kind==='ship'?'ship':'boat')+'-'+Math.round(x*10)+'-'+Math.round(z*10)}
+ function decodeNetwork(raw){
+  if(!raw||!['boat','ship'].includes(raw.kind)||typeof raw.ref!=='string'||!/^sea-(boat|ship)--?\d{1,6}--?\d{1,6}$/.test(raw.ref)||!raw.ref.startsWith('sea-'+raw.kind+'-'))return null;
+  if(![raw.y,raw.speed,raw.steer,raw.pitch,raw.bank].every(Number.isFinite)||raw.y< -10||raw.y>120||Math.abs(raw.speed)>30||Math.abs(raw.steer)>1.1||Math.abs(raw.pitch)>.2||Math.abs(raw.bank)>.3)return null;
+  const spec=MODE[raw.kind];return {kind:raw.kind,ref:raw.ref,y:raw.y,speed:clamp(raw.speed,-spec.reverse,spec.top),steer:clamp(raw.steer,-1,1),pitch:raw.pitch,bank:raw.bank};
+ }
+ function networkState(b){
+  if(!b?.g)return null;
+  const g=b.g;return decodeNetwork({kind:b.kind,ref:b.worldId,y:g.position.y,speed:b.speed||0,steer:b.steering||0,pitch:g.rotation.x,bank:g.rotation.z});
+ }
+ function remoteModel(T,kind){
+  const b=create(T,null,{kind});prepareTexture(T,b);const g=b.g;
+  g.remoteVesselVisual=data=>{
+   if(!data)return;const speed=Math.abs(data.speed||0),steer=data.steer||0;
+   b.wake.material.opacity=clamp(speed*.031,0,.48);b.wake.scale.y=.63+clamp(speed/18,0,1.2);b.wake.scale.x=.78+clamp(speed/28,0,.35);
+   if(b.helm)b.helm.rotation.z=-steer*.65;
+  };
+  // Prototype hull materials, meshes and textures are shared; only dispose the
+  // per-instance wake when a remote player leaves or changes their model.
+  g.releaseActor=()=>{b.wake.geometry.dispose();b.wake.material.dispose()};
+  return g;
+ }
  function createHud({doc,msg=()=>{}}){
   if(!doc)return {attach(){},detach(){},update(){}};
   const root=doc.createElement('section');root.id='shipHud';root.hidden=true;root.setAttribute('aria-label','لوحة قيادة الرحلة البحرية');
@@ -245,5 +268,5 @@
    update(b,t){if(!b||vessel!==b||t-last<.12)return;last=t;el('shipSpeed').textContent=Math.round(Math.abs(b.speed)*3.6)+' كم/س';const route=b.assist&&!b.assist.done?b.assist.target:b.x>1100?'home':'island',dock=DOCKS[route];el('shipNav').textContent=b.routeCapable?(b.assist?.done?'وصلت إلى '+DOCKS[b.assist.target].name+' · يمكنك النزول':(b.assist?'المسار التلقائي':'الوجهة')+' · '+dock.name+' · '+Math.round(Math.hypot(b.x-dock.x,b.z-dock.z))+'م'):'تحكم بالقارب داخل المياه';el('shipCamera').textContent='◉ '+names[b.cameraMode];el('shipRoute').textContent=b.assist&&!b.assist.done?'◇ يدوي':'◆ '+(route==='island'?'مسار الجزيرة':'العودة للمرسى');el('shipRoute').classList.toggle('on',!!b.assist&&!b.assist.done);el('shipBrake').classList.toggle('on',!!b.braking);el('shipBrake').textContent=b.braking?'▶ تحرك':'■ توقف'}
   };
  }
- global.FrontierShip=Object.freeze({create,beginRoute,stopRoute,advance,validWater,exitPoint,updateVisual,camera,createHud,MODE,DOCKS});
+ global.FrontierShip=Object.freeze({create,beginRoute,stopRoute,advance,validWater,exitPoint,updateVisual,camera,createHud,networkRef,networkState,decodeNetwork,remoteModel,MODE,DOCKS});
 })(typeof window!=='undefined'?window:globalThis);
