@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-global.window=global;const T=require('../vendor/three.min.js');require('../assets/prehistoric-island.js');require('../assets/rideable-ship.js');
+global.window=global;const T=global.THREE=require('../vendor/three.min.js');require('../assets/frontier-crew.js');require('../assets/prehistoric-island.js');require('../assets/rideable-ship.js');
 const SHIP=FrontierShip,I=PrehistoricIsland,world=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8'),network=fs.readFileSync(path.join(__dirname,'../assets/world-multiplayer.js'),'utf8');
 const C={THREE:T,lostIsland:I,N:641,CELL:4,HALF:1280};vm.createContext(C);vm.runInContext(world.slice(world.indexOf('const sst='),world.indexOf('// Grade the entire rectangular city grid'))+';this.hAt=hAt;this.isW=isW;this.waterLevel=waterLevel;',C);
 const d0=world.indexOf('function portDeckHeight('),d1=world.indexOf('function onCityPaving(',d0);vm.runInContext(world.slice(d0,d1)+';this.portDeckHeight=portDeckHeight;',C);
@@ -23,7 +23,7 @@ function client(id,initial){
  win.FrontierWheelMotion={motion:()=>wheelCalls++};
  const ctx={window:win,document:doc,localStorage:{getItem:()=>null,setItem(){}},location:{href:'https://example.test/game/world.html'},history:{replaceState(){}},URL,Math,Date,Number,performance:{now:()=>time},THREE:T,console,setTimeout,clearTimeout};
  vm.createContext(ctx);vm.runInContext(network,ctx);const mp=win.createWorldMultiplayer(),scene=new T.Scene();
- const game={scene,characters:['ezz'],vehicleIds:['gmc','a321neo'],snapshot:()=>({...snapshot}),vesselModel:k=>{models++;return SHIP.remoteModel(T,k)},validateVessel:(v,x,z,h)=>v.ref===ship.worldId&&SHIP.validWater(ship,x,z,h,env)&&Math.abs(v.y-C.waterLevel(x,z))<1.4,
+ const game={scene,characters:['ezz'],vehicleIds:['gmc','a321neo'],snapshot:()=>({...snapshot}),vesselModel:(k,character,skin)=>{models++;assert.equal(character,'ezz');const driver=new T.Group(),rig=FrontierCrew.rig();driver.name='Remote vessel driver';driver.add(rig);driver.releaseActor=()=>FrontierCrew.release(rig);return SHIP.remoteModel(T,k,driver)},validateVessel:(v,x,z,h)=>v.ref===ship.worldId&&SHIP.validWater(ship,x,z,h,env)&&Math.abs(v.y-C.waterLevel(x,z))<1.4,
   vehicle:()=>new T.Group(),avatar:()=>new T.Group(),seatedAvatar:()=>{seated++;return new T.Group()},syncVehicles:m=>carMap=new Map(m),syncVessels:m=>vesselMap=new Map(m),yieldVehicle:()=>yielded++,canRide:()=>true,combat:{car(){carContacts++},reach:()=>false},message(){}};
  mp.bindGame(game);return {mp,scene,game,set:v=>snapshot=v,read:()=>snapshot,listeners,get vesselMap(){return vesselMap},get carMap(){return carMap},get counts(){return {carContacts,yielded,seated,models,wheelCalls}}};
 }
@@ -39,7 +39,7 @@ const settle=async()=>{for(let i=0;i<5;i++)await Promise.resolve()};
  const a=client('alpha',packet()),b=client('beta',avatar);
  time=100;a.mp.step(time);b.mp.step(time);await settle();time=150;b.mp.step(time);
  let p=[...b.mp.targets()].find(([id])=>id==='alpha')[1];
- assert.equal(p.target.vehicle,'sea-ship');assert.equal(p.target.damageable,false);assert.equal(p.target.y,marine.y);assert(p.body);assert(p.body.getObjectByName('Premium painted curved hull'));assert(b.vesselMap.has(ship.worldId));assert.equal(b.carMap.size,0);assert(!b.mp.tryEnter(),'boat not treated as a car passenger seat');assert.deepEqual(b.counts,{carContacts:0,yielded:0,seated:0,models:1,wheelCalls:0});
+ assert.equal(p.target.vehicle,'sea-ship');assert.equal(p.target.damageable,false);assert.equal(p.target.y,marine.y);assert(p.body);assert(p.body.getObjectByName('Premium painted curved hull'));assert(p.body.getObjectByName('Remote vessel driver'));assert(p.body.getObjectByName('Hand.L').isBone);assert(b.vesselMap.has(ship.worldId));assert.equal(b.carMap.size,0);assert(!b.mp.tryEnter(),'boat not treated as a car passenger seat');assert.deepEqual(b.counts,{carContacts:0,yielded:0,seated:0,models:1,wheelCalls:0});
  const before=p.root.position.x;
  // Use actual vessel motion, broadcast snapshots, interpolate the remote position.
  ship.speed=8;for(let i=0;i<20;i++){SHIP.advance(ship,.05,1,0,env);SHIP.updateVisual(T,ship,.05,2+i*.05,0,true);a.set(packet());time+=100;a.mp.step(time);b.mp.step(time);await settle()}
@@ -53,8 +53,8 @@ const settle=async()=>{for(let i=0;i<5;i++)await Promise.resolve()};
  a.set({...avatar,vehicle:'gmc',vehicleRef:'game-car-1'});time+=100;a.mp.step(time);await settle();b.mp.step(time+1);assert(b.carMap.has('game-car-1'),'existing remote cars still use the original path');assert(b.counts.seated>0);assert(b.counts.wheelCalls>0);assert.equal(b.vesselMap.size,0);
  a.set(packet());time+=100;a.mp.step(time);await settle();b.mp.step(time+1);assert(b.vesselMap.has(ship.worldId));b.listeners.pagehide();assert.equal(b.vesselMap.size,0);assert.equal([...b.mp.targets()].length,0);
  // Actual production entry source is wired, not merely a demo harness.
- assert(world.includes('world-multiplayer.js?v=crew31-vessel1'));assert(world.includes('rideable-ship.js?v=ship-vessel1'));
- assert(world.includes('vessel:SHIP.networkState(b)'));assert(world.includes('vesselModel:kind=>SHIP.remoteModel(THREE,kind)'));assert(world.includes('validateVessel:(v,x,z,heading)'));assert(world.includes('syncVessels:remotes=>'));
+ assert(world.includes('world-multiplayer.js?v=crew31-vessel2-pilot'));assert(world.includes('rideable-ship.js?v=ship-vessel2-pilot'));
+ assert(world.includes('vessel:SHIP.networkState(b)'));assert(world.includes('return SHIP.remoteModel(THREE,kind,driver)'));assert(world.includes('validateVessel:(v,x,z,heading)'));assert(world.includes('syncVessels:remotes=>'));
  assert(world.includes('if(b.remoteBusy)continue'));assert(world.includes('!b.remoteBusy&&Math.hypot'));
  for(const m of world.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new vm.Script(m[1]);
  console.log('PASS two isolated simulated game clients: actual moving vessel snapshot, remote hull position and wake, no car collisions/seats, duplicate local conflict handling, rejected spoof, old walk packets, channel cleanup and real world wiring');

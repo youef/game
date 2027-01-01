@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-global.window=global;const T=require('../vendor/three.min.js');require('../assets/prehistoric-island.js');require('../assets/rideable-ship.js');require('../assets/adventure-journal.js');
+global.window=global;const T=global.THREE=require('../vendor/three.min.js');require('../assets/frontier-crew.js');require('../assets/prehistoric-island.js');require('../assets/rideable-ship.js');require('../assets/adventure-journal.js');
 const I=PrehistoricIsland,SHIP=FrontierShip,world=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8');
 // Use the actual game's coastline carve, terrain interpolation and island floor, not an invented ocean.
 const C={THREE:T,lostIsland:I,N:641,CELL:4,HALF:1280};vm.createContext(C);
@@ -37,19 +37,20 @@ function el(tag='div'){const children=[],obj={tag,children,hidden:false,textCont
 const document={createElement:el,body:el('body'),head:el('head'),getElementById:id=>ids.get(id)};
 const S={x:634,y:1.655,z:397,car:null},player=new T.Group(),scene=new T.Scene(),POI=[],messages=[],gameCam=new T.PerspectiveCamera(58,1.5,.1,3000);
 const journalData=new Map(),journal=FrontierAdventureJournal.create({storage:{getItem:k=>journalData.get(k),setItem:(k,v)=>journalData.set(k,v)}});
-const saveCalls=[];const room={checkpoint:{save:force=>saveCalls.push([force,S.x,S.z])},adventureJournal:journal,window:{FrontierShip:SHIP},THREE:T,document,msg:t=>messages.push(t),S,scene,cam:gameCam,player,bd:{},resetLocomotion(){},setControl(){},POI,HALF:1280,lostIsland:I,ix:-160,iz:345,isW:C.isW,hAt:C.hAt,waterLevel:C.waterLevel,portDeckHeight:C.portDeckHeight,surfaceAt:env.surface};
+const heroRig=FrontierCrew.rig(),modelRoot=new T.Group();modelRoot.add(heroRig);player.add(modelRoot);scene.add(player);
+const saveCalls=[];const room={rig:heroRig,modelRoot,modelBaseY:0,performance,checkpoint:{save:force=>saveCalls.push([force,S.x,S.z])},adventureJournal:journal,window:{FrontierShip:SHIP},THREE:T,document,msg:t=>messages.push(t),S,scene,cam:gameCam,player,bd:{},resetLocomotion(){},setControl(){},POI,HALF:1280,lostIsland:I,ix:-160,iz:345,isW:C.isW,hAt:C.hAt,waterLevel:C.waterLevel,portDeckHeight:C.portDeckHeight,surfaceAt:env.surface};
 vm.createContext(room);const i=world.indexOf('const boats=[],SHIP='),j=world.indexOf('let driverFit=',i);assert(i>=0&&j>i);
-vm.runInContext(world.slice(i,j)+';this.boats=boats;this.getAboard=()=>aboard;this.toggleBoat=toggleBoat;this.boatStep=boatStep;this.boatVisualStep=boatVisualStep;',room);
+vm.runInContext(world.slice(i,j)+';this.boats=boats;this.getAboard=()=>aboard;this.toggleBoat=toggleBoat;this.boatStep=boatStep;this.boatVisualStep=boatVisualStep;this.updateBoatPilot=updateBoatPilot;',room);
 assert(room.boats.length>=5);assert(POI.some(q=>q[0].includes('مرسى السفن')));
 const localVessel=room.boats.find(b=>b.kind==='ship');assert.equal(localVessel.worldId,SHIP.networkRef('ship',SHIP.DOCKS.home.x,SHIP.DOCKS.home.z));
 const syncText=world.match(/syncVessels:remotes=>\{[^\n]+\},/)[0].slice('syncVessels:'.length,-1);vm.runInContext('this.syncVessels='+syncText,room);
 room.syncVessels(new Map([[localVessel.worldId,new T.Group()]]));assert(localVessel.remoteBusy);assert(!localVessel.g.visible);assert(!room.toggleBoat(),'remote-occupied vessel is not boardable');
 room.syncVessels(new Map());room.boatVisualStep(.05,1);assert(!localVessel.remoteBusy);assert(localVessel.g.visible);assert(room.toggleBoat());let ship=room.getAboard();
 room.syncVessels(new Map([[ship.worldId,new T.Group()]]));assert(!ship.remoteBusy,'no forced surrender of the local boat');
-assert.equal(ship.kind,'ship');assert.equal(saveCalls.length,1);assert.equal(saveCalls[0][0],true);assert.equal(player.visible,false);assert.equal(ids.get('shipHud').hidden,false);
-ids.get('shipCamera').click();assert.equal(ship.cameraMode,'bridge');SHIP.camera(T,gameCam,ship,.05);assert.equal(gameCam.fov,65);
+assert.equal(ship.kind,'ship');assert.equal(saveCalls.length,1);assert.equal(saveCalls[0][0],true);assert.equal(player.visible,true);assert(player.position.y>ship.g.position.y+3.9);assert.equal(ids.get('shipHud').hidden,false);
+ids.get('shipCamera').click();assert.equal(ship.cameraMode,'bridge');SHIP.camera(T,gameCam,ship,.05);room.updateBoatPilot(ship);assert.equal(gameCam.fov,65);assert.equal(player.visible,false);ids.get('shipCamera').click();room.updateBoatPilot(ship);assert.equal(player.visible,true);
 ids.get('shipRoute').click();assert.equal(ship.assist.target,'island');
-let arrived=false;for(let n=0;n<2200;n++){room.boatStep(.05,0,0,n*.05);if(n===350){assert(room.toggleBoat());assert.equal(room.getAboard(),ship)}if(ship.arrival==='island'){arrived=true;break}}
+let arrived=false;for(let n=0;n<2200;n++){room.boatStep(.05,0,0,n*.05);if(n%60===0)room.updateBoatPilot(ship);if(n===350){assert(room.toggleBoat());assert.equal(room.getAboard(),ship)}if(ship.arrival==='island'){arrived=true;break}}
 assert(arrived);assert.equal(saveCalls.length,2);assert.equal(saveCalls[1][0],true);assert(messages.some(m=>m.includes('وصلت إلى جزيرة الديناصورات')));assert.equal(journal.snapshot().sea,1);assert(journal.snapshot().seaFlags.island);
 assert(room.toggleBoat());assert.equal(room.getAboard(),null);assert.equal(saveCalls.length,3);assert.equal(ids.get('shipHud').hidden,true);assert.equal(player.visible,true);assert.equal(S.z,510);assert.equal(S.y,2.6);assert.equal(gameCam.fov,58);
 assert(room.toggleBoat());assert.equal(room.getAboard(),ship);ids.get('shipRoute').click();assert.equal(ship.assist.target,'home');

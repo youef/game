@@ -130,12 +130,12 @@ window.createWorldMultiplayer=function(){
     if(kit!==p.kit){
       p.kit=kit;p.body?.setKit?.(kit);p.occupant?.setKit?.(kit);
     }
-    const appearance=marine?'vessel:'+marine.kind:JSON.stringify(skin)+':'+(riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character);
+    const appearance=marine?'vessel:'+marine.kind+':'+character+':'+JSON.stringify(skin):JSON.stringify(skin)+':'+(riding?'ride:'+rideModel+':'+character:kind?'drive:'+kind+':'+paint+':'+character:'walk:'+character);
     if(appearance!==p.appearance){
       p.appearance=appearance;const version=++p.version;
       if(p.body){p.body.releaseActor?.();p.root.remove(p.body);p.body=null}
       if(p.occupant){p.occupant.releaseActor?.();p.root.remove(p.occupant);p.occupant=null}
-      Promise.resolve(riding?game.seatedAvatar(character,rideModel,1,skin):marine?game.vesselModel?.(marine.kind):kind?game.vehicle(kind,paint):game.avatar(character,skin)).then(async body=>{
+      Promise.resolve(riding?game.seatedAvatar(character,rideModel,1,skin):marine?game.vesselModel?.(marine.kind,character,skin):kind?game.vehicle(kind,paint):game.avatar(character,skin)).then(async body=>{
         if(peers.get(v.id)!==p||version!==p.version){body?.releaseActor?.();return}
         if(!body){p.appearance=null;return}
         body.setKit?.(p.kit);p.body=body;p.root.add(body);
@@ -265,7 +265,7 @@ window.createWorldMultiplayer=function(){
       r.rotation.order='YXZ';r.rotation.y+=Math.atan2(Math.sin(t.yaw-r.rotation.y),Math.cos(t.yaw-r.rotation.y))*blend;
       r.rotation.x+=(t.flightPitch-r.rotation.x)*blend;r.rotation.z+=(t.flightBank-r.rotation.z)*blend;
       if(t.vehicle&&!t.vessel&&t.vehicle!=='a321neo'&&p.body)window.FrontierWheelMotion?.motion(p.body,r.position.x-oldX,r.position.z-oldZ,oldHeading,r.rotation.y,dt);
-      if(t.vessel)p.body?.remoteVesselVisual?.(t.vessel);
+      if(t.vessel)p.body?.remoteVesselVisual?.(t.vessel,dt);
       if(t.vehicle==='a321neo'){const gear=p.body?.getObjectByName('landing-gear');if(gear)gear.visible=t.flightGear}
       if(p.body?.worldAnimate)p.body.worldAnimate(now/1000,t.moving,now-(p.swingAt??-Infinity),p.seq,t.swim,t.pace,t.gesture,t.upper,t.scarfPose);
       if(!t.vehicle&&!t.ride&&t.swim==null&&t.hp>0&&!t.gesture&&!t.upper&&p.body?.snowPose)window.snowPlay?.peerPose(k,p.body.snowPose);

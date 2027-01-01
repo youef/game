@@ -57,6 +57,9 @@
   for(const m of [hull,keel,floor])m.side=T.DoubleSide;
   surf(bottom,keel).name='Smooth submerged curved hull';surf(side,hull).name='Premium painted curved hull';surf(deck,floor,.018).name='Marine deck';
   for(const side of [-1,1]){
+   // Narrow waterline trim follows the same curved hull stations.
+   const stripe=stations.map(([z,w])=>[side*B*.465*w,deckY-.21,z*L]);
+   for(let i=0;i<stripe.length-1;i++)rod(root,stripe[i],stripe[i+1],.024,white);
    const points=stations.map(([z,w])=>[side*B*.49*w,deckY-.10,z*L]);
    for(let i=0;i<points.length-1;i++)rod(root,points[i],points[i+1],ferry?.046:.035,gold);
   }
@@ -85,27 +88,56 @@
    }
    box(root,white,0,upper+.11,cabinZ,cabinB+.35,.21,cabinD+.40);
    const roof=mesh(root,sphere,white,0,upper+.21,cabinZ,cabinB*.56,.16,cabinD*.53);
-   box(root,steel,0,upper+.36,cabinZ-.85,cabinB*.58,.09,cabinD*.42);
-   tube(root,steel,0,upper+.92,cabinZ-.85,.07,1.05);box(root,white,0,upper+1.43,cabinZ-.85,.85,.10,.20);
-   ballLight(root,0,upper+1.52,cabinZ-.85,.105,warm);
+   // Raised open flybridge: a real visible driving platform, clear behind the helm.
+   box(root,steel,0,upper+.39,cabinZ,cabinB*.88,.14,cabinD*.83);
+   box(root,floor,0,upper+.48,cabinZ,cabinB*.83,.045,cabinD*.78);
+   const flyY=upper+.50,flyW=cabinB*.42,flyBack=cabinZ-cabinD*.39,flyFront=cabinZ+cabinD*.39;
+   for(const side of [-1,1]){
+    const x=side*flyW;
+    rod(root,[x,flyY+.91,flyBack],[x,flyY+.91,flyFront],.032,steel);
+    rod(root,[x,flyY+.48,flyBack],[x,flyY+.48,flyFront],.023,steel);
+    for(const z of [flyBack,flyBack+1.15,flyFront-1.15,flyFront])tube(root,steel,x,flyY+.45,z,.029,.9);
+   }
+   // Open center rear and transparent windscreen preserve a clear view of the driver.
+   const wind=box(root,glass,0,flyY+1.37,flyFront-.15,cabinB*.78,.62,.045,0,false);wind.rotation.x=-.15;
+   for(const x of [-flyW,flyW])rod(root,[x,flyY+.95,flyFront],[x,flyY+1.68,flyFront-.12],.027,steel);
+   tube(root,steel,flyW-.12,flyY+.90,flyFront+.10,.06,1.73);box(root,white,flyW-.12,flyY+1.81,flyFront+.10,.66,.095,.16);
+   ballLight(root,flyW-.12,flyY+1.91,flyFront+.10,.085,warm);
+   // Ladder from the stern deck, with non-slip steps and tubular handrails.
+   for(let i=0;i<9;i++){const z=flyBack-.12-(8-i)*.17,y=deckY+.23+i*(flyY-deckY-.23)/8;box(root,steel,0,y,z,.68,.08,.23)}
+   for(const x of [-.38,.38])rod(root,[x,deckY+.85,flyBack-1.5],[x,flyY+.72,flyBack],.035,steel);
    // Stowage and two deck benches, no weapons.
    for(const side of [-1,1]){box(root,white,side*B*.31,deckY+.26,-L*.33,.54,.51,1.60);box(root,cushion,side*B*.31,deckY+.55,-L*.33,.57,.15,1.65);box(root,cushion,side*B*.415,deckY+.80,-L*.33,.15,.52,1.61)}
   }else{
-   box(root,white,0,deckY+.34,cabinZ,cabinB,.64,cabinD);
+   box(root,white,0,deckY+.46,cabinZ+cabinD*.37,cabinB*.82,.88,.52);
    const pane=box(root,glass,0,deckY+.88,cabinZ+cabinD*.42,cabinB,.50,.035,0,false);pane.rotation.x=-.23;
    for(const x of [-cabinB*.5,cabinB*.5])rod(root,[x,deckY+.55,cabinZ+cabinD*.4],[x,deckY+1.10,cabinZ+cabinD*.27],.035,steel);
-   for(const z of [-L*.25,-L*.06])box(root,cushion,0,deckY+.28,z,B*.72,.27,.54);
+   for(const z of [-L*.28])box(root,cushion,0,deckY+.28,z,B*.72,.27,.54);
    box(root,dark,0,deckY+.1,-L*.42,.53,.58,.65);
   }
-  const controlZ=ferry?cabinZ+cabinD*.29:cabinZ+cabinD*.40,controlY=ferry?deckY+1.20:deckY+.65;
-  const panel=mesh(root,unit,dark,0,controlY,controlZ,cabinB*.73,.24,.42);panel.rotation.x=-.18;
-  const seatY=ferry?deckY+.44:deckY+.26;
-  box(root,cushion,0,seatY,controlZ-.88,.64,.19,.64);box(root,cushion,0,seatY+.37,controlZ-1.15,.64,.60,.15);
-  const wheel=new T.Group();wheel.name='Turning ship helm';wheel.position.set(0,controlY+.16,controlZ-.32);root.add(wheel);
-  mesh(wheel,new T.TorusGeometry(ferry?.23:.175,.036,8,24),rubber,0,0,0);
-  for(let i=0;i<3;i++){const a=i*Math.PI*2/3,o=mesh(wheel,unit,steel,Math.sin(a)*.1,Math.cos(a)*.1,0,.032,.21,.028);o.rotation.z=-a}
-  mesh(wheel,sphere,steel,0,0,.03,.064,.064,.035);
-  const screen=new T.Group();screen.name='Ship route display';screen.position.set(-cabinB*.23,controlY+.13,controlZ-.24);root.add(screen);mesh(screen,unit,shadow,0,0,.02,.41,.28,.07);mesh(screen,new T.PlaneGeometry(.36,.22),warm,0,0,-.026).name='Chart display surface';
+  const driverY=ferry?upper+.503:deckY+.022,driverZ=ferry?cabinZ+.15:cabinZ-.52;
+  const controlZ=driverZ+.77,controlY=driverY+1.02,helmRadius=ferry?.225:.175;
+  if(ferry){
+   box(root,white,0,driverY+.48,controlZ,cabinB*.64,.92,.48);
+   box(root,rubber,0,driverY+.014,driverZ,.82,.025,.76);
+  }
+  const panel=mesh(root,unit,dark,0,controlY,controlZ,cabinB*(ferry?.69:.73),.18,.32);panel.rotation.x=-.14;
+  const wheel=new T.Group();wheel.name='Turning ship helm';wheel.position.set(0,driverY+1.16,driverZ+.43);root.add(wheel);
+  mesh(wheel,new T.TorusGeometry(helmRadius,.032,10,32),rubber,0,0,0);
+  mesh(wheel,new T.TorusGeometry(helmRadius-.033,.012,6,32),steel,0,0,.002);
+  for(let i=0;i<3;i++){const a=i*Math.PI*2/3,o=mesh(wheel,unit,steel,Math.sin(a)*helmRadius*.46,Math.cos(a)*helmRadius*.46,0,.027,helmRadius*.90,.026);o.rotation.z=-a}
+  mesh(wheel,sphere,steel,0,0,.03,.058,.058,.035);
+  const screen=new T.Group();screen.name='Ship route display';screen.position.set(-cabinB*.23,controlY+.15,controlZ-.14);root.add(screen);mesh(screen,unit,shadow,0,0,.02,.41,.28,.07);mesh(screen,new T.PlaneGeometry(.36,.22),warm,0,0,-.026).name='Chart display surface';
+  // Console detail: recessed dials, grip throttle and small illuminated keys.
+  for(const x of [cabinB*.14,cabinB*.28]){
+   const g=mesh(root,cyl,steel,x,controlY+.115,controlZ-.16,.087,.022,.087);g.rotation.x=Math.PI/2;
+   const n=mesh(root,cyl,shadow,x,controlY+.115,controlZ-.177,.066,.017,.066);n.rotation.x=Math.PI/2;
+   box(root,warm,x,controlY+.115,controlZ-.188,.012,.082,.008);
+  }
+  for(let i=0;i<5;i++)box(root,i%2?warm:navy,cabinB*.10+i*.044,controlY+.035,controlZ-.175,.027,.028,.013);
+  const lever=rod(root,[cabinB*.32,controlY+.10,controlZ+.04],[cabinB*.32,controlY+.32,controlZ-.04],.024,steel);
+  mesh(root,sphere,rubber,cabinB*.32,controlY+.33,controlZ-.046,.058,.038,.045);
+  const marker=new T.Object3D();marker.name='Driver deck anchor';marker.position.set(0,driverY,driverZ);root.add(marker);
   // Deck trim and orange liferings.
   for(const side of [-1,1]){
    const x=side*B*.46,z=ferry?-L*.31:-L*.31;
@@ -115,16 +147,29 @@
   }
   function ballLight(p,x,y,z,r,m){return mesh(p,sphere,m,x,y,z,r,r,r)}
   ballLight(root,0,ferry?upper+.29:deckY+.8,L*.32,.075,warm);
+  const red=mat('port lens',0xbf3138,.31,.1,{emissive:0x9b2029,emissiveIntensity:.75}),green=mat('starboard lens',0x3eac83,.31,.1,{emissive:0x217c51,emissiveIntensity:.75});
+  for(const side of [-1,1]){
+   const x=side*B*.43,z=L*.19;box(root,dark,x,deckY+.67,z,.18,.20,.23);
+   ballLight(root,x+side*.08,deckY+.69,z,.074,side<0?red:green);
+  }
+  for(const z of [-L*.41,L*.31])for(const x of [-B*.25,B*.25]){
+   box(root,shadow,x,deckY+.065,z,.21,.11,.28);
+   tube(root,steel,x,deckY+.19,z,.076,.22);
+   box(root,steel,x,deckY+.30,z,.30,.08,.13);
+  }
   // Shared static geometry is batched by material. Animated helm and transparent glass remain meshes.
   const matrix=new T.Matrix4(),p3=new T.Vector3(),q=new T.Quaternion(),sz=new T.Vector3(),axis=new T.Vector3(0,1,0);
   for(const [m,items] of boxes){const batch=new T.InstancedMesh(unit,m,items.length);for(let i=0;i<items.length;i++){const a=items[i];p3.set(a[0],a[1],a[2]);sz.set(a[3],a[4],a[5]);q.setFromAxisAngle(axis,a[6]);matrix.compose(p3,q,sz);batch.setMatrixAt(i,matrix)}batch.instanceMatrix.needsUpdate=true;batch.frustumCulled=false;batch.receiveShadow=true;root.add(batch)}
-  const result={root,materials,spec,deckY,controlY,controlZ,upper,textureApplied:false,wakeTexture:dataTexture(T,'wake')};
+  const result={root,materials,spec,deckY,controlY,controlZ,upper,driverY,driverZ,helmRadius,textureApplied:false,wakeTexture:dataTexture(T,'wake')};
   by.set(kind,result);return result;
  }
  function create(T,doc,{kind='boat',routeCapable=false}={}){
   kind=kind==='ship'?'ship':'boat';const proto=vesselPrototype(T,kind),g=proto.root.clone(true);g.name=MODE[kind].name;
   const wakeMat=new T.MeshBasicMaterial({map:proto.wakeTexture,color:0xe7fbfa,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
   const wake=new T.Mesh(new T.PlaneGeometry(proto.spec.beam*1.9,proto.spec.length*1.8),wakeMat);wake.name='Animated wake foam';wake.rotation.x=-Math.PI/2;wake.position.set(0,.025,-proto.spec.length*1.18);g.add(wake);
+  const sprayMat=new T.MeshBasicMaterial({map:proto.wakeTexture,color:0xe5f6f6,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
+  const sprayGeometry=new T.PlaneGeometry(proto.spec.beam*.76,proto.spec.length*.54),sprays=[];
+  for(const side of [-1,1]){const m=new T.Mesh(sprayGeometry,sprayMat);m.name='Bow water foam '+side;m.rotation.set(-Math.PI/2,0,side*.26);m.position.set(side*proto.spec.beam*.39,.04,proto.spec.length*.36);m.visible=false;g.add(m);sprays.push(m)}
   let screenCtx=null,screenTex=null,labelTex=null;
   if(doc&&kind==='ship'){
    try{
@@ -132,7 +177,7 @@
     const c=doc.createElement('canvas');c.width=512;c.height=120;const p=c.getContext('2d');if(p){p.fillStyle='#1c4d64';p.fillRect(0,0,512,120);p.fillStyle='#f6e3b9';p.textAlign='center';p.font='bold 43px Arial';p.fillText('سفينة المستكشف',256,56);p.font='23px Arial';p.fillText('DINO ISLAND EXPLORER',256,94);labelTex=new T.CanvasTexture(c);labelTex.encoding=T.sRGBEncoding;for(const side of [-1,1]){const o=new T.Mesh(new T.PlaneGeometry(2.1,.48),new T.MeshBasicMaterial({map:labelTex,side:T.DoubleSide}));o.position.set(side*proto.spec.beam*.395,proto.upper+.01,.38);o.rotation.y=side*Math.PI/2;g.add(o)}}
    }catch{}
   }
-  return {g,wake,kind,routeCapable:!!routeCapable,length:proto.spec.length,beam:proto.spec.beam,deckY:proto.deckY,proto,screenCtx,screenTex,labelTex,screenAt:-Infinity,helm:g.getObjectByName('Turning ship helm'),speed:0,steering:0,assist:null,cameraMode:kind==='ship'?'chase':'orbit'};
+  return {g,wake,sprays,sprayMat,sprayGeometry,kind,routeCapable:!!routeCapable,length:proto.spec.length,beam:proto.spec.beam,deckY:proto.deckY,proto,screenCtx,screenTex,labelTex,screenAt:-Infinity,helm:g.getObjectByName('Turning ship helm'),speed:0,steering:0,assist:null,cameraMode:'chase'};
  }
  function prepareTexture(T,b){
   const p=b.proto;if(!p||p.textureApplied||!global.FrontierAirportSurfaceTextures?.apply)return;p.textureApplied=true;
@@ -212,20 +257,62 @@
   const side=b.kind==='ship'?b.beam/2+1.3:2.2,x=b.x+Math.cos(b.th)*side,z=b.z-Math.sin(b.th)*side;
   return {x,z,y:env.isW(x,z)&&env.deck?.(x,z)==null?-.9:env.surface(x,z)};
  }
+ function waterEffects(b,signedSpeed,steer){
+  const speed=Math.abs(signedSpeed||0);
+  b.wake.material.opacity=clamp(speed*.031,0,.48);b.wake.scale.y=.63+clamp(speed/18,0,1.2);b.wake.scale.x=.78+clamp(speed/28,0,.35);
+  b.sprayMat.opacity=clamp((speed-2)*.018,0,.31);
+  for(let i=0;i<b.sprays.length;i++){const m=b.sprays[i],side=i===0?-1:1;m.visible=speed>2;m.position.x=side*b.beam*(.37+speed*.002);m.position.z=Math.sign(signedSpeed)*b.length*.36;m.rotation.z=side*.26+steer*.12;m.scale.setScalar(.75+Math.min(.35,speed*.013))}
+ }
  function updateVisual(T,b,dt,t,waterY=0,visible=true){
   if(!b.g)return;
   if(visible)prepareTexture(T,b);
   const speed=Math.abs(b.speed),ship=b.kind==='ship';b.g.position.set(b.x,waterY+Math.sin(t*1.7+b.x*.1)*(ship?.095:.065),b.z);
   b.g.rotation.order='YXZ';b.g.rotation.set(Math.sin(t*1.45)*.018+Math.sign(b.speed)*Math.min(.035,speed*.0015),b.th,Math.sin(t*1.18)*.028-(b.steering||0)*Math.min(.11,speed*.004));
-  b.wake.material.opacity=clamp(speed*.031,0,.48);b.wake.scale.y=.63+clamp(speed/18,0,1.2);b.wake.scale.x=.78+clamp(speed/28,0,.35);
+  waterEffects(b,b.speed,b.steering||0);
   if(b.helm)b.helm.rotation.z=-(b.steering||0)*.65;
   if(b.screenCtx&&b.screenTex&&t-b.screenAt>.22){b.screenAt=t;const c=b.screenCtx;c.fillStyle='#0a232c';c.fillRect(0,0,256,160);c.strokeStyle='#4a98a5';c.lineWidth=1;for(let x=16;x<256;x+=32){c.beginPath();c.moveTo(x,0);c.lineTo(x,160);c.stroke()}c.fillStyle='#e1f6e3';c.font='bold 21px Arial';c.fillText(Math.round(speed*3.6)+' km/h',12,31);c.fillStyle='#f6d79c';c.font='bold 16px Arial';c.fillText(b.assist?DOCKS[b.assist.target].name:'رحلة بحرية',12,65);c.fillStyle='#86ddcb';c.fillRect(14,115,228,3);c.beginPath();c.arc(128+Math.sin(b.th)*35,110,6,0,Math.PI*2);c.fill();b.screenTex.needsUpdate=true}
+ }
+ // Plant the actor on the actual animated hull and solve both wrists to the
+ // rotating wheel. This is cosmetic only; movement and world state stay external.
+ function poseDriver(T,b,actor,rig=actor){
+  if(!b?.g||!actor||!rig||!b.helm)return false;
+  const p=b.proto,V=T.Vector3,Q=T.Quaternion;
+  const anchor=new V(0,p.driverY,p.driverZ);
+  b.g.updateWorldMatrix(true,false);b.helm.updateWorldMatrix(true,false);
+  const world=b.g.localToWorld(anchor),orientation=b.g.getWorldQuaternion(new Q());
+  if(actor.parent){actor.parent.updateWorldMatrix(true,false);actor.position.copy(actor.parent.worldToLocal(world));actor.quaternion.copy(actor.parent.getWorldQuaternion(new Q()).invert().multiply(orientation))}
+  else{actor.position.copy(world);actor.quaternion.copy(orientation)}
+  actor.scale.setScalar(1);
+  const steer=b.steering||0,bones={};rig.traverse(o=>{if(o.isBone)bones[o.name]=o});
+  const body=bones.Body;if(!body)return true;
+  const rot=(key,x=0,y=0,z=0)=>{const bone=bones[key];if(!bone)return;const rest=/^(Arm|Thigh)\./.test(key)?Math.PI:0;bone.quaternion.setFromAxisAngle(new V(0,0,1),rest).multiply(new Q().setFromEuler(new T.Euler(x,y,z)))};
+  rot('Root');rot('Body',.035,steer*.065,-steer*.045);rot('Head',-.035,steer*.12,steer*.025);
+  for(const side of ['L','R']){rot('Thigh.'+side);rot('Shin.'+side);rot('Foot.'+side)}
+  actor.updateWorldMatrix(true,true);
+  for(const side of ['L','R']){
+   const sign=side==='L'?1:-1,arm=bones['Arm.'+side],fore=bones['Forearm.'+side],hand=bones['Hand.'+side];
+   if(!arm||!fore||!hand)continue;
+   // Wrist target lies just behind the rim; the actual wheel transform includes steering.
+   const angle=sign*Math.PI*.39,goal=body.worldToLocal(b.helm.localToWorld(new V(Math.sin(angle)*p.helmRadius,Math.cos(angle)*p.helmRadius,-.044)));
+   const axis=goal.sub(arm.position),upper=fore.position.length(),lower=hand.position.length(),len=axis.length();
+   if(len<.001)continue;
+   const d=clamp(len,Math.abs(upper-lower)+.001,upper+lower-.001);axis.normalize();
+   const along=(upper*upper-lower*lower+d*d)/(2*d),pole=new V(sign*.82,-.61,.05);
+   pole.addScaledVector(axis,-pole.dot(axis));if(pole.lengthSq()<.001)pole.set(0,-1,0);pole.normalize();
+   const elbow=axis.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)));
+   const q=new Q().setFromAxisAngle(new V(0,0,1),Math.PI);
+   q.premultiply(new Q().setFromUnitVectors(fore.position.clone().normalize().applyQuaternion(q),elbow.clone().normalize()));
+   const wrist=axis.multiplyScalar(d).sub(elbow).normalize().applyQuaternion(q.clone().invert());
+   arm.quaternion.copy(q);fore.quaternion.setFromUnitVectors(hand.position.clone().normalize(),wrist);
+   hand.quaternion.setFromEuler(new T.Euler(.13,sign*.20,sign*.15));
+  }
+  actor.updateWorldMatrix(true,true);return true;
  }
  function camera(T,cam,b,dt=0){
   if(!b)return false;if(b.cameraMode==='orbit'){if(Number.isFinite(b.normalFov)&&cam.fov!==b.normalFov){cam.fov=b.normalFov;cam.updateProjectionMatrix()}return false}
   const p=b.proto,bridge=b.cameraMode==='bridge',side=b.cameraMode==='side',ship=b.kind==='ship';
-  const eye=bridge?[0,p.controlY+.71,p.controlZ-.97]:side?[p.spec.beam*2.2,p.deckY+3,-p.spec.length*.15]:[0,p.deckY+(ship?7.4:3.5),-p.spec.length*(ship?1.42:1.63)];
-  const look=bridge?[0,p.controlY+.57,p.spec.length*1.6]:[0,p.deckY+(ship?1.7:.36),p.spec.length*.18];
+  const eye=bridge?[0,p.driverY+1.59,p.driverZ+.09]:side?[p.spec.beam*2.2,p.driverY+2.25,-p.spec.length*.15]:[0,p.driverY+(ship?5.0:2.7),-p.spec.length*(ship?1.12:1.48)];
+  const look=bridge?[0,p.driverY+1.35,p.spec.length*1.6]:[0,p.driverY+.60,p.driverZ+.30];
   b.g.updateMatrixWorld(true);const pos=b.g.localToWorld(new T.Vector3(...eye)),target=b.g.localToWorld(new T.Vector3(...look));
   cam.position.copy(pos);cam.up.set(0,1,0);cam.lookAt(target);const fov=bridge?65:side?50:56;
   if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}return true;
@@ -241,16 +328,18 @@
   if(!b?.g)return null;
   const g=b.g;return decodeNetwork({kind:b.kind,ref:b.worldId,y:g.position.y,speed:b.speed||0,steer:b.steering||0,pitch:g.rotation.x,bank:g.rotation.z});
  }
- function remoteModel(T,kind){
+ function remoteModel(T,kind,driver=null){
   const b=create(T,null,{kind});prepareTexture(T,b);const g=b.g;
-  g.remoteVesselVisual=data=>{
-   if(!data)return;const speed=Math.abs(data.speed||0),steer=data.steer||0;
-   b.wake.material.opacity=clamp(speed*.031,0,.48);b.wake.scale.y=.63+clamp(speed/18,0,1.2);b.wake.scale.x=.78+clamp(speed/28,0,.35);
+  if(driver){g.add(driver);poseDriver(T,b,driver)}
+  g.remoteVesselVisual=(data,dt=0)=>{
+   if(!data)return;const target=data.steer||0,steer=dt>0?lerp(b.steering||0,target,1-Math.exp(-12*dt)):target;
+   waterEffects(b,data.speed,steer);
    if(b.helm)b.helm.rotation.z=-steer*.65;
+   b.steering=steer;if(driver)poseDriver(T,b,driver);
   };
   // Prototype hull materials, meshes and textures are shared; only dispose the
   // per-instance wake when a remote player leaves or changes their model.
-  g.releaseActor=()=>{b.wake.geometry.dispose();b.wake.material.dispose()};
+  g.setKit=mask=>driver?.setKit?.(mask);g.releaseActor=()=>{driver?.releaseActor?.();b.wake.geometry.dispose();b.wake.material.dispose();b.sprayGeometry.dispose();b.sprayMat.dispose()};
   return g;
  }
  function createHud({doc,msg=()=>{}}){
@@ -268,5 +357,5 @@
    update(b,t){if(!b||vessel!==b||t-last<.12)return;last=t;el('shipSpeed').textContent=Math.round(Math.abs(b.speed)*3.6)+' كم/س';const route=b.assist&&!b.assist.done?b.assist.target:b.x>1100?'home':'island',dock=DOCKS[route];el('shipNav').textContent=b.routeCapable?(b.assist?.done?'وصلت إلى '+DOCKS[b.assist.target].name+' · يمكنك النزول':(b.assist?'المسار التلقائي':'الوجهة')+' · '+dock.name+' · '+Math.round(Math.hypot(b.x-dock.x,b.z-dock.z))+'م'):'تحكم بالقارب داخل المياه';el('shipCamera').textContent='◉ '+names[b.cameraMode];el('shipRoute').textContent=b.assist&&!b.assist.done?'◇ يدوي':'◆ '+(route==='island'?'مسار الجزيرة':'العودة للمرسى');el('shipRoute').classList.toggle('on',!!b.assist&&!b.assist.done);el('shipBrake').classList.toggle('on',!!b.braking);el('shipBrake').textContent=b.braking?'▶ تحرك':'■ توقف'}
   };
  }
- global.FrontierShip=Object.freeze({create,beginRoute,stopRoute,advance,validWater,exitPoint,updateVisual,camera,createHud,networkRef,networkState,decodeNetwork,remoteModel,MODE,DOCKS});
+ global.FrontierShip=Object.freeze({create,beginRoute,stopRoute,advance,validWater,exitPoint,updateVisual,poseDriver,camera,createHud,networkRef,networkState,decodeNetwork,remoteModel,MODE,DOCKS});
 })(typeof window!=='undefined'?window:globalThis);
