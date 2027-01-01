@@ -16,7 +16,7 @@
     {x:908,z:-466,w:2.8,d:5.9},
     {x:899,z:-471,w:1.1,d:.55},
     {x:894.5,z:-504,w:3.2,d:1.2},
-    {x:894.5,z:-476,w:3.2,d:1.2}
+    {x:894.5,z:-476,w:3.2,d:1.2}, {x:876,z:-477,w:4.9,d:2.15}
   ]);
   const SHELTERS=Object.freeze([
     {x:875,z:-490,w:29,d:44,minY:4.26,maxY:13.3},
@@ -183,6 +183,17 @@
       box(px-1.3,y+.24,pz,.23,.4,.65,darkSteel,true);box(px+1.3,y+.24,pz,.23,.4,.65,darkSteel,true);
       for(let j=-1;j<=1;j++){box(px+j*1.16,y+.60,pz,1.08,.23,.73,leather,true);box(px+j*1.16,y+1.02,pz+.34,1.08,.68,.14,leather,true);}
     }
+    // Arrivals carousel, linked to the fictional regional baggage claim point.
+    const carousel=new T.Group();carousel.name='Regional passenger baggage carousel';carousel.position.set(876,y,-477);detail.add(carousel);
+    const oval=new T.Shape();oval.absarc(-1.36,0,.94,Math.PI/2,Math.PI*1.5,false);oval.absarc(1.36,0,.94,-Math.PI/2,Math.PI/2,false);oval.closePath();
+    const beltGeometry=new T.ExtrudeGeometry(oval,{depth:.30,bevelEnabled:true,bevelThickness:.065,bevelSize:.065,bevelSegments:2,curveSegments:20});
+    const belt=mesh(beltGeometry,metal,0,.37,0,carousel);belt.rotation.x=-Math.PI/2;
+    const beltTop=mesh(new T.ShapeGeometry(oval,24),black,0,.74,0,carousel);beltTop.rotation.x=-Math.PI/2;
+    const center=mesh(new T.BoxGeometry(2.65,.10,.68),darkSteel,0,.78,0,carousel);
+    const bagGeo=new T.BoxGeometry(.52,.28,.34),bagMats=[teal,wood,darkSteel,cream];
+    const bags=[];for(let i=0;i<4;i++){const bag=mesh(bagGeo,bagMats[i],0,.90,0,carousel);bag.name='Regional luggage '+(i+1);const handle=mesh(new T.BoxGeometry(.19,.04,.065),metal,0,.16,0,bag);bags.push(bag)}
+    G.userData.carousel=bags;
+    sign('استلام الأمتعة','BAGGAGE CLAIM',4.6,.9,876,y+2.7,-479.2,0,true);
     for(const pz of [-506,-498,-490,-482,-474]){box(875,y+6.10,pz,17,.14,.26,brushed,true);box(875,y+6.00,pz,16.8,.09,.16,lamp,true);}
     for(const px of [865,885])for(const pz of [-504,-476]){
       box(px,y+.40,pz,1.40,.80,1.35,cream,true);box(px,y+.81,pz,1.16,.12,1.11,sand,true);cyl(px,y+1.27,pz,.12,.85,wood,true);const shrub=mesh(new T.IcosahedronGeometry(.55,1),green,px,y+1.77,pz,detail);shrub.scale.set(1,1.3,1);
@@ -233,6 +244,8 @@
       im.instanceMatrix.needsUpdate=true;im.receiveShadow=true;im.frustumCulled=false;b.near?detail.add(im):core.add(im);
     }
     const drill=new T.Group();drill.name='Fictional fire training marker';drill.position.set(915,DEFAULT.y,-455);const drillBase=new T.Mesh(new T.CylinderGeometry(.65,.76,.13,16),new T.MeshStandardMaterial({color:0x374249,roughness:.8}));drillBase.position.y=.08;drill.add(drillBase);const drillSignal=new T.Mesh(new T.ConeGeometry(.34,.72,12),new T.MeshStandardMaterial({color:0xffa94a,emissive:0xe06b24,emissiveIntensity:.65,roughness:.5}));drillSignal.position.y=.5;drill.add(drillSignal);core.add(drill);
+    if(global.FrontierTerminal?.buildBoundary)global.FrontierTerminal.buildBoundary(T,core,global.FrontierTerminal.REGIONAL_FENCES,()=>y);
+    global.FrontierAirportServiceHub?.build(T,G,doc,'regional',()=>y);
     G.userData.near=detail;G.userData.resources={allTextures,mats,tileMats};G.userData.colliders=COLLIDERS;G.userData.shelters=SHELTERS;
     return G;
   }
@@ -240,6 +253,8 @@
     if(!group||!group.userData.regional)return;
     const close=typeof detailLevel==='boolean'?detailLevel:typeof detailLevel==='number'?(detailLevel<=1?detailLevel>.4:detailLevel<210):detailLevel?.distance<210;
     if(group.userData.near)group.userData.near.visible=!!close;
+    if(close&&group.userData.carousel)for(let i=0;i<group.userData.carousel.length;i++){const t=(Number.isFinite(time)?time:0)*.20+i*Math.PI/2,b=group.userData.carousel[i];b.position.set(1.86*Math.cos(t),.90,.68*Math.sin(t));b.rotation.y=Math.atan2(-1.86*Math.sin(t),.68*Math.cos(t))}
+
     const marker=group.userData.missionMarker;
     if(marker){const t=Number.isFinite(time)?time:0;marker.position.y=DEFAULT.y+2.7+Math.sin(t*2.1)*.09;marker.rotation.z=t*.65;marker.visible=!!close;}
   }

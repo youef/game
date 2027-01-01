@@ -114,7 +114,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <script src="./assets/frontier-land.js?v=land1"></script>
 <script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=crew31"></script><script src="./assets/last-position.js?v=position30"></script><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
-<script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=airport35"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
+<script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=airport35-pro1"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <script src="./assets/residents.js?v=cabin32"></script>
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
 <link rel="stylesheet" href="./assets/weather-panel.css?v=sharedwx18">
@@ -128,10 +128,12 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <link rel="stylesheet" href="./assets/garage.css?v=hilux20">
 <link rel="stylesheet" href="./assets/hud-icons.css?v=icons21">
 <script src="./assets/airport-landscape.js?v=airport35"></script>
-<script src="./assets/flight-interior.js?v=airport35"></script>
-<script src="./assets/flight-terminal.js?v=airport35"></script>
-<script src="./assets/airport.js?v=airport35"></script>
-<link rel="stylesheet" href="./assets/airport.css?v=airport35">
+<script src="./assets/flight-interior.js?v=airport35-pro1"></script>
+<script src="./assets/flight-terminal.js?v=airport35-pro1"></script>
+<script src="./assets/airport-public-activities.js?v=airportpro1"></script>
+<script src="./assets/airport-service-hub.js?v=airportpro1"></script>
+<script src="./assets/airport.js?v=airport35-pro1"></script>
+<link rel="stylesheet" href="./assets/airport.css?v=airport35-pro1">
 </head><body>
 <canvas id="cv"></canvas>
 <div class="orientation-lock" id="orientationLock" aria-live="polite"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 17h8M12 6v5m-2-2 2 2 2-2"/></svg><div>لف الجهاز بالعرض للعب</div><small>اللعبة مصممة للأيفون والآيباد بالوضع الأفقي</small></div>
@@ -1713,7 +1715,7 @@ function rebuildGrass(cx,cz){gCx=cx;gCz=cz;const st=.78,i0=Math.floor((cx-GR)/st
  grass.count=n;grass.instanceMatrix.needsUpdate=true;grass.instanceColor.needsUpdate=true}
 // ---- character
 const player=new THREE.Group();player.rotation.order='YXZ';scene.add(player);
-let moves=null,gear=null,effects=null,expedition=null,flight=null;
+let moves=null,gear=null,effects=null,expedition=null,flight=null,airportActivities=null,airportHub=null;
 let rig=null,modelRoot=null,cs=null,rigBones={},modelBaseY=0,currentCharacter=initialCharacter,characterMoving=false,characterRunning=false;
 const locomotion={vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0};
 function resetLocomotion(){Object.assign(locomotion,{vx:0,vz:0,speed:0,phase:0,blend:0,sprint:0,air:0,swim:0,slide:0,land:0,turn:0,wet:false,coyote:0,jumpBuffer:0,jumpHeld:false,launch:false,brake:0,grade:0,focus:0});characterMoving=characterRunning=false}
@@ -3818,6 +3820,7 @@ function seatDriver(){
  player.quaternion.copy(v.g.quaternion);player.scale.setScalar(f.scale);
 }
 let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);advanceWeather();atmStep();const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
+ airportActivities?.update(dt,tm);airportHub?.update(dt,tm);
  if(flight?.update(dt)){
   checkpoint?.save();flight.camera(dt);sky.position.copy(cam.position);wu.uFogC.value.copy(scene.fog.color);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
   sun.position.set(S.x+SUN.x*130,S.y+SUN.y*130,S.z+SUN.z*130);sun.target.position.set(S.x,S.y,S.z);
@@ -3828,7 +3831,7 @@ let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,
  }
  window.landmarkLift?.step(dt,tm);
  fishStep(tm);harborStep(tm);militaryBase.group.visible=Math.hypot(cam.position.x-militaryBase.bounds.x,cam.position.z-militaryBase.bounds.z)<320||patrol.locked;patrol.step(dt,tm);if(cityServices)cityServices.step();if(desertQuests)desertQuests.step(dt,tm);
- const f=flight?.modal?0:J.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=flight?.modal?0:J.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+ const f=(flight?.modal||airportActivities?.modal||airportHub?.modal)?0:J.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(flight?.modal||airportActivities?.modal||airportHub?.modal)?0:J.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
  if(S.dead){deathStep(dt)}else if(!S.paused&&window.frontierPlaying){islandStep(dt,tm);cityDoorStep(dt);if(worldMP?.isRiding()){}else if(window.landmarkLift?.riding){player.rotation.y=S.fa;player.position.set(S.x,S.y,S.z);resetLocomotion();animateCharacter(tm,false,false,true,dt)}else if(aboard)boatStep(dt,f,r,tm);else if(S.car)drive(S.car,dt,f,r);else{walk(dt,f,r,tm);if(!S.dead){animateCharacter(tm,characterMoving,characterRunning,S.grounded,dt);if(gear.open)gear.hang();else if(S.towerFall)towerFallPose(dt);else if(window.frontierSurvival?.poolAt(S.x,S.z,S.y)){
  const pool=window.frontierSurvival.poolAt(S.x,S.z,S.y);
  expedition.poseStep(dt,tm);
@@ -4332,6 +4335,8 @@ function nearbySeat(){
  const check=p=>{const d=Math.hypot(S.x-p.x,S.z-p.z);if(d<range&&Math.abs(S.y-p.y)<2){range=d;best=p}};
  for(const chair of seatPoints)check(chair);
  window.frontierSurvival?.nearSeats?.(check);
+ window.FrontierTerminal?.nearSeats?.(check);
+ window.FrontierAirportServiceHub?.nearSeats?.(check,S);
  if(best)return best;
  for(const v of VEH)if(parked(v)){
   const front=v.big?1.85:1.58;
@@ -4400,7 +4405,9 @@ window.snowPlay=window.FrontierSnowPlay.create({
   return items;
  }
 });
-flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,reward:amount=>window.frontierSurvival?.credit(amount),refreshment:()=>window.frontierSurvival?.flightRefreshment(),foodBalance:()=>window.frontierSurvival?.state.coins??0,buyFood:id=>window.frontierSurvival?.buyAirportFood(id),animateBoarding:(t,moving,dt,floor)=>{locomotion.speed=moving?.65:0;locomotion.wet=false;animateCharacter(t,moving,false,true,dt,floor)},doorPeople:()=>[...worldMP.targets()].filter(([,p])=>!p.target?.vehicle&&!p.target?.ride&&p.target?.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),cabinPeers:()=>[...worldMP.targets()].filter(([,p])=>p.target?.cabin==='gate-a1'&&p.target.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),vehicleProvider:id=>worldVehicleModels.get(id),walkInput:()=>({x:J.x,y:J.y}),ground:surfaceAt,clear:clearInput,msg,icon:key=>window.HudIcons.svg(key),weather:()=>({light:A.L,cover:A.cl,wet:A.wet,rain:A.rain,snow:A.snow,blizzard:A.blizzard,dust:A.dust,wind:effects?.localBreeze||0}),ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!window.landmarkLift?.riding&&!expedition.busy&&!gear.open&&!window.encounters?.carrying});
+flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,reward:amount=>window.frontierSurvival?.credit(amount),refreshment:()=>window.frontierSurvival?.flightRefreshment(),foodBalance:()=>window.frontierSurvival?.state.coins??0,buyFood:id=>window.frontierSurvival?.buyAirportFood(id),animateBoarding:(t,moving,dt,floor)=>{locomotion.speed=moving?.65:0;locomotion.wet=false;animateCharacter(t,moving,false,true,dt,floor)},doorPeople:()=>[...worldMP.targets()].filter(([,p])=>!p.target?.vehicle&&!p.target?.ride&&p.target?.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),cabinPeers:()=>[...worldMP.targets()].filter(([,p])=>p.target?.cabin==='gate-a1'&&p.target.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),vehicleProvider:id=>worldVehicleModels.get(id),walkInput:()=>({x:J.x,y:J.y}),ground:surfaceAt,clear:clearInput,msg,icon:key=>window.HudIcons.svg(key),weather:()=>({light:A.L,cover:A.cl,wet:A.wet,rain:A.rain,snow:A.snow,blizzard:A.blizzard,dust:A.dust,wind:effects?.localBreeze||0}),ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!window.landmarkLift?.riding&&!expedition.busy&&!gear.open&&!window.encounters?.carrying&&!airportActivities?.modal&&!airportHub?.modal});
+ airportActivities=window.FrontierAirportActivities?.create({T:THREE,scene,S,ground:surfaceAt,ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!gear.open&&!airportHub?.modal&&!moves?.sitting&&!document.querySelector("#survivalUI.sv-open"),clear:clearInput,msg,flight:()=>flight,foodBalance:()=>window.frontierSurvival?.state.coins??0,buyFood:id=>window.frontierSurvival?.buyAirportFood(id),creditJob:(kind,token)=>window.frontierSurvival?.creditAirportJob(kind,token),deliver:()=>flight?.airport&&window.FrontierTerminal?.deliver(flight.airport)});
+ airportHub=window.FrontierAirportServiceHub?.create({T:THREE,scene,S,ground:surfaceAt,ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!gear.open&&!airportActivities?.modal&&!flight?.modal&&!moves?.sitting&&!document.querySelector("#survivalUI.sv-open"),clear:clearInput,msg,flight:()=>flight,foodBalance:()=>window.frontierSurvival?.state.coins??0,buyFood:id=>window.frontierSurvival?.buyAirportFood(id)});
  const aircraftPrototype=flight.plane.clone(true);aircraftPrototype.position.set(0,0,0);aircraftPrototype.rotation.set(0,0,0);aircraftPrototype.visible=true;worldVehicleModels.set('a321neo',aircraftPrototype);
  createCheckpoint();
  worldMP.bindGame(worldGame);

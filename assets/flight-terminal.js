@@ -64,12 +64,47 @@
   const h=surface(x,z,y);return h!==null&&(!Number.isFinite(y)||y<h+3.4);
  }
  // Render and collision are sourced from the exact same fictional public rail segments.
- const FENCES=[[-837.6,-586,-837.6,-516],[-837.6,-504,-837.6,-431.5],[-837.6,-431.5,-773.5,-431.5],[-773.5,-431.5,-773.5,-500],[-837.6,-586,-824,-586]];
+ // Game-only abstract boundaries: outside the generated airfields and a public/airside divider.
+ // These are fictional gameplay barriers, not surveyed real airport arrangements.
+ const HOME_FENCES=[[-837.6,-863,-837.6,-516],[-837.6,-504,-837.6,-317],[-837.6,-863,-641,-863],[-641,-863,-641,-317],[-837.6,-317,-641,-317],[-773.5,-863,-773.5,-317]];
+ const REGIONAL_FENCES=[[760,-836,760,-344],[760,-836,932,-836],[760,-344,932,-344],[932,-836,932,-497],[932,-483,932,-344],[850,-836,850,-344]];
+ const FENCES=[...HOME_FENCES,...REGIONAL_FENCES];
+ function buildBoundary(T,parent,segments,ground=()=>BASE){
+  const g=new T.Group();g.name='Fictional airport perimeter barrier';parent.add(g);
+  const frame=new T.MeshStandardMaterial({color:0x78868c,roughness:.62,metalness:.42});
+  const baseMat=new T.MeshStandardMaterial({color:0xb0b5ad,roughness:.88});
+  const n=32,rgba=new Uint8Array(n*n*4);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const i=(y*n+x)*4,a=(x+y)%n,b=(x-y+n)%n,wire=Math.min(a,n-a,b,n-b)<2.2;
+   rgba[i]=169;rgba[i+1]=181;rgba[i+2]=185;rgba[i+3]=wire?255:0;
+  }
+  const tex=new T.DataTexture(rgba,n,n,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.repeat.set(15,7);tex.needsUpdate=true;
+  const screen=new T.MeshStandardMaterial({color:0x9eaeb1,map:tex,alphaTest:.42,side:T.DoubleSide,roughness:.75});
+  const mats=[[],[],[]],postGeo=new T.BoxGeometry(1,1,1),panelGeo=new T.PlaneGeometry(1,1),M=new T.Matrix4(),P=new T.Vector3(),Q=new T.Quaternion(),S=new T.Vector3(),up=new T.Vector3(0,1,0);
+  const yAt=(x,z)=>{const y=ground(x,z);return Number.isFinite(y)?y:BASE};
+  function matrix(list,x,y,z,w,h,d,a=0){Q.setFromAxisAngle(up,a);P.set(x,y,z);S.set(w,h,d);M.compose(P,Q,S);list.push(M.clone())}
+  for(const [ax,az,bx,bz] of segments){
+   const len=Math.hypot(bx-ax,bz-az),count=Math.ceil(len/4.8),dx=(bx-ax)/count,dz=(bz-az)/count,span=len/count,a=Math.atan2(-dz,dx);
+   for(let i=0;i<count;i++){
+    const x=ax+i*dx,z=az+i*dz,xx=x+dx/2,zz=z+dz/2,y=yAt(x,z),mid=yAt(xx,zz);
+    matrix(mats[0],x,y+1.44,z,.13,2.88,.13);
+    matrix(mats[1],x,y+.12,z,.22,.24,.23);
+    matrix(mats[2],xx,mid+1.43,zz,span-.07,2.44,1,a);
+    for(const h of [.18,2.70])matrix(mats[0],xx,mid+h,zz,span,.07,.08,a);
+   }
+   matrix(mats[0],bx,yAt(bx,bz)+1.44,bz,.13,2.88,.13);
+  }
+  for(let i=0;i<3;i++){const mesh=new T.InstancedMesh(i===2?panelGeo:postGeo,[frame,baseMat,screen][i],mats[i].length);mats[i].forEach((m,j)=>mesh.setMatrixAt(j,m));mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.receiveShadow=i!==2;mesh.name=['Boundary metal posts and top rails','Boundary post bases','Boundary woven fence panels'][i];g.add(mesh)}
+  return g;
+ }
  function protectFence(p,r,from=null){
   if(!FENCES.some(([a,b,c,d])=>Math.max(p.x,from?.x??p.x)>=Math.min(a,c)-r-.2&&Math.min(p.x,from?.x??p.x)<=Math.max(a,c)+r+.2&&Math.max(p.z,from?.z??p.z)>=Math.min(b,d)-r-.2&&Math.min(p.z,from?.z??p.z)<=Math.max(b,d)+r+.2))return false;
   const margin=Math.max(.03,r)+.075,ox=from?.x??p.x,oz=from?.z??p.z,dx=p.x-ox,dz=p.z-oz;let first=1,hit=false;
   // Swept circle versus each axis-aligned rail, so a running/jumping avatar or fast car cannot tunnel through it.
   for(const [a,b,c,d] of FENCES){
+   // The raised game jetbridge passes above the divider; the ground beneath remains blocked.
+   const bridgeY=Number.isFinite(from?.y)?from.y:p.y;
+   if(a===-773.5&&c===a&&from&&bridgeY>=DECK-.35&&onBridge(ox,oz,bridgeY)&&onBridge(p.x,p.z,bridgeY))continue;
    const loX=Math.min(a,c)-margin,hiX=Math.max(a,c)+margin,loZ=Math.min(b,d)-margin,hiZ=Math.max(b,d)+margin;
    const inside=(x,z)=>x>loX&&x<hiX&&z>loZ&&z<hiZ;
    if(!from||inside(ox,oz)){
@@ -103,6 +138,8 @@
  for(const z of [-577,-565,-552,-539,-525])for(const x of [-829.7,-820,-798])walls.push([x,z,.84,.84]);
  for(const z of [-537,-545,-555])for(const x of [-800,-804])walls.push([x,z-.02,3.05,.69]);
  for(let row=0;row<3;row++)for(let i=0;i<9;i++)if((i+row*3)%5!==1)walls.push([-812.1+i*2.8,-476+row*13.3,2.38,5.18]);
+ // Lounge furniture footprints match the visible models.
+ for(const zz of [-531.3,-528.0])walls.push([-796.2,zz,1.14,2.58],[-798.5,zz,.94,.88]);
  walls.push([-812,-501,12.6,1.15],[-827,-488,3.4,3.4],[-816,-525,4.65,1.17],[-805,-524.4,6.1,2.3],[-809,-569.1,1.3,.87]);
  function protect(p,r,from=null){
   const safeHalf=Math.max(.35,BRIDGE.half-r-.085),end=BRIDGE.end-r-.06;
@@ -170,16 +207,22 @@
   const m=(c,r=.6,e=0)=>new T.MeshStandardMaterial({color:c,roughness:r,emissive:e});
   const pearl=new T.MeshStandardMaterial({color:0xe1e5e4,roughness:.29,metalness:.32}),floor=m(0xcdd5d6,.28),blue=m(0x17374e),glass=new T.MeshPhysicalMaterial({color:0x338ace,transparent:true,opacity:.30,roughness:.10,metalness:.17,clearcoat:1,clearcoatRoughness:.07,depthWrite:false,side:T.DoubleSide}),grey=m(0x728691),chrome=new T.MeshStandardMaterial({color:0xbac6ce,roughness:.27,metalness:.75}),wood=m(0xb2a18c),navy=new T.MeshPhysicalMaterial({color:0x183f77,roughness:.39,clearcoat:.33,clearcoatRoughness:.38}),lit=new T.MeshBasicMaterial({color:0xfff5db});
   const stone=m(0xb2b8b5,.52),rubber=m(0x222c32,.91),fascia=new T.MeshStandardMaterial({color:0xbeb8ac,metalness:.66,roughness:.31}),soffit=m(0xc2cbd0,.59),dark=m(0x202b33,.34),white=m(0xf3f5ef,.36),gold=m(0xf2c441,.6);
+  // Interior finishes never take the outdoor precipitation tint.
+  const visuals=window.FrontierAirportVisuals;
+  visuals?.material(T,navy,'leather',{repeatX:2,repeatY:2});
+  visuals?.material(T,chrome,'metal',{repeatX:2.5});
+  visuals?.material(T,fascia,'metal',{repeatX:.6});
+  floor.color.setHex(0xe6e5df);
   floor.userData.noSnow=true;floor.emissive.setHex(0x839298);floor.emissiveIntensity=.095;soffit.emissive.setHex(0x7c8990);soffit.emissiveIntensity=.10;
   // A compact procedural stone tile; subtle veins, polished finish and narrow joints.
   if(doc){
    const tile=doc.createElement('canvas');tile.width=tile.height=256;const ctx=tile.getContext('2d');
-   ctx.fillStyle='#d6dcdd';ctx.fillRect(0,0,256,256);
+   ctx.fillStyle='#dddcd5';ctx.fillRect(0,0,256,256);
    let seed=85;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
    for(let i=0;i<2200;i++){const v=rand(),x=rand()*256,y=rand()*256;ctx.fillStyle=v>.5?'rgba(255,255,255,.075)':'rgba(83,108,119,.042)';ctx.fillRect(x,y,1+rand()*16,1+rand()*4)}
    for(let i=0;i<9;i++){ctx.beginPath();ctx.moveTo(-10,rand()*256);ctx.bezierCurveTo(95,rand()*256,165,rand()*256,270,rand()*256);ctx.strokeStyle='rgba(87,113,126,.055)';ctx.lineWidth=1+rand()*2;ctx.stroke()}
    ctx.fillStyle='#a9b1b4';ctx.fillRect(0,0,256,2);ctx.fillRect(0,0,2,256);ctx.fillStyle='#f1f4f3';ctx.fillRect(2,2,252,1);ctx.fillRect(2,2,1,252);
-   const map=new T.CanvasTexture(tile);map.encoding=T.sRGBEncoding;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(24,45);floor.map=map;
+   const map=new T.CanvasTexture(tile);map.encoding=T.sRGBEncoding;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(24,45);map.anisotropy=4;floor.map=map;floor.roughness=.32;
   }
   const mesh=(p,geo,mat,x,y,z)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.receiveShadow=true;p.add(o);return o};
   const box=(p,w,h,d,mat,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),mat,x,y,z);
@@ -219,6 +262,24 @@
    }
    for(const h of [.35,2.9,5.45,7.85])ib(alongX?L:.23,.105,alongX?.23:L,chrome,x,BASE+h,z);
   }
+  // A continuous clerestory finishes the gap above the original glazed façade.
+  // Panels are in the sheltered upper volume; no existing gate or walking surface is moved.
+  const clerestory=new T.MeshPhysicalMaterial({color:0x79aac0,transparent:true,opacity:.32,roughness:.21,metalness:.14,clearcoat:.65,depthWrite:false,side:T.DoubleSide});
+  const upperTrim=m(0xd7dce0,.38),ceramic=m(0x9faeb4,.39);
+  for(const [x,z,w,d] of [[cx,cz-28.5,29,.24],[cx,cz+28.5,29,.24],[cx-14.5,cz,.24,57],[cx+14.5,cz,.24,57]]){
+   const alongX=w>d,L=alongX?w:d,n=Math.ceil(L/3.05),step=L/n;
+   for(let j=0;j<n;j++){
+    const a=-L/2+(j+.5)*step,px=x+(alongX?a:0),pz=z+(alongX?0:a);
+    const roofY=terminalRoofHeight(px-cx,pz-cz);
+    if(roofY===null)continue;
+    const bottom=BASE+7.85,top=roofY-.69,h=top-bottom;
+    if(h<.1)continue;
+    ib(alongX?step-.09:.13,h,alongX?.13:step-.09,clerestory,px,bottom+h/2,pz);
+    ib(alongX?.09:.19,h+.08,alongX?.19:.09,upperTrim,px-(alongX?step/2:0),bottom+h/2,pz-(alongX?0:step/2));
+    ib(alongX?step:.22,.12,alongX?.22:step,upperTrim,px,top-.04,pz);
+   }
+   ib(alongX?L:.22,.19,alongX?.22:L,ceramic,x,BASE+7.88,z);
+  }
   // White cylindrical columns with branched supports, exposed trusses and recessed light fittings.
   for(const z of [-577,-565,-552,-539,-525]){
    const x=-829.7;ic(.84,7.15,white,x,BASE+3.58,z);ic(.91,.65,chrome,x,BASE+.325,z);
@@ -228,6 +289,21 @@
    beam(v(-820,BASE+9.0,z),v(-798,BASE+9.0,z),.17,pearl);beam(v(-820,BASE+9.0,z),v(-809,BASE+10.7,z),.14,pearl);beam(v(-798,BASE+9.0,z),v(-809,BASE+10.7,z),.14,pearl);
   }
   for(let z=-577;z<-523;z+=3.3){for(const x of [-830.8,-816,-809,-802])ic(.30,.045,lit,x,BASE+8.94,z)}
+  // Slim suspended acoustic baffles, recessed LED strips and warm canopy lighting.
+  // Shared geometries keep the added details to a handful of material batches.
+  const acoustic=m(0xc3c3bc,.83),lightHousing=m(0x46545b,.32),warmLed=new T.MeshBasicMaterial({color:0xffe8bf});
+  for(const zz of [-571,-559,-547,-535,-526]){
+   for(const xx of [-816,-809,-802]){
+    ib(4.5,.23,1.10,upperTrim,xx,BASE+8.60,zz);
+    ib(4.28,.08,.91,acoustic,xx,BASE+8.45,zz);
+    ib(4.15,.045,.13,warmLed,xx,BASE+8.38,zz);
+    for(const end of [-1,1])beam(v(xx+end*1.95,BASE+8.70,zz),v(xx+end*1.95,BASE+9.38,zz),.045,chrome);
+   }
+  }
+  for(const zz of [-575,-563,-551,-539,-527]){
+   ib(1.2,.12,3.05,lightHousing,-830,BASE+7.94,zz);
+   ib(.98,.045,2.85,warmLed,-830,BASE+7.86,zz);
+  }
   // Entrance portals flank open centre lanes; slatted floor mats and metal surrounds.
   for(const z of [-550,-532]){
    b(.26,.20,8.6,chrome,-823.5,BASE+4.05,z);
@@ -260,16 +336,60 @@
    ib(.64,.08,.40,dark,-816.35,BASE+1.23,z+.48);ib(.50,.025,.27,lit,-816.35,BASE+1.28,z+.48);
    ib(.34,.20,.32,blue,-817.6,BASE+1.30,z-.90);ib(.19,.015,.31,pearl,-817.6,BASE+1.42,z-.76);
   }
+  // Check-in stations have branded fascia, real layered monitor housing and baggage scales.
+  const deskBadge=rounded(.025,.37,1.65,.04),screenFrame=rounded(.12,.78,1.75,.09),screenPanel=m(0x183849,.26);
+  for(let j=0;j<4;j++){
+   const z=-565-j*3.6;
+   instance(deskBadge,blue,-815.88,BASE+.65,z,1,1,1);
+   instance(screenFrame,dark,-817.16,BASE+2.22,z,1,1,1);
+   ib(.025,.60,1.55,screenPanel,-817.075,BASE+2.22,z);
+   ib(.12,.70,.10,chrome,-817.16,BASE+2.70,z);
+   ib(.20,.13,1.80,lightHousing,-817.16,BASE+1.78,z);
+   ib(.025,.055,1.57,warmLed,-815.87,BASE+.94,z);
+   if(doc){const c=doc.createElement('canvas');c.width=384;c.height=160;const ct=c.getContext('2d');
+    ct.fillStyle='#102f48';ct.fillRect(0,0,384,160);ct.fillStyle='#46bda3';ct.fillRect(0,0,384,8);
+    ct.textAlign='center';ct.fillStyle='#f3d585';ct.font='bold 48px Arial';ct.fillText('0'+(j+1),58,70);
+    ct.fillStyle='#fff';ct.font='bold 28px Arial';ct.fillText('تسجيل الركاب',232,53);ct.font='22px Arial';ct.fillText('CHECK-IN',232,91);
+    ct.fillStyle='#b5dcca';ct.font='17px Arial';ct.fillText('OPEN  •  أهلاً بكم',192,136);
+    const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;const screen=mesh(g,new T.PlaneGeometry(1.55,.62),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}),-817.058,BASE+2.22,z);screen.rotation.y=Math.PI/2;screen.name='Check-in counter screen '+(j+1);
+   }
+  }
   for(let z=-576;z<=-563;z+=3.25){ic(.30,.06,chrome,-814.9,BASE+.03,z);ic(.055,.94,chrome,-814.9,BASE+.49,z);ic(.085,.12,grey,-814.9,BASE+.97,z);if(z<-565)ib(.06,.115,3.25,navy,-814.9,BASE+.91,z+1.625)}
   // Shaped individual upholstered chairs; correct cushion height and open passenger legroom.
   const cushionGeo=rounded(.76,.15,.60,.065),backGeo=rounded(.76,.63,.11,.095),armGeo=rounded(.12,.11,.46,.045);
   for(const z of [-537,-545,-555])for(const x of [-800,-804]){
    for(let j=-1;j<=1;j++){const sx=x+j*.89;instance(cushionGeo,navy,sx,BASE+.45,z,1,1,1);instance(backGeo,navy,sx,BASE+.79,z-.285,1,1,1,new T.Quaternion().setFromAxisAngle(v(1,0,0),-.12));
+    ib(.57,.018,.035,pearl,sx,BASE+.524,z+.25);
+    ib(.36,.035,.04,dark,sx,BASE+.59,z-.30);
     instance(armGeo,chrome,sx-.43,BASE+.68,z,1,1,1);ib(.055,.26,.055,chrome,sx-.43,BASE+.53,z+.14)}
    instance(armGeo,chrome,x+1.32,BASE+.68,z,1,1,1);
    ib(2.95,.13,.12,chrome,x,BASE+.27,z-.12);
    for(const side of [-1,1]){beam(v(x+side*1.09,BASE+.24,z-.1),v(x+side*1.15,BASE+.045,z+.25),.085,chrome);beam(v(x+side*1.09,BASE+.24,z-.1),v(x+side*1.15,BASE+.045,z-.30),.085,chrome)}
   }
+  // Premium window lounge, in a fictional public corner away from doors and queues.
+  const loungeMat=m(0x335649,.72),loungePiping=m(0x8a9f8c,.63),loungeRug=m(0x43585b,.91);
+  visuals?.material(T,loungeMat,'leather',{repeatX:2,repeatY:2});
+  const sofaSeat=rounded(1.12,.24,.94,.12),sofaBack=rounded(1.12,.61,.25,.12),sofaArm=rounded(.19,.56,.98,.075),teaTable=rounded(.94,.10,.88,.08);
+  const carpet=b(4.35,.025,5.9,loungeRug,-797.6,BASE+.017,-529.6);carpet.name='Premium lounge carpet';
+  for(const zz of [-531.3,-528.0]){
+   for(const z of [zz-.57,zz+.57]){
+    const rot=new T.Quaternion().setFromAxisAngle(up,Math.PI/2);
+    instance(sofaSeat,loungeMat,-796.2,BASE+.47,z,1,1,1,rot);
+    instance(sofaBack,loungeMat,-795.76,BASE+.85,z,1,1,1,rot);
+    ib(.035,.04,1.0,loungePiping,-796.63,BASE+.59,z);
+    for(const dx of [-.26,.26])for(const dz of [-.37,.37])ic(.09,.24,chrome,-796.2+dx,BASE+.12,z+dz);
+   }
+   for(const z of [zz-1.20,zz+1.20])instance(sofaArm,loungeMat,-796.2,BASE+.64,z,1,1,1,new T.Quaternion().setFromAxisAngle(up,Math.PI/2));
+   instance(teaTable,wood,-798.5,BASE+.57,zz,1,1,1);
+   ic(.13,.52,chrome,-798.5,BASE+.28,zz);ic(.42,.05,chrome,-798.5,BASE+.045,zz);
+   ic(.12,.15,white,-798.64,BASE+.70,zz+.13);ic(.16,.02,pearl,-798.64,BASE+.63,zz+.13);
+   ib(.33,.025,.23,pearl,-798.35,BASE+.64,zz-.12);
+   for(const dz of [-.82,.82])ib(.12,.032,.035,warmLed,-795.70,BASE+.65,zz+dz);
+  }
+  // Warm suspended lounge ceiling marker and reading lights (no dynamic shadow cost).
+  ib(1.8,.12,5.3,wood,-797,BASE+3.85,-529.6);
+  ib(1.6,.04,5.1,warmLed,-797,BASE+3.76,-529.6);
+  for(const zz of [-531.4,-527.8]){beam(v(-797,BASE+3.88,zz),v(-797,BASE+8.35,zz),.045,chrome)}
   // Overhead signs and finish strips; clear aisle routing remains unchanged.
   b(17,.021,.23,blue,-813.8,BASE+.014,-550);b(17,.021,.23,m(0x238879),-813.8,BASE+.014,-532);
   // Sloped access ramp inside the concourse, then the level telescoping boarding bridge.
@@ -316,6 +436,7 @@
    label('الوصول والخروج · ARRIVALS / EXIT',-823.78,BASE+4.55,-532,7.4,1.1,-Math.PI/2);
    label('تسجيل الركاب  •  CHECK-IN',-817,BASE+3.5,-570,12,1.45,Math.PI/2);
    label('A1   ✈   بوابة الركاب',-808,BASE+3.22,gate.doorZ,6.0,1.0,-Math.PI/2);
+   label('صالة الضيافة  ·  PREMIUM LOUNGE',-801.1,BASE+3.25,-529.7,5.1,.82,Math.PI/2);
    label('بطاقة الرحلة  ·  BOARDING PASS',-809,BASE+1.72,-569.1,2.0,.35,Math.PI/2);
   }
   // A suspended public information display and bright ceiling bands.
@@ -325,11 +446,13 @@
   let refreshBoard=null;
   if(doc){
    const c=doc.createElement('canvas');c.width=1024;c.height=256;const a=c.getContext('2d');
-   const paintBoard=atGate=>{
+   const paintBoard=(atGate,flight)=>{
    a.fillStyle='#102e4c';a.fillRect(0,0,1024,256);a.fillStyle='#f3d585';a.font='bold 34px Arial';a.textAlign='center';a.fillText('المغادرة  •  DEPARTURES',512,44);
-   const rows=[['SV 251','RIYADH','A1',atGate?'BOARDING':'DEPARTED'],['SV 178','JEDDAH','A2','ON TIME'],['SV 512','DAMMAM','A3','ON TIME']];
+   const route=flight?.destination==='regional'?'AL WAHA':flight?.destination==='home'?'ARAR':'SCENIC';
+   const status=atGate?'BOARDING':flight?.grounded?(flight?.taxi?'TAXI':flight?.atRegional?'ARRIVED':'PARKED'):'IN FLIGHT';
+   const rows=[['SV 251',route,'A1',status],['SV 178','SCENIC','A1',atGate?'AVAILABLE':'WAIT'],['SV 512','ARAR','—',flight?.atRegional?'RETURN':'—']];
    rows.forEach((r,i)=>{a.fillStyle=i%2?'#204664':'#173953';a.fillRect(16,61+i*61,992,57);a.font='bold 29px Arial';a.fillStyle='#e9f1f5';r.forEach((t,j)=>{a.textAlign='left';a.fillText(t,[38,245,610,745][j],99+i*61)})});
-   };paintBoard(true);const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;refreshBoard=atGate=>{paintBoard(atGate);tex.needsUpdate=true};const m1=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide});mesh(g,new T.PlaneGeometry(7.08,1.60),m1,-811,BASE+4.95,-560.89);
+   };paintBoard(true);const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;refreshBoard=(atGate,flight)=>{paintBoard(atGate,flight);tex.needsUpdate=true};const m1=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide});mesh(g,new T.PlaneGeometry(7.08,1.60),m1,-811,BASE+4.95,-560.89);
   }
   // Departure café and waiting area, original geometry unrelated to any real layout.
   const cafe=m(0x315348,.52),counter=rounded(4.5,1.08,1.05,.16),table=rounded(.88,.08,.88,.10);
@@ -347,6 +470,19 @@
   for(let i=0;i<2;i++){for(const [dy,mat,h] of [[0,crust,.04],[.04,bread,.035],[.075,lettuce,.025],[.1,coffeePaper,.043],[.143,bread,.04]]){const sandwich=mesh(productGroup,new T.ExtrudeGeometry(triangle,{depth:h,bevelEnabled:false}),mat,-814.35-i*.32,BASE+1.245+dy,-525.45);sandwich.rotation.x=-Math.PI/2}}
   for(let i=0;i<2;i++)for(let j=0;j<7;j++){const ang=-1.03+j*.343,x=-815.63+i*.38+Math.sin(ang)*.13,z=-525.54+Math.cos(ang)*.11;const pastry=mesh(productGroup,new T.SphereGeometry(.08,12,8),j%2?bread:crust,x,BASE+1.30,z);pastry.scale.set(.82,Math.sin(Math.PI*(j+1)/8)*.8+.34,1.24);pastry.rotation.y=-ang}
   if(doc){const canvas=doc.createElement('canvas');canvas.width=768;canvas.height=256;const ctx=canvas.getContext('2d');ctx.fillStyle='#173e37';ctx.fillRect(0,0,768,256);ctx.fillStyle='#f4db9e';ctx.font='bold 59px Arial';ctx.textAlign='center';ctx.fillText('مقهى الرحلة  •  SKY CAFÉ',384,75);ctx.fillStyle='#f1f8ed';ctx.font='34px Arial';ctx.fillText('قهوة  ·  عصائر  ·  وجبات خفيفة',384,139);ctx.fillText('COFFEE  /  FRESH FOOD',384,197);const tex=new T.CanvasTexture(canvas);tex.encoding=T.sRGBEncoding;mesh(g,new T.PlaneGeometry(4.42,1.47),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}),-816,BASE+2.8,-524.94)}
+  // A real menu priced from the same product catalog the player purchases from.
+  if(doc){
+   const c=doc.createElement('canvas');c.width=768;c.height=512;const ct=c.getContext('2d');
+   ct.fillStyle='#162d2c';ct.fillRect(0,0,768,512);ct.fillStyle='#dbb976';ct.fillRect(0,0,768,6);
+   ct.font='bold 40px Arial';ct.textAlign='center';ct.fillText('قائمة المقهى  •  MENU',384,60);
+   SHOP.forEach((item,i)=>{
+    const y=82+i*81;ct.fillStyle=i%2?'#27433d':'#1f3834';ct.fillRect(20,y,728,72);
+    ct.textAlign='right';ct.fillStyle='#fff';ct.font='bold 31px Arial';ct.fillText(item.name,712,y+47);
+    ct.textAlign='left';ct.fillStyle='#f5d58b';ct.font='bold 34px Arial';ct.fillText(String(item.price)+'  ◈',48,y+46);
+   });
+   const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
+   const panel=mesh(g,new T.PlaneGeometry(3.04,2.03),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}),-819.0,BASE+2.85,-524.85);panel.name='Live café catalog price board';
+  }
   const belt=new T.Group();belt.name='Public arrivals luggage carousel';belt.position.set(-805,BASE,-524.4);g.add(belt);
   mesh(belt,rounded(6.1,.64,2.3,.28),pearl,0,.32,0);
   mesh(belt,rounded(5.85,.10,2.08,.24),rubber,0,.69,0);mesh(belt,rounded(3.2,.10,.88,.14),chrome,0,.77,0);
@@ -431,16 +567,8 @@
   const pavilionRoof=mesh(g,new T.SphereGeometry(1,24,8,0,Math.PI*2,0,Math.PI/2),fascia,-826,BASE+4.08,-470);pavilionRoof.scale.set(7.1,1.45,6.8);
   for(let k=0;k<4;k++){ib(2.6,2.3,.08,glass,-830+k*2.6,BASE+1.88,-463.96);ib(.085,2.45,.15,chrome,-831.3+k*2.6,BASE+1.88,-463.90)}
   for(const x of [-832,-820])ic(.30,3.8,chrome,x,BASE+1.9,-463);
-  // Original public-facing pedestrian rail, interrupted at the game-road entrance and
-  // explicitly independent of real-world airport security arrangements.
-  const fenceColor=m(0x71828a,.42),fenceTop=m(0x9aabb1,.30);
-  function railing(x1,z1,x2,z2){
-   const len=Math.hypot(x2-x1,z2-z1),n=Math.ceil(len/1.35),dx=(x2-x1)/n,dz=(z2-z1)/n;
-   for(let j=0;j<=n;j++)ib(.10,2.35,.10,fenceColor,x1+j*dx,BASE+1.175,z1+j*dz);
-   for(let j=0;j<n;j++)for(const k of [.18,.38,.60,.82])ib(.045,2.02,.045,fenceColor,x1+(j+k)*dx,BASE+1.13,z1+(j+k)*dz);
-   for(const h of [.14,1.16,2.23])beam(v(x1,BASE+h,z1),v(x2,BASE+h,z2),.07,fenceTop)
-  }
-  for(const segment of FENCES)railing(...segment);
+  // Continuous fictional perimeter rendered from the same swept collision segments.
+  buildBoundary(T,g,HOME_FENCES,groundProvider||(()=>BASE));
   // The single public entrance is framed by an original welcoming gateway, not a checkpoint.
   for(const z of [-515.8,-504.2]){ic(.46,3.8,pearl,-837.1,BASE+1.9,z);ic(.70,.22,chrome,-837.1,BASE+.11,z)}
   b(1.0,.35,12.1,fascia,-837.1,BASE+3.95,-510);
@@ -567,12 +695,13 @@
   }
  }
  function deliver(parent){const a=instances.get(parent);if(!a?.seller)return;a.deliveryUntil=performance.now()/1000+3;a.seller.userData.flightGesture='ticket';a.delivery.visible=true;const hand=a.seller.userData.actor?.getObjectByName('Hand.L');if(hand){hand.add(a.delivery);a.delivery.position.set(.02,.04,.10);a.delivery.rotation.set(0,0,.2)}else{a.g.add(a.delivery);a.delivery.position.set(-816,BASE+1.25,-525.55);a.delivery.rotation.set(0,0,0)}}
- function update(parent,dt,atGate,time,viewer=null,openProgress=null,others=[],gateAccess=false){
+ function update(parent,dt,atGate,time,viewer=null,openProgress=null,others=[],gateAccess=false,flightState=null){
   const a=instances.get(parent);if(!a)return;updateDoors(a,dt,viewer,others);updateParking(a,time,viewer);updateDropCars(a,dt,viewer);const opening=clamp(openProgress??(atGate?1:0),0,1);for(const {leaf,side} of a.bridgeDoors)leaf.position.z=BRIDGE.z+side*(.30+.66*opening);
   const authorizedNPC=atGate&&a.people.some(q=>!q.stationary&&!q.seated&&q.p.visible&&q.loaded&&Math.abs(q.p.position.x-BRIDGE.start)<2.4&&Math.abs(q.p.position.z-BRIDGE.z)<2.5);
   const passTarget=atGate&&(gateAccess||authorizedNPC)?1:0;a.passOpen=clamp(a.passOpen+(passTarget?3.2:-2.6)*dt,0,1);
   for(const {leaf,side} of a.passLeaves)leaf.position.z=BRIDGE.z+side*(1.06+a.passOpen*1.95);a.passSignal.material.color.set(gateAccess&&atGate?0x80e9b0:0xe5bd66);
-  if(a.wasGate!==atGate){a.elapsed=0;a.wasGate=atGate;a.refreshBoard?.(atGate)}
+  if(a.wasGate!==atGate){a.elapsed=0;a.wasGate=atGate}
+  const boardKey=[atGate,flightState?.destination,flightState?.grounded,flightState?.taxi,flightState?.atRegional].join('|');if(a.boardKey!==boardKey){a.boardKey=boardKey;a.refreshBoard?.(atGate,flightState)}
   if(!viewer||Math.hypot(viewer.x+805,viewer.z+524.4)<90)for(let i=0;i<a.luggageBelt.length;i++){const ang=time*.21+i*Math.PI*2/a.luggageBelt.length,b=a.luggageBelt[i];b.position.set(2.34*Math.cos(ang),.74,.80*Math.sin(ang));b.rotation.y=Math.atan2(-2.34*Math.sin(ang),.8*Math.cos(ang))}
   a.elapsed+=dt;if(a.delivery&&a.delivery.visible&&time>=a.deliveryUntil){a.delivery.visible=false;a.seller.userData.flightGesture=""}
   const candidates=[];
@@ -603,10 +732,12 @@
   }
  }
 
+ // The existing game sitting interaction can target four actual lounge cushions.
+ function nearSeats(check){if(typeof check!=='function')return;for(const zz of [-531.3,-528.0])for(const z of [zz-.57,zz+.57])check({x:-796.35,z,y:BASE+.59,angle:-Math.PI/2,label:'مقعد صالة الضيافة'});}
  function peopleCollision(parent,p,r,from){const a=instances.get(parent);if(!a||!from)return false;let hit=false;for(const q of a.dropCars){if(!q.visible||Math.abs((from.y??BASE)-q.car.position.y)>1.6)continue;for(const d of [-1.2,0,1.2]){const x=q.car.position.x+Math.sin(q.heading)*d,z=q.car.position.z+Math.cos(q.heading)*d,dx=p.x-from.x,dz=p.z-from.z,ox=from.x-x,oz=from.z-z,rr=r+1.02,aa=dx*dx+dz*dz,cc=ox*ox+oz*oz-rr*rr;if(cc<0){if(Math.hypot(p.x-x,p.z-z)<Math.hypot(ox,oz)){p.x=from.x;p.z=from.z;hit=true}continue}if(aa<1e-8)continue;const bb=ox*dx+oz*dz,disc=bb*bb-aa*cc;if(disc>=0){const t=(-bb-Math.sqrt(disc))/aa;if(t>=0&&t<=1){p.x=from.x+dx*Math.max(0,t-.01);p.z=from.z+dz*Math.max(0,t-.01);hit=true}}}}
  for(const q of a.people){if(!q.loaded||!q.p.visible||q.seated)continue;
   const o=q.p.position;if(Math.abs((from.y??BASE)-o.y)>1.1)continue;const dx=p.x-from.x,dz=p.z-from.z,ox=from.x-o.x,oz=from.z-o.z,rr=r+.23,C=ox*ox+oz*oz-rr*rr,A=dx*dx+dz*dz;
   if(C<0){if(Math.hypot(p.x-o.x,p.z-o.z)<Math.hypot(ox,oz)){p.x=from.x;p.z=from.z;hit=true}continue}if(A<1e-9)continue;const B=ox*dx+oz*dz,D=B*B-A*C;if(D<0)continue;const t=(-B-Math.sqrt(D))/A;if(t>=0&&t<=1){const k=Math.max(0,t-.01);p.x=from.x+dx*k;p.z=from.z+dz*k;hit=true}
  }return hit}
- window.FrontierTerminal={SHOP,buyShopItem,consumeShopItem,deliver,gate,BRIDGE,DROP,protectPlayerGate,ROOF,weatherShelters,sheltered,DOORS,doorCollision,peopleCollision,FENCES,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
+ window.FrontierTerminal={SHOP,buyShopItem,consumeShopItem,deliver,gate,BRIDGE,DROP,protectPlayerGate,ROOF,weatherShelters,sheltered,DOORS,doorCollision,nearSeats,peopleCollision,FENCES,HOME_FENCES,REGIONAL_FENCES,buildBoundary,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
 })();

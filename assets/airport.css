@@ -96,3 +96,25 @@ body.flight-active.boarding-active:has(#flightHUD.cinematic-mode) :is(#vitals,#t
 @media(max-height:450px){#flightJourney{top:calc(58px + env(safe-area-inset-top,0px));max-width:55vw;padding:3px 9px}.airport-dialog{padding:10px}.airport-role{min-height:57px;padding:7px}.airport-route{min-height:34px;padding:7px}}
 #airportMissionHint{position:fixed;z-index:34;right:calc(75px + env(safe-area-inset-right,0px));bottom:calc(195px + env(safe-area-inset-bottom,0px));background:#173b41eb;border:1px solid #81bda0;color:#e5f9e9;border-radius:10px;padding:8px 11px;font:600 12px/1.4 system-ui;direction:rtl;max-width:42vw;pointer-events:none}
 #airportMissionHint[hidden]{display:none!important}
+
+/* Premium flight experience: keep interactions usable on small landscape and portrait screens. */
+#flightComfort{position:fixed;inset:0;z-index:9510;display:grid;place-items:center;background:#040f1bbf;backdrop-filter:blur(8px);direction:rtl;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));touch-action:pan-y;pointer-events:auto;overflow:auto}
+#flightComfort[hidden],#flightFilmCaption[hidden],#flightOnboardMenu[hidden]{display:none!important}
+.flight-comfort-card{width:min(700px,100%);max-height:calc(100dvh - 18px);overscroll-behavior:contain;padding:16px;background:linear-gradient(145deg,#193647,#0b1e2b 70%);border-color:#75949c}
+.flight-comfort-heading{font-size:12px;letter-spacing:.02em;font-weight:800;color:#e3c58d;margin:12px 0 6px}
+.flight-comfort-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.flight-comfort-option{box-sizing:border-box;display:grid;grid-template-columns:24px minmax(0,1fr);align-content:center;align-items:center;gap:4px 7px;min-height:54px;border:1px solid #527883;border-radius:11px;padding:7px 8px;color:#f1f8f7;background:linear-gradient(140deg,#254758,#132e3b);font:inherit;text-align:right;touch-action:manipulation;line-height:1.25}
+.flight-comfort-option span{font-size:21px;color:#f0d79e;text-align:center;grid-row:span 2}
+.flight-comfort-option strong{font-size:clamp(10px,2.5vw,13px);font-weight:650;overflow-wrap:anywhere}
+.flight-comfort-option small{grid-column:2;color:#b0dae1;font-size:10px}
+.flight-comfort-option.selected,.flight-comfort-option:active{border-color:#f6d18e;background:#345d53;color:#ffe5ac}
+.flight-comfort-option[hidden]{display:none!important}.flight-comfort-option:disabled{opacity:.43}
+#flightMealBalance,#flightComfortReceipt{font-size:12px;color:#c5eac9;margin:7px 0}
+#flightHUD [data-flight=comfort]{color:#f3d89d;border-color:#d9bd86}
+#flightHUD [data-flight=film-skip]{border-color:#c7eee0;color:#cbfff1}
+#flightFilmCaption{position:absolute;bottom:calc(23px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);padding:8px 17px;max-width:64vw;font-size:clamp(12px,2.6dvh,18px);font-weight:750;background:#050c12ca;border-top:1px solid #bdcfc97a;border-radius:8px;letter-spacing:.02em;text-align:center;direction:rtl;box-shadow:0 5px 16px #0007;color:#f1e9d6}
+#flightHUD.flight-film::before,#flightHUD.flight-film::after{content:"";position:absolute;left:0;right:0;height:5dvh;background:#04090e99;pointer-events:none;z-index:-1}
+#flightHUD.flight-film::before{top:0}#flightHUD.flight-film::after{bottom:0}
+#flightHUD.flight-film #flightSpeech{bottom:calc(59px + env(safe-area-inset-bottom,0px))}
+@media(max-width:570px){.flight-comfort-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.flight-comfort-card{padding:11px}}
+@media(max-height:460px) and (orientation:landscape){.flight-comfort-card{width:min(710px,100%);padding:8px 12px}.flight-comfort-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.flight-comfort-option{min-height:42px;padding:4px 5px}.flight-comfort-heading{margin:7px 0 4px}.flight-comfort-card header{margin-bottom:5px}}
