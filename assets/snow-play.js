@@ -134,6 +134,59 @@
   function mesh(g,mat,parent,x,y,z,sx,sy,sz){const m=new T.Mesh(g,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.userData.noSnow=true;m.userData.ignoreShot=true;parent.add(m);return m}
   function group(){const g=new T.Group();g.userData.noSnow=true;g.userData.ignoreShot=true;root.add(g);return g}
   function stick(g,a,b){const v=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),m=mesh(stickGeo,twig,g,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,1,v.length(),1);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());}
+ // Bake the decorations into a single vertex-coloured mesh per sculpture.
+ function penguinFigure(T){
+  const positions=[],normals=[],colors=[],indices=[];
+  const frost=0xe3f4ff,coal=0x18253d,amber=0xff932c,gold=0xffd779;
+  function part(g,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+   g.scale(w,h,d);g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);
+   const {position:p,normal:n}=g.attributes,base=positions.length/3,tint=new T.Color(c);
+   for(let i=0;i<p.count;i++){
+    const a=.88+.1*clamp(n.getY(i)+.2,0,1)+.02*Math.sin(i*37);
+    positions.push(p.getX(i),p.getY(i),p.getZ(i));
+    normals.push(n.getX(i),n.getY(i),n.getZ(i));colors.push(tint.r*a,tint.g*a,tint.b*a);
+   }
+   for(let i=0;i<g.index.count;i++)indices.push(base+g.index.getX(i));
+   g.dispose();
+  }
+  const orb=(...v)=>part(new T.SphereGeometry(1,v[4]>.2?20:9,v[4]>.2?14:7),...v);
+  const tube=(...v)=>part(new T.CylinderGeometry(1,1,1,18),...v);
+  const ring=(...v)=>part(new T.TorusGeometry(1,.15,7,28),...v);
+  orb(0xc5dcea,0,.028,0,.60,.09,.49);
+
+   orb(coal,0,.56,0,.405,.55,.34);
+   orb(frost,0,.54,.14,.33,.46,.235);
+   orb(coal,0,1.04,0,.335,.322,.313);
+   for(const s of [-1,1]){
+    orb(frost,s*.108,1.036,.208,.157,.19,.112);
+    orb(amber,s*.17,.108,.171,.146,.069,.2,0,s*.25);
+    orb(coal,s*.424,.644,0,.09,.31,.134,0,0,s*.47);
+   }
+   orb(amber,0,1,.317,.099,.054,.102);
+  const hat=1.204,neck= .848,knit=0x008a90;
+  for(const s of [-1,1]){
+   const x=s*.102,y=1.08,z=.316;
+   orb(coal,x,y,z,.035,.042,.026);orb(0xffffff,x-.008,y+.012,z+.022,.01,.01,.008);
+  }
+  ring(knit,0,neck,0,.305,.312,.58,Math.PI/2);
+  ring(knit,0,neck+.051,0,.302,.308,.46,Math.PI/2);
+  orb(knit,.146,neck-.128,.341,.077,.236,.044,-.26,0,.19);
+  for(let i=0;i<2;i++)orb(gold,.19+i*.006,neck-.255-i*.034,.407,.069,.01,.019,0,0,.2);
+  orb(knit,0,hat+.04,0,.284,.193,.276);
+  tube(knit,0,hat,0,.313,.106,.304);
+  for(let i=0;i<30;i++){
+   const a=i*Math.PI/15;
+   orb(i%5===0?gold:knit,.311*Math.sin(a),hat,.301*Math.cos(a),.018,.056,.018);
+  }
+  orb(frost,-.036,hat+.25,0,.084,.088,.084);
+  const g=new T.BufferGeometry();
+  for(const [key,v] of [['position',positions],['normal',normals],['color',colors]])g.setAttribute(key,new T.Float32BufferAttribute(v,3));
+  g.setIndex(indices);return g;
+ }
+  function penguin(){
+   const g=group(),m=new T.MeshStandardMaterial({vertexColors:true,roughness:.85});
+   mesh(penguinFigure(T),m,g,0,0,0,1,1,1);g.visible=false;return g;
+  }
   function snowman(){
    const g=group();mesh(sphere,powder,g,0,.42,0,.56,.56,.55);mesh(sphere,powder,g,0,1.13,0,.43,.44,.43);mesh(sphere,powder,g,0,1.70,0,.33,.35,.33);
    for(const x of [-.115,.115])mesh(tinySphere,coal,g,x,1.79,.30,.037,.037,.037);
@@ -170,6 +223,11 @@
   }
   function pool(factory,count){const seed=bake(factory()),list=[seed];for(let i=1;i<count;i++){const g=seed.clone(true);root.add(g);list.push(g)}return list}
   const piles=pool(pile,20),snowmen=pool(snowman,8+MAX_SCULPTURES),decor=snowmen.slice(0,8),made=snowmen.slice(8);
+  const birds=penguin();
+  for(const i of [1,4,7]){
+   root.remove(decor[i]);decor[i]=birds.clone(true);root.add(decor[i]);
+  }
+  let replyAt=0;
   const balls=Array.from({length:24},()=>{const g=mesh(tinySphere,powder,root,0,0,0,.125,.125,.125);g.visible=false;return {g,age:0}});
   const held=mesh(tinySphere,powder,root,0,0,0,.125,.125,.125);held.visible=false;
   const bursts=new T.InstancedMesh(tinySphere,powder,160),dummy=new T.Object3D();bursts.count=0;bursts.frustumCulled=false;bursts.userData.noSnow=true;bursts.userData.ignoreShot=true;root.add(bursts);
@@ -290,7 +348,10 @@
   function hit(b){
    burst(b.to);
    if(b.npc&&b.npc.visible&&Math.hypot(b.npc.position.x-b.to.x,b.npc.position.z-b.to.z)<1.4){
-    npcAnimations.set(b.npc,{kind:'react',start:now,duration:1200});notify('هههه! 😄','Haha! 😄');
+    const reply=now>=replyAt&&!b.npc.userData.sit&&!!b.npc.userData.motion;
+    if(reply)replyAt=now+3200;
+    npcAnimations.set(b.npc,{kind:'react',start:now,duration:1200,reply});
+    if(reply)notify('هههه! خذ هذي عاد 😄','Haha, catch this! 😄');else notify('هههه! 😄','Haha! 😄');
    }
    if(!b.local&&b.victim===c.id()&&c.ready()){
     const me=c.snapshot();if(dist(b.to,{x:me.x,y:me.y+1.13,z:me.z})<1.9){
@@ -351,7 +412,16 @@
     else if(now>=pending.release){pending=null;held.visible=false;releaseThrow()}
     else {const hand=c.hand?.();held.visible=finite(hand)&&(c.visible?.()??true);if(held.visible)held.position.set(hand.x,hand.y,hand.z)}
    }else held.visible=false;
-   for(const [g,a] of npcAnimations){const q=(now-a.start)/a.duration;if(q>=1||!g.parent||!g.visible){npcAnimations.delete(g);continue}if(!g.userData.encounter&&g.userData.rotate)pose(a.kind,q,(name,x,y,z)=>g.userData.rotate(name,x,y,z))}
+   for(const [g,a] of npcAnimations){const q=(now-a.start)/a.duration;if(q>=1||!g.parent||!g.visible){npcAnimations.delete(g);continue}if(!g.userData.encounter&&g.userData.rotate){
+     pose(a.kind,q,(name,x,y,z)=>g.userData.rotate(name,x,y,z));
+     if(a.reply&&q>.48&&active){
+      const p=g.position,me=c.snapshot(),from={x:p.x,y:p.y+1.34*g.scale.y,z:p.z},to={x:me.x,y:me.y+1.13,z:me.z};
+      if(dist(from,to)>RANGE||c.line&&c.line(from,to)<.96)continue;
+      g.rotation.y=Math.atan2(me.x-p.x,me.z-p.z);
+      pose('throw',(q-.48)/.52,(name,x,y,z)=>g.userData.rotate(name,x,y,z));
+      if(q>.72&&!a.sent){a.sent=true;launch({from,to,victim:c.id()},null,false)}
+     }
+    }}
    for(const [id,a] of animations)if(now-a.start>a.duration+200)animations.delete(id);
   }
   window.addEventListener('keydown',e=>{if(e.repeat||e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])'))return;
