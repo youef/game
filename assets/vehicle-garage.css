@@ -40,3 +40,55 @@ body #gameMenu.tuning-open{width:min(1180px,calc(100vw - 24px - env(safe-area-in
 @media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){body #gameMenu.tuning-open{grid-template-columns:minmax(0,1fr)}}
 #frontierLobby .vg-hero-over h3{display:block!important}
 @media(max-height:500px) and (orientation:landscape){#frontierLobby .df-garage-body .vg-header{display:none} .vg-studio{grid-template-rows:minmax(0,1fr)} .vg-view{grid-template-rows:minmax(115px,1fr) auto auto auto}.vg-hero-over small{display:none}.vg-studio .vg-control-head{display:none}.vg-controls{grid-template-rows:auto minmax(0,1fr) auto auto}}
+/* Browse first: large central live car and horizontal thumbnail carousel.
+   The customization controls appear only when the driver chooses Edit. */
+.vg-studio.vg-browse .vg-layout{grid-template-columns:minmax(0,1fr)}
+.vg-studio.vg-browse .vg-view{grid-column:1/-1}
+.vg-studio .vg-controls[hidden]{display:none!important}
+.vg-studio.vg-browse .vg-rail{justify-content:flex-start}
+.vg-studio.vg-browse .vg-car-card{flex-basis:clamp(90px,10.6vw,137px)}
+.vg-studio.vg-browse .vg-hero{border-radius:13px}
+.vg-top-actions{display:flex;align-items:center;gap:7px}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-edit-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button{min-width:105px;min-height:41px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;border:1px solid #d9ae648f;background:#213646;color:#f4d08c;padding:6px 14px;font-size:14px;font-weight:850}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button{background:linear-gradient(135deg,#f8d994,#e4a94a);border-color:#ffe5a1;color:#17232a;min-width:122px}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-edit-button[aria-pressed=true]{background:#634b31;color:#ffe0a1}
+.vg-studio.vg-edit .vg-layout{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+@media(max-height:500px) and (orientation:landscape){
+ #frontierLobby .df-garage-body .vg-header{display:flex}
+ .vg-studio{grid-template-rows:auto minmax(0,1fr)}
+ .vg-studio .vg-head-main .vg-kicker{font-size:8px}
+ .vg-studio .vg-header-badge{display:none}
+ .vg-top-actions{gap:5px}
+ :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-edit-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button{min-width:68px;min-height:31px;padding:3px 9px;font-size:12px}
+ .vg-studio.vg-edit .vg-layout{grid-template-columns:minmax(0,1.46fr) minmax(0,1fr)}
+ .vg-studio.vg-browse .vg-car-card{flex-basis:82px}
+ .vg-studio.vg-browse .vg-view{grid-template-rows:minmax(120px,1fr) auto auto auto}
+}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ .vg-studio.vg-edit .vg-layout,.vg-studio.vg-browse .vg-layout{grid-template-columns:minmax(0,1fr)}
+ .vg-header-badge{display:none}
+ :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-edit-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button{min-width:70px;min-height:36px;padding:4px 8px}
+}
+/* Full-screen garage lobby: keep the close action in the studio itself so the
+   industrial scene receives the vertical space, like the supplied reference. */
+#frontierLobby .df-overlay:has(.df-garage-panel){padding:0;background:#06111b}
+#frontierLobby .df-garage-panel{width:100%;height:100%;max-height:none;grid-template-rows:minmax(0,1fr);border-radius:0;border:0}
+#frontierLobby .df-garage-panel>header{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+#frontierLobby .df-garage-body{padding:8px clamp(8px,1.4vw,18px) max(8px,env(safe-area-inset-bottom,0px));height:100%}
+#frontierLobby .df-garage-body .vg-header h2{display:block;font-size:clamp(17px,2.1vw,28px);margin:0}
+#frontierLobby .df-garage-body .vg-head-main .vg-kicker{display:none}
+.vg-studio.vg-browse .vg-rail-title{display:none}
+.vg-studio.vg-browse .vg-view{grid-template-rows:minmax(150px,1fr) auto auto}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-exit-button{min-height:34px;border:1px solid #6e8a9f99;border-radius:9px;background:#243a4a;color:#d7e8f2;font-size:12px;padding:5px 10px;min-width:46px}
+@media(max-height:500px) and (orientation:landscape){
+ #frontierLobby .df-garage-body .vg-header h2{font-size:16px}
+ #frontierLobby .df-garage-body{padding:6px 8px}
+ .vg-studio.vg-browse .vg-view{grid-template-rows:minmax(130px,1fr) auto auto}
+ :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-exit-button{min-height:31px;font-size:11px;padding:3px 8px}
+}
+/* Higher specificity intentionally beats the later shared lobby stylesheet. */
+#frontierLobby .df-overlay .df-panel.df-garage-panel{grid-template-rows:minmax(0,1fr)!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;height:100%!important;border:0;border-radius:0}
+#frontierLobby .df-panel.df-garage-panel .df-garage-body{grid-row:1;grid-column:1;height:100%;min-height:0;padding:6px 8px}
+#frontierLobby .df-panel.df-garage-panel .vg-head-main h2{display:block!important;font-size:clamp(16px,2.1vw,28px);margin:0}
+/* Keep viewing controls away from the vehicle's wheels and bumper. */
+.vg-studio.vg-browse .vg-camera{left:auto;inset-inline-end:10px;transform:none}

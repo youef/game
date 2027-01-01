@@ -373,8 +373,8 @@
    area.innerHTML='<header><h2 id="dfTitle">'+icon('garage')+t('كراج السيارات','Vehicle Garage')+'</h2><button type="button" id="dfClose" aria-label="'+t('إغلاق الكراج','Close garage')+'">'+icon('close')+'</button></header><div class="df-panel-body df-garage-body"></div>';
    let storage;try{storage=window.localStorage}catch{storage={getItem(){throw Error('Unavailable')},setItem(){throw Error('Unavailable')}}}
    const G=window.FrontierVehicleGarage;
-   G.render(area.querySelector('.df-garage-body'),{catalog:G.catalog(),store:G.createStorage(storage),pregame:true,close,selected:garageSelected,onSelect:value=>garageSelected=value});
-   q('dfClose').onclick=close;q('dfClose').focus({preventScroll:true});
+   G.render(area.querySelector('.df-garage-body'),{catalog:G.catalog(),store:G.createStorage(storage),pregame:true,close,launch:()=>{close();enter()},selected:garageSelected,onSelect:value=>garageSelected=value});
+   q('dfClose').onclick=close;area.querySelector('.vg-edit-button')?.focus({preventScroll:true});
   }
   function close(){
    if(panel==='garage'){home();q('flGarage').focus({preventScroll:true});return}

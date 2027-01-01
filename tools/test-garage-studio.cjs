@@ -2,10 +2,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),T=require('../vendor/three.min.js');global.window=global;require('../assets/vehicle-garage.js');
 const G=FrontierVehicleGarage,read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const src=read('assets/vehicle-garage.js'),preview=read('assets/vehicle-garage-preview.js'),html=read('world.html');
-assert(G.catalog().size===10);assert(src.includes('vg-car-card')&&!src.includes("put(carbar,'select'"));assert(src.includes("if(!pregame)button(actions"));assert(src.includes("api.close"));
+assert(G.catalog().size===10);assert(src.includes('vg-car-card')&&!src.includes("put(carbar,'select'"));assert(src.includes("controls.hidden=true;wrap.classList.add('vg-browse')"));assert(src.includes("if(pregame){preview?.dispose();(api.launch||api.close)?.()}else if(!summon?.(id))"));assert(src.includes("api.close"));
 assert(preview.includes("G_TRUCK.bin")&&preview.includes("chevrolet_caprice_2013.glb")&&preview.includes("createTrailBike(T)")&&preview.includes("FrontierWheelMotion?.prepare"));
 assert(preview.includes('new AbortController()')&&preview.includes('renderer.forceContextLoss')&&preview.includes('new MutationObserver'));
-assert(html.includes('vehicle-garage-preview.js?v=studio2')&&html.includes("gameMenu.classList.toggle('tuning-open',activeTab==='tuning')"));
+assert(html.includes('vehicle-garage-preview.js?v=workshop3')&&html.includes("gameMenu.classList.toggle('tuning-open',activeTab==='tuning')"));
 // Actual Three r128 compatibility: repeatedly edit decals, then clean them on reset.
 global.document={createElement(){return {width:0,height:0,getContext(){return {strokeText(){},fillText(){}}}}}};
 const rootCar=new T.Group(),body=new T.Mesh(new T.BoxGeometry(1.6,.8,3),new T.MeshLambertMaterial({color:0xaaaaaa}));body.material.name='carpaint';body.position.y=.65;rootCar.add(body);
