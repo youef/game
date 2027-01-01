@@ -33,7 +33,7 @@ window.createResidents=function(pose){
   if(!robe)look.top=child||s%3===0?'summit':s%2?'long':'tee';
   if(u.lookOverride){const uniform=u.lookOverride.top==='long'&&u.lookOverride.bottom==='cargo';look=FrontierWardrobe.normalize(id,{...look,...(uniform&&!u.lookOverride.fabric?{fabric:'twill'}:{}),...u.lookOverride})}
   u.profile=id;u.clothing=look;
-  if(!await F.dress(actor,id,look)||u.actor!==actor)return;
+  const dressed=await F.dress(actor,id,look);if(u.actor!==actor)return;if(!dressed){release(g);return}
   const bones={},rest={};
   actor.traverse(o=>{
    if(o.isBone){bones[o.name]=o;rest[o.name]=o.quaternion.clone()}
@@ -108,12 +108,13 @@ window.createResidents=function(pose){
   return {leftFloor:-offset,rightFloor:-offset,top:(seat.cushion-seat.floor)/scale-offset,leftEdge:.16,rightEdge:.16,curb:false,hip:average(0),knee:average(1),ankle:average(2)};
  }
  let lastLoad=-1;
+ function release(g){
+  const u=g.userData;if(u.actor){const actor=u.actor;g.remove(actor);F.release(actor)}
+  u.actor=u.rotate=u.motion=null;u.time=undefined;g.visible=false;
+ }
  function animate(g,speed,t,phase,distance,breeze){
   const u=g.userData;
-  if(distance>85&&u.actor){
-   g.remove(u.actor);F.release(u.actor);
-   u.actor=u.rotate=u.motion=null;
-  }
+  if(distance>85&&u.actor)release(g);
   g.visible=distance<68;
   if(!g.visible)return;
   if(!u.actor){
@@ -154,5 +155,5 @@ window.createResidents=function(pose){
   const blink=(t+phase)%4.2;
   F.expression(a,blink<.2?Math.sin(blink*15.7):0,0);
  }
- return {create,animate};
+ return {create,animate,release};
 };

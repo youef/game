@@ -82,7 +82,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 @media(max-width:600px){#gameMenu{top:calc(60px + env(safe-area-inset-top,0px));max-height:min(68vh,620px)}#miniMap{width:128px;height:128px;top:calc(62px + env(safe-area-inset-top,0px))}.menu-head{padding:12px 14px 10px}.menu-tabs{padding:9px 10px}.menu-body{padding:2px 10px 12px}#compass{right:60px}}
 @media(max-height:500px) and (orientation:landscape){#gameMenu{top:calc(56px + env(safe-area-inset-top,0px));max-height:calc(100vh - 70px)}#miniMap{width:105px;height:105px;top:8px;right:66px}#act{grid-template-columns:repeat(2,60px);grid-template-rows:60px 60px;gap:6px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#act button{width:60px;height:60px;border-radius:50%}#joy{width:100px;height:100px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}#knob{left:30px;top:30px}#bf{right:calc(12px + 66px + 6px)!important;bottom:calc(12px + env(safe-area-inset-bottom,0px) + 66px)!important;width:62px!important;height:62px!important}}
 </style><script src="./assets/island-hunt.js?v=hunt12"></script><script src="./assets/prehistoric-island.js?v=falls11"></script><script src="./assets/look-camera.js?v=look8"></script><script src="./assets/atmosphere.js?v=winter14"></script><script src="./assets/shared-climate.js?v=climate15"></script><script src="./assets/winter.js?v=airport33"></script><script src="./assets/snow-play.js?v=icons21"></script><script src="./assets/world-effects.js?v=sharedwx18"></script><script src="./assets/night-lights.js?v=night1"></script><script src="./assets/free-models.js?v=hilux20-wheel1"></script><script src="./assets/city-services.js?v=hilux20"></script><script src="./assets/harbor.js"></script><script src="./assets/rideable-ship.js?v=ship-vessel1"></script><script src="./assets/driver-fit.js"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17"></script>
-<script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=meet1"></script>
+<script src="./assets/streets.js?v=prom1"></script><script src="./assets/encounters.js?v=cradlepro2"></script><script src="./assets/pedestrians.js?v=crowd2"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
 <script src="./assets/world-quality.js?v=adaptive1"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
 <script src="./assets/context-actions.js?v=icons21"></script>
@@ -115,7 +115,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <script src="./assets/vehicle-wheel-motion.js?v=wheel1"></script><script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=crew31-vessel1"></script><script src="./assets/last-position.js?v=position31"></script><script src="./assets/exploration-passport.js?v=passport1"></script><script src="./assets/travel-photo.js?v=album1"></script><script src="./assets/marine-discovery.js?v=marine1"></script><script src="./assets/aquatic-life.js?v=schools1"></script><script src="./assets/adventure-journal.js?v=journal1"></script><link rel="stylesheet" href="./assets/adventure-journal.css?v=journal1"><link rel="stylesheet" href="./assets/marine-discovery.css?v=marine1"><link rel="stylesheet" href="./assets/travel-photo.css?v=album1"><link rel="stylesheet" href="./assets/exploration-passport.css?v=passport1"><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11-cc0"></script><script src="./assets/wardrobe.js?v=drape1-cc0"></script><script src="./assets/atelier.js?v=detail12-cc0"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
 <script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1-cc0"></script><script src="./assets/survival.js?v=airport35-pro1-buildcc0"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1-adaptive1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17-premium1"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
-<script src="./assets/residents.js?v=cabin32-cc0"></script>
+<script src="./assets/residents.js?v=cabin32-crowd2"></script>
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
 <link rel="stylesheet" href="./assets/weather-panel.css?v=sharedwx18">
 <script src="./assets/weather-panel.js?v=climate15"></script>
@@ -130,11 +130,11 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <script src="./assets/airport-surface-textures.js?v=cc0-1-ship"></script>
 <script src="./assets/airport-landscape.js?v=airport35-cc0"></script>
 <script src="./assets/flight-interior.js?v=airport35-pro1-cc0"></script>
-<script src="./assets/flight-terminal.js?v=airport35-pro1-cc0-wheel1"></script>
+<script src="./assets/flight-terminal.js?v=airport35-crowd2"></script>
 <script src="./assets/airport-public-activities.js?v=airportpro1"></script>
 <script src="./assets/airport-service-hub.js?v=airportpro1-cc0"></script>
 <script src="./assets/airport-ground-crew.js?v=crew1"></script>
-<script src="./assets/airport.js?v=airport35-position31"></script>
+<script src="./assets/airport.js?v=airport35-crowd2"></script>
 <link rel="stylesheet" href="./assets/airport.css?v=airport35-pro1">
 <script src="./assets/world-landscape-quality.js?v=land1"></script>
 </head><body>
@@ -3861,7 +3861,7 @@ function seatDriver(){
 let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);advanceWeather();atmStep();const dt=Math.min((t-last)/1000,.05);last=t;const tm=t/1000;
  airportActivities?.update(dt,tm);airportHub?.update(dt,tm);
  if(flight?.update(dt)){
-  marineDiscovery?.cancel();checkpoint?.save();flight.camera(dt);sky.position.copy(cam.position);wu.uFogC.value.copy(scene.fog.color);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
+  pedestrians?.suspend(tm);marineDiscovery?.cancel();checkpoint?.save();flight.camera(dt);sky.position.copy(cam.position);wu.uFogC.value.copy(scene.fog.color);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
   sun.position.set(S.x+SUN.x*130,S.y+SUN.y*130,S.z+SUN.z*130);sun.target.position.set(S.x,S.y,S.z);
   SKYU.uT.value=RU.uT.value=wu.uT.value=gu.value=weatherState.seconds;RU.uCam.value.copy(cam.position);wu.uEye.value.copy(cam.position);
   lantern.intensity=0;head.intensity=0;nightLighting.step(S.x,S.z,A.lamp,false);
@@ -4046,7 +4046,7 @@ const worldQuality=window.createWorldQuality(R);worldMP=window.createWorldMultip
 const pavementMaps=new Map();
 function applyDetail(mode){
  const ultra=mode==='ultra',low=mode==='low',touch=window.frontierMobile;
- landscapeQuality?.setQuality(mode);aquaticLife?.setQuality(mode);
+ landscapeQuality?.setQuality(mode);aquaticLife?.setQuality(mode);pedestrians?.setQuality(mode);window.FrontierTerminal?.setQuality(mode);
  prehistoric.setQuality(mode);SKYU.uTier.value=window.FrontierAtmosphere.tier(mode,touch);rg2.setDrawRange(0,2*(low?1000:touch?(ultra?2800:1800):RN));
  const detailed=ultra||mode==='high'||!touch&&!low;
  const aniso=Math.min(R.capabilities.getMaxAnisotropy(),low?1:ultra?16:detailed?8:4);

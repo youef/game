@@ -13,7 +13,7 @@ test('All rendered public rail segments block both directions for walkers, jumpe
 });
 test('Fictional entrance stays accessible to people and full-sized cars; rail ends have no penetration',()=>{
  for(const rad of [.45,1.2,3.3]){const p={x:-831,z:-510};assert.equal(A.protectFence(p,rad,{x:-847,z:-510}),false);assert.equal(p.x,-831)}
- const p={x:-837.6,z:-540};assert(A.protectFence(p,.45));assert(Math.abs(p.x+837.6)>.5);
+ const [a,b,c,d]=B.FENCES[0],midX=(a+c)/2,midZ=(b+d)/2,p={x:midX+.12,z:midZ};assert(A.protectFence(p,.45));assert(Math.abs(p.x-midX)>.5);
 });
 test('Actual game drive cannot tunnel through rail even under high speed and correction',()=>{
  const src=w.slice(w.indexOf('function drive(V,dt,f,r)'),w.indexOf('// ======== procedural people & dogs ========'));
@@ -45,6 +45,7 @@ async function load(file){
  assert(visible.length===16,visible.length);assert(new Set(visible.map(o=>o.userData.parkedModelId)).size===7);
  for(const car of visible){const size=new T.Box3().setFromObject(car).getSize(new T.Vector3());assert(size.x<=2.25&&size.z<=5.04);let meshes=0;car.traverse(o=>{if(o.isMesh)meshes++});assert(meshes>0)}
  global.frontierMobile=true;B.update(a,.1,true,3,{x:-801,z:-463,y:4.26});let count=0;a.traverse(o=>{if(o.userData.parkedModelId&&o.visible)count++});assert.equal(count,8);
- B.update(a,.1,true,4,{x:0,z:0,y:4.26});a.traverse(o=>{if(o.userData.parkedModelId)assert(!o.visible)});
+ B.update(a,.1,true,4,{x:0,z:0,y:4.26});a.traverse(o=>{assert(!o.userData.parkedModelId,'far detailed model references released')});
+ B.update(a,.1,true,5,{x:-801,z:-463,y:4.26});count=0;a.traverse(o=>{if(o.userData.parkedModelId)count++});assert.equal(count,8);B.suspend(a,6);a.traverse(o=>{assert(!o.userData.parkedModelId)});B.update(a,.1,true,7,{x:-801,z:-463,y:4.26});count=0;a.traverse(o=>{if(o.userData.parkedModelId)count++});assert.equal(count,8);
  console.log('PASS seven actual repository vehicle GLBs, lazy loading, fitted parking size, desktop/mobile LOD and fallback');
 })().catch(e=>{console.error(e);process.exitCode=1});

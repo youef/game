@@ -28,6 +28,10 @@ async function ready(g,seed){for(let i=0;i<80&&!g.userData.motion;i++){residents
  for(let i=0;i<90&&!staff.userData.motion;i++){B.update(airport,.1,true,80+i*.1,{x:-815,y:4.26,z:-543});await sleep(20)}
  assert(staff.userData.motion&&staff.userData.actor.getObjectByName('frontier-skin')?.isSkinnedMesh);assert.equal(staff.userData.clothing.top,'long');assert.equal(staff.userData.clothing.bottom,'cargo');B.update(airport,.1,true,95,{x:-815,y:4.26,z:-543});assert(staff.userData.actor.getObjectByName('Airport staff name badge'));
  console.log('PASS fictional civil security attendants reuse the actual explorer rig and shared uniform system');
+ B.suspend(airport,96);assert.equal(staff.userData.actor,null);assert(!staff.visible);B.suspend(airport,97);
+ for(let i=0;i<90&&!staff.userData.motion;i++){B.update(airport,.1,true,98+i*.1,{x:-815,y:4.26,z:-543});await sleep(20)}
+ assert(staff.userData.motion&&staff.userData.actor.getObjectByName('frontier-skin')?.isSkinnedMesh);B.update(airport,.1,true,110,{x:-815,y:4.26,z:-543});let badges=0;staff.userData.actor.traverse(o=>{if(o.name==='Airport staff name badge')badges++});assert.equal(badges,1);
+ console.log('PASS actual terminal actor release and reentry reload without duplicate accessory');
 
  const interior=FrontierFlightInterior.create(T,scene,null,residents);assert(interior.seats.length>=4);assert(interior.seats.every(p=>p.userData.sit));console.log('PASS actual character rigs allocated for seated cabin passengers');
  const w=fs.readFileSync(path.join(root,'world.html'),'utf8'),flight=fs.readFileSync(path.join(root,'assets/airport.js'),'utf8');

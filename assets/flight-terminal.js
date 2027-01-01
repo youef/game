@@ -1,5 +1,9 @@
 /* A walkable terminal, raised boarding bridge, and independent passenger queues. */
 (function(){
+ let crowdMode='auto';
+ const crowdProfiles={mobile:{low:[48,6,4],auto:[65,8,8],high:[66,11,11],ultra:[67,14,14]},desktop:{low:[53,10,8],auto:[67,16,16],high:[67,20,20],ultra:[67,24,24]}};
+ const crowdProfile=()=>crowdProfiles[window.frontierMobile?'mobile':'desktop'][crowdMode];
+ function setQuality(mode){if(['low','auto','high','ultra'].includes(mode))crowdMode=mode}
  const BASE=4.26,DECK=7.56,gate={x:-755.8,z:-588,doorX:-758.2,doorZ:-572.7,entryX:-832,entryZ:-550,exitX:-832,exitZ:-532};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
  const ROOF={x:-809,z:-550,rx:24,rz:35.5};
@@ -35,7 +39,7 @@
  function updateDoors(a,dt,viewer,others=[]){
   activeDoors=a.doors;for(const d of a.doors){
    const near=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&!p.car&&Math.abs(p.x-d.x)<4.65&&Math.abs(p.z-d.z)<4.05&&Math.abs((p.y??BASE)-BASE)<2.4;
-   const detected=near(viewer)||others.some(near)||!!a.residents&&a.people.some(q=>q.p.visible&&q.loaded&&near(q.p.position));
+   const detected=near(viewer)||others.some(near)||!!a.residents&&a.people.some(q=>q.p.visible&&q.loaded&&q.p.userData.motion&&near(q.p.position));
    if(detected)d.hold=1.45;else d.hold=Math.max(0,d.hold-dt);
    const target=d.hold>0?1:0;d.open=clamp(d.open+(target?3.8:-2.4)*dt,0,1);
    const offset=1.43+2.85*d.open;for(const {leaf,side} of d.leaves)leaf.position.z=d.z+side*offset;
@@ -675,7 +679,7 @@
  }
  function updateParking(a,time,viewer){
   if(!a.vehicleProvider||!viewer||time-a.parkChanged<.45)return;a.parkChanged=time;
-  const T=a.T,keep=new Set(a.parking.filter(s=>Math.hypot(s.x-viewer.x,s.z-viewer.z)<(s.shown?120:105)&&a.vehicleProvider(s.id)).sort((p,q)=>Math.hypot(p.x-viewer.x,p.z-viewer.z)-Math.hypot(q.x-viewer.x,q.z-viewer.z)).slice(0,window.frontierMobile?8:16));
+  const T=a.T,keep=new Set(a.parking.filter(s=>Math.hypot(s.x-viewer.x,s.z-viewer.z)<(s.shown?120:105)&&a.vehicleProvider(s.id)).sort((p,q)=>Math.hypot(p.x-viewer.x,p.z-viewer.z)-Math.hypot(q.x-viewer.x,q.z-viewer.z)).slice(0,crowdProfile()[2]));
   const hidden=new T.Matrix4().makeScale(.00001,.00001,.00001);
   for(const s of a.parking){
    if(keep.has(s)&&!s.model){
@@ -686,7 +690,7 @@
     model.position.set(-center.x,-b.min.y,-center.z);const fit=Math.min(1,2.24/size.x,5.02/size.z);
     holder.scale.setScalar(fit);holder.position.set(s.x,BASE+.005,s.z);holder.rotation.y=s.dir>0?0:Math.PI;holder.name='Airport parked '+s.id;holder.userData.parkedModelId=s.id;holder.traverse(o=>{if(o.isMesh)o.castShadow=!window.frontierMobile});a.g.add(holder);s.model=holder;
    }
-   const shown=keep.has(s)&&!!s.model;if(s.model)s.model.visible=shown;if(shown===s.shown)continue;s.shown=shown;
+   const shown=keep.has(s)&&!!s.model;if(s.model&&!shown){a.g.remove(s.model);s.model=null}if(s.model)s.model.visible=shown;if(shown===s.shown)continue;s.shown=shown;
    for(const {list,idx} of s.tokens){list.batch.setMatrixAt(idx,shown?hidden:list[idx]);list.batch.instanceMatrix.needsUpdate=true}
   }
  }
@@ -707,22 +711,39 @@
    if(q.visible&&!q.model&&a.vehicleProvider?.(q.id)&&(!viewer||Math.hypot(pos.p.x-viewer.x,pos.p.z-viewer.z)<220)){
     const model=a.vehicleProvider(q.id).clone(true),box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());if(size.x>.1&&size.z>.1){model.position.set(-center.x,-box.min.y,-center.z);model.scale.multiplyScalar(Math.min(1,2.30/size.x,5.12/size.z));q.car.add(model);q.model=model;q.fallback.visible=false}
    }
+   if(q.model&&viewer&&Math.hypot(pos.p.x-viewer.x,pos.p.z-viewer.z)>265){q.car.remove(q.model);q.model=null;q.fallback.visible=true}
    if(q.visible&&wasVisible)window.FrontierWheelMotion?.motion(q.model||q.fallback,q.car.position.x-oldX,q.car.position.z-oldZ,oldHeading,q.heading,dt);
   }
  }
  function deliver(parent){const a=instances.get(parent);if(!a?.seller)return;a.deliveryUntil=performance.now()/1000+3;a.seller.userData.flightGesture='ticket';a.delivery.visible=true;const hand=a.seller.userData.actor?.getObjectByName('Hand.L');if(hand){hand.add(a.delivery);a.delivery.position.set(.02,.04,.10);a.delivery.rotation.set(0,0,.2)}else{a.g.add(a.delivery);a.delivery.position.set(-816,BASE+1.25,-525.55);a.delivery.rotation.set(0,0,0)}}
+ function clearResidentDecorations(a,q){
+  if(q.ticketCard?.parent)q.ticketCard.parent.remove(q.ticketCard);q.ticketCard=q.ticketActor=q.badgeActor=null;
+  if(q.p===a.seller&&a.delivery){if(a.delivery.parent!==a.g)a.g.add(a.delivery);a.delivery.visible=false;q.p.userData.flightGesture=''}
+ }
+ // Suspend expensive visual actors and imported parking clones while the
+ // fictional terminal is out of range. Procedural distant cars stay intact.
+ function suspend(parent,time=0){
+  const a=instances.get(parent);if(!a||a.suspended)return;a.suspended=true;
+  for(const q of a.people){clearResidentDecorations(a,q);if(a.residents?.release)a.residents.release(q.p);else a.residents?.animate(q.p,0,time,q.phase,100,0);q.p.visible=false;q.loaded=false;q.luggage.g.visible=false}
+  for(const s of a.parking){
+   if(s.model){a.g.remove(s.model);s.model=null}
+   if(s.shown){s.shown=false;for(const {list,idx} of s.tokens){list.batch.setMatrixAt(idx,list[idx]);list.batch.instanceMatrix.needsUpdate=true}}
+  }
+  for(const q of a.dropCars){if(q.model){q.car.remove(q.model);q.model=null;q.fallback.visible=true}q.car.visible=false;q.visible=false}
+  a.parkChanged=-Infinity;
+ }
  function update(parent,dt,atGate,time,viewer=null,openProgress=null,others=[],gateAccess=false,flightState=null){
-  const a=instances.get(parent);if(!a)return;updateDoors(a,dt,viewer,others);updateParking(a,time,viewer);updateDropCars(a,dt,viewer);const opening=clamp(openProgress??(atGate?1:0),0,1);for(const {leaf,side} of a.bridgeDoors)leaf.position.z=BRIDGE.z+side*(.30+.66*opening);
+  const a=instances.get(parent);if(!a)return;a.suspended=false;updateDoors(a,dt,viewer,others);updateParking(a,time,viewer);updateDropCars(a,dt,viewer);const opening=clamp(openProgress??(atGate?1:0),0,1);for(const {leaf,side} of a.bridgeDoors)leaf.position.z=BRIDGE.z+side*(.30+.66*opening);
   const authorizedNPC=atGate&&a.people.some(q=>!q.stationary&&!q.seated&&q.p.visible&&q.loaded&&Math.abs(q.p.position.x-BRIDGE.start)<2.4&&Math.abs(q.p.position.z-BRIDGE.z)<2.5);
   const passTarget=atGate&&(gateAccess||authorizedNPC)?1:0;a.passOpen=clamp(a.passOpen+(passTarget?3.2:-2.6)*dt,0,1);
   for(const {leaf,side} of a.passLeaves)leaf.position.z=BRIDGE.z+side*(1.06+a.passOpen*1.95);a.passSignal.material.color.set(gateAccess&&atGate?0x80e9b0:0xe5bd66);
   if(a.wasGate!==atGate){a.elapsed=0;a.wasGate=atGate}
   const boardKey=[atGate,flightState?.destination,flightState?.grounded,flightState?.taxi,flightState?.atRegional].join('|');if(a.boardKey!==boardKey){a.boardKey=boardKey;a.refreshBoard?.(atGate,flightState)}
   if(!viewer||Math.hypot(viewer.x+805,viewer.z+524.4)<90)for(let i=0;i<a.luggageBelt.length;i++){const ang=time*.21+i*Math.PI*2/a.luggageBelt.length,b=a.luggageBelt[i];b.position.set(2.34*Math.cos(ang),.74,.80*Math.sin(ang));b.rotation.y=Math.atan2(-2.34*Math.sin(ang),.8*Math.cos(ang))}
-  a.elapsed+=dt;if(a.delivery&&a.delivery.visible&&time>=a.deliveryUntil){a.delivery.visible=false;a.seller.userData.flightGesture=""}
-  const candidates=[];
+  a.elapsed+=dt;if(a.delivery&&a.delivery.visible&&time>=a.deliveryUntil){a.delivery.visible=false;if(a.delivery.parent!==a.g)a.g.add(a.delivery);a.seller.userData.flightGesture=""}
+  const candidates=[],[range,limit]=crowdProfile();
   for(const q of a.people){
-   if(q.seated||q.stationary){const {x,y,z}=q.p.position;q.distance=viewer?Math.hypot(x-viewer.x,z-viewer.z,y-viewer.y):0;if(q.distance<70)candidates.push(q);continue}
+   if(q.seated||q.stationary){const {x,y,z}=q.p.position;q.distance=viewer?Math.hypot(x-viewer.x,z-viewer.z,y-viewer.y):0;if(q.distance<range)candidates.push(q);continue}
    const route=q.arrival?(atGate?a.arr:a.arrHall):(atGate?a.dep:a.depWait);
    const clock=q.arrival?(a.elapsed+120-q.delay)%120:a.dropCars[q.dropIndex].time-DROP.arrive-q.exitDelay,queueAt=!q.arrival?route.dist[4]/q.pace:Infinity,wait=Number.isFinite(queueAt)&&clock>=queueAt&&clock<queueAt+2.4;
    if(clock<0){q.p.visible=false;continue}
@@ -733,13 +754,13 @@
    const x=mix(p[0],r[0],f),z=mix(p[1],r[1],f),y=surface(x,z)??BASE;
    q.p.position.set(x,y,z);const target=Math.atan2(r[0]-p[0],r[1]-p[1]),angle=target-q.p.rotation.y;q.p.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*9);
    const distance=viewer?Math.hypot(x-viewer.x,z-viewer.z,y-viewer.y):0;q.distance=distance;q.p.visible=true;
-   if(distance<70)candidates.push(q);
+   if(distance<range)candidates.push(q);
   }
   // Match the existing pedestrian budget: 8 nearby mobile characters, 16 desktop.
-  const limit=window.frontierMobile?8:16,keep=new Set(candidates.sort((p,q)=>(p.distance-(p.loaded?6:0)-(p.staff?9:0))-(q.distance-(q.loaded?6:0)-(q.staff?9:0))).slice(0,limit));
+  const keep=new Set(candidates.sort((p,q)=>((p.distance<6?0:1)-(q.distance<6?0:1))||(p.distance-(p.loaded?6:0)-(p.staff?9:0))-(q.distance-(q.loaded?6:0)-(q.staff?9:0))).slice(0,limit));
   for(const q of a.people){
    const show=keep.has(q);q.loaded=show;
-   if(a.residents){a.residents.animate(q.p,show&&!q.waiting?q.pace:0,time,q.phase,show?q.distance:100,0);q.luggage.g.visible=show&&!!q.p.userData.motion;
+   if(a.residents){if(!show&&q.p.userData.actor)clearResidentDecorations(a,q);a.residents.animate(q.p,show&&!q.waiting?q.pace:0,time,q.phase,show?q.distance:100,0);q.luggage.g.visible=show&&!!q.p.userData.motion;
     if(q.waiting&&q.p.userData.motion&&q.p.userData.actor!==q.ticketActor){const actor=q.p.userData.actor,hand=actor.getObjectByName('Hand.L');if(hand){const card=new a.T.Mesh(a.ticketGeo,a.ticketMat);card.name='Passenger game boarding card';card.position.set(.03,.05,.015);card.rotation.z=.25;hand.add(card);q.ticketCard=card;q.ticketActor=actor}}
     if(q.ticketCard)q.ticketCard.visible=show&&!!q.waiting;
     if(q.staff&&q.p.userData.motion&&q.badgeActor!==q.p.userData.actor){const actor=q.p.userData.actor,body=actor.getObjectByName('Body');if(body){actor.updateMatrixWorld(true);const badge=new a.T.Mesh(a.badgeGeo,a.badgeMat);badge.name='Airport staff name badge';badge.position.copy(body.worldToLocal(actor.localToWorld(new a.T.Vector3(-.105,1.36,.136))));body.add(badge);q.badgeActor=actor}}}
@@ -751,9 +772,9 @@
  // The existing game sitting interaction can target four actual lounge cushions.
  function nearSeats(check){if(typeof check!=='function')return;for(const zz of [-531.3,-528.0])for(const z of [zz-.57,zz+.57])check({x:-796.35,z,y:BASE+.59,angle:-Math.PI/2,label:'مقعد صالة الضيافة'});}
  function peopleCollision(parent,p,r,from){const a=instances.get(parent);if(!a||!from)return false;let hit=false;for(const q of a.dropCars){if(!q.visible||Math.abs((from.y??BASE)-q.car.position.y)>1.6)continue;for(const d of [-1.2,0,1.2]){const x=q.car.position.x+Math.sin(q.heading)*d,z=q.car.position.z+Math.cos(q.heading)*d,dx=p.x-from.x,dz=p.z-from.z,ox=from.x-x,oz=from.z-z,rr=r+1.02,aa=dx*dx+dz*dz,cc=ox*ox+oz*oz-rr*rr;if(cc<0){if(Math.hypot(p.x-x,p.z-z)<Math.hypot(ox,oz)){p.x=from.x;p.z=from.z;hit=true}continue}if(aa<1e-8)continue;const bb=ox*dx+oz*dz,disc=bb*bb-aa*cc;if(disc>=0){const t=(-bb-Math.sqrt(disc))/aa;if(t>=0&&t<=1){p.x=from.x+dx*Math.max(0,t-.01);p.z=from.z+dz*Math.max(0,t-.01);hit=true}}}}
- for(const q of a.people){if(!q.loaded||!q.p.visible||q.seated)continue;
+ for(const q of a.people){if(!q.loaded||!q.p.visible||q.seated||a.residents&&!q.p.userData.motion)continue;
   const o=q.p.position;if(Math.abs((from.y??BASE)-o.y)>1.1)continue;const dx=p.x-from.x,dz=p.z-from.z,ox=from.x-o.x,oz=from.z-o.z,rr=r+.23,C=ox*ox+oz*oz-rr*rr,A=dx*dx+dz*dz;
   if(C<0){if(Math.hypot(p.x-o.x,p.z-o.z)<Math.hypot(ox,oz)){p.x=from.x;p.z=from.z;hit=true}continue}if(A<1e-9)continue;const B=ox*dx+oz*dz,D=B*B-A*C;if(D<0)continue;const t=(-B-Math.sqrt(D))/A;if(t>=0&&t<=1){const k=Math.max(0,t-.01);p.x=from.x+dx*k;p.z=from.z+dz*k;hit=true}
  }return hit}
- window.FrontierTerminal={SHOP,buyShopItem,consumeShopItem,deliver,gate,BRIDGE,DROP,protectPlayerGate,ROOF,weatherShelters,sheltered,DOORS,doorCollision,nearSeats,peopleCollision,FENCES,HOME_FENCES,REGIONAL_FENCES,buildBoundary,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,path,length:total};
+ window.FrontierTerminal={SHOP,buyShopItem,consumeShopItem,deliver,gate,BRIDGE,DROP,protectPlayerGate,ROOF,weatherShelters,sheltered,DOORS,doorCollision,nearSeats,peopleCollision,FENCES,HOME_FENCES,REGIONAL_FENCES,buildBoundary,protectFence,surface,onBridge,protect,collide,cameraClip,taxi,build,update,suspend,setQuality,path,length:total};
 })();
