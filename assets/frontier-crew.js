@@ -18,6 +18,8 @@
   travel:{ar:'مسافر أنيق',en:'Weekend traveler',accent:0x807b71,shirt:0xd8c7b1,shorts:0x3b5366,sleeves:true,pants:true,bottom:'denim',fabric:'twill'},
   formal:{ar:'زي الضيافة',en:'Civilian hospitality',accent:0xb4a16e,shirt:0xf1efe5,shorts:0x24364a,sleeves:true,pants:true,bottom:'cargo',fabric:'cotton'},
   workwear:{ar:'زي العمل الميداني',en:'Everyday workwear',accent:0x6b6c51,shirt:0x546253,shorts:0x3e4542,sleeves:true,pants:true,bottom:'cargo',fabric:'twill',vest:true},
+  qafarstreet:{ar:'قفار ستريت',en:'QAFAR Street',shirt:0x232326,shorts:0x252a30,bottom:'denim',pants:true,headwear:'qafarcap',fabric:'twill'},
+  saudiunder:{ar:'الزي السعودي الداخلي',en:'Saudi underlayers',top:'undershirt',shirt:0xf8f6ef,shorts:0xf8f6ef,bottom:'sirwal',pants:true,headwear:'off'},
   winterwool:{ar:'الصوف الشتوي',en:'Winter wool',accent:0x55616b,shirt:0xadb9bc,shorts:0x333e4b,sleeves:true,pants:true,bottom:'denim',fabric:'wool',scarf:true}
  };
  const isOutfit=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(outfits,id);
@@ -689,9 +691,14 @@
   const request={};a.request=request;
   const W=window.FrontierWardrobe,look=W.normalize(p.id,outfit);
   const hair=look.headwear==='off'&&look.hair!=='bare'&&look.hair!==W.defaultHair[p.id]?look.hair+'.glb':null;
-  const customGhutra=p.id==='yusuf'&&look.headwear==='ghutra'&&look.drape==='daily';
+  const yusuf=p.id==='yusuf',scarfed=look.headwear==='shemagh'||look.headwear==='ghutra';
+  const customGhutra=yusuf&&look.headwear==='ghutra'&&look.drape==='daily';
   const scarf=customGhutra?'yusuf-ghutra.glb':look.drape==='classic'?'shemagh.glb':'shemagh-'+look.drape+'.glb';
-  const files=[hair,p.id==='yusuf'&&look.top==='thobe'?'yusuf-thobe.glb':W.catalog.top[look.top][2],W.catalog.bottom[look.bottom][2],look.headwear==='off'?null:scarf];
+  const headwear=scarfed?scarf:look.headwear==='qafarcap'?'yusuf-qafar-cap.glb':look.headwear==='taqiyah'?'yusuf-taqiyah.glb':null;
+  const inner=yusuf&&look.top==='thobe';
+  // Underlayers are real rigged geometry but are not drawn through an opaque
+  // moving thobe. They can also be selected as standalone white garments.
+  const files=[hair,yusuf&&look.top==='thobe'?'yusuf-thobe.glb':W.catalog.top[look.top][2],inner?null:W.catalog.bottom[look.bottom][2],headwear,inner?'yusuf-undershirt.glb':null,inner?'yusuf-sirwal.glb':null,yusuf&&scarfed?'yusuf-taqiyah.glb':null];
   const [design,...options]=await Promise.all([prepare(p),...files.map(file=>file&&accessory(file))]);
   if(!actors.has(root)||a.request!==request)return false;
   const pieces={};
@@ -702,8 +709,9 @@
    options[i]?.forEach((layer,j)=>pieces[slot+j]={...layer,slot});
    if(files[i]&&!options[i])look[slot]=slot==='top'?'long':'shorts';
   }
-  if(design.shirt)options[3]?.forEach(layer=>{
+  if(design.shirt)options[3]?.forEach((layer,j)=>{
    const name=layer.material.name;
+   if(!scarfed){pieces['headwear'+j]={...layer,slot:'headwear'};return}
    if(customGhutra){pieces[name]=layer;}else if(look.headwear==='ghutra'&&p.id==='yusuf'&&(name==='Shemagh'||name==='Selvedge')){
     if(!layer.whiteYusuf){const m=layer.whiteYusuf=layer.material.clone();m.map=name==='Shemagh'?whiteWeave():null;m.color.setHex(name==='Shemagh'?0xffffff:0xd9dfe5).convertSRGBToLinear();m.needsUpdate=true}
     pieces[name]={...layer,material:layer.whiteYusuf};
@@ -716,6 +724,7 @@
     pieces[name]={...layer,material:layer.white};
    }else pieces[name]=layer;
   });
+  if(design.shirt)for(const [i,slot] of [[4,'underTop'],[5,'underBottom'],[6,'taqiyah']])options[i]?.forEach((layer,j)=>pieces[slot+j]={...layer,slot});
   const signature=files.map((file,i)=>options[i]?file:'').join('/')+':'+look.headwear;
   if(a.design!==design||a.signature!==signature){
    mount(root,a,design,pieces);a.signature=signature;
@@ -726,6 +735,17 @@
   const v=a.pieces;
   a.thobe=look.top==='thobe'&&!!v.top0;
   a.covered=!!v.Shemagh;
+  a.headwear=a.covered||!!v.headwear0;
+  a.underwear=look.top==='undershirt';
+  // Control visibility after every dress call, including repeated tint changes.
+  for(const [name,m] of Object.entries(v)){
+   if(/^under(?:Top|Bottom)/.test(name))m.visible=!a.thobe;
+   // The cap crown is physically present under the scarf but fully occluded.
+   // Draw only the folded lower hem there, avoiding fabric intersections
+   // during all eight drape movements. Standalone taqiyah renders both.
+   if(/^taqiyah/.test(name))m.visible=m.material.name==='SaudiWhiteSeam';
+  }
+  if(a.underwear){for(const key of ['harness','straps','webbing','vest'])if(v[key])v[key].visible=false;if(v.sleeves)v.sleeves.visible=true}
   if(v.pen)v.pen.visible=a.thobe;if(v.collar){v.collar.visible=a.thobe;v.collar.material.color.set(look.shirt).convertSRGBToLinear();window.FrontierAtelier.finishFabric?.(v.collar.material,'cotton')}
   if(a.thobe){
    for(const name of ['shorts','legs','trousers','waist','trim','cargo','straps','sash']){
@@ -742,7 +762,7 @@
   const a=actors.get(root);if(!a)return;
   const v=a.pieces,g=Object.assign(a.gear,options);
   if(!v.helmet)return;
-  v.helmet.visible=!!g.helmet&&!a.covered;v.crown.visible=!g.helmet&&!a.bare&&!a.covered;
+  v.helmet.visible=!!g.helmet&&!a.headwear;v.crown.visible=!g.helmet&&!a.bare&&!a.headwear;
   v.armor.visible=!!g.vest&&!a.rest;v.chute.visible=!!g.chute&&!a.rest;
   for(let level=1;level<=4;level++){
    if(v['helmPlate'+level])v['helmPlate'+level].visible=v.helmet.visible&&g.helmetLevel>=level;
@@ -754,8 +774,8 @@
    piece.material.metalness=.12+level*.13;
    piece.material.roughness=.72-level*.08;
   }
-  v.bag.visible=v.rank.visible=!g.chute&&!a.thobe&&!a.covered;
-  if(a.covered){
+  v.bag.visible=v.rank.visible=!g.chute&&!a.thobe&&!a.covered&&!a.underwear;
+  if(a.covered||a.underwear){
    if(v.harness)v.harness.visible=false;
    if(v.straps)v.straps.visible=false;
   }

@@ -59,7 +59,7 @@
    return `<section class="look-field ${extra}"><h3>${title}</h3><div>${body}</div></section>`;
   }
   function choice(key,title,values=W.catalog[key]){
-   return field(title,Object.entries(values).map(([k,labels],i)=>{
+   return field(title,Object.entries(W.choices(id,key,values)).map(([k,labels],i)=>{
     const name=t(...labels),on=draft[key]===k&&(key!=='drape'||draft.headwear!=='off');
     const thumb=key==='drape'?`<span class="look-drape" aria-hidden="true" style="background-position:${100*i/7}% 0"></span>`:'';
     return btn('choose',thumb+name,'',`data-key="${key}" data-value="${k}" aria-pressed="${on}"`);
@@ -76,19 +76,20 @@
   function clothes(){
    const external=!!W.catalog.top[draft.top][2];
    const presets=Object.fromEntries(Object.entries(F.outfits).map(([k,v])=>[k,[v.ar,v.en]]));
-   const thobe=draft.top==='thobe',covered=draft.headwear!=='off';
+   const thobe=draft.top==='thobe',covered=draft.headwear==='shemagh'||draft.headwear==='ghutra',otherHeadwear=draft.headwear!=='off'&&!covered;
    const main=choice('base',t('أطقم جاهزة','Outfit presets'),presets)
     +choice('headwear',t('غطاء الرأس','Headwear'))
-    +(covered||thobe?choice('drape',t('تنسيفة الشماغ والغترة','Shemagh & ghutra drape')):'')
+    +((covered||thobe)&&!otherHeadwear?choice('drape',t('تنسيفة الشماغ والغترة','Shemagh & ghutra drape')):'')
     +(covered?'<p>'+t('يخفي غطاء الرأس الخوذة والحقيبة مع بقاء الحماية وسعة التخزين.','Headwear hides the helmet and backpack. Protection and capacity stay the same.')+'</p>':
       thobe?'<p>'+t('تختفي الحقيبة مع الثوب وتبقى سعتها كما هي.','The thobe hides the backpack without changing capacity.')+'</p>':'')
-    +choice('top',t('اللباس','Garment'))+paint('shirt',thobe?t('لون الثوب','Thobe color'):t('لون القماش','Fabric color'));
+    +(id==='yusuf'&&thobe?'<p>'+t('تحت الثوب فنيلة وسروال قطني أبيض، بدون تداخل مع القماش.','White cotton undershirt and sirwal are fitted under the thobe without overlap.')+'</p>':'')
+    +choice('top',t('اللباس','Garment'))+(draft.top==='undershirt'?'':paint('shirt',thobe?t('لون الثوب','Thobe color'):t('لون القماش','Fabric color')));
    const shoes=paint('shoes',t('لون الحذاء','Shoes'));
    if(thobe)return main+shoes;
    return main+choice('fabric',t('النقشة','Pattern'))
     +(external?'':choice('outer',t('السترة','Vest')))
     +((!external&&draft.outer==='field')||draft.bottom==='shorts'?paint('accent',t('السترة والحواف','Vest & trim')):'')
-    +choice('bottom',t('القطعة السفلية','Bottoms'))+paint('pants',t('لون البنطال','Bottom color'))
+    +choice('bottom',t('القطعة السفلية','Bottoms'))+(draft.bottom==='sirwal'?'':paint('pants',t('لون البنطال','Bottom color')))
     +(covered?'':choice('scarf',t('إكسسوارات','Accessories'))+(draft.scarf==='on'?paint('neck',t('لون الوشاح','Scarf color')):''))
     +shoes;
   }
@@ -172,12 +173,14 @@
      else if(key==='top'&&value==='thobe'&&draft.top!=='thobe'){
       draft.top=value;draft.shirt='#f8f6ef';
      }
+     else if(key==='top'&&value==='undershirt'){draft.top=value;draft.shirt='#f8f6ef';draft.outer='off';draft.scarf='off'}
+     else if(key==='bottom'&&value==='sirwal'){draft.bottom=value;draft.pants='#f8f6ef'}
      else draft[key]=value;
-     if(key==='drape'&&draft.headwear==='off')draft.headwear='shemagh';
+     if(key==='drape'&&draft.headwear!=='shemagh'&&draft.headwear!=='ghutra')draft.headwear='shemagh';
      render();update();
      if((key==='base'||key==='top')&&draft.top==='thobe'){
-      const styles=panel.querySelector('[data-key=drape]').closest('section');
-      panel.scrollTop+=styles.getBoundingClientRect().top-panel.getBoundingClientRect().top;
+      const styles=panel.querySelector('[data-key=drape]')?.closest('section');
+      if(styles)panel.scrollTop+=styles.getBoundingClientRect().top-panel.getBoundingClientRect().top;
      }
      panel.querySelector(`[data-key="${key}"][data-value="${value}"]`)?.focus({preventScroll:true});break;
     case 'bookmark':switchTab('library');$('.look-new input').focus();break;

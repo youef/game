@@ -100,6 +100,51 @@
  function finishSkin(mat){
   if(!mat||mat.userData.frontierDetail==='skin'&&mat.bumpMap===skinPores())return;mat.userData.frontierDetail='skin';mat.roughness=.64;mat.metalness=0;mat.bumpMap=skinPores();mat.bumpScale=.0009;mat.needsUpdate=true;
  }
+ // A second, shared and tileable micro-surface for the approved Yusuf model.
+ // Its original albedo, vertex colors, facial geometry and eye material remain
+ // untouched. Linear roughness data varies between drier and slightly oily
+ // skin; subtle millimetre-scale pores avoid wax/plastic highlights.
+ let yusufDetail=null;
+ function yusufSkinDetail(){
+  if(yusufDetail)return yusufDetail;
+  const T=window.THREE,n=256,rough=new Uint8Array(n*n*4),height=new Uint8Array(n*n*4);
+  let state=0x61a91c2d;const rnd=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+  const pore=new Float32Array(n*n);
+  for(let i=0;i<1350;i++){
+   const px=rnd()*n,py=rnd()*n,r=.38+rnd()*1.05,depth=.08+.20*rnd();
+   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+    const x=Math.floor(px)+dx,y=Math.floor(py)+dy,d=(x-px)**2+(y-py)**2;
+    pore[((y+n)%n)*n+(x+n)%n]+=Math.exp(-2*d/(r*r))*depth;
+   }
+  }
+  const tau=Math.PI*2;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const i=y*n+x,k=i*4;
+   const patch=.5+.19*Math.sin(tau*x/n*3+Math.cos(tau*y/n*2))+.14*Math.cos(tau*y/n*4+Math.sin(tau*x/n*2));
+   const fine=.5+.018*Math.sin(tau*x/n*27+tau*y/n*13)+.05*(rnd()-.5)-pore[i];
+   const rv=Math.round(255*Math.max(.57,Math.min(.96,.74+.20*(patch-.5)+.02*(rnd()-.5)+pore[i]*.11)));
+   const hv=Math.round(255*Math.max(0,Math.min(1,fine)));
+   rough.set([rv,rv,rv,255],k);height.set([hv,hv,hv,255],k);
+  }
+  function texture(pix,name,repeat){
+   const t=new T.DataTexture(pix,n,n,T.RGBAFormat);t.name=name;
+   t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);
+   t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
+   // Data maps intentionally remain linear, never sRGB.
+   if('colorSpace'in t&&T.NoColorSpace!==undefined)t.colorSpace=T.NoColorSpace;
+   return t;
+  }
+  return yusufDetail={bump:texture(height,'Yusuf skin pores — linear microrelief',9),roughness:texture(rough,'Yusuf natural skin roughness — linear',3)};
+ }
+ function finishYusufSkin(mat){
+  if(!mat)return;
+  const d=yusufSkinDetail();
+  if(mat.userData.frontierDetail==='yusuf-skin'&&mat.bumpMap===d.bump)return;
+  mat.userData.frontierDetail='yusuf-skin';
+  mat.metalness=0;mat.roughness=.84;mat.roughnessMap=d.roughness;mat.bumpMap=d.bump;mat.bumpScale=.00065;
+  if('clearcoat'in mat){mat.clearcoat=0;mat.clearcoatRoughness=.7}
+  mat.needsUpdate=true;
+ }
  function finishHair(mat){
   if(!mat||mat.userData.frontierDetail==='hair'&&mat.bumpMap===textile('strand'))return;mat.userData.frontierDetail='hair';mat.roughness=.86;mat.metalness=0;mat.bumpMap=textile('strand');mat.bumpScale=.0011;mat.needsUpdate=true;
  }
@@ -222,7 +267,7 @@
   const v=a.pieces,base=a.design;
   const tint=(mesh,hex)=>mesh.material.color.set(hex).convertSRGBToLinear();
   tint(v.vest,look.accent);
-  finishSkin(v.skin?.material);
+  if(profile.id==='yusuf')finishYusufSkin(v.skin?.material);else finishSkin(v.skin?.material);
   if(!v.shirt){for(const key of ['cloth','vest','bag','chute','sash'])if(v[key])finishFabric(v[key].material,key==='cloth'?look.fabric:'cotton',{replaceColor:false});finishHair(v.crown?.material);stubble(v.skin.material,look.stubble);return}
   const coat=!!v.top0,pants=look.bottom!=='shorts',external=!!v.bottom0;
   const vest=look.outer==='field'&&!coat;

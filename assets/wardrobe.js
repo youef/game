@@ -8,19 +8,22 @@
   top:{
    thobe:['ثوب سعودي','Saudi thobe','thobe.glb'],
    tee:['قميص قصير','T-shirt'],long:['كم طويل','Long sleeve'],
-   summit:['جاكيت بسحّاب','Trail jacket','summit.glb']
+   summit:['جاكيت بسحّاب','Trail jacket','summit.glb'],undershirt:['فنيلة سعودية بيضاء','White Saudi undershirt','yusuf-undershirt.glb']
   },
-  headwear:{off:['بدون','None'],shemagh:['شماغ أحمر وعقال','Red shemagh & agal'],ghutra:['غترة بيضاء وعقال','White ghutra & agal']},
+  headwear:{off:['بدون','None'],shemagh:['شماغ أحمر وعقال','Red shemagh & agal'],ghutra:['غترة بيضاء وعقال','White ghutra & agal'],taqiyah:['طاقية بيضاء','White taqiyah'],qafarcap:['كاب قفار','QAFAR cap']},
   drape:{
    classic:['الكلاسيكية','Classic'],cobra:['الكوبرا','Cobra'],sheikh:['الشيوخ','Sheikhs'],
    knight:['الفارس','Knight'],daily:['العملية','Practical'],swords:['السيفين','Twin swords'],
    falcon:['الصقر','Falcon'],royal:['الملكية','Royal']
   },
   outer:{off:['بدون','None'],field:['سترة جيوب','Field vest']},
-  bottom:{shorts:['شورت','Shorts'],cargo:['كارغو','Cargo'],denim:['جينز','Jeans']},
+  bottom:{shorts:['شورت','Shorts'],cargo:['كارغو','Cargo'],denim:['جينز','Jeans'],sirwal:['سروال سعودي أبيض','White Saudi sirwal','yusuf-sirwal.glb']},
   fabric:{cotton:['قطن','Cotton'],twill:['نسيج قطري','Twill'],wool:['صوف متعرج','Herringbone wool'],check:['مربعات','Plaid'],camo:['تمويه','Camo'],stripe:['مخطط','Stripes']},
   scarf:{off:['بدون','None'],on:['وشاح','Scarf']}
  };
+ const yusufOnly=new Set(['undershirt','sirwal','taqiyah','qafarcap','qafarstreet','saudiunder']);
+ const allowed=(id,value)=>id==='yusuf'||!yusufOnly.has(value);
+ function choices(id,key,values=catalog[key]){return Object.fromEntries(Object.entries(values).filter(([k])=>allowed(id,k)))}
  const defaultHair={rakan:'sweep',nawaf:'knot',mazin:'curls',yusuf:'fade'};
  const faceKeys=['jaw','nose','mouth','brow','chin','stubble'];
  const paints=['hairColor','skin','iris','shirt','accent','pants','shoes','neck'];
@@ -28,10 +31,10 @@
  const hex=n=>'#'+n.toString(16).padStart(6,'0');
  function preset(id,key='original'){
   const p=F.profiles.find(p=>p.id===id)||F.profiles[0];
-  const base=F.isOutfit(key)?key:'original',custom=p.id==='yusuf'&&base==='original',look=custom?{...F.outfits.najd,headwear:'off'}:F.outfits[base];
+  const base=F.isOutfit(key)&&allowed(p.id,key)?key:'original',custom=p.id==='yusuf'&&base==='original',look=custom?{...F.outfits.najd,headwear:'off'}:F.outfits[base];
   return {base,hair:custom?'bare':defaultHair[p.id],hairColor:custom?'#181313':'#302018',skin:'',iris:'',
-   top:look.thobe?'thobe':look.sleeves?'long':'tee',headwear:look.headwear||'off',
-   drape:custom?'daily':'classic',bottom:look.bottom||(look.pants?'cargo':'shorts'),outer:look.vest?'field':'off',
+   top:look.top||(look.thobe?'thobe':look.sleeves?'long':'tee'),headwear:look.headwear||'off',
+   drape:custom?'daily':'classic',bottom:look.bottom||(custom?'sirwal':look.pants?'cargo':'shorts'),outer:look.vest?'field':'off',
    fabric:look.fabric||'cotton',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
    shirt:hex(look.shirt),accent:hex(look.accent??p.vest),pants:hex(look.shorts??p.shorts),
    shoes:custom?'#30231d':'#ffffff',neck:hex(p.scarf),jaw:0,nose:0,mouth:0,brow:0,chin:0,stubble:0};
@@ -39,7 +42,7 @@
  function normalize(id,raw){
   if(!raw||typeof raw!=='object')return preset(id,raw);
   const result=preset(id,raw.base);
-  for(const key of Object.keys(catalog))if(has(catalog[key],raw[key]))result[key]=raw[key];
+  for(const key of Object.keys(catalog))if(has(catalog[key],raw[key])&&allowed(id,raw[key]))result[key]=raw[key];
   for(const k of paints)if(typeof raw[k]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[k]))result[k]=raw[k].toLowerCase();
   for(const k of faceKeys)if(Number.isFinite(raw[k]))result[k]=Math.max(k==='stubble'?0:-100,Math.min(100,Math.round(raw[k])));
   return result;
@@ -105,6 +108,6 @@
   if(persist())return true;
   library.splice(index,0,old);return false;
  }
- window.FrontierWardrobe={catalog,defaultHair,normalize,preset,changeOutfit,pack,unpack,current,apply,save,remove,
+ window.FrontierWardrobe={catalog,choices,defaultHair,normalize,preset,changeOutfit,pack,unpack,current,apply,save,remove,
   list:()=>library.map(r=>({...r,look:{...r.look}}))};
 })();
