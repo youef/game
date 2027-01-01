@@ -1,6 +1,21 @@
 // Shared static street lighting, with a small reusable set of nearby lights.
 window.createNightLighting=function({THREE:T,scene,half,mobile}){
  const sites=[],batches=[],materials=new Set(),level={value:0};
+ // Spatial lookup is also populated during construction, so decoration tests
+ // can use it before finish() without changing the collision or bake layout.
+ const cell=96,siteCells=new Map(),poleCells=new Map();
+ const key=(x,z)=>x+':'+z;
+ function insert(map,x,z,value){
+  const k=key(Math.floor(x/cell),Math.floor(z/cell));
+  let bucket=map.get(k);if(!bucket)map.set(k,bucket=[]);bucket.push(value);
+ }
+ function nearby(map,x,z,r,visit){
+  for(let iz=Math.floor((z-r)/cell);iz<=Math.floor((z+r)/cell);iz++)
+   for(let ix=Math.floor((x-r)/cell);ix<=Math.floor((x+r)/cell);ix++){
+    const bucket=map.get(key(ix,iz));if(bucket)for(const item of bucket)visit(item);
+   }
+ }
+ let maxReach=25;
  const size=1024,data=new Uint8Array(size*size*4);
  const texture=new T.DataTexture(data,size,size,T.RGBAFormat);
  texture.minFilter=texture.magFilter=T.LinearFilter;texture.generateMipmaps=false;
@@ -35,13 +50,13 @@ window.createNightLighting=function({THREE:T,scene,half,mobile}){
  }
  function register(x,y,z,range,kind='road',power=1){
   if(![x,y,z,range].every(Number.isFinite)||range<=0)return;
-  sites.push({x,y,z,range,kind,power});
+  const site={x,y,z,range,kind,power,index:sites.length};sites.push(site);insert(siteCells,x,z,site);maxReach=Math.max(maxReach,range+5);
  }
  const poles=[];
  function pole({x,z,base,dx=0,dz=0,height=6,arm=1.7,range=19,kind='road'}){
   const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
   const headX=x+dx*arm,headZ=z+dz*arm,y=base+height;
-  poles.push({x,z,base,dx,dz,height,headX,headZ,y,arm,kind});
+  const p={x,z,base,dx,dz,height,headX,headZ,y,arm,kind,index:poles.length};poles.push(p);insert(poleCells,x,z,p);
   register(headX,y-.10,headZ,range,kind,1);
  }
  const metal=new T.MeshStandardMaterial({color:0x4a5358,metalness:.45,roughness:.55});
@@ -49,7 +64,38 @@ window.createNightLighting=function({THREE:T,scene,half,mobile}){
  const lens=new T.MeshStandardMaterial({color:0xccc4ad,emissive:0xffdb9a,emissiveIntensity:0,roughness:.32});
  const glowMaterials=new Set([lens]);
  function glow(mat){if(mat)glowMaterials.add(mat);return mat}
- let finished=false,halos=null;
+ let finished=false,halos=null,matrixSource=[],lastVisibleX=Infinity,lastVisibleZ=Infinity,lastVisibleOver=false,visibleIndices=null;
+ // Keep the original six draw batches, but upload only nearby fixtures.
+ // The extra range covers the halo shader's 850m fade and camera offset.
+ const visibleRange=mobile?1050:1500,refreshDistance=32;
+ function updateVisible(x,z,over){
+  if(!finished||!matrixSource.length)return;
+  if(Math.hypot(x-lastVisibleX,z-lastVisibleZ)<=refreshDistance&&over===lastVisibleOver)return;
+  lastVisibleX=x;lastVisibleZ=z;lastVisibleOver=over;
+  let visible;
+  const capacity=matrixSource[0].length/16;
+  if(over)visible=poles.slice(0,capacity);
+  else{
+   visible=[];const radius=visibleRange+refreshDistance;
+   nearby(poleCells,x,z,radius,p=>{if(p.index<capacity&&Math.hypot(p.x-x,p.z-z)<=radius)visible.push(p)});
+   visible.sort((a,b)=>a.index-b.index);
+  }
+  if(visibleIndices&&visibleIndices.length===visible.length&&visible.every((p,i)=>p.index===visibleIndices[i]))return;
+  visibleIndices=visible.map(p=>p.index);
+  const meshes=[...batches,halos];
+  for(let b=0;b<meshes.length;b++){
+   const m=meshes[b],src=matrixSource[b],dst=m.instanceMatrix.array;
+   for(let j=0;j<visible.length;j++){
+    const offset=visible[j].index*16;dst.set(src.subarray(offset,offset+16),j*16);
+   }
+   m.count=visible.length;
+   if(visible.length){
+    const attr=m.instanceMatrix;
+    if(attr.updateRange){attr.updateRange.offset=0;attr.updateRange.count=visible.length*16;}
+    attr.needsUpdate=true;
+   }
+  }
+ }
  function finish(){
   if(finished)return;finished=true;
   const dummy=new T.Object3D(),cube=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(1,1,1,8);
@@ -89,6 +135,10 @@ window.createNightLighting=function({THREE:T,scene,half,mobile}){
   halos=new T.InstancedMesh(new T.PlaneGeometry(1,1),haloMat,poles.length);
   poles.forEach((p,i)=>set(halos,i,p.headX,p.y-.22,p.headZ,1,1,1));
   halos.frustumCulled=false;halos.visible=false;halos.renderOrder=3;scene.add(halos);
+  matrixSource=[...batches,halos].map(m=>{
+   m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   return m.instanceMatrix.array.slice();
+  });
   // Baked light coverage follows actual fixture positions across the whole 2.56 km map.
   for(const s of sites){
    const cx=(s.x+half)/grid,cz=(s.z+half)/grid,r=s.range/grid;
@@ -105,14 +155,19 @@ window.createNightLighting=function({THREE:T,scene,half,mobile}){
   const light=new T.PointLight(0xffdba7,0,22,2);light.castShadow=false;scene.add(light);return light;
  });
  let chosen=[],lastX=Infinity,lastZ=Infinity,lastOver=false;
- function step(x,z,amount,over=false){
+ function step(x,z,amount,over=false,view=null){
   level.value=Math.max(0,Math.min(1,amount));
   for(const m of glowMaterials)m.emissiveIntensity=level.value*2.7;
   if(halos)halos.visible=level.value>.01;
+  const vx=Number.isFinite(view?.x)?view.x:x,vz=Number.isFinite(view?.z)?view.z:z;
+  updateVisible(vx,vz,over);
   if(Math.hypot(x-lastX,z-lastZ)>6||over!==lastOver){
    lastX=x;lastZ=z;lastOver=over;
-   chosen=over?[]:sites.map(s=>({s,d:Math.hypot(s.x-x,s.z-z)}))
-    .filter(p=>p.d<Math.max(25,p.s.range+5)).sort((a,b)=>a.d-b.d).slice(0,lights.length).map(p=>p.s);
+   const candidates=[];
+   if(!over)nearby(siteCells,x,z,maxReach,s=>{
+    const d=Math.hypot(s.x-x,s.z-z);if(d<Math.max(25,s.range+5))candidates.push({s,d});
+   });
+   chosen=candidates.sort((a,b)=>a.d-b.d||a.s.index-b.s.index).slice(0,lights.length).map(p=>p.s);
   }
   for(let i=0;i<lights.length;i++){
    const p=chosen[i],light=lights[i];
@@ -120,6 +175,10 @@ window.createNightLighting=function({THREE:T,scene,half,mobile}){
    light.position.set(p.x,p.y,p.z);light.distance=p.range+5;light.intensity=level.value*1.9*p.power;
   }
  }
- function nearPole(x,z,r){return poles.some(p=>Math.hypot(p.x-x,p.z-z)<r+.7)}
+ function nearPole(x,z,r){
+  let found=false;if(!Number.isFinite(r)||r+.7<=0)return false;
+  nearby(poleCells,x,z,r+.7,p=>{if(!found&&Math.hypot(p.x-x,p.z-z)<r+.7)found=true});
+  return found;
+ }
  return {ground,glow,register,pole,finish,step,nearPole,sites,poles,lights,level,texture};
 };
