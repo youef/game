@@ -18,9 +18,9 @@
   function save(force=false){
    if(active===null||roomKey(room())!==active)return false;
    const t=now();if(!force&&t-lastAttempt<INTERVAL)return false;lastAttempt=t;if(!canSave())return false;
-   const s=state(),record=normalize({v:VERSION,x:s.x,y:s.y,z:s.z,yaw:s.yaw,face:s.face,pitch:s.pitch,dist:s.dist});
+   const s=state();if(!s)return false;const record=normalize({v:VERSION,x:s.x,y:s.y,z:s.z,yaw:s.yaw,face:s.face,pitch:s.pitch,dist:s.dist});
    if(!record)return false;
-   if(!force&&lastRecord&&Math.hypot(record.x-lastRecord.x,record.y-lastRecord.y,record.z-lastRecord.z)<.04&&Math.abs(wrap(record.yaw-lastRecord.yaw))<.025&&Math.abs(record.pitch-lastRecord.pitch)<.025)return false;
+   if(!force&&lastRecord&&Math.hypot(record.x-lastRecord.x,record.y-lastRecord.y,record.z-lastRecord.z)<.04&&Math.abs(wrap(record.yaw-lastRecord.yaw))<.025&&Math.abs(record.pitch-lastRecord.pitch)<.025&&Math.abs(wrap(record.face-lastRecord.face))<.025&&Math.abs(record.dist-lastRecord.dist)<.08)return false;
    try{storage?.setItem(key(active),JSON.stringify(record));lastWrite=t;lastRecord=record;return !!storage}catch{return false}
   }
   function enter(){
