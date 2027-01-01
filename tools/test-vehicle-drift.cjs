@@ -10,7 +10,7 @@ function check(root,id,expectedExplicit){let scene=new T.Scene(),notices=[];cons
  const w=st.broken.wheel,rot=w.roll.rotation.x;F.step(v.g,.2,.2,.1);assert.notEqual(w.roll.rotation.x,rot);
  for(let i=0;i<600;i++){v.vx=v.vz=0;fx.step(v,.1,{onRoad:true});fx.tick(.1,null)}assert.equal(fx.inspect(v).damage,1);assert.equal(fx.inspect(v).sparkCount,0);fx.select(v);assert.equal(fx.inspect(v).damage,1);
  let same=makeV(root.clone(true),id);scene.add(same.g);fx.select(same);assert.equal(fx.inspect(same).damage,1);assert.equal(fx.inspect(v).damage,0);assert(fx.inspect(same).broken.wheel.pivot.visible);
- for(let i=0;i<30;i++){fx.step(same,.1,{steer:1,brake:true,lateral:9,onRoad:true});fx.tick(.1,same)}assert(fx.inspect(same).sparkCount>0&&fx.inspect(same).sparkCount<=52);
+ for(let i=0;i<30;i++){fx.step(same,.1,{steer:1,brake:true,lateral:9,onRoad:true});fx.tick(.1,same)}assert(fx.inspect(same).sparkCount>0&&fx.inspect(same).sparkCount<=52);const spark=scene.children.find(o=>o.isPoints&&o.geometry.attributes.aTint);assert(spark.geometry.attributes.position.array.every(Number.isFinite));
  for(let i=0;i<30;i++){fx.step(same,.1,{steer:1,brake:true,lateral:9,onRoad:false});fx.tick(.1,same)}assert.equal(fx.inspect(same).sparkCount,0);
  let other=makeV(mock(),'other');fx.select(other);assert.equal(fx.inspect(same).damage,0);fx.select(v);assert.equal(fx.inspect(v).damage,0);assert.equal(notices.length,1);console.log('PASS',id,st.broken.explicit?'original rim':'generated rim','rear wheel radius',w.radius.toFixed(3),'exposed',st.broken.rimRadius.toFixed(3),'60s idle, exit/re-entry, same-model summon, switch/reset, bounded sparks');
 }
@@ -18,9 +18,15 @@ function check(root,id,expectedExplicit){let scene=new T.Scene(),notices=[];cons
  check(mock(),'integrated-wheel',false);
  const smoke=[],scene=new T.Scene(),v=makeV(mock(),'smoke-test'),fx=Drift.create(T,scene,{mobile:true,surface:()=>0,getRig:F.rig,smoke:(...a)=>smoke.push(a),random:()=>.52});scene.add(v.g);fx.select(v);
  for(let i=0;i<100;i++){v.vx=0;v.vz=12;fx.step(v,.05,{onRoad:true});fx.tick(.05,v)}
- assert.equal(smoke.length,0);assert.equal(fx.inspect(v).markCount,0);
+ assert.equal(smoke.length,0);assert.equal(fx.inspect(v).smoke.total,0);assert.equal(fx.inspect(v).markCount,0);
  for(let i=0;i<100;i++){v.z+=.5;v.g.position.z=v.z;fx.step(v,.05,{steer:1,brake:true,lateral:6,onRoad:true});fx.tick(.05,v)}
- assert(smoke.length>100&&fx.inspect(v).markCount>30&&fx.inspect(v).markCount<=180);
+ const plume=fx.inspect(v).smoke;assert(plume.total>100&&plume.count<=plume.cap&&plume.cap===116&&fx.inspect(v).markCount>30&&fx.inspect(v).markCount<=180);
+ assert(new Set(plume.particles.map(p=>p.wheel)).size===2);assert(plume.particles.some(p=>p.y>.5&&p.age>.5));assert(plume.particles.some(p=>p.size>.7));assert(plume.lastEmission.y<.2);
+ const total=plume.total;v.vx=v.vz=0;for(let i=0;i<100;i++){fx.step(v,.05,{onRoad:true,brake:true,steer:1});fx.tick(.05,v)}assert.equal(fx.inspect(v).smoke.count,0);assert.equal(fx.inspect(v).smoke.total,total);
+ v.vx=10;v.vz=5;for(let i=0;i<400;i++){v.x+=.2;v.g.position.x=v.x;fx.step(v,.1,{onRoad:true,brake:true,steer:1,lateral:9});fx.tick(.1,v);if(fx.inspect(v).damage)break}assert.equal(fx.inspect(v).damage,1);const broken=fx.inspect(v).brokenIndex;
+ for(let i=0;i<100;i++){v.x+=.2;v.g.position.x=v.x;fx.step(v,.1,{onRoad:true,brake:true,steer:1,lateral:9});fx.tick(.1,v)}assert(fx.inspect(v).smoke.count>0);assert(fx.inspect(v).smoke.particles.every(p=>p.wheel!==broken));
+ const sky=new T.Scene(),desktop=Drift.create(T,sky,{mobile:false,surface:()=>0,getRig:F.rig,random:()=>.52,wind:()=>2});const car=makeV(mock(),'desktop');sky.add(car.g);for(let i=0;i<80;i++){car.z+=.6;car.g.position.z=car.z;desktop.step(car,.05,{onRoad:true,brake:true,steer:1,lateral:7});desktop.tick(.05,car)}assert.equal(desktop.inspect(car).smoke.cap,220);assert(desktop.inspect(car).smoke.count<=220&&desktop.inspect(car).smoke.total>100);
+ console.log('PASS plume: rear contact origins, turbulent expansion/rise, bounded desktop/mobile, full fade at idle and missing-tire exclusion');
  for(let i=0;i<850;i++)fx.tick(.05,null);assert.equal(fx.inspect(v).markCount,0);assert.equal(fx.inspect(v).sparkCount,0);
  const bike={...makeV(mock(),'trail-bike'),wheels:[1,2]};fx.select(bike);fx.step(bike,.2,{steer:1,brake:true,lateral:8,onRoad:true});assert.equal(fx.inspect(bike).wear,0);
  console.log('PASS original smoke/skid pool, expiry, and bike isolation');

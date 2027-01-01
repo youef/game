@@ -2,8 +2,66 @@
 (function(root){
 'use strict';
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
-function create(T,scene,{mobile=false,surface,smoke,notify=()=>{},random=Math.random,getRig=()=>[]}={}){
+// A procedural four-cell smoke atlas: soft turbulent silhouettes instead of circles.
+function makeSmokeAtlas(T){
+ const side=96,cells=4,w=side*cells,data=new Uint8Array(w*side*4);
+ const fract=x=>x-Math.floor(x),hash=(x,y,s)=>fract(Math.sin(x*127.1+y*311.7+s*73.9)*43758.5453);
+ function noise(x,y,s){const ix=Math.floor(x),iy=Math.floor(y);let a=x-ix,b=y-iy;a=a*a*(3-2*a);b=b*b*(3-2*b);
+  const n=hash(ix,iy,s)*(1-a)+hash(ix+1,iy,s)*a,m=hash(ix,iy+1,s)*(1-a)+hash(ix+1,iy+1,s)*a;return n*(1-b)+m*b}
+ for(let cell=0;cell<cells;cell++)for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+  const nx=(x+.5)/side*2-1,ny=(y+.5)/side*2-1,r=Math.hypot(nx,ny);
+  const f=noise(nx*3.4+5,ny*3.4+6,cell)*.58+noise(nx*7.5+10,ny*7.5+11,cell+3)*.29+noise(nx*15+20,ny*15+18,cell+9)*.13;
+  const lobes=.74+.19*Math.sin(Math.atan2(ny,nx)*4+cell*2)+.09*Math.cos(Math.atan2(ny,nx)*7+cell);
+  const softness=clamp((lobes+.23+f*.12-r)/.58,0,1),edge=clamp((1-r)*4.5,0,1);
+  const a=softness*softness*(3-2*softness)*edge*(.49+.51*f);
+  const j=(y*w+x+cell*side)*4,shade=Math.round(178+77*f);data[j]=shade;data[j+1]=shade;data[j+2]=shade;data[j+3]=Math.round(a*255);
+ }
+ const tex=new T.DataTexture(data,w,side,T.RGBAFormat);tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;tex.generateMipmaps=false;tex.needsUpdate=true;return tex;
+}
+function createTireSmoke(T,scene,mobile,random,wind,surface){
+ const cap=mobile?116:220,slots=Array.from({length:cap},()=>({life:0})),active=[],order=[];
+ const pos=new Float32Array(cap*3),size=new Float32Array(cap),opacity=new Float32Array(cap),roll=new Float32Array(cap),tile=new Float32Array(cap),tone=new Float32Array(cap);
+ const geo=new T.BufferGeometry();for(const [n,a,k] of [['position',pos,3],['aSize',size,1],['aOpacity',opacity,1],['aRoll',roll,1],['aTile',tile,1],['aTone',tone,1]])geo.setAttribute(n,new T.BufferAttribute(a,k).setUsage(T.DynamicDrawUsage));geo.setDrawRange(0,0);
+ const atlas=makeSmokeAtlas(T),material=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,
+ uniforms:{uAtlas:{value:atlas},uHeight:{value:720},uLimit:{value:mobile?150:240}},
+ vertexShader:'attribute float aSize,aOpacity,aRoll,aTile,aTone;uniform float uHeight,uLimit;varying float vOpacity,vRoll,vTile,vTone;void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(aSize*uHeight*projectionMatrix[1][1]/max(1.,-p.z),1.,uLimit);vOpacity=aOpacity;vRoll=aRoll;vTile=aTile;vTone=aTone;}',
+ fragmentShader:'uniform sampler2D uAtlas;varying float vOpacity,vRoll,vTile,vTone;void main(){vec2 p=gl_PointCoord-.5;float s=sin(vRoll),c=cos(vRoll);p=mat2(c,-s,s,c)*p+.5;if(min(min(p.x,p.y),min(1.-p.x,1.-p.y))<.012)discard;vec4 q=texture2D(uAtlas,vec2((vTile+clamp(p.x,.012,.988))/4.,p.y));float a=q.a*vOpacity;if(a<.005)discard;float grey=clamp(q.r*.82+.18+vTone,0.,1.);gl_FragColor=vec4(grey,grey,grey*.99,a);}'});
+ const mesh=new T.Points(geo,material);mesh.name='Rear tire volumetric smoke plume';mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=3;scene.add(mesh);
+ const screen=new T.Vector2();let cursor=0,total=0,lastEmission=null,viewMatrix=null;
+ function emit(p,v,slip,index){
+  const q=slots[cursor++%cap],speed=Math.hypot(v.vx,v.vz),headX=Math.sin(v.th),headZ=Math.cos(v.th),jx=(random()-.5),jz=(random()-.5);
+  // Ground patch inside the rotating tire: wheel-centre X/Z, just above the asphalt.
+  q.x=p.x-headX*.055+jx*p.radius*.28;q.y=p.y+Math.max(.075,p.radius*.23);q.z=p.z-headZ*.055+jz*p.radius*.28;
+  q.floor=p.y;q.life=q.max=(mobile?1.75:2.05)+random()*(mobile?1.20:1.45)+slip*.32;
+  q.vx=-v.vx*.045+jx*.72-headX*.28;q.vz=-v.vz*.045+jz*.72-headZ*.28;q.vy=.25+random()*.47;
+  q.base=Math.max(.26,p.radius*(.90+random()*.78));q.growth=(.53+slip*.56+random()*.43)*(mobile?.90:1);
+  q.density=.22+slip*.25+random()*.10;q.spin=(random()-.5)*1.5;q.rotation=random()*6.28;q.tile=Math.min(3,Math.floor(random()*4));q.shade=(random()-.5)*.12;q.phase=random()*6.28;q.wheel=index;
+  total++;lastEmission={x:q.x,y:q.y,z:q.z,wheel:index};mesh.visible=true;
+ }
+ function tick(dt){
+  const breeze=clamp(Number(wind?.())||0,0,2),wx=.23+breeze*.65,wz=.08+breeze*.21;active.length=0;
+  for(const q of slots){
+   if(q.life<=0)continue;q.life=Math.max(0,q.life-dt);if(!q.life)continue;
+   const age=q.max-q.life;q.x+=(q.vx+wx+Math.sin(age*2.1+q.phase)*.18)*dt;q.z+=(q.vz+wz+Math.cos(age*1.7+q.phase)*.18)*dt;
+   q.y+=(q.vy+q.growth*.24)*dt;q.vx*=Math.exp(-dt*.75);q.vz*=Math.exp(-dt*.75);q.vy*=Math.exp(-dt*.18);
+   // Smoke rises and expands from the rear contact patch rather than following the car.
+   q.rotation+=q.spin*dt;active.push(q);
+  }
+  mesh.visible=active.length>0;geo.setDrawRange(0,active.length);pack();
+ }
+ function pack(){
+  const m=viewMatrix;order.length=0;for(const q of active){q.depth=m?m[2]*q.x+m[6]*q.y+m[10]*q.z+m[14]:0;order.push(q)}if(m)order.sort((a,b)=>a.depth-b.depth);
+  for(let i=0;i<order.length;i++){const q=order[i],age=q.max-q.life,t=age/q.max;
+   pos[3*i]=q.x;size[i]=q.base+age*q.growth;pos[3*i+1]=Math.max(q.y,q.floor+size[i]*.83);pos[3*i+2]=q.z;opacity[i]=q.density*Math.min(1,age/.055)*Math.pow(Math.max(0,1-t),1.45);roll[i]=q.rotation;tile[i]=q.tile;tone[i]=q.shade+.045*t;
+  }
+  for(const a of Object.values(geo.attributes))a.needsUpdate=true;
+ }
+ mesh.onBeforeRender=(renderer,sc,camera)=>{if(renderer?.getDrawingBufferSize){renderer.getDrawingBufferSize(screen);material.uniforms.uHeight.value=screen.y}viewMatrix=camera.matrixWorldInverse.elements};
+ return {emit,tick,inspect:()=>({count:active.length,cap,total,lastEmission,particles:active.map(q=>({x:q.x,y:q.y,z:q.z,wheel:q.wheel,age:q.max-q.life,life:q.life,size:q.base+(q.max-q.life)*q.growth}))})};
+}
+function create(T,scene,{mobile=false,surface,smoke,wind=()=>0,notify=()=>{},random=Math.random,getRig=()=>[]}={}){
  const states=new WeakMap(), drops=[];let selected=null;
+ const tireSmoke=createTireSmoke(T,scene,mobile,random,wind,surface);
  const maxTrails=mobile?180:360,maxSparks=mobile?52:100;
  const positions=new Float32Array(maxTrails*18),alpha=new Float32Array(maxTrails*6),markLives=new Float32Array(maxTrails);
  const markGeometry=new T.BufferGeometry();
@@ -115,6 +173,14 @@ function create(T,scene,{mobile=false,surface,smoke,notify=()=>{},random=Math.ra
   if(onRoad)for(let i=0;i<12;i++)spark(p,v,i%3===0);
   notify('⚠️ انفجر الإطار الخلفي • الجنط مستمر • غيّر السيارة للإصلاح');
  }
+ function billow(v,st,wheels,dt,speed,damaged=-1){
+  if(speed<3.2||st.slip<.24){st.emit=0;return}
+  // Use independent rear emission points; high slip builds dense, overlapping puffs.
+  const rate=(mobile?7:10)+st.slip*(mobile?18:26)+Math.min(speed,24)*(mobile?.18:.24);
+  st.emit=Math.min(5,st.emit+dt*rate);
+  const n=Math.min(4,Math.floor(st.emit));if(!n)return;st.emit-=n;
+  for(let index=0;index<wheels.length;index++)if(index!==damaged)for(let j=0;j<n;j++)tireSmoke.emit(wheels[index],v,st.slip,index);
+ }
  function step(v,dt,input={}){
   if(!v||v.wheels||!v.g||!Number.isFinite(dt)||dt<=0)return;
   if(selected!==v)select(v);dt=Math.min(.2,dt);const st=state(v),speed=Math.hypot(v.vx,v.vz),turn=Math.abs(input.steer||0),slide=Math.abs(input.lateral||0);
@@ -126,19 +192,22 @@ function create(T,scene,{mobile=false,surface,smoke,notify=()=>{},random=Math.ra
    // The exposed rim only sparks when actually moving across hard ground.
    // Flames are brief additive accents on a skid, never sustained fire.
    if(input.onRoad&&speed>1.5&&st.broken){
-    const p=rear(v)[st.brokenIndex];
+    const wheels=rear(v),p=wheels[st.brokenIndex];
+    if(st.slip>.24)billow(v,st,wheels,dt,speed,st.brokenIndex);else st.emit=0;
     if(p){st.spark+=dt*(13+Math.min(speed,15)*1.25+st.slip*24);
      if(st.spark>=1){const n=Math.min(3,Math.floor(st.spark));st.spark-=n;for(let j=0;j<n;j++)spark(p,v,st.slip>.45&&speed>4&&random()<.28)}
     }
-   }else st.spark=0;
+   }else {st.spark=0;st.emit=0;}
    return;
   }
   if(st.slip<.22||!input.onRoad){st.prev=[null,null];st.heat=Math.max(0,st.heat-dt*.12);st.emit=st.spark=0;if(st.slip<.22)return;}
   if(st.damage||st.slip<.19)return;
   const wheels=rear(v);st.heat=clamp(st.heat+dt*(st.slip>.65?.14*st.slip:-.08),0,1);
   st.wear=clamp(st.wear+dt*st.slip*(st.heat>.67?.065:.024)*(input.onRoad?1:.35),0,1);
-  st.emit+=dt*(7+st.slip*19);
-  if(st.emit>=1){const n=Math.min(2,Math.floor(st.emit));st.emit-=n;for(const p of wheels)for(let j=0;j<n;j++)smoke?.(p.x+(random()-.5)*.19,p.y+.12,p.z+(random()-.5)*.19,-v.vx*.36,-v.vz*.36);}
+  if(input.onRoad)billow(v,st,wheels,dt,speed);
+  else if(speed>3.2&&st.slip>.25){ // Preserve light dust from loose terrain using the existing world emitter.
+   st.emit+=dt*(4+st.slip*9);if(st.emit>=1){st.emit%=1;for(const p of wheels)smoke?.(p.x,p.y+.12,p.z,-v.vx*.3,-v.vz*.3)}
+  }
   for(let i=0;i<2;i++){
    const p=wheels[i],prev=st.prev[i];
    if(input.onRoad&&prev&&Math.hypot(p.x-prev.x,p.z-prev.z)>.25){stripe(prev,p,.105+clamp(p.radius,.2,.75)*.10,Math.min(.7,.24+st.slip*.37));st.prev[i]=p}
@@ -150,13 +219,13 @@ function create(T,scene,{mobile=false,surface,smoke,notify=()=>{},random=Math.ra
  function repair(v){const st=state(v);restoreRim(st.broken);Object.assign(st,{damage:0,wear:0,heat:0,broken:null,brokenIndex:-1,prev:[null,null],spark:0,emit:0});}
  function handling(v){const st=states.get(v);return st?.damage?{speed:.30,steer:.65}: {speed:1,steer:1}}
  function tick(dt,current){
-  dt=clamp(dt||0,0,.2);
+  dt=clamp(dt||0,0,.2);tireSmoke.tick(dt);
   // The chosen car keeps its burst tire while parked or unoccupied. Selection is explicit on successful entry.
   if(markCount){for(let i=0;i<maxTrails;i++){if(markLives[i]<=0)continue;markLives[i]-=dt;if(markLives[i]<8){for(let j=i*6;j<i*6+6;j++)alpha[j]*=Math.max(0,1-dt*.5);markGeometry.attributes.aAlpha.needsUpdate=true}if(markLives[i]<=0){alpha.fill(0,i*6,i*6+6);markCount--;}}marks.visible=markCount>0;}
   if(sparkCount){for(let i=0;i<particles.length;i++){const q=particles[i];if(q.life>0){q.life=Math.max(0,q.life-dt);q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vy-=dt*6;sparkP.set([q.x,q.y,q.z],i*3);sparkA[i]=q.life/q.max;sparkS[i]=q.hot?.76:.32;sparkC.set(q.hot?[1,.24,.01]:[1,.73,.15],i*3);if(!q.life)sparkCount--;}else sparkA[i]=0;}for(const a of Object.values(sparkGeo.attributes))a.needsUpdate=true;sparkMesh.visible=sparkCount>0;}
   for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.life-=dt;d.g.position.x+=d.vx*dt;d.g.position.z+=d.vz*dt;d.vx*=Math.exp(-dt*.8);d.vz*=Math.exp(-dt*.8);d.g.position.y=surface(d.g.position.x,d.g.position.z)+d.r+Math.max(0,Math.sin(d.life*7)*d.life*.12);d.g.rotation.x+=Math.hypot(d.vx,d.vz)*dt/d.r;d.g.rotation.z+=(Math.PI/2-d.g.rotation.z)*dt*.8;if(d.life<=0){scene.remove(d.g);drops.splice(i,1)}}
  }
- return {step,tick,select,handling,inspect:v=>({...state(v),markCount,sparkCount,drops:drops.length})};
+ return {step,tick,select,handling,inspect:v=>({...state(v),markCount,sparkCount,drops:drops.length,smoke:tireSmoke.inspect()})};
 }
 root.FrontierDriftFX={create};
 if(typeof module==='object')module.exports={create};
