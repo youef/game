@@ -1,8 +1,12 @@
 /* Original civilian game vessels. Arcade-only motion and fictional routes; not real-world sailing guidance. */
 (function(global){
  'use strict';
+ if(typeof module!=='undefined'&&module.exports){
+  require('./marine-craft.js');require('./marine-dynamics.js');require('./marine-fx.js');
+ }
+ const craft=global.MarineCraft,drive=global.MarineDynamics,foam=global.MarineFX;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
- const MODE=Object.freeze({ship:{length:14.8,beam:4.65,draft:.66,top:25,reverse:8,steer:.88,boardRange:15,name:'سفينة المستكشف'},boat:{length:6.2,beam:2.5,draft:.37,top:19,reverse:7,steer:1.25,boardRange:6.5,name:'قارب الرحلات'}});
+ const MODE=Object.freeze({ship:{length:14.8,beam:4.65,draft:.66,top:25,reverse:8,steer:.88,boardRange:15,name:'سفينة المستكشف'},boat:{length:8.65,beam:2.86,draft:.59,top:19,reverse:7,steer:1.25,boardRange:6.5,name:'قارب الرحلات'}});
  const DOCKS=Object.freeze({home:{id:'home',name:'مرسى المدينة',x:646,z:405,exitX:634,exitZ:397},island:{id:'island',name:'جزيرة الديناصورات',x:1570,z:516.8,exitX:1570,exitZ:510}});
  const OUTBOUND=[[665,405],[651,332],[715,332],[910,462],[1235,505],[1490,516.8],[1548,516.8],[1570,516.8]];
  const INBOUND=[[1548,516.8],[1490,516.8],[1235,505],[910,462],[715,332],[651,332],[665,405],[646,405]];
@@ -164,6 +168,7 @@
   by.set(kind,result);return result;
  }
  function create(T,doc,{kind='boat',routeCapable=false}={}){
+  if(kind==='boat')return craft.create(T,doc,MODE.boat,routeCapable);
   kind=kind==='ship'?'ship':'boat';const proto=vesselPrototype(T,kind),g=proto.root.clone(true);g.name=MODE[kind].name;
   const wakeMat=new T.MeshBasicMaterial({map:proto.wakeTexture,color:0xe7fbfa,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
   const wake=new T.Mesh(new T.PlaneGeometry(proto.spec.beam*1.9,proto.spec.length*1.8),wakeMat);wake.name='Animated wake foam';wake.rotation.x=-Math.PI/2;wake.position.set(0,.025,-proto.spec.length*1.18);g.add(wake);
@@ -187,7 +192,12 @@
  function beginRoute(b,target=null){
   if(!b.routeCapable)return false;
   if(target!=='home'&&target!=='island')target=b.x>1100?'home':'island';
-  const path=target==='island'?OUTBOUND:INBOUND,near=path.map((point,i)=>({i,d:Math.hypot(b.x-point[0],b.z-point[1])})).sort((a,c)=>a.d-c.d)[0];
+  // Separate approach and berth from the ferry and the waiting return boat.
+  let path=target==='island'?OUTBOUND:INBOUND;
+  if(b.kind==='boat')path=target==='island'?
+   [...OUTBOUND.slice(0,-2),[1546,504.7],[1564,504.7]]:
+   [...INBOUND.slice(0,-2),[665,397],[643,397]];
+  const near=path.map((point,i)=>({i,d:Math.hypot(b.x-point[0],b.z-point[1])})).sort((a,c)=>a.d-c.d)[0];
   // At a dock choose the first offshore waypoint; from open game sea join the next nearest point.
   const i=target==='island'&&Math.hypot(b.x-DOCKS.home.x,b.z-DOCKS.home.z)<65||target==='home'&&Math.hypot(b.x-DOCKS.island.x,b.z-DOCKS.island.z)<65?0:Math.min(path.length-1,near.i);
   const departure=target==='island'?DOCKS.home:DOCKS.island,goalSign=target==='island'?1:-1;
@@ -198,7 +208,7 @@
  function stopRoute(b){b.assist=null}
  function validWater(b,x,z,th,env){
   const spec=MODE[b.kind]||MODE.boat;if(!env.isW(x,z)||env.height(x,z)>-.6||x<=env.minX||x>=env.maxX||Math.abs(z)>=env.maxZ)return false;
-  if(!b.routeCapable&&b.kind!=='ship')return true; // Preserve all original narrow inland boat lanes.
+
   const sx=Math.sin(th),sz=Math.cos(th),rx=Math.cos(th),rz=-Math.sin(th),a=spec.length*.38,c=spec.beam*.40;
   for(const [f,r] of [[0,0],[a,0],[-a,0],[0,c],[0,-c],[a*.60,c*.67],[a*.60,-c*.67],[-a*.60,c*.67],[-a*.60,-c*.67]]){
    const px=x+sx*f+rx*r,pz=z+sz*f+rz*r;
@@ -226,6 +236,16 @@
     if(Math.abs(delta)>.95)desired=0;
    }
   }
+  if(b.kind==='boat'&&b.fuel<=0){stopRoute(b);assisted=false}
+  if(b.kind==='boat'&&!assisted){
+   const result=drive.simulate(b,dt,b.pedal||f,r,env,validWater);
+   if(result.blocked&&!b.blocked)notice='مياه ضحلة · ارجع للخلف';
+   b.blocked=result.blocked;
+   return {...result,notice};
+  }
+  if(b.kind==='boat'){
+   b.run=true;b.ignition=lerp(b.ignition,1,1-Math.exp(-dt*3));b.power=desired/spec.top;
+  }
   if(b.braking)desired=0;
   const old=b.speed||0;b.speed=lerp(old,desired,1-Math.exp(-dt*(b.braking?3.7:Math.abs(desired)>Math.abs(old)?1.15:1.65)));
   if(Math.abs(b.speed)<.04&&Math.abs(desired)<.05)b.speed=0;
@@ -248,7 +268,11 @@
   if(!force&&Math.abs(b.speed)>.9&&b.routeCapable)return null;
   if(b.routeCapable){
    const dock=dHome<dIsland?DOCKS.home:DOCKS.island;
-   if(Math.min(dHome,dIsland)<(b.kind==='ship'?21:14)){
+   if(b.kind==='boat'&&Math.abs(b.x-642)<3&&Math.abs(b.z-394)<6){
+    const x=637.7,z=clamp(b.z,394,400),y=env.deck?.(x,z);
+    if(y!=null)return {x,y,z,dock:'home'};
+   }
+   if(Math.min(dHome,dIsland)<(b.kind==='ship'?21:15)){
     const x=dock.id==='island'?clamp(b.x,1560,1608):dock.exitX,z=dock.exitZ,y=env.deck?.(x,z);
     if(y!=null)return {x,y,z,dock:dock.id};
    }
@@ -265,6 +289,7 @@
  }
  function updateVisual(T,b,dt,t,waterY=0,visible=true){
   if(!b.g)return;
+  if(b.kind==='boat'){drive.visual(T,b,dt,t,waterY);foam.foam(T,b);return}
   if(visible)prepareTexture(T,b);
   const speed=Math.abs(b.speed),ship=b.kind==='ship';b.g.position.set(b.x,waterY+Math.sin(t*1.7+b.x*.1)*(ship?.095:.065),b.z);
   b.g.rotation.order='YXZ';b.g.rotation.set(Math.sin(t*1.45)*.018+Math.sign(b.speed)*Math.min(.035,speed*.0015),b.th,Math.sin(t*1.18)*.028-(b.steering||0)*Math.min(.11,speed*.004));
@@ -283,17 +308,37 @@
   if(actor.parent){actor.parent.updateWorldMatrix(true,false);actor.position.copy(actor.parent.worldToLocal(world));actor.quaternion.copy(actor.parent.getWorldQuaternion(new Q()).invert().multiply(orientation))}
   else{actor.position.copy(world);actor.quaternion.copy(orientation)}
   actor.scale.setScalar(1);
-  const steer=b.steering||0,bones={};rig.traverse(o=>{if(o.isBone)bones[o.name]=o});
+  const steer=b.steering||0;
+  if(b.rig!==rig){b.rig=rig;b.bones={};rig.traverse(o=>{if(o.isBone)b.bones[o.name]=o})}
+  const bones=b.bones;
   const body=bones.Body;if(!body)return true;
   const rot=(key,x=0,y=0,z=0)=>{const bone=bones[key];if(!bone)return;const rest=/^(Arm|Thigh)\./.test(key)?Math.PI:0;bone.quaternion.setFromAxisAngle(new V(0,0,1),rest).multiply(new Q().setFromEuler(new T.Euler(x,y,z)))};
-  rot('Root');rot('Body',.035,steer*.065,-steer*.045);rot('Head',-.035,steer*.12,steer*.025);
+  rot('Root');const tilt=b.kind==='boat'?clamp((b.accel||0)*-.009,-.058,.058)+.008*Math.sin((b.clock||0)*2.8):0;
+  rot('Body',.035+tilt,steer*.065,-steer*.045-(b.bank||0)*.25);
+  rot('Head',-.035-tilt,steer*.28,steer*.025);
   for(const side of ['L','R']){rot('Thigh.'+side);rot('Shin.'+side);rot('Foot.'+side)}
+  if(b.kind==='boat'){
+   // Solve two-link leg compression symmetrically about each planted ankle.
+   const q=.031+Math.abs(b.heave)*.32+Math.abs(tilt)*.41;
+   for(const side of ['L','R']){
+    const thigh=bones['Thigh.'+side],shin=bones['Shin.'+side],foot=bones['Foot.'+side];
+    if(!thigh||!shin||!foot)continue;
+    const l=shin.position.length(),r=foot.position.length();
+    const knee=Math.asin(clamp(l*Math.sin(q)/r,-1,1));
+    rot('Thigh.'+side,q);rot('Shin.'+side,-q-knee);rot('Foot.'+side,knee);
+    if(bones.Root){bones.Root.userData.baseY??=bones.Root.position.y;bones.Root.position.y=bones.Root.userData.baseY-l*(1-Math.cos(q))-r*(1-Math.cos(knee))}
+   }
+  }
   actor.updateWorldMatrix(true,true);
   for(const side of ['L','R']){
    const sign=side==='L'?1:-1,arm=bones['Arm.'+side],fore=bones['Forearm.'+side],hand=bones['Hand.'+side];
    if(!arm||!fore||!hand)continue;
    // Wrist target lies just behind the rim; the actual wheel transform includes steering.
    const angle=sign*Math.PI*.39,goal=body.worldToLocal(b.helm.localToWorld(new V(Math.sin(angle)*p.helmRadius,Math.cos(angle)*p.helmRadius,-.044)));
+   if(side==='R'&&b.reach>0&&b.parts?.Throttle){
+    b.parts.Throttle.updateWorldMatrix(true,false);
+    goal.lerp(body.worldToLocal(b.parts.Throttle.localToWorld(new V(0,.21,-.078))),b.reach);
+   }
    const axis=goal.sub(arm.position),upper=fore.position.length(),lower=hand.position.length(),len=axis.length();
    if(len<.001)continue;
    const d=clamp(len,Math.abs(upper-lower)+.001,upper+lower-.001);axis.normalize();
@@ -309,6 +354,7 @@
   actor.updateWorldMatrix(true,true);return true;
  }
  function camera(T,cam,b,dt=0){
+  if(b?.kind==='boat')return drive.camera(T,cam,b,dt);
   if(!b)return false;if(b.cameraMode==='orbit'){if(Number.isFinite(b.normalFov)&&cam.fov!==b.normalFov){cam.fov=b.normalFov;cam.updateProjectionMatrix()}return false}
   const p=b.proto,bridge=b.cameraMode==='bridge',side=b.cameraMode==='side',ship=b.kind==='ship';
   const eye=bridge?[0,p.driverY+1.59,p.driverZ+.09]:side?[p.spec.beam*2.2,p.driverY+2.25,-p.spec.length*.15]:[0,p.driverY+(ship?5.0:2.7),-p.spec.length*(ship?1.12:1.48)];
@@ -329,17 +375,20 @@
   const g=b.g;return decodeNetwork({kind:b.kind,ref:b.worldId,y:g.position.y,speed:b.speed||0,steer:b.steering||0,pitch:g.rotation.x,bank:g.rotation.z});
  }
  function remoteModel(T,kind,driver=null){
-  const b=create(T,null,{kind});prepareTexture(T,b);const g=b.g;
+  const b=create(T,null,{kind});if(kind==='ship')prepareTexture(T,b);const g=b.g;
   if(driver){g.add(driver);poseDriver(T,b,driver)}
   g.remoteVesselVisual=(data,dt=0)=>{
    if(!data)return;const target=data.steer||0,steer=dt>0?lerp(b.steering||0,target,1-Math.exp(-12*dt)):target;
-   waterEffects(b,data.speed,steer);
+   if(kind==='boat'){
+    b.speed=data.speed;b.steering=steer;b.power=b.speed/19;
+    drive.animate(T,b,performance.now()/1000,dt);foam.foam(T,b);
+   }else waterEffects(b,data.speed,steer);
    if(b.helm)b.helm.rotation.z=-steer*.65;
    b.steering=steer;if(driver)poseDriver(T,b,driver);
   };
   // Prototype hull materials, meshes and textures are shared; only dispose the
   // per-instance wake when a remote player leaves or changes their model.
-  g.setKit=mask=>driver?.setKit?.(mask);g.releaseActor=()=>{driver?.releaseActor?.();b.wake.geometry.dispose();b.wake.material.dispose();b.sprayGeometry.dispose();b.sprayMat.dispose()};
+  g.setKit=mask=>driver?.setKit?.(mask);g.releaseActor=()=>{driver?.releaseActor?.();b.wake?.geometry.dispose();b.wake?.material.dispose();b.sprayGeometry?.dispose();b.sprayMat?.dispose()};
   return g;
  }
  function createHud({doc,msg=()=>{}}){

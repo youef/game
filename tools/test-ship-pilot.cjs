@@ -25,6 +25,14 @@ const SHIP=FrontierShip,V=T.Vector3,vec=()=>new V();
     b.cameraMode='side';SHIP.camera(T,cam,b,.05);cam.updateMatrixWorld(true);const projectedSide=head.clone().project(cam);assert(Math.abs(projectedSide.x)<.9&&Math.abs(projectedSide.y)<.9);
     for(const mode of ['chase','side']){b.cameraMode=mode;SHIP.camera(T,cam,b,.05);b.g.updateMatrixWorld(true);const d=head.clone().sub(cam.position),ray=new T.Raycaster(cam.position,d.clone().normalize(),.01,d.length()-.05);assert(!ray.intersectObject(b.g,true).some(h=>!h.object.material.transparent),'driver hidden by hull');}
     assert(b.sprays.every(m=>m.visible));assert(b.sprayMat.opacity>0);
+    if(kind==='boat'){
+     b.reach=1;b.power=steering;
+     SHIP.updateVisual(T,b,.05,2.25,0);SHIP.poseDriver(T,b,actor,rig);
+     const lever=b.parts.Throttle.localToWorld(new V(0,.21,-.078));
+     const hand=rig.getObjectByName('Hand.R').getWorldPosition(vec());
+     assert(hand.distanceTo(lever)<.025,'throttle gap '+hand.distanceTo(lever));
+     b.reach=0;
+    }
     cases++;
    }
   }

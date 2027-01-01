@@ -379,7 +379,62 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(dirty){for(const a of Object.values(track.attributes))a.needsUpdate=true;dirty=false}
   marks.visible=!S.over&&clock.value-lastMark<19;
  }
- return {step,applyView,eyes,bindWind,supplyAudio,get first(){return first},get muted(){return muted},
+ // Synthesize two detuned firing orders, intake, spray and slipstream. Reuse
+ // the existing context and mute bus. Position the sound at the transom.
+ let marineBus;
+ function marineAudio(b){
+  if(!b&&marineBus){
+   const now=audio.currentTime;
+   marineBus.bus.gain.setTargetAtTime(0,now,.05);
+   for(const src of marineBus.sources)src.stop(now+.3);
+   marineBus=null;
+  }
+  if(!b||!noise||muted||audio.state!=='running')return;
+  const now=audio.currentTime;
+  if(!marineBus){
+   const bus=audio.createGain(),pan=audio.createStereoPanner?.(),sources=[];
+   bus.gain.value=0;
+   if(pan){bus.connect(pan);pan.connect(master)}else bus.connect(master);
+   function layer(kind,band){
+    const src=kind?audio.createOscillator():audio.createBufferSource();
+    if(kind)src.type=kind;else{src.buffer=noise;src.loop=true}
+    const filter=audio.createBiquadFilter(),gain=audio.createGain();
+    filter.type=band;gain.gain.value=0;
+    src.connect(filter);filter.connect(gain);gain.connect(bus);src.start(now,kind?0:rand()*2);
+    sources.push(src);
+    return (pitch,cutoff,amp)=>{
+     if(kind)src.frequency.setTargetAtTime(pitch,nowTime(),.069);
+     filter.frequency.setTargetAtTime(cutoff,nowTime(),.07);
+     gain.gain.setTargetAtTime(amp,nowTime(),.055);
+    };
+   }
+   const nowTime=()=>audio.currentTime;
+   marineBus={bus,pan,sources,beat:0,gear:0,steer:0,wash:now,click:b.click,
+    left:layer('triangle','lowpass'),right:layer('sawtooth','lowpass'),air:layer(null,'bandpass'),wake:layer(null,'lowpass'),intake:layer(null,'bandpass')};
+  }
+  const m=marineBus,p=Math.abs(b.power),rev=b.rpm/60,s=Math.abs(b.speed)/19,g=b.ignition;
+  const dx=b.x-4*Math.sin(b.th)-cam.position.x,dz=b.z-4*Math.cos(b.th)-cam.position.z;
+  const distance=Math.hypot(dx,dz,cam.position.y-b.g.position.y);
+  m.bus.gain.setTargetAtTime(1/(1+.082*distance),now,.1);
+  m.pan?.pan.setTargetAtTime((dx*cam.matrixWorld.elements[0]+dz*cam.matrixWorld.elements[2])/(distance+.1),now,.1);
+  m.left(3*rev,260+rev*6,g*(.16+.06*p));
+  m.right(3.025*rev,135+rev*4,g*(.096+.048*p));
+  m.intake(0,114+rev*(b.power<0?7:4),g*(.17+.33*p));
+  m.wake(0,620+1700*s,.012+.27*s+.092*p);
+  m.air(0,1100+500*s,s*s*.105);
+  if(m.run!==b.run){
+   if(b.run){burst(460,.38,.29);burst(112,.53,.55,.16)}
+   else if(m.run)burst(155,.47,.46);
+   m.run=b.run;
+  }
+  const gear=p>.13?Math.sign(b.power):0;
+  if(m.gear!==gear){burst(260,.102,.27);m.gear=gear}
+  if(m.beat!==b.walkBeat){burst(234,.15,.64);burst(1540,.069,.11);m.beat=b.walkBeat}
+  if(m.click!==b.click){burst(2700,.042,.105);m.click=b.click}
+  if(Math.abs(b.steering-m.steer)>.29){burst(950,.1,.085);m.steer=b.steering}
+  if(now>m.wash){burst(1750,.6,(.029+s*.16)*(b.sea||1));m.wash=now+.45+rand()*.75}
+ }
+ return {marineAudio,step,applyView,eyes,bindWind,supplyAudio,get first(){return first},get muted(){return muted},
   get breeze(){return breeze},get localBreeze(){return localBreeze},
   setAudio(value,silent){
    const wasMuted=muted;

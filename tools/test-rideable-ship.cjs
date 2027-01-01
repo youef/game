@@ -57,3 +57,20 @@ assert(room.toggleBoat());assert.equal(room.getAboard(),ship);ids.get('shipRoute
 for(let n=0;n<2200&&ship.arrival!=='home';n++)room.boatStep(.05,0,0,n*.05);
 assert.equal(ship.arrival,'home');assert.equal(journal.snapshot().sea,2);assert(journal.snapshot().seaFlags.home);assert(room.toggleBoat());assert.equal(room.getAboard(),null);
 console.log('PASS actual world entry: city pier boarding, visible ship HUD, camera, assisted route, safe docking, exit on dinosaur pier and restore player/camera');
+
+// Each small craft must approach its own berth without parking inside the ferry.
+for(const [x,z,goal] of [[642,389.5,'island'],[1575,504.7,'home']]){
+ const boat=SHIP.create(T,null,{kind:'boat',routeCapable:true});
+ Object.assign(boat,{x,z,th:Math.PI/2});
+ assert(SHIP.beginRoute(boat,goal));
+ for(let i=0;i<2200;i++){
+  const result=SHIP.advance(boat,.05,0,0,env);
+  assert(!result.blocked,'blocked small craft route to '+goal);
+  if(result.arrived)break;
+ }
+ const dock=SHIP.DOCKS[goal],p=SHIP.exitPoint(boat,env);
+ assert.equal(boat.arrival,goal);assert.equal(p?.dock,goal);
+ assert.equal(p.y,env.deck(p.x,p.z));
+ assert(Math.hypot(boat.x-dock.x,boat.z-dock.z)>6);
+}
+console.log('PASS both Sahl 85 routes, ferry clearance at berth and pier exits');

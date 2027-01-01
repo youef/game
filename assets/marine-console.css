@@ -1,0 +1,18 @@
+body.game-active.sailing :is(#survivalHotbar,#act,#strike,#weaponTray,#stanceKey,#hud:not([data-notice=true]),#contextActions,#motionWheel,#bf,#islandStatus,#quickbar){display:none!important}
+#marineControls{--button:clamp(44px,8vmin,54px);position:fixed;inset:0;z-index:12;pointer-events:none;color:white;font:600 12px system-ui,sans-serif;user-select:none}
+#marineControls[hidden],#marineControls button[hidden]{display:none}
+#marineControls :is(.switches,.pedals,.dial){position:absolute;bottom:var(--pad-y,calc(25px + env(safe-area-inset-bottom)));display:flex;gap:6px;align-items:center}
+#marineControls .switches{right:calc(var(--pad-x,22px) + var(--button) + 12px);max-width:calc(3 * var(--button) + 12px);flex-wrap:wrap}
+#marineControls .pedals{right:var(--pad-x,calc(20px + env(safe-area-inset-right)));flex-direction:column}
+#marineControls button,#marineControls .dial{background:linear-gradient(140deg,#132e44df,#031a2bbf);color:white;border:1px solid #e6f7ff73;border-radius:50%;box-shadow:0 3px 10px #0004,inset 0 1px 2px #fff3;backdrop-filter:blur(7px)}
+#marineControls button{touch-action:none;pointer-events:auto;cursor:pointer;display:grid;place-items:center;padding:0;width:var(--button);height:var(--button);-webkit-touch-callout:none}
+#marineControls button svg{width:52%;height:52%}
+#marineControls button[aria-pressed=true],#marineControls button:active{background:#0b716eec;border-color:#82ffe1;color:#b8ffec}
+#marineControls .pedals button{width:calc(var(--button) + 6px);height:calc(var(--button) + 6px);border-radius:38%}
+#marineControls .dial{left:calc(158px + env(safe-area-inset-left));width:94px;height:94px;flex-direction:column;gap:0;justify-content:center;font-variant-numeric:tabular-nums}
+#marineControls .dial:before{content:'';position:absolute;inset:4px;border-radius:50%;background:conic-gradient(from 220deg,#75ffe3 var(--rpm,0%),#ffffff25 0%);-webkit-mask:radial-gradient(transparent 64%,#000 66%)}
+#marineControls strong{font-size:24px;line-height:1}
+#marineControls .dial :is(i,span,small){font:600 10px/1.28 system-ui;color:#bfe1ef}
+#marineControls .dial i{color:#ffdb89}
+@media(max-height:500px),(max-width:860px){#marineControls .dial{left:calc(var(--hud-left,14px) + clamp(76px,26dvh,108px) + 12px);width:78px;height:78px}#marineControls strong{font-size:19px}#marineControls .dial :is(i,span,small){font-size:9px}}
+body:not(.game-active) #marineControls,body:has(#gameMenu.open) #marineControls,body:has(#survivalUI.sv-open) #marineControls{display:none}

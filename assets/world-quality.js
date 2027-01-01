@@ -1,7 +1,7 @@
 // Rendering profiles and measured, reversible automatic detail. No world state changes.
 window.frontierMobile=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>1||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 window.createWorldQuality=function(renderer){
-  const touch=window.frontierMobile,allowed=['auto','low','high','ultra'];
+  const touch=window.frontierMobile,allowed=['auto','low','medium','high','ultra'];
   let lost=false,recovering=false,stalls=0,lastStall=-Infinity;
   let mode=null,effective='auto',ratio=0,previous=null,nextRender=null,targetFPS=touch?30:60;
   let sum=0,samples=0,slow=0,elapsed=0,bad=0,good=0,lastTier=-Infinity;

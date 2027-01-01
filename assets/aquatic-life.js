@@ -64,7 +64,7 @@
    function batch(detail,max){
     const body=new T.InstancedMesh(fishShape(T,detail),new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.42,metalness:.12,side:detail?T.DoubleSide:T.FrontSide}),max);
     const tail=new T.InstancedMesh(tailShape(T,detail),new T.MeshStandardMaterial({color:0xffffff,roughness:.56,metalness:.05,side:T.DoubleSide}),max);
-    for(const m of [body,tail]){m.name=(detail?'Near':'Far')+' aquatic '+(m===body?'body':'tail');m.count=0;m.visible=false;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(m)}
+    for(const m of [body,tail]){m.name=(detail?'Near':'Far')+' aquatic '+(m===body?'body':'tail');m.setColorAt(0,color);m.count=0;m.visible=false;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(m)}
     return {body,tail}
    }
    nearMeshes=batch(true,MAX_NEAR);farMeshes=batch(false,MAX_FAR);
