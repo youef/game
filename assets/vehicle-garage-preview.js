@@ -27,56 +27,78 @@ function create(host,notify){
  const T=g.THREE,G=g.FrontierVehicleGarage;let renderer,scene,camera,environment,shadow,studio,root=null,modelId='',shared=false,loader=null,disposed=false,revision=0,frame=0,changeTimer=0,profile={},angle=.70,elevation=.24,distance=1,baseDistance=7,target=T?new T.Vector3(0,.9,0):null,canvas,lastWidth=0,lastHeight=0;
  if(!T||!G){notify('fallback');return {show(){notify('fallback')},update(){},view(){},zoom(){},dispose(){}}}
  try{
-  renderer=new T.WebGLRenderer({antialias:!g.frontierMobile,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:true});
-  renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;
+  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:true});
+  renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;
   renderer.setPixelRatio(Math.min(g.devicePixelRatio||1,g.frontierMobile?1.15:1.6));
   canvas=renderer.domElement;canvas.className='vg-canvas';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Interactive 3D vehicle');canvas.tabIndex=0;host.append(canvas);
-  scene=new T.Scene();scene.background=new T.Color(0x1d211f);camera=new T.PerspectiveCamera(36,1,.08,100);
+  scene=new T.Scene();scene.background=new T.Color(0x111a22);camera=new T.PerspectiveCamera(36,1,.08,100);
   studio=new T.Group();scene.add(studio);
   const mat=(c,metalness=.1,roughness=.6)=>new T.MeshStandardMaterial({color:c,metalness,roughness});
-  const dark=mat(0x242824,.18,.72),steel=mat(0x515653,.42,.63),floor=mat(0x353936,.12,.72),red=mat(0x7e241c,.28,.5),gold=new T.MeshBasicMaterial({color:0xe3b85f}),light=new T.MeshBasicMaterial({color:0xffecd1}),black=mat(0x141b1e,.05,.87);
+  const graphite=mat(0x20282e,.3,.66),dark=mat(0x0c1219,.24,.74),steel=mat(0x7a8184,.75,.48),gunmetal=mat(0x303842,.65,.47),floor=mat(0x636c73,.12,.72),red=mat(0x802925,.51,.44),black=mat(0x101418,.12,.78);
+  const gold=new T.MeshBasicMaterial({color:0xd9a854}),light=new T.MeshBasicMaterial({color:0xfff4df}),cool=new T.MeshBasicMaterial({color:0xcfe8ff}),amber=new T.MeshBasicMaterial({color:0xe2a34d});
   const mesh=(geo,m,x=0,y=0,z=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);studio.add(o);return o};
-  // Textured concrete service floor, with a real bay instead of a showroom pedestal.
-  const floorCanvas=document.createElement('canvas');floorCanvas.width=floorCanvas.height=128;const floorCtx=floorCanvas.getContext('2d');floorCtx.fillStyle='#555854';floorCtx.fillRect(0,0,128,128);
-  let seed=19;for(let i=0;i<1300;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=seed%128;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const y=seed%128;floorCtx.fillStyle=i%3?'rgba(210,209,187,.07)':'rgba(0,0,0,.10)';floorCtx.fillRect(x,y,1+(seed%3),1)}
-  const concrete=new T.CanvasTexture(floorCanvas);concrete.wrapS=concrete.wrapT=T.RepeatWrapping;concrete.repeat.set(12,12);concrete.encoding=T.sRGBEncoding;floor.map=concrete;
-  const plane=mesh(new T.PlaneGeometry(32,32),floor,0,-.045,0);plane.rotation.x=-Math.PI/2;
-  const line=(x,z,w,d)=>mesh(new T.BoxGeometry(w,.009,d),gold,x,-.025,z);
-  for(let z=-4;z<=4;z+=.9){line(-2.45,z,.075,.55);line(2.45,z,.075,.55)}line(0,-4.5,4.9,.085);
-  const grid=new T.GridHelper(30,15,0x3e413d,0x353b36);grid.position.y=-.042;grid.material.transparent=true;grid.material.opacity=.23;studio.add(grid);
-  // Warm industrial workshop: ribbed roller shutters, red steel portal beams,
-  // tool cabinets and tire racks. All scenery is original procedural geometry.
-  const tireMat=mat(0x0c1010,0,.95),rimMat=mat(0x69726f,.54,.43),cabinet=mat(0x85281e,.22,.67),shutter=mat(0x626763,.44,.57);
-  const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=96;const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#1b2429';signCtx.fillRect(0,0,512,96);signCtx.fillStyle='#e9bb70';signCtx.fillRect(10,10,5,76);signCtx.font='bold 34px sans-serif';signCtx.textAlign='center';signCtx.fillText('DESERT FRONTIER',265,43);signCtx.fillStyle='#d0d5cf';signCtx.font='18px sans-serif';signCtx.fillText('SERVICE BAY',265,73);const signTex=new T.CanvasTexture(signCanvas);signTex.encoding=T.sRGBEncoding;
-  const signMat=new T.MeshBasicMaterial({map:signTex});
+  const box=(w,h,d,m,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z);
+  function textureCanvas(width,height,paint){const c=document.createElement('canvas');c.width=width;c.height=height;const ctx=c.getContext('2d');paint(ctx,width,height);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+  // Seamless fine-aggregate concrete, scored control joints and rubbed paths.
+  let seed=9127;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  const concrete=textureCanvas(512,512,(c,w,h)=>{
+   const pixels=c.createImageData(w,h);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;const a=105+Math.sin(x*.024)*4+Math.sin(y*.028+x*.012)*3+(rng()-.5)*16;pixels.data[i]=a;pixels.data[i+1]=a+2;pixels.data[i+2]=a+4;pixels.data[i+3]=255}
+   c.putImageData(pixels,0,0);
+   for(let n=0;n<1800;n++){const x=rng()*w,y=rng()*h;c.fillStyle=n%3?'rgba(198,201,199,.13)':'rgba(16,20,22,.13)';c.fillRect(x,y,1+rng()*2,1+rng()*2)}
+   c.strokeStyle='rgba(12,19,24,.35)';c.lineWidth=2;c.beginPath();c.moveTo(0,0);c.lineTo(w,0);c.lineTo(w,h);c.stroke();
+   c.strokeStyle='rgba(190,199,204,.13)';c.lineWidth=1;c.beginPath();c.moveTo(0,3);c.lineTo(w-3,3);c.lineTo(w-3,h);c.stroke();
+  });concrete.wrapS=concrete.wrapT=T.RepeatWrapping;concrete.repeat.set(8,8);floor.map=concrete;floor.envMapIntensity=.55;
+  const plane=mesh(new T.PlaneGeometry(34,34),floor,0,-.055,0);plane.rotation.x=-Math.PI/2;
+  // A recessed-looking dark service zone with twin rails, contrasting road paint,
+  // light-pad reflections and no raised pedestal masking the tires.
+  const bay=mat(0x313a41,.23,.62);bay.map=concrete;bay.envMapIntensity=.65;
+  box(7.65,.014,12.5,bay,0,-.044,0);
+  for(const x of [-3.8,3.8]){box(.08,.014,12.5,gunmetal,x,-.031,0);for(let z=-5.7;z<=5.7;z+=1.05)box(.065,.015,.52,gold,x,-.021,z)}
+  for(const z of [-6.23,6.23]){box(7.7,.015,.065,gold,0,-.025,z);for(const x of [-3.8,3.8])box(.55,.015,.1,steel,x,-.019,z)}
+  const reflection=textureCanvas(128,512,(c,w,h)=>{const grad=c.createLinearGradient(0,0,w,0);grad.addColorStop(0,'rgba(201,221,245,0)');grad.addColorStop(.5,'rgba(201,221,245,.16)');grad.addColorStop(1,'rgba(201,221,245,0)');c.fillStyle=grad;c.fillRect(0,0,w,h);c.globalCompositeOperation='destination-in';const edge=c.createLinearGradient(0,0,0,h);edge.addColorStop(0,'rgba(0,0,0,0)');edge.addColorStop(.23,'rgba(0,0,0,1)');edge.addColorStop(.77,'rgba(0,0,0,1)');edge.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=edge;c.fillRect(0,0,w,h)});
+  const reflMat=new T.MeshBasicMaterial({map:reflection,transparent:true,depthWrite:false,opacity:.7});for(const x of [-3.2,3.2]){const p=mesh(new T.PlaneGeometry(1.35,9.4),reflMat,x,-.018,0);p.rotation.x=-Math.PI/2}
+  const tireMat=mat(0x090b0e,.02,.94),rimMat=mat(0x818d98,.72,.36),cabinet=mat(0x782e25,.28,.53),shutter=mat(0x39434c,.55,.56);
+  const signage=(title,sub,code)=>textureCanvas(512,128,(c,w,h)=>{c.fillStyle='#111b23';c.fillRect(0,0,w,h);c.fillStyle='#ba8b4c';c.fillRect(12,14,5,100);c.fillStyle='#edf1f4';c.font='bold 31px sans-serif';c.fillText(title,32,48);c.fillStyle='#afbac3';c.font='19px sans-serif';c.fillText(sub,33,82);c.fillStyle='#d5a55e';c.font='bold 24px monospace';c.textAlign='right';c.fillText(code,w-22,110)});
+  const signMat=new T.MeshBasicMaterial({map:signage('DESERT FRONTIER','MOTOR STUDIO','BAY 01')});
+  const panelMat=new T.MeshBasicMaterial({map:signage('WORKSHOP','VEHICLE SERVICE','DF / 01')});
+  // Deep architectural bays, shadow recesses, brushed ribs, glazed mezzanine
+  // and warm red steel beams. Repeated walls are symmetric to support orbit.
   for(let i=0;i<4;i++){
-   const a=i*Math.PI/2,wall=new T.Group();wall.rotation.y=a;studio.add(wall);
-   const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);wall.add(o);return o};
-   const doorZ=-11.7;
-   box(27,6.4,.28,dark,0,3.15,-12);
-   box(26,.55,.34,steel,0,.25,-11.82);
-   // Broad segmented service shutter behind the car, with narrow steel ribs.
-   box(8.75,4.75,.16,black,0,2.42,doorZ);
-   for(let j=0;j<16;j++)box(8.32,.253,.10,shutter,0,.36+j*.276,doorZ+.16);
-   for(const x of [-4.53,4.53]){box(.34,5.45,.53,red,x,2.65,-11.37);box(.64,.22,.65,steel,x,.11,-11.28)}
-   box(9.6,.52,.60,red,0,5.18,-11.38);box(7.4,.11,.29,light,0,4.87,-10.99);
-   const sign=new T.Mesh(new T.PlaneGeometry(3.15,.59),signMat);sign.position.set(0,5.79,-11.67);wall.add(sign);
-   // Workbench/cabinets along the left side. Visible raised drawer faces and handles.
-   for(const x of [-8.5,-6.9]){box(1.5,1.14,.95,cabinet,x,.58,-10.94);box(1.58,.12,1.02,steel,x,1.21,-10.94);for(let row=0;row<4;row++){box(1.34,.19,.045,black,x,.23+row*.245,-10.44);box(.45,.035,.065,steel,x,.22+row*.245,-10.39)}}
-   box(3.15,1.65,.12,steel,-7.7,2.13,-11.7);
-   for(let j=0;j<8;j++){box(.06,.46,.07,red,-9.05+j*.37,2.05+(j%2)*.15,-11.58)}
-   // Tire rack with actual circular rubber tires and simple hubs.
-   for(const x of [6.25,10.5])box(.11,3.75,.65,steel,x,1.86,-10.9);
-   for(const y of [.35,1.54,2.73]){box(4.3,.11,.74,steel,8.35,y,-10.9);for(let j=0;j<4;j++){
-    const x=6.8+j*1.04,ty=y+.50;const tire=new T.Mesh(new T.TorusGeometry(.35,.13,8,24),tireMat);tire.position.set(x,ty,-10.87);wall.add(tire);const rim=new T.Mesh(new T.RingGeometry(.18,.27,24),rimMat);rim.position.set(x,ty,-10.72);wall.add(rim)
-   }}
-   for(const x of [-11.8,11.8])box(.34,6.35,.45,red,x,3.1,-11.5);
+   const wall=new T.Group();wall.rotation.y=i*Math.PI/2;studio.add(wall);
+   const b=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);wall.add(o);return o};
+   b(28,7.1,.4,graphite,0,3.55,-13.7);b(28,.45,.5,gunmetal,0,.225,-13.35);
+   for(let j=-6;j<=6;j++)b(.035,6.5,.045,steel,j*2.16,3.45,-13.42);
+   b(11.1,4.9,.44,black,0,2.65,-13.22);b(9.92,4.6,.13,shutter,0,2.51,-12.97);
+   for(let j=0;j<19;j++){b(9.9,.035,.07,gunmetal,0,.34+j*.235,-12.86);b(9.9,.014,.08,steel,0,.39+j*.235,-12.84)}
+   for(const x of [-5.45,5.45]){b(.52,6.0,.48,red,x,3,-12.65);b(.79,.24,.79,gunmetal,x,.12,-12.49);b(.10,4.3,.08,cool,x,2.75,-12.36)}
+   b(11.5,.52,.66,red,0,5.34,-12.68);b(10.0,.055,.21,light,0,4.98,-12.25);
+   b(11.7,.34,.54,gunmetal,0,6.5,-12.73);
+   const sign=new T.Mesh(new T.PlaneGeometry(5.1,1.28),signMat);sign.position.set(0,6,-13.04);wall.add(sign);
+   // Real workbench details and shadow-gap cabinets, perforated wall pattern.
+   for(const x of [-10.25,-8.55]){
+    b(1.55,1.26,1.0,cabinet,x,.68,-12.61);b(1.61,.08,1.12,steel,x,1.35,-12.58);
+    for(let row=0;row<4;row++){b(1.42,.245,.052,black,x,.28+row*.275,-12.08);b(.63,.04,.075,steel,x,.29+row*.275,-12.04)}
+    for(const xx of [-.57,.57])b(.105,.12,.13,black,x+xx,.06,-12.22)
+   }
+   b(3.5,1.8,.09,gunmetal,-9.4,2.48,-13.08);b(3.45,.07,.24,light,-9.4,3.25,-12.88);
+   for(let col=0;col<8;col++)for(let row=0;row<4;row++)b(.035,.035,.026,black,-10.83+col*.4,1.88+row*.34,-13);
+   for(let j=0;j<6;j++){b(.085,.44,.065,steel,-10.55+j*.42,2.45+(j%2)*.15,-12.94);b(.065,.11,.09,red,-10.55+j*.42,2.18+(j%2)*.15,-12.93)}
+   for(const x of [7.3,12.0]){b(.15,3.75,.74,gunmetal,x,1.9,-12.55);b(.055,3.75,.075,red,x,1.9,-12.15)}
+   for(const y of [.35,1.55,2.75]){b(4.75,.12,.92,gunmetal,9.65,y,-12.55);for(let j=0;j<4;j++){const x=7.9+j*1.13,ty=y+.52;const tire=new T.Mesh(new T.TorusGeometry(.39,.14,8,24),tireMat);tire.position.set(x,ty,-12.5);wall.add(tire);const rim=new T.Mesh(new T.RingGeometry(.19,.27,24),rimMat);rim.position.set(x,ty,-12.34);wall.add(rim);b(.055,.43,.05,steel,x,ty,-12.35);b(.43,.055,.05,steel,x,ty,-12.35)}}
+   const sideSign=new T.Mesh(new T.PlaneGeometry(3.6,.9),panelMat);sideSign.position.set(-9.4,4.05,-13.05);wall.add(sideSign);
+   for(const x of [-13.2,13.2])b(.39,7.0,.6,gunmetal,x,3.5,-13.22);
+   b(27,.15,.20,amber,0,6.92,-13.28);
   }
-  for(const x of [-5.2,5.2])mesh(new T.BoxGeometry(.23,4.7,.27),red,x,2.35,-7.6);mesh(new T.BoxGeometry(10.7,.30,.32),red,0,4.60,-7.6);mesh(new T.BoxGeometry(8.4,.09,.15),light,0,4.38,-7.35);
-  // Cross-braced red steel roof structure, with warm suspended work lights.
-  for(const z of [-6,0,6])mesh(new T.BoxGeometry(23,.32,.40),red,0,6.1,z);
-  for(const x of [-5,5]){mesh(new T.BoxGeometry(.32,.35,23),red,x,6.1,0);for(const z of [-5,0,5])mesh(new T.BoxGeometry(.48,.10,3.1),light,x,5.75,z)}
-  mesh(new T.BoxGeometry(.48,.10,4.8),light,0,5.75,0);
+  // High ceiling with portal-frame steelwork, separate lighting rails and
+  // large diffused softboxes. Panels are geometry, not overlay graphics.
+  box(28,.28,28,dark,0,7.2,0);
+  for(const z of [-9,-3,3,9]){box(26,.38,.43,red,0,6.55,z);box(25.5,.10,.16,steel,0,6.28,z)}
+  for(const x of [-6.8,6.8]){box(.38,.46,26,gunmetal,x,6.42,0);for(const z of [-9,-3,3,9]){box(.58,.22,4.4,black,x,6.08,z);box(.41,.045,4.1,cool,x,5.95,z)}}
+  for(const x of [-3.6,3.6]){box(1.18,.20,9.2,gunmetal,x,5.95,0);box(1.03,.06,8.94,light,x,5.81,0)}
+  box(1.64,.20,4.4,gunmetal,0,6.1,0);box(1.48,.045,4.18,light,0,5.95,0);
+  // Broad rim-light panels, placed beyond the maximum orbit radius.
+  for(const x of [-9.25,9.25])for(const z of [-6.2,6.2]){box(.22,3.4,1.2,gunmetal,x,2.35,z);box(.045,3.23,1.05,cool,x+(x<0?.134:-.134),2.35,z)}
   // Batch static props by material and primitive shape; this keeps the richer
   // workshop to a small number of draw calls even on a phone.
   studio.updateMatrixWorld(true);
@@ -89,17 +111,22 @@ function create(host,notify){
    const key=kind+':'+o.material.uuid;let batch=batches.get(key);if(!batch){batch={items:[],mat:o.material,geom:geom||new T.BoxGeometry(1,1,1),kind};batches.set(key,batch)}batch.items.push({o,matrix});
   });
   for(const batch of batches.values()){const inst=new T.InstancedMesh(batch.geom,batch.mat,batch.items.length);inst.name='Workshop static '+batch.kind;inst.frustumCulled=false;batch.items.forEach(({o,matrix},i)=>{inst.setMatrixAt(i,matrix);o.parent?.remove(o);if(o.geometry!==batch.geom)o.geometry.dispose()});inst.instanceMatrix.needsUpdate=true;studio.add(inst)}
-  const sc=document.createElement('canvas');sc.width=sc.height=256;const ctx=sc.getContext('2d'),grad=ctx.createRadialGradient(128,128,15,128,128,128);grad.addColorStop(0,'rgba(0,0,0,.7)');grad.addColorStop(.65,'rgba(0,0,0,.37)');grad.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);
-  shadow=mesh(new T.PlaneGeometry(6,6),new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false}),0,-.02,0);shadow.rotation.x=-Math.PI/2;
-  // Procedural studio softbox panorama gives real physical-material reflections.
-  const pan=document.createElement('canvas');pan.width=1024;pan.height=512;const pc=pan.getContext('2d'),bg=pc.createLinearGradient(0,0,0,512);bg.addColorStop(0,'#786b54');bg.addColorStop(.48,'#5d5546');bg.addColorStop(.7,'#282a27');bg.addColorStop(1,'#484944');pc.fillStyle=bg;pc.fillRect(0,0,1024,512);
-  for(let x=34;x<1024;x+=256){pc.fillStyle='#fff1d5';pc.fillRect(x,78,145,86);pc.fillStyle='#fef2d5';pc.fillRect(x+15,196,100,25)}pc.fillStyle='#f7e4bf';pc.fillRect(0,8,1024,31);
-  const eq=new T.CanvasTexture(pan);eq.mapping=T.EquirectangularReflectionMapping;eq.encoding=T.sRGBEncoding;
+  // Elliptic multilayer contact shadow tracks the vehicle footprint. The
+  // contact core is darker, while soft edges join naturally into the floor.
+  const shadowTex=textureCanvas(256,256,(c,w,h)=>{const grad=c.createRadialGradient(128,128,18,128,128,127);grad.addColorStop(0,'rgba(0,0,0,.88)');grad.addColorStop(.42,'rgba(0,0,0,.66)');grad.addColorStop(.72,'rgba(0,0,0,.24)');grad.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=grad;c.fillRect(0,0,w,h)});
+  shadow=mesh(new T.PlaneGeometry(6,6),new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}),0,-.01,0);shadow.rotation.x=-Math.PI/2;
+  // Wide rectangular studio luminaires in a neutral-to-warm panorama.
+  // PMREM converts this one procedural map into physically-based reflections.
+  const eq=textureCanvas(1024,512,(pc,w,h)=>{
+   const bg=pc.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#b4bfc8');bg.addColorStop(.24,'#637380');bg.addColorStop(.52,'#292f37');bg.addColorStop(.70,'#151d23');bg.addColorStop(1,'#3b4345');pc.fillStyle=bg;pc.fillRect(0,0,w,h);
+   for(let x=15;x<w;x+=256){const gradient=pc.createLinearGradient(x,0,x+190,0);gradient.addColorStop(0,'#9da9b0');gradient.addColorStop(.14,'#eff7ff');gradient.addColorStop(.86,'#fff4da');gradient.addColorStop(1,'#9da9b0');pc.fillStyle=gradient;pc.fillRect(x,58,190,96);pc.fillStyle='#e4edfb';pc.fillRect(x+16,182,156,13);pc.fillStyle='#ffefcf';pc.fillRect(x+25,222,18,122)}
+   pc.fillStyle='#fff1d9';pc.fillRect(0,0,w,40);
+  });eq.mapping=T.EquirectangularReflectionMapping;
   const pmrem=new T.PMREMGenerator(renderer);environment=pmrem.fromEquirectangular(eq);scene.environment=environment.texture;eq.dispose();pmrem.dispose();
-  const key=new T.DirectionalLight(0xfff2dd,1.25),fill=new T.DirectionalLight(0xffe0b6,.65),rim=new T.DirectionalLight(0xffffff,.85);
-  key.position.set(4,7,5);fill.position.set(-4,4,1);rim.position.set(-1,5,-6);scene.add(key,fill,rim,new T.HemisphereLight(0xffecd2,0x393e39,.75));
+  const key=new T.DirectionalLight(0xfff5ea,2.0),fill=new T.DirectionalLight(0xe3edff,1.12),rim=new T.DirectionalLight(0xffe7c2,1.4);
+  key.position.set(3,7,4);fill.position.set(-5,4,1);rim.position.set(-2,6,-6);scene.add(key,fill,rim,new T.HemisphereLight(0xf1f5ff,0x36424d,.85));
  }catch(e){renderer?.dispose?.();renderer?.forceContextLoss?.();notify('fallback',e);return {show(){notify('fallback')},update(){},view(){},zoom(){},dispose(){}}}
- function draw(){frame=0;if(disposed||!host.isConnected)return;const width=Math.max(160,host.clientWidth),height=Math.max(120,host.clientHeight);if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;const scale=Math.min(1,Math.sqrt((g.frontierMobile?180000:230000)/(width*height)));renderer.setSize(Math.round(width*scale),Math.round(height*scale),false)}camera.aspect=width/height;camera.updateProjectionMatrix();const d=Math.min(10.5,baseDistance*distance*Math.max(1,1.2/camera.aspect));camera.position.set(target.x+Math.sin(angle)*Math.cos(elevation)*d,target.y+Math.sin(elevation)*d,target.z+Math.cos(angle)*Math.cos(elevation)*d);camera.lookAt(target);renderer.render(scene,camera)}
+ function draw(){frame=0;if(disposed||!host.isConnected)return;const width=Math.max(160,host.clientWidth),height=Math.max(120,host.clientHeight);if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;const scale=Math.min(1,Math.sqrt((g.frontierMobile?320000:560000)/(width*height)));renderer.setSize(Math.round(width*scale),Math.round(height*scale),false)}camera.aspect=width/height;camera.updateProjectionMatrix();const d=Math.min(10.5,baseDistance*distance*Math.max(1,1.2/camera.aspect));camera.position.set(target.x+Math.sin(angle)*Math.cos(elevation)*d,target.y+Math.sin(elevation)*d,target.z+Math.cos(angle)*Math.cos(elevation)*d);camera.lookAt(target);renderer.render(scene,camera)}
  function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
  function releaseModel(){if(!root)return;G.apply(T,root,modelId,{});scene.remove(root);disposeTree(root,shared);root=null}
  async function show(id,p,prototype){
@@ -109,19 +136,20 @@ function create(host,notify){
    if(disposed||revision!==ticket||request.signal.aborted){disposeTree(next,borrowed);return}
    shared=borrowed;root=next;root.position.set(0,0,0);scene.add(root);
    root.traverse(o=>{if(o.isMesh)o.frustumCulled=true});
-   const box=new T.Box3().setFromObject(root),s=box.getSize(new T.Vector3());target.set(0,Math.max(.32,s.y*.48),0);baseDistance=Math.max(2.25,Math.max(s.x,s.z)*1.0,s.y*2.25);distance=1;shadow.scale.set(Math.max(.42,s.x/3.1),Math.max(.42,s.z/4.8),1);
+   const box=new T.Box3().setFromObject(root),s=box.getSize(new T.Vector3());target.set(0,Math.max(.32,s.y*.44),0);baseDistance=Math.max(2.25,Math.max(s.x,s.z)*1.11,s.y*2.4);distance=1;shadow.scale.set(Math.max(.38,s.x/3.9),Math.max(.42,s.z/4.55),1);
    G.apply(T,root,id,profile);canvas.hidden=false;draw();notify('ready',id);
   }catch(e){if(disposed||revision!==ticket||request.signal.aborted)return;if(next&&next!==root)disposeTree(next,borrowed);releaseModel();canvas.hidden=true;notify('fallback',e)}
  }
  function update(p){profile={...p};clearTimeout(changeTimer);changeTimer=setTimeout(()=>{if(disposed||!root)return;G.apply(T,root,modelId,profile);schedule()},100)}
  const view=mode=>{angle=mode==='front'?0:mode==='rear'?Math.PI:mode==='side'?Math.PI/2:.70;elevation=mode==='side'?.14:.24;distance=1;schedule()};
  const zoom=amount=>{distance=clamp(distance+amount,.72,1.65);schedule()};
- let pointer=null;
- canvas.addEventListener('pointerdown',e=>{if(pointer!==null)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId)});
- canvas.addEventListener('pointermove',e=>{if(pointer?.id!==e.pointerId)return;angle-=(e.clientX-pointer.x)*.009;elevation=clamp(elevation+(e.clientY-pointer.y)*.006,.07,.72);pointer.x=e.clientX;pointer.y=e.clientY;schedule()});
- for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>pointer=null);
+ const pointers=new Map();const gap=()=>{const [a,b]=pointers.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0};
+ canvas.style.touchAction='none';
+ canvas.addEventListener('pointerdown',e=>{if(pointers.size>=2||e.button>0)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture?.(e.pointerId)});
+ canvas.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p)return;const before=gap(),dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(pointers.size===2){const after=gap();if(before>4&&after>4)distance=clamp(distance*before/after,.72,1.65)}else{angle-=dx*.009;elevation=clamp(elevation+dy*.006,.07,.72)}schedule()});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>pointers.delete(e.pointerId));
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY*.0012)},{passive:false});
- canvas.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();angle+=e.key==='ArrowLeft'?-.2:.2;schedule()}else if(e.key==='+'||e.key==='-'){e.preventDefault();zoom(e.key==='+'?-.1:.1)}});
+ canvas.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();angle+=e.key==='ArrowLeft'?-.2:.2;schedule()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();elevation=clamp(elevation+(e.key==='ArrowUp'?.07:-.07),.07,.72);schedule()}else if(e.key==='+'||e.key==='-'){e.preventDefault();zoom(e.key==='+'?-.1:.1)}});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!disposed){notify('fallback',e);dispose()}});
  const resize=new ResizeObserver(schedule);resize.observe(host);
  // Closing the lobby/menu or re-rendering another tab releases the second GPU context.
