@@ -358,6 +358,7 @@
 
   // Original public forecourt. No real-world airport operational map is reconstructed.
   const road=m(0x343d43,.89),pavement=m(0xb8b8b0,.62),plantSoil=m(0xc1ad8b,.96),leaf=m(0x4e7248,.84),leaf2=m(0x77965e,.78),trunk=m(0x89775a,.95);
+  window.FrontierAirportVisuals?.material(T,road,'asphalt',{repeatX:.9,repeatY:8});window.FrontierAirportVisuals?.material(T,pavement,'concrete',{repeatX:.8,repeatY:5});
   const lotX=-801,lotZ=-462;
   function roundedPad(x,z,w,d,r,mat,y=BASE+.012){
    const s=new T.Shape();s.moveTo(-w/2+r,-d/2);s.lineTo(w/2-r,-d/2);s.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);
@@ -418,8 +419,8 @@
   function shrub(x,z,k){instance(globeGeo,k%2?leaf:leaf2,x,BASE+.35,z,.51,.35,.48)}
   function palm(x,z,h=4.7){ic(.24,h,trunk,x,BASE+h/2,z);ic(.33,.48,trunk,x,BASE+h-.20,z);
    for(let k=0;k<8;k++){const a=k*Math.PI/4;const rot=new T.Quaternion().setFromAxisAngle(up,-a);instance(frondGeo,k%2?leaf:leaf2,x+Math.cos(a)*.82,BASE+h+.18,z+Math.sin(a)*.82,1.40,.13,.32,rot)}}
-  for(const z of [-576,-562,-541,-520]){roundedPad(-827.3,z,2.3,3.8,.7,plantSoil,BASE+.047);palm(-827.3,z,5.0);for(const dz of [-1.35,1.35])shrub(-827.3,z+dz,1)}
-  for(let j=0;j<7;j++){const x=-814+j*4.3;roundedPad(x,-438,3.1,2.4,.65,plantSoil);shrub(x-.65,-438,j);shrub(x+.65,-438,j+1)}
+  for(const z of [-576,-562,-541,-520]){roundedPad(-827.3,z,2.3,3.8,.7,plantSoil,BASE+.047);if(!window.FrontierAirportVisuals){palm(-827.3,z,5.0);for(const dz of [-1.35,1.35])shrub(-827.3,z+dz,1)}}
+  for(let j=0;j<7;j++){const x=-814+j*4.3;roundedPad(x,-438,3.1,2.4,.65,plantSoil);if(!window.FrontierAirportVisuals){shrub(x-.65,-438,j);shrub(x+.65,-438,j+1)}}
   for(const [x,z] of [[-820,-477],[-820,-454],[-783,-477],[-783,-454],[-829,-503],[-831,-581]]){
    ic(.22,6.6,chrome,x,BASE+3.3,z);ic(.41,.24,grey,x,BASE+.12,z);ib(1.6,.16,.28,chrome,x,BASE+6.55,z);ib(.62,.035,.28,lit,x-.43,BASE+6.45,z);ib(.62,.035,.28,lit,x+.43,BASE+6.45,z)
   }

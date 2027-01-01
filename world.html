@@ -114,7 +114,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <script src="./assets/frontier-land.js?v=land1"></script>
 <script src="./assets/trail-bike.js?v=finish21"></script><script src="./assets/summit-gear.js?v=field21"></script><script src="./assets/combat.js?v=meet1"></script><script src="./assets/world-multiplayer.js?v=crew31"></script><script src="./assets/last-position.js?v=position30"></script><script src="./assets/english-ui.js?v=winter14"></script><script src="./assets/frontier-crew.js?v=falls11"></script><script src="./assets/wardrobe.js?v=drape1"></script><script src="./assets/atelier.js?v=detail12"></script><link rel="stylesheet" href="./assets/survival.css?v=finishes1"><script src="./assets/diyar.js?v=diyar1"></script>
 <script src="./assets/diyar-build.js?v=land1"></script>
-<script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=airport34"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
+<script src="./assets/survival-catalog.js?v=diyar1"></script><script src="./assets/modern.js?v=1"></script><script src="./assets/survival.js?v=airport35"></script><script src="./assets/studio.js?v=drape1"></script><link rel="stylesheet" href="./assets/studio.css?v=drape1"><script src="./assets/frontier-lobby.js?v=saudi1"></script><link rel="stylesheet" href="./assets/frontier-lobby.css?v=light17"><style>body.hospital-scene > :not(#cv):not(#hospitalSequence){visibility:hidden!important}#hospitalSequence{pointer-events:auto;touch-action:none}</style><link rel="stylesheet" href="./assets/glass.css?v=grade14">
 <script src="./assets/residents.js?v=cabin32"></script>
 <link rel="stylesheet" href="./assets/field-ui.css?v=field21">
 <link rel="stylesheet" href="./assets/weather-panel.css?v=sharedwx18">
@@ -127,10 +127,11 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <link rel="stylesheet" href="./assets/play-hud.css?v=snowhud17">
 <link rel="stylesheet" href="./assets/garage.css?v=hilux20">
 <link rel="stylesheet" href="./assets/hud-icons.css?v=icons21">
-<script src="./assets/flight-interior.js?v=airport34"></script>
-<script src="./assets/flight-terminal.js?v=airport34"></script>
-<script src="./assets/airport.js?v=airport34"></script>
-<link rel="stylesheet" href="./assets/airport.css?v=airport34">
+<script src="./assets/airport-landscape.js?v=airport35"></script>
+<script src="./assets/flight-interior.js?v=airport35"></script>
+<script src="./assets/flight-terminal.js?v=airport35"></script>
+<script src="./assets/airport.js?v=airport35"></script>
+<link rel="stylesheet" href="./assets/airport.css?v=airport35">
 </head><body>
 <canvas id="cv"></canvas>
 <div class="orientation-lock" id="orientationLock" aria-live="polite"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 17h8M12 6v5m-2-2 2 2 2-2"/></svg><div>لف الجهاز بالعرض للعب</div><small>اللعبة مصممة للأيفون والآيباد بالوضع الأفقي</small></div>
@@ -376,7 +377,8 @@ const roads=[
  route(NORTH,[146,-700],[137,-460],FOOT,[114,-114],PS),
  route(PG,[-300,-252]),
  route(WEST,[-545,76],[-533,368],[-400,540],[-153,552],SOUTH),
- route([-965,-510],[-914,-510],[-865,-510],[-838,-510])
+ route([-965,-510],[-914,-510],[-865,-510],[-838,-510]),
+ route([980,-480],[950,-484],[927,-490])
 ];
 for(const i of [2,4,5,7,8])roads[i].kind='highway';
 cityStreet.kind='urban';
@@ -2871,7 +2873,7 @@ function advanceWeather(){
 const bf=document.createElement('button');bf.id='bf';bf.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:5;padding:10px 18px;font-size:15px;border-radius:14px;border:0;background:#e8761a;color:#fff';window.addContextAction(bf);
 let nearF=null;bf.onclick=()=>{if(!nearF)return;if(!nearF.on&&TGT.rain>.5){msg('المطر يمنع إشعال النار');return}nearF.on=!nearF.on;msg(nearF.on?'تم إشعال النار 🔥':'تم إطفاء النار')};
 function unstick(){resetLocomotion();for(let i=0;i<4;i++){tmp.x=S.x;tmp.z=S.z;resolve(tmp,.5);resolveV(tmp,.5,null);S.x=tmp.x;S.z=tmp.z}S.y=surfaceAt(S.x,S.z);S.vy=0;S.grounded=true}
-function tp(x,z){if(window.patrol?.locked||S.dead||S.towerFall||flight?.active)return;if(flight&&x===AIRPORT.site.spawnX&&z===AIRPORT.site.spawnZ&&flight.state.grounded&&!flight.state.atGate){x=flight.state.x-13;z=flight.state.z}moves?.cancel();expedition?.reset();S.towerFall=false;window.landmarkLift?.reset();if(worldMP?.isRiding())worldMP.exitRide();if(aboard)toggleBoat();exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false);
+function tp(x,z){if(window.patrol?.locked||S.dead||S.towerFall||flight?.active)return;if(flight&&x===AIRPORT.site.spawnX&&z===AIRPORT.site.spawnZ&&flight.state.grounded&&!flight.state.atGate&&!flight.state.atRegional&&Math.abs(flight.state.x-AIRPORT.site.x)<180){x=flight.state.x-13;z=flight.state.z}moves?.cancel();expedition?.reset();S.towerFall=false;window.landmarkLift?.reset();if(worldMP?.isRiding())worldMP.exitRide();if(aboard)toggleBoat();exitCar();S.x=x;S.z=z;S.vy=0;S.grounded=true;unstick();setOver(false);
  const peak=trailAt(x,z);
  if(peak){
   const top=z-peak.z<14;
@@ -2893,6 +2895,7 @@ function tp(x,z){if(window.patrol?.locked||S.dead||S.towerFall||flight?.active)r
 }
 const POI=[["نقطة البداية",PS[0],PS[1]],["الشاطئ",PH[0],PH[1]],["ملتقى الوادي",PJ[0],PJ[1]],["قمة كثيب",PD[0],PD[1]],["المدينة الحديثة",CITY.x,CITY.z],...cityPlaces.slice(0,1),["ساحة المدينة",CITY.x+24,CITY.z+24],["كورنيش المدينة",500,573],...cityPlaces.slice(1),["تقاطع البر والمدينة",CITY_JUNCTION[0],CITY_JUNCTION[1]],["ممر الجبال",CITY_PASS[0],CITY_PASS[1]],...SITES.camps.map((c,i)=>{const [x,z]=c.L(8,15);return["بيت شعر "+(i+1),x,z]})];
 POI.push(["مطار عرعر الدولي · A321neo",AIRPORT.site.spawnX,AIRPORT.site.spawnZ]);
+POI.push(["مطار الواحة الإقليمي",AIRPORT.regional.spawnX,AIRPORT.regional.spawnZ]);
 POI.push(...lostIsland.points);
 POI.push(["قاعدة حرس الصحراء",militaryBase.bounds.x-6,militaryBase.bounds.z-32]);
 const weaponSites=[[PJ[0],PJ[1]],[militaryBase.bounds.x,militaryBase.bounds.z-34],[PD[0],PD[1]]];
@@ -3026,6 +3029,7 @@ function renderMenu(){
   grid.append(menuCard('جودة الرسوم','الخامات والظلال ومعدل الإطارات','camera',()=>{window.openFrontierPanel('graphics')}));
   if(gear)grid.append(menuCard('حقيبة الغنائم · '+gear.count+'/3','المعدات والعلاج وكاشف المعادن','bag',()=>{activeTab='gear';renderMenu()}));
   grid.append(menuCard('مطار عرعر الدولي','الخطوط السعودية · بوابة A1 والطيران','plane',()=>{tp(AIRPORT.site.spawnX,AIRPORT.site.spawnZ);setMenuOpen(false)}));
+  grid.append(menuCard('مطار الواحة الإقليمي','وجهة سفر جديدة · صالة الوصول','plane',()=>{tp(AIRPORT.regional.spawnX,AIRPORT.regional.spawnZ);setMenuOpen(false)}));
   grid.append(menuCard(S.car?'النزول من المركبة':'ركوب مركبة',S.car?'اترك المركبة الحالية':'اقترب من سيارة للركوب','car',()=>{bd.onclick();renderMenu()}));
   grid.append(menuCard(S.over?'العودة للمنظور القريب':'نظرة علوية',S.over?'العودة إلى منظور اللعب':'استكشف التضاريس من الأعلى','camera',()=>{ob.onclick();renderMenu()},S.over));
   grid.append(menuCard(effects?.first?'منظور ثالث':'منظور أول','تبديل كاميرا المشي · V','target',switchView));
@@ -3038,6 +3042,7 @@ function renderMenu(){
   grid.append(menuCard(compassVisible?'إخفاء البوصلة':'إظهار البوصلة','عرض اتجاه الشخصية على الشاشة','compass',()=>{compassVisible=!compassVisible;compass.dataset.visible=String(compassVisible);compass.style.display=compassVisible?'block':'none';saveView();renderMenu()},compassVisible));
   grid.append(menuCard('مخططات الأراضي','استعراض القطع والطرق','map',()=>window.openLandPlans?.()));
   grid.append(menuCard('مطار عرعر الدولي','الخطوط السعودية · بوابة A1 والطيران','plane',()=>{tp(AIRPORT.site.spawnX,AIRPORT.site.spawnZ);setMenuOpen(false)}));
+  grid.append(menuCard('مطار الواحة الإقليمي','وجهة سفر جديدة · صالة الوصول','plane',()=>{tp(AIRPORT.regional.spawnX,AIRPORT.regional.spawnZ);setMenuOpen(false)}));
   grid.append(menuCard('جزيرة الديناصورات','غابات شاهقة خارج الخريطة · انتقال مباشر','pin',()=>{tp(lostIsland.points[0][1],lostIsland.points[0][2]);setMenuOpen(false)}));
   grid.append(menuCard('دليل الديناصورات','الموائل ونقاط الضعف والأسلحة النادرة','target',()=>{activeTab='hunt';renderMenu()}));
   for(const [name,x,z] of lostIsland.outlooks)grid.append(menuCard(name,'جزيرة الديناصورات · مطل الشلال','pin',()=>{tp(x,z);setMenuOpen(false)}));
@@ -4395,7 +4400,7 @@ window.snowPlay=window.FrontierSnowPlay.create({
   return items;
  }
 });
-flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,foodBalance:()=>window.frontierSurvival?.state.coins??0,buyFood:id=>window.frontierSurvival?.buyAirportFood(id),animateBoarding:(t,moving,dt,floor)=>{locomotion.speed=moving?.65:0;locomotion.wet=false;animateCharacter(t,moving,false,true,dt,floor)},doorPeople:()=>[...worldMP.targets()].filter(([,p])=>!p.target?.vehicle&&!p.target?.ride&&p.target?.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),cabinPeers:()=>[...worldMP.targets()].filter(([,p])=>p.target?.cabin==='gate-a1'&&p.target.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),vehicleProvider:id=>worldVehicleModels.get(id),walkInput:()=>({x:J.x,y:J.y}),ground:surfaceAt,clear:clearInput,msg,icon:key=>window.HudIcons.svg(key),weather:()=>({light:A.L,cover:A.cl}),ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!window.landmarkLift?.riding&&!expedition.busy&&!gear.open&&!window.encounters?.carrying});
+flight=AIRPORT.create({T:THREE,scene,S,player,cam,residents,reward:amount=>window.frontierSurvival?.credit(amount),refreshment:()=>window.frontierSurvival?.flightRefreshment(),foodBalance:()=>window.frontierSurvival?.state.coins??0,buyFood:id=>window.frontierSurvival?.buyAirportFood(id),animateBoarding:(t,moving,dt,floor)=>{locomotion.speed=moving?.65:0;locomotion.wet=false;animateCharacter(t,moving,false,true,dt,floor)},doorPeople:()=>[...worldMP.targets()].filter(([,p])=>!p.target?.vehicle&&!p.target?.ride&&p.target?.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),cabinPeers:()=>[...worldMP.targets()].filter(([,p])=>p.target?.cabin==='gate-a1'&&p.target.hp>0&&p.root.visible&&performance.now()-p.last<1500).map(([,p])=>p.root.position),vehicleProvider:id=>worldVehicleModels.get(id),walkInput:()=>({x:J.x,y:J.y}),ground:surfaceAt,clear:clearInput,msg,icon:key=>window.HudIcons.svg(key),weather:()=>({light:A.L,cover:A.cl,wet:A.wet,rain:A.rain,snow:A.snow,blizzard:A.blizzard,dust:A.dust,wind:effects?.localBreeze||0}),ready:()=>window.frontierPlaying&&!menuOpen&&!S.paused&&!S.dead&&!S.over&&!S.car&&!aboard&&!patrol.locked&&!worldMP.isRiding()&&!window.landmarkLift?.riding&&!expedition.busy&&!gear.open&&!window.encounters?.carrying});
  const aircraftPrototype=flight.plane.clone(true);aircraftPrototype.position.set(0,0,0);aircraftPrototype.rotation.set(0,0,0);aircraftPrototype.visible=true;worldVehicleModels.set('a321neo',aircraftPrototype);
  createCheckpoint();
  worldMP.bindGame(worldGame);

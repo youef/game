@@ -34,7 +34,7 @@ test('Passenger NPCs visibly move through terminal to boarding bridge',()=>{
 });
 test('Integration caps high altitudes only for civilian aircraft, preserves all other bounds',()=>{
  const world=fs.readFileSync(path.join(__dirname,'../world.html'),'utf8'),mp=fs.readFileSync(path.join(__dirname,'../assets/world-multiplayer.js'),'utf8'),airport=fs.readFileSync(path.join(__dirname,'../assets/airport.js'),'utf8');
- for(const q of ['flight-interior.js?v=airport34','flight-terminal.js?v=airport34','airport.js?v=airport34','AIRPORT.surface(x,z,y)','!flight.state.atGate','weather:()=>({light:A.L,cover:A.cl})'])assert(world.includes(q),q);
+ for(const q of ['flight-interior.js?v=airport35','flight-terminal.js?v=airport35','airport.js?v=airport35','AIRPORT.surface(x,z,y)','!flight.state.atGate','weather:()=>({light:A.L,cover:A.cl,wet:A.wet'])assert(world.includes(q),q);
  assert(mp.includes("v.vehicle==='a321neo'?1210:160"));assert(airport.includes('SAUDIA'));assert(airport.includes('السعودية'));assert(airport.includes('Terminal?.taxi'));assert(airport.includes('cycleView'));assert(airport.includes('cameraBtn'));
 });
 console.log(n+' flight journey checks passed');

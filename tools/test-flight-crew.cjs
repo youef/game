@@ -31,7 +31,7 @@ pass('Live instruments, compass and animated throttle/sidesticks follow the actu
  inside.releasePassengers(45000);assert(inside.staff.every(p=>!p.g.userData.actor));
  pass('Real glTF co-pilot and both cabin attendant rigs, tailored uniform attachments, seated pose, nearby conversation and resource release');
  const w=fs.readFileSync(path.join(root,'world.html'),'utf8'),mp=fs.readFileSync(path.join(root,'assets/world-multiplayer.js'),'utf8');
- for(const key of ['flight-interior.js?v=airport34','cabin:"gate-a1"','cabinPeers:()=>','flight.collidePeople','animateBoarding:'])assert(w.includes(key),key);
+ for(const key of ['flight-interior.js?v=airport35','cabin:"gate-a1"','cabinPeers:()=>','flight.collidePeople','animateBoarding:'])assert(w.includes(key),key);
  assert(mp.includes("v.cabin==='gate-a1'"));
  pass('Actual game exposes remote boarding avatars, crew collision and cinematic player animation');
 })().catch(e=>{console.error(e);process.exitCode=1});

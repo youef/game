@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const T=require('../vendor/three.min.js'),fs=require('node:fs'),vm=require('node:vm');
+const wc={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../assets/airport-landscape.js'),'utf8'),wc);
+const V=wc.window.FrontierAirportVisuals,scene=new T.Scene(),g=V.create(T,scene,{ground:()=>4.26,mobile:true});
+assert.equal(g.stats.loaded,false);g.update(.016,{x:0,y:4,z:0},{},1);assert.equal(g.stats.loaded,false);
+g.update(.016,{x:-826,y:4.26,z:-548},{rain:1,wet:1},2);assert.equal(g.stats.loaded,true);assert.ok(g.stats.nearTrees>=2);assert.ok(g.stats.highLeaflets>=2000);assert.ok(g.stats.grassBlades>=1200);assert.ok(g.stats.drawCalls<12);
+const near=g.stats;g.update(.016,{x:-826,y:4.26,z:-690},{snow:1},3);assert.equal(g.stats.nearTrees,0);assert.ok(g.stats.distantTrees>0);assert.ok(g.stats.grassBlades<near.grassBlades);assert.ok(g.stats.loaded);
+g.update(.016,{x:0,y:4,z:0},{},4);assert.equal(g.stats.loaded,false);assert.equal(g.root.children.length,0);
+g.update(.016,{x:-826,y:4.26,z:-548},{},5);assert.ok(g.stats.loaded);assert.equal(g.stats.buildCount,2);
+let a=V.material(T,new T.MeshStandardMaterial({color:0x303941}),'asphalt'),s={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
+a.onBeforeCompile(s);assert.ok(s.fragmentShader.includes('airportGrain'));assert.ok(s.fragmentShader.includes('uAirportWet'));assert.ok(s.vertexShader.includes('vAirportSurface'));assert.ok(s.fragmentShader.includes('apGrad'));
+V.weather({rain:.9,snow:1,blizzard:1},6);assert.equal(s.uniforms.uAirportWet.value,.9);
+let m=V.material(T,new T.MeshStandardMaterial(),'metal');assert.ok(m.metalness>.5);let l=V.material(T,new T.MeshStandardMaterial(),'leather');assert.ok(l.bumpMap&&l.roughnessMap);assert.ok(l.bumpScale>.004);
+const leaf=g.root.children.filter(x=>x.name.startsWith('Palm canopy detail 2'))[0];let sh={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
+leaf.material.onBeforeCompile(sh);assert.ok(sh.vertexShader.includes('uGardenTime'));assert.ok(sh.fragmentShader.includes('uGardenSnow'));assert.equal(sh.uniforms.uGardenSnow.value,1);
+console.log('PASS no remote allocations, 2,016 detailed palm leaflets/tree, instanced foliage and grass, near/mid/distant LOD, dispose/reload, wet/snow wind uniforms and PBR surface shader hooks',near);

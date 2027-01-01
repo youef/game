@@ -14,7 +14,7 @@
     const k=(y*n+x)*4;data[k]=data[k+1]=data[k+2]=Math.round(clamp(c,0,1)*255);data[k+3]=255}
    const t=new T.DataTexture(data,n,n,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.magFilter=T.LinearFilter;t.minFilter=T.LinearFilter;t.needsUpdate=true;return t;
   }
-  const leatherGrain=texture('leather',5,5);for(const m of [fabric,headrest]){m.map=leatherGrain;m.bumpMap=leatherGrain;m.bumpScale=.0017}
+  const leatherGrain=texture('leather',5,5);for(const m of [fabric,headrest]){if(window.FrontierAirportVisuals)window.FrontierAirportVisuals.material(T,m,'leather',{repeatX:4,repeatY:4});else{m.map=leatherGrain;m.bumpMap=leatherGrain;m.bumpScale=.0017}};window.FrontierAirportVisuals?.material(T,metal,'metal',{repeatX:3,repeatY:3})
   const weave=texture('carpet',10,42);carpet.map=weave;carpet.bumpMap=weave;carpet.bumpScale=.003;
   const runner=mat(0x30444c,.88);runner.map=weave;runner.bumpMap=weave;runner.bumpScale=.003;
   const mesh=(p,g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);o.receiveShadow=true;return o};
@@ -258,7 +258,7 @@
   const passengerLines=['يا سلام، الأجواء جميلة اليوم.','وين وجهتك؟','متحمس أشوف الغيوم من الشباك.','رحلة ممتعة إن شاء الله.'];
   function moveCrew(st,now,walking,viewer,external=[],visible=true,role='captain'){
    const t=now/1000,dt=Math.min(.1,Math.max(0,crewTime===null?.025:t-crewTime));crewTime=t;
-   const targets=[],secured=!st.atGate||st.taxi||!st.grounded;
+   const targets=[],secured=!(st.atGate||st.atRegional)||st.taxi||!st.grounded;
    for(const [p,x,z,face] of [[welcome,1.0,15.35,Math.PI],[service,.90,-13.75,0]])if(p){
     if(secured){p.g.position.set(x,FLOOR,z);p.g.rotation.y=face;p.g.userData.airlineSeat={floor:FLOOR,cushion:3.96};p.g.userData.flightGesture='';p.speed=0}
     else if(p.g.userData.airlineSeat){delete p.g.userData.airlineSeat;p.g.position.set(p===welcome?1.0:.82,FLOOR,p===welcome?15.5:.4)}
@@ -286,13 +286,13 @@
    const seat=seats.map(g=>({g,d:Math.hypot(x-g.position.x,z-g.position.z)})).sort((a,b)=>a.d-b.d)[0];
    if(!force&&now-lastSpeech<6500)return caption&&now-caption.at<4200?caption:null;
    let name,line;
-   if(nearest&&nearest.d<2.4&&nearest.d>.52){name=nearest.p.kind==='woman'?'مضيفة الطيران':'مضيف الطيران';line=st.atGate?greeting[dialogueIndex++%greeting.length]:['رحلة ممتعة، يسعدنا خدمتكم.','يرجى إبقاء الممر خاليًا.'][dialogueIndex++%2]}
+   if(nearest&&nearest.d<2.4&&nearest.d>.52){name=nearest.p.kind==='woman'?'مضيفة الطيران':'مضيف الطيران';line=(st.atGate||st.atRegional)?greeting[dialogueIndex++%greeting.length]:['رحلة ممتعة، يسعدنا خدمتكم.','يرجى إبقاء الممر خاليًا.'][dialogueIndex++%2]}
    else if(seat&&seat.d<2.5){name='راكب';line=passengerLines[dialogueIndex++%passengerLines.length];seat.g.userData.flightGesture='talk';seat.g.userData.talkUntil=now+3000}
    else if(force){name='طاقم الضيافة';line='اقترب من أحد الركاب أو طاقم الضيافة.'}else return null;
    lastSpeech=now;caption={name,line,at:now};return caption;
   }
   function apply(plane,view,st,now,walking=false,viewer=null,external=[],role='captain'){
-   root.visible=view>0||walking;deck.visible=view>0||walking;cabin.visible=view>0||walking;root.position.copy(plane.position);root.quaternion.copy(plane.quaternion);const doorAmount=clamp(st.doorProgress??(st.atGate&&!st.taxi?1:0),0,1);for(const seat of jumpSeats)seat.visible=!st.atGate||st.taxi||!st.grounded;insideDoor.position.z=15.315+doorAmount*1.24;insideDoor.visible=doorAmount<.97;
+   root.visible=view>0||walking;deck.visible=view>0||walking;cabin.visible=view>0||walking;root.position.copy(plane.position);root.quaternion.copy(plane.quaternion);const doorAmount=clamp(st.doorProgress??((st.atGate||st.atRegional)&&!st.taxi?1:0),0,1);for(const seat of jumpSeats)seat.visible=!(st.atGate||st.atRegional)||st.taxi||!st.grounded;insideDoor.position.z=15.315+doorAmount*1.24;insideDoor.visible=doorAmount<.97;
    if(deck.visible){instruments(st,now);cockpitLamp.intensity=st.grounded?.62:.43;for(const o of throttleLevers)o.rotation.x=mix(.40,-.60,clamp(st.throttle,0,1));for(const o of sticks){o.rotation.x=clamp(st.pitch*1.5,-.4,.4);o.rotation.z=clamp(st.bank*1.5,-.42,.42)}for(let i=0;i<lamps.length;i++)lamps[i].material.color.set(i===0?(st.gear?0x7bfcc1:0xffc15a):i===1?(st.landing?0xffc15a:0x274749):i===2?((st.doorProgress??0)>0?0xffb867:0x7bfcc1):i<3+Math.round(st.throttle*5)?0x83f6c2:0x274749)}
    for(let i=0;i<seats.length;i++){const g=seats[i];if((g.userData.talkUntil||0)<now)g.userData.flightGesture='';residents.animate(g,0,now/1000,i*.7,cabin.visible&&root.visible&&(view!==1||walking)?5:100,0)}
    if(residents)moveCrew(st,now,walking,viewer,external,root.visible,role);

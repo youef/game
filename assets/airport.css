@@ -79,3 +79,20 @@ body.flight-active.boarding-active:has(#flightHUD.cinematic-mode) :is(#vitals,#t
 #airportCafe[hidden]{display:none!important}
 #airportCafe{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));z-index:1000;width:62px;height:62px;border-radius:50%;background:#163e40;border:2px solid #e5bc67;box-shadow:0 4px 15px #0007;display:grid;place-items:center;pointer-events:auto;touch-action:manipulation}
 #airportCafe svg{width:29px;height:29px}
+
+/* Route and role picker, compact mission progress on a touch-first flight HUD. */
+.airport-route-title{font-size:12px;color:#c1d7df;margin:8px 0 5px;font-weight:700}
+.airport-route-list{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}
+.airport-route{flex:1;min-width:100px;padding:10px;border:1px solid #577785;border-radius:12px;background:#173b4a;color:#dcebf0;font:inherit;min-height:42px;touch-action:manipulation}
+.airport-route.selected{background:#285448;color:#ffdfa0;border-color:#e7cb7e;box-shadow:inset 0 0 0 1px #e7cb7e}
+.airport-route[hidden]{display:none!important}
+#flightJourney{position:absolute;top:calc(76px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:#0c2638da;color:#dff3f6;padding:6px 13px;border:1px solid #7aa9b5;border-radius:10px;font:600 clamp(9px,1.8vw,13px)/1.4 system-ui;text-align:center;direction:rtl;max-width:min(57vw,560px);box-shadow:0 3px 12px #0005}
+#flightJourney[hidden],#flightHUD.cinematic-mode #flightJourney{display:none!important}
+#flightRating{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;background:#06131ebc;backdrop-filter:blur(7px);direction:rtl;padding:12px}
+#flightRating[hidden],#airportRescue[hidden]{display:none!important}
+#airportRescue{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(185px + env(safe-area-inset-bottom,0px));height:52px;width:52px;border-radius:14px;background:#234a4b;border:1px solid #8ae5be;color:#d6ffeb;z-index:33;display:grid;place-items:center;box-shadow:0 3px 14px #001a3266}
+#airportRescue svg{height:26px;width:26px}
+#flightHUD [data-flight=service]{color:#f4d495;border-color:#e1c48b}
+@media(max-height:450px){#flightJourney{top:calc(58px + env(safe-area-inset-top,0px));max-width:55vw;padding:3px 9px}.airport-dialog{padding:10px}.airport-role{min-height:57px;padding:7px}.airport-route{min-height:34px;padding:7px}}
+#airportMissionHint{position:fixed;z-index:34;right:calc(75px + env(safe-area-inset-right,0px));bottom:calc(195px + env(safe-area-inset-bottom,0px));background:#173b41eb;border:1px solid #81bda0;color:#e5f9e9;border-radius:10px;padding:8px 11px;font:600 12px/1.4 system-ui;direction:rtl;max-width:42vw;pointer-events:none}
+#airportMissionHint[hidden]{display:none!important}
