@@ -108,8 +108,10 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   windBed.filter.frequency.setTargetAtTime(inside?210:300+280*gust,now,.25);
  }
  const sounds={sand:[970,.24,.46],stone:[2400,.12,.28],road:[1520,.145,.33],wood:[520,.21,.62],water:[3700,.26,.19]};
- function footstep(kind){
+ function footstep(kind,side=0){
   if(audioActive()&&audio?.state==='running')legacyEvents['foot-'+kind]=(legacyEvents['foot-'+kind]||0)+1;
+  const material=A.cover>.38&&kind!=='water'&&!indoor()?'snow':kind==='road'&&A.wet>.45?'wet':kind;
+  if(gameAudio?.footstep(material,Math.min(1.4,m.speed/5.2),side<0?-1:1))return;
   if(A.cover>.38&&kind!=='water'&&!indoor()){
    burst(680,.19,.41,0,'bandpass');burst(3050,.115,.18,.024,'bandpass');return;
   }
@@ -301,7 +303,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(!hit||m.speed<.42||!S.grounded||m.wet||m.slide>.25)return;
   const side=phase?-.115:.115,sn=Math.sin(S.fa),cs=Math.cos(S.fa);
   const x=S.x+sn*.3+cs*side,z=S.z+cs*.3-sn*side;
-  const kind=materialAt(x,z);footstep(kind);
+  const kind=materialAt(x,z);footstep(kind,side);
   if(!indoor())scatter(kind,x,z,S.fa,m.speed,0);
   if(!indoor()&&(kind==='sand'||A.cover>.32&&kind!=='water'))mark(x,z,S.fa,.145,.298,false);
  }
@@ -407,6 +409,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  // the existing context and mute bus. Position the sound at the transom.
  let marineBus;
  function marineAudio(b){
+  if(gameAudio?.sampled())b=null;
   if(!b&&marineBus){
    const now=audio.currentTime;
    marineBus.bus.gain.setTargetAtTime(0,now,.05);
