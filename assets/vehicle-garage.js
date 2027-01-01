@@ -108,7 +108,7 @@ G.render=function(body,api){
  const launchButton=button(topActions,tr('انطلق','Play'),()=>launch(),'vg-launch-button');
  launchButton.title=pregame?tr('حفظ التعديلات والانتقال إلى دخول العالم','Save tuning and continue to world entry'):tr('حفظ واستدعاء السيارة داخل العالم','Save and summon this vehicle');
  const layout=put(wrap,'div','vg-layout'),view=put(layout,'section','vg-view'),controls=put(layout,'section','vg-controls');
- const hero=put(view,'div','vg-hero');const surface=put(hero,'div','vg-preview');const img=put(surface,'img','vg-preview-img');img.alt='';
+ const hero=put(view,'div','vg-hero');const surface=put(wrap,'div','vg-preview vg-full-stage');const img=put(surface,'img','vg-preview-img');img.alt='';
  const overlay=put(hero,'div','vg-hero-over');const vehicleName=put(overlay,'h3','');const vehicleSub=put(overlay,'small','');const live=put(hero,'span','vg-live-badge',tr('تجهيز النموذج','Loading model'));live.setAttribute('role','status');
  const camera=put(hero,'div','vg-camera');const viewButtons=[];
  for(const [key,label] of [['three',tr('٣/٤','3/4')],['front',tr('أمامي','Front')],['side',tr('جانبي','Side')],['rear',tr('خلفي','Rear')]]){const b=button(camera,label,()=>{preview?.view(key);for(const x of viewButtons)x.setAttribute('aria-pressed',String(x===b))});b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(key==='three'));viewButtons.push(b)}
@@ -173,6 +173,12 @@ G.render=function(body,api){
  function launch(){p=store.save(id,p)||p;applySaved(id);if(store.persisted===false){status.textContent=savedMessage();toggleEdit(true);return}if(pregame){preview?.dispose();(api.launch||api.close)?.()}else if(!summon?.(id)){toggleEdit(true);status.textContent=tr('حُفظت التعديلات، الاستدعاء غير متاح الآن','Saved; summon unavailable')}}
  function notify(state){hero.dataset.state=state;img.hidden=state==='ready';live.textContent=state==='ready'?tr('معاينة 3D مباشرة','LIVE 3D'):state==='loading'?tr('جارٍ تحميل المجسم','LOADING MODEL'):tr('صورة المجسم · المعاينة غير متاحة','MODEL IMAGE · 3D UNAVAILABLE')}
  function switchCar(key){if(!catalog.has(key))return;id=key;api.onSelect?.(id);p=store.get(id);const [label,proto,english]=catalog.get(id);vehicleName.textContent=tr(label,english);vehicleSub.textContent=en?tr('',label):english;if(id==='gulf-hilux-vigo'){vehicleSub.append(document.createTextNode(' · '));const credit=document.createElement('a');credit.href='https://sketchfab.com/3d-models/2009-toyota-hilux-vigo-tuned-78f9605c7a5e48d4ac3bbaae94536d02';credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='Ayo850850 · CC BY 4.0';vehicleSub.append(credit)}img.src='./assets/showroom/'+id+'.webp?v=hilux20';img.alt=tr(label,english);for(const [k,b] of cards)b.setAttribute('aria-pressed',String(k===key));status.textContent='';for(const [i,b] of viewButtons.entries())b.setAttribute('aria-pressed',String(i===0));renderForm();update();hero.dataset.state='loading';img.hidden=false;if(preview)preview.show(id,p,proto);else notify('fallback')}
+ // The live canvas spans the scene plus the two overlay bands. Resize from
+ // the actual responsive layout, not hard-coded header heights. The editing
+ // panel and carousel remain separate opaque interaction surfaces.
+ function syncStage(){if(!wrap.isConnected)return;const w=wrap.getBoundingClientRect(),h=hero.getBoundingClientRect(),top=head.getBoundingClientRect(),bottom=details.getBoundingClientRect();if(h.width<1||h.height<1)return;const y=Math.min(h.top,top.height?top.top:h.top),end=Math.max(h.bottom,bottom.height?bottom.bottom:h.bottom);Object.assign(surface.style,{left:(h.left-w.left)+'px',top:(y-w.top)+'px',width:h.width+'px',height:(end-y)+'px'});wrap.classList.add('vg-stage-ready')}
+ const stageResize=new ResizeObserver(syncStage);for(const area of [wrap,head,hero,details])stageResize.observe(area);
+ const stageCleanup=new MutationObserver(()=>{if(!wrap.isConnected){stageResize.disconnect();stageCleanup.disconnect()}});stageCleanup.observe(document.body,{childList:true,subtree:true});syncStage();
  // The preview is initialized when this panel actually opens, never when the lobby first loads.
  if(g.FrontierGaragePreview)preview=g.FrontierGaragePreview.create(surface,notify);
  else notify('fallback');

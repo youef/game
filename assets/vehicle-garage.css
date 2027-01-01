@@ -142,3 +142,21 @@ body #gameMenu.tuning-open{width:min(1180px,calc(100vw - 24px - env(safe-area-in
 /* Stripe preview artwork is a long vector graphic, not a square toolbar icon. */
 :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card svg{width:100%!important;height:25px!important;max-width:none!important;stroke:none!important;display:block;flex:none}
 @media(max-height:500px) and (orientation:landscape){:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card svg{height:20px!important}}
+
+/* The requested header/info strips are overlays on one continuous 3D stage.
+   Only these two bands are translucent; car cards and tuning sheet keep their
+   normal contrast, and pointer events reach the canvas through empty areas. */
+.vg-studio.vg-stage-ready{position:relative;isolation:isolate}
+.vg-studio.vg-stage-ready .vg-full-stage{position:absolute;inset:auto;z-index:0;border-radius:12px;overflow:hidden;background:#17222c;box-shadow:inset 0 0 0 1px #a2b0bb45;pointer-events:auto}
+.vg-studio.vg-stage-ready .vg-layout,.vg-studio.vg-stage-ready .vg-header{position:relative;z-index:1;pointer-events:none}
+.vg-studio.vg-stage-ready .vg-view,.vg-studio.vg-stage-ready .vg-hero{pointer-events:none}
+.vg-studio.vg-stage-ready .vg-hero{background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible;isolation:auto}
+.vg-studio.vg-stage-ready .vg-hero::after{display:none}
+.vg-studio.vg-stage-ready .vg-header{border-bottom-color:transparent;background:linear-gradient(180deg,rgba(8,15,21,.30),rgba(8,15,21,.03));border-radius:12px 12px 0 0}
+.vg-studio.vg-stage-ready .vg-header h2,.vg-studio.vg-stage-ready .vg-details{color:#fff;text-shadow:0 1px 3px #000,0 1px 8px #0009}
+.vg-studio.vg-stage-ready .vg-details{background:linear-gradient(0deg,rgba(8,15,21,.28),rgba(8,15,21,.04));border-radius:0 0 12px 12px;padding-inline:5px;pointer-events:none}
+.vg-studio.vg-stage-ready .vg-top-actions,.vg-studio.vg-stage-ready .vg-camera,.vg-studio.vg-stage-ready .vg-controls,.vg-studio.vg-stage-ready .vg-rail,.vg-studio.vg-stage-ready .vg-hero-over a{pointer-events:auto}
+.vg-studio.vg-stage-ready .vg-full-stage .vg-canvas{pointer-events:auto;touch-action:none}
+/* In edit mode the header stays over the car on the left, while the independent
+   controls remain on the right. The canvas never covers or intercepts them. */
+.vg-studio.vg-stage-ready.vg-edit .vg-controls{position:relative;z-index:2}
