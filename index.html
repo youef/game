@@ -1,31 +1,42 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>مغامرة البر</title>
-<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/offline-icon-180.png"><link rel="icon" href="./assets/offline-icon-192.png"><meta name="theme-color" content="#101923">
-<style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091827;overscroll-behavior:none}
-iframe{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;border:0;transform-origin:0 0;display:block}
-@media (orientation:portrait) and (any-pointer:coarse){
- iframe{width:100vh;width:100dvh;height:100vw;transform:translateX(100vw) rotate(90deg)}
-}
-</style>
+<meta name="theme-color" content="#101923">
+<meta name="apple-mobile-web-app-title" content="قفار">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/qafar-icon-192.png">
+<link rel="icon" type="image/png" href="./assets/qafar-favicon.png">
+<title>قفار | QAFAR</title>
+<link rel="stylesheet" href="./assets/qafar-intro.css?v=qafar1">
+</head>
 <body>
+<div id="qafarIntro" hidden aria-label="مقدمة قفار" role="dialog" aria-modal="true">
+ <div id="qafarSplash" class="qafar-splash">
+  <div class="qafar-emblem"><img src="./assets/qafar-logo.png" alt="قفار | QAFAR" decoding="async"><i aria-hidden="true"></i></div>
+  <span class="qafar-strap">OPEN WORLD <b></b> عالم مفتوح</span>
+ </div>
+ <video id="qafarFilm" playsinline muted preload="none" hidden aria-label="فيلم قفار"></video>
+ <div id="qafarFilmControls" hidden class="qafar-film-controls">
+  <div class="qafar-film-caption"><img src="./assets/qafar-logo.png" alt="قفار | QAFAR"><span>عالم مفتوح</span></div>
+  <progress id="qafarIntroProgress" max="30" value="0" aria-label="تقدم الفيلم"></progress>
+ </div>
+ <button id="qafarSkip" type="button" aria-label="تخطي المقدمة"><span>تخطي</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 11 7L5 19V5Zm14 0v14"/></svg></button>
+</div>
 <script>
-if('serviceWorker' in navigator&&window.isSecureContext&&navigator.onLine)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+if('serviceWorker'in navigator && isSecureContext && navigator.onLine) navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 const world=document.createElement('iframe');
 world.title=document.title;
 world.allow='fullscreen; autoplay; clipboard-write';
 const source=new URL('./world.html'+location.search+location.hash,location.href);
-source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14','snowplay15','snowzones16','snowhud17','sharedwx18','climate15','airport33','garage19','hilux20','icons21','airport22','airport22b','roadlabels23','flight24','passenger25','bridge26','cabin27','lobby28','snow-reply29','sahl30','yusuf29'].filter(Boolean).join('-'));
+source.searchParams.delete('intro');
+source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14','snowplay15','snowzones16','snowhud17','sharedwx18','climate15','airport33','garage19','hilux20','icons21','airport22','airport22b','roadlabels23','flight24','passenger25','bridge26','cabin27','lobby28','snow-reply29','sahl30','yusuf29','qafar1'].filter(Boolean).join('-'));
 world.src=source.href;
-document.body.append(world);
-// Fill the actual visible viewport during Safari toolbar/orientation
-// transitions. Do not subtract the safe area from the rendered world;
-// the controls themselves use safe-area spacing.
+let mounted=false;
+function mountWorld(){if(mounted)return;mounted=true;document.body.append(world);syncViewport()}
 function viewportLayout(w,h,coarse){
  const rotate=coarse&&h>w;
  return {width:rotate?h:w,height:rotate?w:h,transform:rotate?'translateX('+w+'px) rotate(90deg)':'none'};
@@ -42,11 +53,55 @@ function scheduleViewport(){cancelAnimationFrame(viewportFrame);viewportFrame=re
 addEventListener('resize',scheduleViewport,{passive:true});
 addEventListener('orientationchange',scheduleViewport,{passive:true});
 window.visualViewport?.addEventListener('resize',scheduleViewport,{passive:true});
-syncViewport();
-
 const invite=new URL(location.href);
-if(invite.searchParams.has('room')){
- invite.searchParams.delete('room');
- history.replaceState(null,'',invite);
+const forceIntro=invite.searchParams.get('intro')==='1';
+if(invite.searchParams.has('room')||invite.searchParams.has('intro')){
+ invite.searchParams.delete('room');invite.searchParams.delete('intro');history.replaceState(null,'',invite);
 }
+const intro=document.getElementById('qafarIntro'),splash=document.getElementById('qafarSplash'),film=document.getElementById('qafarFilm'),filmControls=document.getElementById('qafarFilmControls'),skip=document.getElementById('qafarSkip'),progress=document.getElementById('qafarIntroProgress');
+let introRun=0,active=false,timeout=0,hardLimit=0;
+const introKey='qafar-intro-seen-v1';
+const offline=source.searchParams.get('offline')==='1'||navigator.onLine===false;
+function clearIntroTimers(){clearTimeout(timeout);clearTimeout(hardLimit);timeout=hardLimit=0}
+function finishIntro(){
+ if(!active)return;
+ active=false;introRun++;clearIntroTimers();
+ film.onplaying=film.onended=film.onerror=film.ontimeupdate=film.onstalled=null;
+ film.pause();film.removeAttribute('src');film.removeAttribute('poster');film.load();
+ intro.hidden=true;splash.hidden=false;film.hidden=true;filmControls.hidden=true;progress.value=0;
+ mountWorld();world.inert=false;world.removeAttribute('aria-hidden');world.focus({preventScroll:true});
+}
+function startIntro(){
+ if(active||offline){mountWorld();return}
+ active=true;const token=++introRun;
+ try{sessionStorage.setItem(introKey,'1')}catch{}
+ intro.hidden=false;splash.hidden=false;film.hidden=true;filmControls.hidden=true;
+ if(mounted){world.inert=true;world.setAttribute('aria-hidden','true')}
+ skip.focus({preventScroll:true});
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishIntro();return}
+ timeout=setTimeout(()=>{
+  if(!active||token!==introRun)return;
+  film.muted=true;film.defaultMuted=true;film.playsInline=true;film.hidden=false;
+  film.poster='./assets/qafar-intro-poster.jpg';
+  film.src='./assets/qafar-intro.mp4?v=qafar1';
+  film.onplaying=()=>{
+   if(!active||token!==introRun)return;
+   clearTimeout(timeout);splash.hidden=true;film.hidden=false;filmControls.hidden=false;
+  };
+  film.ontimeupdate=()=>{progress.max=Math.min(30,Number.isFinite(film.duration)?film.duration:30);progress.value=Math.min(progress.max,film.currentTime);if(film.currentTime>=30.1)finishIntro()};
+  film.onended=film.onerror=()=>{if(token===introRun)finishIntro()};
+  film.onstalled=()=>{if(token===introRun&&film.readyState<2){clearTimeout(timeout);timeout=setTimeout(()=>{if(token===introRun)finishIntro()},2500)}};
+  // Autoplay may be blocked; a failed or absent movie never holds the lobby.
+  timeout=setTimeout(()=>{if(token===introRun)finishIntro()},4500);
+  const p=film.play();if(p?.catch)p.catch(()=>{if(token===introRun)finishIntro()});
+ },2300);
+ hardLimit=setTimeout(()=>{if(token===introRun)finishIntro()},38000);
+}
+skip.addEventListener('click',finishIntro);
+addEventListener('keydown',e=>{if(active&&(e.key==='Escape'||e.key===' '&&e.target===skip)){e.preventDefault();finishIntro()}});
+addEventListener('message',e=>{if(e.origin===location.origin&&e.source===world.contentWindow&&e.data?.type==='qafar:replay-intro')startIntro()});
+let seen=false;try{seen=sessionStorage.getItem(introKey)==='1'}catch{seen=true}
+if(!offline&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&(!seen||forceIntro))startIntro();else mountWorld();
 </script>
+</body>
+</html>

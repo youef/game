@@ -59,9 +59,9 @@ function create(host,notify){
   const reflection=textureCanvas(128,512,(c,w,h)=>{const grad=c.createLinearGradient(0,0,w,0);grad.addColorStop(0,'rgba(201,221,245,0)');grad.addColorStop(.5,'rgba(201,221,245,.16)');grad.addColorStop(1,'rgba(201,221,245,0)');c.fillStyle=grad;c.fillRect(0,0,w,h);c.globalCompositeOperation='destination-in';const edge=c.createLinearGradient(0,0,0,h);edge.addColorStop(0,'rgba(0,0,0,0)');edge.addColorStop(.23,'rgba(0,0,0,1)');edge.addColorStop(.77,'rgba(0,0,0,1)');edge.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=edge;c.fillRect(0,0,w,h)});
   const reflMat=new T.MeshBasicMaterial({map:reflection,transparent:true,depthWrite:false,opacity:.7});for(const x of [-3.2,3.2]){const p=mesh(new T.PlaneGeometry(1.35,9.4),reflMat,x,-.018,0);p.rotation.x=-Math.PI/2}
   const tireMat=mat(0x090b0e,.02,.94),rimMat=mat(0x818d98,.72,.36),cabinet=mat(0x782e25,.28,.53),shutter=mat(0x39434c,.55,.56);
-  const signage=(title,sub,code)=>textureCanvas(512,128,(c,w,h)=>{c.fillStyle='#111b23';c.fillRect(0,0,w,h);c.fillStyle='#ba8b4c';c.fillRect(12,14,5,100);c.fillStyle='#edf1f4';c.font='bold 31px sans-serif';c.fillText(title,32,48);c.fillStyle='#afbac3';c.font='19px sans-serif';c.fillText(sub,33,82);c.fillStyle='#d5a55e';c.font='bold 24px monospace';c.textAlign='right';c.fillText(code,w-22,110)});
-  const signMat=new T.MeshBasicMaterial({map:signage('DESERT FRONTIER','MOTOR STUDIO','BAY 01')});
-  const panelMat=new T.MeshBasicMaterial({map:signage('WORKSHOP','VEHICLE SERVICE','DF / 01')});
+  const signage=(title,sub,code)=>textureCanvas(512,128,(c,w,h)=>{c.fillStyle='#111b23';c.fillRect(0,0,w,h);c.fillStyle='#ff6900';c.fillRect(12,14,5,100);c.fillStyle='#edf1f4';c.font='bold 31px sans-serif';c.fillText(title,32,48);c.fillStyle='#afbac3';c.font='19px sans-serif';c.fillText(sub,33,82);c.fillStyle='#ffb45b';c.font='bold 24px monospace';c.textAlign='right';c.fillText(code,w-22,110)});
+  const signMat=new T.MeshBasicMaterial({map:signage('QAFAR','MOTOR STUDIO','BAY 01')});
+  const panelMat=new T.MeshBasicMaterial({map:signage('WORKSHOP','VEHICLE SERVICE','QF / 01')});
   // Deep architectural bays, shadow recesses, brushed ribs, glazed mezzanine
   // and warm red steel beams. Repeated walls are symmetric to support orbit.
   for(let i=0;i<4;i++){

@@ -38,7 +38,7 @@
   spark:'M12 2l2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z'
  };
  const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
- const mark=`<svg class="df-mark" viewBox="0 0 64 62" aria-hidden="true"><path fill="#ffc153" stroke="none" d="M32 0 61 48 33 61 3 48l12-20 5 8-5 9 17 8 17-8-17-29-6 10 9 15-10-4-9-15 5-8 2 4z"/><path fill="white" stroke="none" d="m32 23 12 21-9-4-7-11z"/></svg>`;
+ const mark=`<img class="df-mark" src="./assets/qafar-logo.png" alt="قفار | QAFAR" width="1006" height="545" draggable="false">`;
  let ui=null;
  window.bootFrontier=function(startWorld){
   if(ui)return;
@@ -254,9 +254,9 @@
     ['island',t('جزيرة الديناصورات','DINOSAUR ISLAND'),t('طبيعة ومغامرات برية','Wildlife & adventure')]
    ];
    shell.innerHTML=`<div class="df-backdrop"></div>
-    <header class="df-top"><div class="df-logo">${mark}<div><strong>${t('مغامرة البر','Desert Frontier')}</strong><small dir="ltr">DESERT FRONTIER <i></i> OPEN WORLD</small></div></div>
+    <header class="df-top"><div class="df-logo">${mark}<div class="qafar-brand-copy"><small dir="ltr">QAFAR <i></i> OPEN WORLD</small></div></div>
      <div class="df-top-tag"><i></i>${t('عالم مفتوح · استكشف بطريقتك','OPEN WORLD · YOUR ADVENTURE')}</div>
-     <div class="df-tools"><button id="flTheme" type="button"></button><button id="flLang" type="button" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button id="flGear" type="button" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button><button type="button" id="flOffline" title="${t('اللعب بدون إنترنت','Offline play')}" aria-label="${t('اللعب بدون إنترنت','Offline play')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>${t('بدون إنترنت','Offline')}</span></button><button type="button" id="flGarage" title="${t('كراج السيارات','Vehicle Garage')}" aria-label="${t('كراج السيارات','Vehicle Garage')}">${icon('garage')}<span>${t('كراج السيارات','Vehicle Garage')}</span></button></div></header>
+     <div class="df-tools"><button id="flTheme" type="button"></button><button id="flLang" type="button" aria-label="${t('English','العربية')}">${t('EN','ع')}</button><button type="button" id="flOffline" title="${t('اللعب بدون إنترنت','Offline play')}" aria-label="${t('اللعب بدون إنترنت','Offline play')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span>${t('بدون إنترنت','Offline')}</span></button><button id="flGear" type="button" aria-label="${t('الإعدادات','Settings')}">${icon('settings')}<span>${t('الإعدادات','Settings')}</span></button><button type="button" id="flGarage" title="${t('كراج السيارات','Vehicle Garage')}" aria-label="${t('كراج السيارات','Vehicle Garage')}">${icon('garage')}<span>${t('كراج السيارات','Vehicle Garage')}</span></button></div></header>
     <section id="flModel" class="df-model" aria-label="${t('معاينة الشخصية','Explorer preview')}"><div class="df-platform" aria-hidden="true"></div><div id="flPortrait" role="img"></div><div id="flStudioFallback" hidden>${t('معاينة ثابتة · خيارات التخصيص فعّالة','Artwork only · customization remains available')}</div></section>
     <div class="df-preview-info"><span id="flPreviewState" aria-live="polite">${t('صورة الشخصية','ARTWORK')}</span><b id="flPreviewName"></b><small id="flPreviewHint"></small></div>
     <div class="df-inspect df-cycle-nav" role="group" aria-label="${t('تبديل الشخصية','Switch explorer')}">
@@ -406,7 +406,7 @@
      `<p class="df-account-hint">${t('اسم الحساب مرتبط بتسجيل الدخول. استخدم زر الحساب لتسجيل الدخول أو إدارة حسابك.','Your account name comes from sign-in. Use the account button to sign in or manage your account.')}</p><button id="dfManageAccount" type="button">${icon('person')}${t('إدارة الحساب','Manage account')}</button>`+
      choices('lang',t('اللغة','Language'),[['ar','العربية'],['en','English']])+
      choices('theme',t('خلفية البداية','Lobby backdrop'),[['dunes',t('الغروب','Sunset')],['moon',t('الليل','Night')]])+
-     toggle('motion',t('حركة الواجهة','Menu animation'));
+     toggle('motion',t('حركة الواجهة','Menu animation'))+(!game&&parent!==window&&!window.QafarOffline?.active?`<button id="dfReplayIntro" type="button">${icon('play')}${t('إعادة عرض المقدمة','Replay introduction')}</button>`:'');
    }else if(panel==='graphics'){
     const perf=game?.quality()?.getStats?.(),tier=perf?({low:t('سلسة','Low'),auto:t('متوازنة','Balanced'),medium:t('متوسطة','Medium'),high:t('عالية','High'),ultra:t('فائقة','Ultra')})[perf.effective]:null;
     const snapshot=perf&&Number.isFinite(perf.fps)?row(t('آخر قياس أثناء اللعب','Last in-game measurement'),'<span dir="ltr">'+perf.fps+' / '+perf.targetFPS+' FPS</span>'):'';
@@ -435,6 +435,7 @@
     <footer><span id="dfError" role="alert"></span><button id="dfSave" class="df-gold">${icon('check')}${t('حفظ الإعدادات','Save settings')}</button></footer>`;
    q('dfClose').onclick=close;q('dfSave').onclick=save;
    if(q('dfManageAccount'))q('dfManageAccount').onclick=()=>q('flAccount').onclick?.();
+   if(q('dfReplayIntro'))q('dfReplayIntro').onclick=()=>{close();parent.postMessage({type:'qafar:replay-intro'},location.origin)};
    if(q('dfNick')){q('dfNick').readOnly=true;q('dfNick').setAttribute('aria-label',t('اسم اللاعب','Player name'));q('dfNick').value=draft.name;q('dfNick').oninput=e=>draft.name=e.target.value}
    if(q('dfCode')){
     q('dfCode').setAttribute('aria-label',t('رمز الغرفة','Room code'));
@@ -500,7 +501,7 @@
  window.frontierLoad=pct=>{
   const l=document.getElementById('load');if(!l)return;
   if(!l.querySelector('progress')){
-   l.innerHTML=`<div class="df-loading"><div class="df-loading-eyebrow">${icon('globe')}${t('عالم مفتوح','OPEN WORLD')}</div>${mark}<h1>${t('مغامرة البر','Desert Frontier')}</h1><div class="df-progress" role="status"><span></span><b dir="ltr"></b></div><progress aria-label="${t('تقدم تحميل اللعبة','Game loading progress')}" max="100" value="0"></progress><p class="df-load-tip">${t('استكشف المطار والساحل والجزيرة بعد الدخول.','Explore the airport, coast and island after entry.')}</p></div>`;
+   l.innerHTML=`<div class="df-loading"><div class="df-loading-eyebrow">${icon('globe')}${t('عالم مفتوح','OPEN WORLD')}</div>${mark}<h1>قفار | QAFAR</h1><div class="df-progress" role="status"><span></span><b dir="ltr"></b></div><progress aria-label="${t('تقدم تحميل اللعبة','Game loading progress')}" max="100" value="0"></progress><p class="df-load-tip">${t('استكشف المطار والساحل والجزيرة بعد الدخول.','Explore the airport, coast and island after entry.')}</p></div>`;
   }
   l.querySelector('.df-progress span').textContent=pct<90?t('تحميل العالم','Loading world'):t('تجهيز الشخصية والطرق','Preparing explorer and roads');
   l.querySelector('.df-progress b').textContent=pct+'%';l.querySelector('progress').value=pct;
