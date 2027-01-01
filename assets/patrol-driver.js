@@ -76,14 +76,32 @@ let elapsed=1;
 function tick(T,units,player,dt){
  elapsed+=dt;
  if(elapsed>.28){
-  elapsed=0;const eligible=units.filter(v=>v.g?.visible&&v.g.parent&&!v.remoteBusy&&!v.sunk&&Math.hypot(v.x-player.x,v.z-player.z)<85).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z)).slice(0,limit);
+  elapsed=0;const eligible=units.filter(v=>!v.patrolOfficerOut&&v.g?.visible&&v.g.parent&&!v.remoteBusy&&!v.sunk&&Math.hypot(v.x-player.x,v.z-player.z)<85).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z)).slice(0,limit);
   const wanted=new Set(eligible);
-  for(const v of units){v.patrolDriverWanted=wanted.has(v);if(v.patrolDriverWanted)attach(T,v);else detach(v)}
+  for(const v of units){if(v.patrolOfficerOut)continue;v.patrolDriverWanted=wanted.has(v);if(v.patrolDriverWanted)attach(T,v);else detach(v)}
  }
- for(const v of units){const s=states.get(v);if(!s)continue;
+ for(const v of units){const s=states.get(v);if(!s||v.patrolOfficerOut)continue;
   const delta=Math.atan2(Math.sin(v.th-s.th),Math.cos(v.th-s.th)),target=clamp(-delta/Math.max(.015,dt)*.27,-.58,.58);
   s.th=v.th;s.turn+=(target-s.turn)*Math.min(1,dt*5);if(Math.abs(s.turn-s.appliedTurn)>.009){pose(T,s,s.turn);s.appliedTurn=s.turn}
  }
 }
-g.FrontierPatrolDriver={tick,attach,detach,pose,state:v=>states.get(v)};
+// Reuse the seated game character rather than creating a second visible person.
+function officerExit(T,v,scene,ground,spot){
+ const s=states.get(v);if(!s||v.patrolOfficerOut)return null;
+ v.patrolOfficerOut=true;v.patrolDriverWanted=false;g.FrontierCrew.grip(s.root,0);
+ scene.add(s.root);s.root.name='QAFAR walking patrol officer';s.root.scale.setScalar(.92);
+ s.root.rotation.set(0,v.th,0);s.root.position.set(spot.x,ground(spot.x,spot.z),spot.z);
+ for(const name in s.bones)s.bones[name].quaternion.copy(s.rest[name]);s.walkTime=0;
+ return s.root;
+}
+function officerWalk(T,v,dt,goal,ground,collide){
+ const s=states.get(v);if(!s||!v.patrolOfficerOut)return Infinity;
+ const o=s.root,dx=goal.x-o.position.x,dz=goal.z-o.position.z,d=Math.hypot(dx,dz);
+ if(d>.12){const step=Math.min(d,dt*2.35),p={x:o.position.x+dx/d*step,z:o.position.z+dz/d*step};collide?.(p,.34,{x:o.position.x,z:o.position.z});const m=Math.hypot(p.x-o.position.x,p.z-o.position.z);o.position.set(p.x,ground(p.x,p.z),p.z);o.rotation.y=Math.atan2(dx,dz);s.walkTime+=m*6;
+ for(const side of ['L','R']){const k=Math.sin(s.walkTime)*(side==='L'?1:-1)*.46;for(const [n,a] of [['Thigh',k],['Shin',-Math.max(k,0)*.75],['Arm',-k*.72],['Forearm',.12]])rotate(T,s.bones[n+'.'+side],s.rest[n+'.'+side],a,0,0)}
+ }else{for(const name in s.bones)s.bones[name].quaternion.copy(s.rest[name])}
+ return Math.hypot(goal.x-o.position.x,goal.z-o.position.z)
+}
+function officerReturn(v){if(!v)return;v.patrolOfficerOut=false;detach(v);v.patrolDriverWanted=false}
+g.FrontierPatrolDriver={tick,attach,detach,pose,officerExit,officerWalk,officerReturn,state:v=>states.get(v)};
 })(typeof window!=='undefined'?window:globalThis);

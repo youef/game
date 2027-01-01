@@ -82,8 +82,15 @@ function lights(T,root,active,time){
  const phase=Math.floor(time*7)%4;
  for(const o of lamps){const blue=o.name.includes('blue');o.material.emissiveIntensity=active&&((phase<2&&blue)||(phase>=2&&!blue))?1.25:.08;}
 }
-function controller({T,roads,cityRoutes=[],pose,pointAt,spawn,clear,player,notify}){
- const units=[];let heat=0,t=0,active=false,decision=0,chosen=null;
+function controller({T,roads,cityRoutes=[],pose,pointAt,spawn,clear,player,notify,custody}){
+ const units=[];let heat=0,t=0,active=false,decision=0,chosen=null;const response=custody&&g.FrontierCityCustody?.create({T,player,notify,...custody});
+ let indicator;
+ function responseUI(state){
+  if(typeof document==='undefined')return;
+  if(!indicator){indicator=document.createElement('div');indicator.setAttribute('role','status');indicator.style.cssText='position:fixed;top:13%;left:50%;transform:translateX(-50%);z-index:45;padding:6px 13px;border:1px solid #da8150;background:#111a22d9;color:#ffcb9b;border-radius:9px;font:bold 12px system-ui;pointer-events:none';document.body.append(indicator)}
+  indicator.hidden=!state.wanted||state.stage==='detention'||!g.frontierPlaying;
+  const en=g.GameI18n?.get?.()==='en';indicator.textContent=state.stage==='surrender'?(en?'IN-GAME CUSTODY':'إيقاف داخل اللعبة'):state.stage==='approach'?(en?'OFFICER APPROACHING':'الضابط يقترب'):(en?'PATROL ALERT':'تنبيه الدورية');
+ }
  function populate(proto){
   if(units.length)return;
   for(const ri of [4,6,5,...cityRoutes]){
@@ -111,6 +118,12 @@ function controller({T,roads,cityRoutes=[],pose,pointAt,spawn,clear,player,notif
    if(d<22&&ahead>=0&&ahead<best){best=ahead;chosen=V}
   }
   }
+  if(response){
+   const candidates=near.filter(v=>!v.sunk&&!v.remoteBusy&&v.g?.visible!==false).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z));
+   const observer=chosen&&candidates.includes(chosen)?chosen:candidates.find(v=>Math.hypot(v.x-player.x,v.z-player.z)<55)||null;const state=response.update(dt,candidates,observer);
+   for(const V of units){const chase=response.unit===V&&state.wanted&&state.stage!=='detention',a=V.ai;if(a){a.v=V.patrolHold?0:chase?21:12;V.siren=chase}lights(T,V.g,chase,t)}
+   responseUI(state);return;
+  }
   const next=heat>=1.2&&!!chosen;
   if(next&&!active)notify('دورية قفار: هدّئ القيادة');
   active=next;
@@ -120,7 +133,7 @@ function controller({T,roads,cityRoutes=[],pose,pointAt,spawn,clear,player,notif
    lights(T,V.g,chase,t);
   }
  }
- return {populate,tick,units,get audioState(){const vehicles=units.filter(v=>v.siren).map(v=>({id:v.worldId,modelId:'corolla',x:v.x,y:v.g.position.y,z:v.z,speed:v.ai?.speed||0,active:true,siren:true}));return {active:vehicles.length>0,vehicles}}};
+ return {populate,tick,units,film:cam=>response?.film(cam),get state(){return response?.state||{stage:active?'chase':'clear',wanted:active}},get locked(){return !!response?.locked},get cinematic(){return ['approach','surrender'].includes(response?.state?.stage)},get audioState(){const vehicles=units.filter(v=>v.siren).map(v=>({id:v.worldId,modelId:'corolla',x:v.x,y:v.g.position.y,z:v.z,speed:v.ai?.speed||0,active:true,siren:true}));return {active:vehicles.length>0,vehicles}}};
 }
 g.FrontierPolice={ID,dress,lights,controller};
 })(typeof window!=='undefined'?window:globalThis);
