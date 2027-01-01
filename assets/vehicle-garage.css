@@ -92,3 +92,17 @@ body #gameMenu.tuning-open{width:min(1180px,calc(100vw - 24px - env(safe-area-in
 #frontierLobby .df-panel.df-garage-panel .vg-head-main h2{display:block!important;font-size:clamp(16px,2.1vw,28px);margin:0}
 /* Keep viewing controls away from the vehicle's wheels and bumper. */
 .vg-studio.vg-browse .vg-camera{left:auto;inset-inline-end:10px;transform:none}
+
+/* Vehicle already selected in Edit: only stage and tuning remain. */
+.vg-studio.vg-edit .vg-rail,.vg-studio.vg-edit .vg-rail-title{display:none!important}
+.vg-studio.vg-edit .vg-view{grid-template-rows:minmax(0,1fr) auto}
+.vg-studio .vg-nav.vg-five-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.vg-studio .vg-nav button[hidden]{display:none!important}
+.vg-stripe-kits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card{display:grid;justify-items:center;align-items:center;gap:4px;padding:6px 4px;background:#203a49;border:1px solid #6d87968f;border-radius:8px;min-width:0;min-height:42px;color:#e6edf3;font-size:10px;line-height:1.2}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card[aria-pressed=true]{border-color:#f4c979;background:#494334;color:#f5d38e}
+.vg-stripe-card svg{width:90%;height:19px;display:block;stroke:inherit;flex:none}
+.vg-stripe-none{display:block;min-height:19px;color:#a8bdc9;font-size:16px}
+.vg-stripe-colors{display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-height:500px) and (orientation:landscape){.vg-studio.vg-edit .vg-view{grid-template-rows:minmax(110px,1fr) auto}.vg-studio .vg-nav.vg-five-tabs button{font-size:8px;gap:1px}.vg-stripe-card svg{height:15px}.vg-stripe-colors .vg-custom{font-size:10px;flex-wrap:wrap}.vg-stripe-colors .vg-color{width:34px;height:24px}}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){.vg-studio.vg-edit .vg-view{grid-template-rows:clamp(220px,43vh,340px) auto}}

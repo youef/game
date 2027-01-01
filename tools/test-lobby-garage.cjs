@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..');global.window=global;require('../assets/vehicle-garage.js');
 const G=FrontierVehicleGarage,mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};
 const world=G.createStorage(storage),lobby=G.createStorage(storage);
-assert.equal(G.catalog().size,10);assert.deepEqual([...G.catalog().keys()].sort(),G.ids.slice().sort());
+assert.equal(G.catalog().size,12);assert.deepEqual([...G.catalog().keys()].sort(),G.ids.slice().sort());
 lobby.save('caprice',{color:'#cf192b',finish:'matte',tint:64,front:10,rear:-8,frontText:'يوسف'});
 assert(world.has('caprice'));assert.equal(world.get('caprice').color,'#cf192b');assert.equal(world.get('caprice').frontText,'يوسف');
 world.save('hilux',{color:'#112233'});assert.equal(lobby.get('hilux').color,'#112233');assert.equal(lobby.get('caprice').rear,-8);
@@ -10,5 +10,5 @@ lobby.reset('caprice');assert.equal(world.get('caprice').color,'');assert.equal(
 const blocked=G.createStorage({getItem(){throw Error('no storage')},setItem(){throw Error('no storage')}});blocked.save('gmc',{color:'#887766'});assert.equal(blocked.persisted,false);
 const read=p=>fs.readFileSync(path.join(root,p),'utf8'),source=read('assets/frontier-lobby.js'),garage=read('assets/vehicle-garage.js'),html=read('world.html');
 assert(source.includes('id="flGarage"'));assert(source.includes("q('flGarage').onclick=openGarage"));assert(source.includes('pregame:true'));assert(source.includes("if(panel==='garage'){home();q('flGarage').focus"));
-assert(garage.includes("if(pregame){preview?.dispose();(api.launch||api.close)?.()}else if(!summon?.(id))"));assert(html.includes('frontier-lobby.js?v=workshop3'));assert(html.includes('vehicle-garage.js?v=workshop3'));
-console.log('PASS 10 lobby vehicle choices, pregame local tuning shared with the world, independent profiles, reset, storage failure handling, before-world garage entry');
+assert(garage.includes("if(pregame){preview?.dispose();(api.launch||api.close)?.()}else if(!summon?.(id))"));assert(html.includes('frontier-lobby.js?v=workshop3'));assert(html.includes('vehicle-garage.js?v=gulfstripe1'));
+console.log('PASS 12 lobby vehicle choices, pregame local tuning shared with the world, independent profiles, reset, storage failure handling, before-world garage entry');

@@ -21,4 +21,4 @@ for(const id of Object.keys(sample)){
  G.apply(T,proto,id,{});assert.equal(body.material,original,id);assert(Math.abs(chassis.rotation.x)<1e-9,id);
  if(id==='hilux'||id==='kodiak'||id==='nissan'){G.apply(T,proto,id,{color:'#ff1122'});const shader={uniforms:{},fragmentShader:'#include <map_fragment>'};body.material.onBeforeCompile(shader);assert(shader.fragmentShader.includes('garagePaint'));assert(shader.uniforms.garageAmount.value===1)}
 }
-console.log('Garage tests passed: 10 profiles, per-model finish/tint, independent height, immutable original materials, wheel rotation, shader mask, reset');
+console.log('Garage tests passed: 12 profiles, per-model finish/tint, independent height, immutable original materials, wheel rotation, shader mask, reset');

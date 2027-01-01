@@ -2,10 +2,11 @@
 (function(g){
 'use strict';
 const ids=['gmc','nissan','corolla','hilux','blazer','corvette','porsche','kodiak','caprice','gulf-pickup','gulf-suv','trail-bike'];
-const key='frontier-vehicle-garage-v1',defaults={color:'',finish:'gloss',tint:0,front:0,rear:0,frontText:'',rearText:'',sideText:''};
+const Stripe=g.FrontierGulfStripes;
+const key='frontier-vehicle-garage-v1',defaults={color:'',finish:'gloss',tint:0,front:0,rear:0,frontText:'',rearText:'',sideText:'',stripeStyle:'',stripeColor:'',stripeAccent:''};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+n)?+n:0));
 const clean=s=>typeof s==='string'?[...s.normalize('NFC').replace(/[^\p{L}\p{N}\p{M} ._!+\-]/gu,'')].slice(0,22).join('').trim():'';
-const sanitize=(p,id)=>{p=p&&typeof p==='object'?p:{};const bike=id==='trail-bike';return {color:typeof p.color==='string'&&/^#[a-f0-9]{6}$/i.test(p.color)?p.color.toLowerCase():'',finish:['gloss','matte','metallic'].includes(p.finish)?p.finish:'gloss',tint:bike?0:Math.round(clamp(p.tint,0,80)),front:bike?0:Math.round(clamp(p.front,-12,15)),rear:bike?0:Math.round(clamp(p.rear,-12,15)),frontText:bike?'':clean(p.frontText),rearText:bike?'':clean(p.rearText),sideText:clean(p.sideText)}};
+const sanitize=(p,id)=>{p=p&&typeof p==='object'?p:{};const bike=id==='trail-bike';return {color:typeof p.color==='string'&&/^#[a-f0-9]{6}$/i.test(p.color)?p.color.toLowerCase():'',finish:['gloss','matte','metallic'].includes(p.finish)?p.finish:'gloss',tint:bike?0:Math.round(clamp(p.tint,0,80)),front:bike?0:Math.round(clamp(p.front,-12,15)),rear:bike?0:Math.round(clamp(p.rear,-12,15)),frontText:bike?'':clean(p.frontText),rearText:bike?'':clean(p.rearText),sideText:clean(p.sideText),...(Stripe?.sanitize(p,id)||{stripeStyle:'',stripeColor:'',stripeAccent:''})}};
 function createStorage(storage){let all={},dirty=false;const state={persisted:true};
  function refresh(){if(dirty)return;try{const raw=JSON.parse(storage.getItem(key)||'{}'),next={};for(const id of Object.keys(raw||{}))if(/^[a-z0-9-]{1,32}$/.test(id)&&!['constructor','prototype','__proto__'].includes(id)&&raw[id])next[id]=sanitize(raw[id],id);all=next}catch{state.persisted=false}}
  function write(){try{storage.setItem(key,JSON.stringify(all));dirty=false;state.persisted=true}catch{dirty=true;state.persisted=false}}
@@ -44,7 +45,8 @@ function section(T,root,id){
  const pivots=root.children.filter(o=>o.userData.frontierWheel);
  if(pivots.length>=4){const children=root.children.filter(o=>!o.userData.frontierWheel);st.chassis=new T.Group();st.chassis.name='Garage cosmetic chassis';root.add(st.chassis);for(const o of children)st.chassis.add(o);const f=pivots.filter(o=>o.userData.frontierWheel.front),r=pivots.filter(o=>!o.userData.frontierWheel.front);st.front=f.reduce((a,o)=>a+o.position.z,0)/f.length;st.rear=r.reduce((a,o)=>a+o.position.z,0)/r.length}
  }
- (st.chassis||root).traverse(o=>{if(!o.isMesh||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];if(mats.some(m=>role(id,m,o)))st.materials.push({o,original:o.material,mats})});
+ const holder=st.chassis||root;root.updateMatrixWorld(true);const inv=holder.matrixWorld.clone().invert();
+ holder.traverse(o=>{if(!o.isMesh||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];if(mats.some(m=>role(id,m,o)))st.materials.push({o,original:o.material,mats,stripeMatrix:inv.clone().multiply(o.matrixWorld)})});
  states.set(root,st);return st;
 }
 function decal(T,holder,st,root,id,text,which){
@@ -77,8 +79,8 @@ function decal(T,holder,st,root,id,text,which){
 
 function apply(T,root,id,raw){
  if(!root||!ids.includes(id))return null;const p=sanitize(raw,id),signature=JSON.stringify(p);const st=states.get(root)||section(T,root,id);if(st.signature===signature)return p;st.signature=signature;
- const appearanceSignature=JSON.stringify([p.color,p.finish,p.tint]);if(st.appearanceSignature!==appearanceSignature){st.appearanceSignature=appearanceSignature;for(const m of st.modified)m.dispose();st.modified=[];
- for(const {o,original,mats} of st.materials){const updated=mats.map(m=>{const kind=role(id,m,o);if(!kind||(kind==='glass'?!p.tint:kind==='atlas-nissan'?!p.color&&!p.tint&&p.finish==='gloss':!p.color&&p.finish==='gloss'))return m;const n=paint(T,m,p,kind);if(!n)return m;st.modified.push(n);return n});o.material=Array.isArray(original)?updated:updated[0]}}
+ const appearanceSignature=JSON.stringify([p.color,p.finish,p.tint,p.stripeStyle,p.stripeColor,p.stripeAccent]);if(st.appearanceSignature!==appearanceSignature){st.appearanceSignature=appearanceSignature;for(const m of st.modified)m.dispose();st.modified=[];
+ for(const {o,original,mats,stripeMatrix} of st.materials){const updated=mats.map(m=>{const kind=role(id,m,o),useStripe=!!p.stripeStyle&&Stripe?.eligible(id,kind,m);if(!kind||(!useStripe&&(kind==='glass'?!p.tint:kind==='atlas-nissan'?!p.color&&!p.tint&&p.finish==='gloss':!p.color&&p.finish==='gloss')))return m;const n=paint(T,m,p,kind);if(!n)return m;if(useStripe)Stripe.attach(T,n,p,id,kind,stripeMatrix);st.modified.push(n);return n});o.material=Array.isArray(original)?updated:updated[0]}}
  const decalSignature=JSON.stringify([p.frontText,p.rearText,p.sideText]);
  const holder=st.chassis||root;
  if(st.chassis){const f=p.front/100,r=p.rear/100,span=st.front-st.rear||2;st.chassis.rotation.x=-Math.atan2(f-r,span);st.chassis.position.y=(r*st.front-f*st.rear)/span}
@@ -88,7 +90,7 @@ function apply(T,root,id,raw){
 const catalog=()=>new Map([
  ['gmc',['جي إم سي',null,'GMC']],['nissan',['نيسان',null,'Nissan']],['corolla',['تويوتا كورولا',null,'Toyota Corolla']],['hilux',['تويوتا هايلكس 2014 غمارتين',null,'Toyota Hilux 2014 Double Cab']],['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer']],['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette']],['porsche',['بورش 911',null,'Porsche 911']],['kodiak',['شيفروليه كودياك',null,'Chevrolet Kodiak']],['caprice',['شيفروليه كابرس 2013',null,'Chevrolet Caprice 2013']],['gulf-pickup',['بيك أب غمارتين – البر',null,'Crew-Cab Desert Pickup']],['gulf-suv',['دفع رباعي – الرحلات',null,'Touring SUV']],['trail-bike',['دراجة جبلية',null,'Mountain bike']]
  ]);
- g.FrontierVehicleGarage={ids,catalog,register:id=>{if(typeof id==='string'&&/^[a-z0-9-]{1,32}$/.test(id)&&!ids.includes(id))ids.push(id)},defaults,sanitize,createStorage,apply,role};
+ g.FrontierVehicleGarage={ids,catalog,register:id=>{if(typeof id==='string'&&/^[a-z0-9-]{1,32}$/.test(id)&&!ids.includes(id))ids.push(id)},defaults,sanitize,createStorage,apply,role,stripes:Stripe};
 })(typeof window!=='undefined'?window:globalThis);
 (function(g){
 'use strict';
@@ -98,7 +100,7 @@ G.render=function(body,api){
  const wrap=document.createElement('section');wrap.className='vg-panel vg-studio';wrap.dir=en?'ltr':'rtl';body.append(wrap);
  const put=(parent,tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;parent.append(x);return x};
  const button=(parent,label,fn,cls='')=>{const b=put(parent,'button',cls,label);b.type='button';b.onclick=fn;return b};
- const glyphs={cube:'M3 7l9-5 9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10',paint:'M12 2c-1 5-7 9-7 13a7 7 0 0 0 14 0c0-4-6-8-7-13z',glass:'M3 5h18l-2 14H5zm4 3h4',susp:'M3 17h18M5 12h14M7 7h10M12 3v4m0 10v4',text:'M5 6h14M12 6v13m-4 0h8',reset:'M3 12a9 9 0 1 1 3 6M3 5v7h7',orbit:'M12 3a9 9 0 1 1-9 9M4 5v6h6'};
+ const glyphs={cube:'M3 7l9-5 9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10',paint:'M12 2c-1 5-7 9-7 13a7 7 0 0 0 14 0c0-4-6-8-7-13z',glass:'M3 5h18l-2 14H5zm4 3h4',susp:'M3 17h18M5 12h14M7 7h10M12 3v4m0 10v4',text:'M5 6h14M12 6v13m-4 0h8',stripe:'M3 18 21 6M3 13 16 4M8 20 21 12',reset:'M3 12a9 9 0 1 1 3 6M3 5v7h7',orbit:'M12 3a9 9 0 1 1-9 9M4 5v6h6'};
  function icon(k){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',glyphs[k]);s.append(p);return s}
  let id=catalog.has(S.car?.modelId)?S.car.modelId:catalog.has(api.selected)?api.selected:'gmc',p=store.get(id),preview=null,active='paint',editing=false;
  const head=put(wrap,'div','vg-header');const heading=put(head,'div','vg-head-main');put(heading,'span','vg-kicker','DESERT FRONTIER • CUSTOM STUDIO');put(heading,'h2','',tr('كراج السيارات','Vehicle Garage'));const topActions=put(head,'div','vg-top-actions');if(api.close){const exit=button(topActions,tr('رجوع','Back'),()=>{preview?.dispose();api.close()},'vg-exit-button');exit.setAttribute('aria-label',tr('إغلاق الكراج','Close garage'))}const badge=put(topActions,'span','vg-header-badge');badge.append(icon('cube'));put(badge,'span','',catalog.size+' '+tr('مركبات','vehicles'));
@@ -118,7 +120,7 @@ G.render=function(body,api){
  for(const [key,[label,,english]] of catalog){const card=button(rail,'',()=>switchCar(key),'vg-car-card');card.dataset.vehicle=key;card.setAttribute('aria-label',tr(label,english));const thumb=put(card,'img','');thumb.src='./assets/showroom/'+key+'.webp?v=hilux20';thumb.alt='';thumb.loading='lazy';thumb.decoding='async';put(card,'span','',tr(label,english));cards.set(key,card)}
  const controlHead=put(controls,'div','vg-control-head');put(controlHead,'strong','',tr('تخصيص المركبة','Customize vehicle'));const saveHint=put(controlHead,'small','',pregame?tr('الحفظ للاستخدام داخل العالم','Save for use in the world'):tr('تعديل المظهر فقط','Cosmetic changes only'));
  const nav=put(controls,'div','vg-nav');nav.setAttribute('role','group');nav.setAttribute('aria-label',tr('أقسام التعديل','Tuning categories'));const tabs=new Map();
- for(const [key,label] of [['paint',tr('الطلاء','Paint')],['glass',tr('الزجاج','Glass')],['susp',tr('الارتفاع','Height')],['text',tr('الكتابة','Decals')]]){const b=button(nav,'',()=>{active=key;renderForm()});b.append(icon(key));put(b,'span','',label);tabs.set(key,b)}
+ for(const [key,label] of [['paint',tr('الطلاء','Paint')],['glass',tr('الزجاج','Glass')],['susp',tr('الارتفاع','Height')],['text',tr('الكتابة','Decals')],['stripe',tr('الخطوط','Stripes')]]){const b=button(nav,'',()=>{active=key;renderForm()});b.append(icon(key));put(b,'span','',label);tabs.set(key,b)}
  const form=put(controls,'div','vg-form');const status=put(controls,'p','vg-status','');status.setAttribute('role','status');
  const actions=put(controls,'div','vg-actions');controls.hidden=true;wrap.classList.add('vg-browse');
  const savedMessage=()=>store.persisted===false?tr('لم يُحفظ بشكل دائم؛ التخزين غير متاح','Storage unavailable; not saved permanently'):pregame?tr('محفوظ · يُطبّق عند الاستدعاء داخل اللعب','Saved · applied on summon in the game'):tr('تم الحفظ للمركبة','Saved for this vehicle');
@@ -129,7 +131,7 @@ G.render=function(body,api){
  function update(){chip.style.background=p.color||'#a9b8c4';summary.textContent=(p.color||tr('لون المصنع','Factory'))+' · '+(p.finish==='matte'?tr('مطفي','Matte'):p.finish==='metallic'?tr('معدني','Metallic'):tr('لامع','Gloss'));preview?.update(p)}
  function slider(parent,label,key,min,max,unit,aria){const l=put(parent,'label','vg-range');const top=put(l,'span','vg-range-label');put(top,'span','',label);const out=put(top,'output','',p[key]+unit);const input=put(l,'input','');input.type='range';input.min=min;input.max=max;input.step=1;input.value=p[key];input.setAttribute('aria-label',aria||label);input.oninput=()=>{p[key]=+input.value;out.textContent=p[key]+unit;update()};return {input,out}}
  function group(label,note){const f=put(form,'fieldset','vg-group');put(f,'legend','',label);if(note)put(f,'small','vg-note',note);return f}
- function renderForm(){form.replaceChildren();if(id==='trail-bike'&&active!=='paint')active='paint';for(const [key,b] of tabs){b.disabled=id==='trail-bike'&&key!=='paint';b.setAttribute('aria-pressed',String(active===key))}
+ function renderForm(){form.replaceChildren();if(id==='trail-bike'&&active!=='paint'||active==='stripe'&&!G.stripes?.supports(id))active='paint';nav.classList.toggle('vg-five-tabs',!!G.stripes?.supports(id));for(const [key,b] of tabs){b.hidden=key==='stripe'&&!G.stripes?.supports(id);b.disabled=id==='trail-bike'&&key!=='paint';b.setAttribute('aria-pressed',String(active===key))}
   if(active==='paint'){
    const paint=group(tr('لون الهيكل','Body paint'),tr('اختر لوناً أو أنشئ لونك الخاص','Choose a preset or your own color'));
    const colors=put(paint,'div','vg-palette'),swatches=[];
@@ -148,6 +150,20 @@ G.render=function(body,api){
    const f=slider(gr,tr('المقدمة','Front'),'front',-12,15,' cm'),r=slider(gr,tr('المؤخرة','Rear'),'rear',-12,15,' cm');
    const presets=put(gr,'div','vg-segments');const set=(a,b)=>{p.front=a;p.rear=b;f.input.value=a;r.input.value=b;f.out.textContent=a+' cm';r.out.textContent=b+' cm';update()};
    button(presets,tr('منخفض','Low'),()=>set(-10,-10));button(presets,tr('قياسي','Stock'),()=>set(0,0));button(presets,tr('مرتفع','Raised'),()=>set(12,12));button(gr,tr('موازنة الارتفاع','Balance ride height'),()=>{const h=Math.round((p.front+p.rear)/2);set(h,h)},'vg-secondary');
+  }else if(active==='stripe'){
+   const gr=group(tr('خطوط البيك أب الخليجية','Gulf pickup stripes'),tr('تصاميم أصلية مستوحاة من طابع الخطوط القديمة والحديثة · على الجانبين','Original period-inspired graphics · applied on both sides'));
+   const cards=put(gr,'div','vg-stripe-kits');const all=G.stripes.kits;
+   const choose=key=>{p.stripeStyle=key;p.stripeColor='';p.stripeAccent='';renderForm();update();preview?.view('side');preview?.zoom(.16);for(const [i,b] of viewButtons.entries())b.setAttribute('aria-pressed',String(i===2))};
+   for(const [key,kit] of [['',null],...Object.entries(all)]){
+    const b=button(cards,'',()=>choose(key),'vg-stripe-card');b.dataset.stripe=key||'none';b.setAttribute('aria-pressed',String(p.stripeStyle===key));
+    if(kit){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 120 30');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',kit.preview);path.setAttribute('fill',kit.color);path.setAttribute('stroke',kit.accent);path.setAttribute('stroke-width','1.4');svg.append(path);b.append(svg)}else put(b,'span','vg-stripe-none','—');
+    put(b,'span','',kit?tr(kit.ar,kit.en):tr('بدون خط','No stripe'));
+   }
+   if(p.stripeStyle){const kit=all[p.stripeStyle],palette=put(gr,'div','vg-stripe-colors');
+    for(const [field,label,fallback] of [['stripeColor',tr('لون الخط','Stripe color'),kit.color],['stripeAccent',tr('لون الحافة','Accent color'),kit.accent]]){
+     const l=put(palette,'label','vg-custom');put(l,'span','',label);const picker=put(l,'input','vg-color');picker.type='color';picker.value=p[field]||fallback;picker.setAttribute('aria-label',label);picker.oninput=()=>{p[field]=picker.value;update()}
+    }
+   }
   }else{
    const gr=group(tr('كتابات الهيكل والزجاج','Body & glass decals'),tr('حتى ٢٢ حرفاً لكل موضع','Up to 22 characters per position'));
    for(const [key,label] of [['frontText',tr('الزجاج الأمامي','Front windshield')],['rearText',tr('الزجاج الخلفي','Rear windshield')],['sideText',tr('جانب الهيكل','Body side')]]){const l=put(gr,'label','vg-letter',label);const input=put(l,'input','');input.type='text';input.maxLength=22;input.value=p[key];input.placeholder=tr('اكتب هنا','Type here');input.oninput=()=>{p[key]=input.value;update()}}
