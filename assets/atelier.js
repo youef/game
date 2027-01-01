@@ -215,12 +215,17 @@
    p.needsUpdate=true;mesh.geometry.computeVertexNormals();
   }
  }
+ function prepareSkinRest(geo){
+  if(!geo?.attributes?.position||!geo.attributes.normal)return;
+  if(!geo.attributes.qafarSkinRest)geo.setAttribute('qafarSkinRest',geo.attributes.position.clone());
+  if(!geo.attributes.qafarSkinRestNormal)geo.setAttribute('qafarSkinRestNormal',geo.attributes.normal.clone());
+ }
  function stubble(mat,amount,anatomy=false){
   if(!mat.userData.beard){
    const strength=mat.userData.beard={value:0};
    mat.onBeforeCompile=shader=>{
     shader.uniforms.beardStrength=strength;
-    shader.vertexShader='varying vec3 skinPoint; varying vec3 skinNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n skinPoint=position; skinNormal=normal;');
+    shader.vertexShader=(anatomy?'attribute vec3 qafarSkinRest; attribute vec3 qafarSkinRestNormal;\n':'')+'varying vec3 skinPoint; varying vec3 skinNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n skinPoint=position; skinNormal=normal;'+(anatomy?'\n if(qafarSkinRest.y<1.35){skinPoint=qafarSkinRest; skinNormal=qafarSkinRestNormal;}':''));
     shader.fragmentShader='varying vec3 skinPoint; varying vec3 skinNormal; uniform float beardStrength;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
      #include <map_fragment>
      vec3 p=skinPoint;
@@ -243,11 +248,11 @@
      float palm=(1.-smoothstep(-.73,-.15,skinNormal.x*sign(p.x)));
      // Five separate existing digits: pinky, ring, middle, index, thumb.
      vec2 f=vec2(p.z,p.y);
-     vec2 q0=(f-vec2(-.010,.711))/vec2(.0052,.0090);
-     vec2 q1=(f-vec2(.014,.685))/vec2(.0059,.0105);
-     vec2 q2=(f-vec2(.049,.674))/vec2(.0062,.0105);
-     vec2 q3=(f-vec2(.092,.691))/vec2(.0060,.0103);
-     vec2 q4=(f-vec2(.109,.746))/vec2(.0050,.0086);
+     vec2 q0=(f-vec2(-.010,.708))/vec2(.0045,.0065);
+     vec2 q1=(f-vec2(.014,.681))/vec2(.0053,.0071);
+     vec2 q2=(f-vec2(.049,.670))/vec2(.0056,.0075);
+     vec2 q3=(f-vec2(.092,.687))/vec2(.0054,.0074);
+     vec2 q4=(f-vec2(.109,.742))/vec2(.0048,.0064);
      float d=min(min(dot(q0,q0),dot(q1,q1)),min(min(dot(q2,q2),dot(q3,q3)),dot(q4,q4)));
      float nd=handZone*outer;
      float nail=nd*(1.-smoothstep(.73,1.00,d));
@@ -294,9 +299,9 @@
      float dryJoint=max(elbowTip,kneeFront*.8);
      float jointTint=max(max(knuckle*.067,kneeFront*.054),elbowTip*.06);
      diffuseColor.rgb*=vec3(1.+.04*jointTint,1.-jointTint,1.-jointTint*.9)*(1.+mottled);
-     diffuseColor.rgb*=1.-.15*digitFold-.18*palmFold-.12*kneeFold-.12*elbowFold-.10*wristFold-.086*nailRim;
+     diffuseColor.rgb*=1.-.15*digitFold-.18*palmFold-.12*kneeFold-.12*elbowFold-.10*wristFold-.032*nailRim;
      // Natural translucent nail tone, not opaque white or painted nails.
-     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.40,1.49)+vec3(.028,.021,.017),nail*.90);
+     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,1.28,1.34)+vec3(.017,.012,.010),nail*.83);
 `:''}
     `).replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
@@ -316,7 +321,7 @@
     `:''}
     `);
    };
-   mat.customProgramCacheKey=()=>anatomy?'frontier-skin-yusuf-anatomy-v2':'frontier-skin-stubble';
+   mat.customProgramCacheKey=()=>anatomy?'frontier-skin-yusuf-anatomy-v3-rest':'frontier-skin-stubble';
    mat.needsUpdate=true;
   }
   mat.userData.beard.value=amount/100;
@@ -399,8 +404,9 @@
   v.iris.material.roughness=profile.id==='yusuf'?.115:.28;v.iris.material.metalness=0;
   if(profile.id==='yusuf'&&'clearcoat' in v.iris.material){v.iris.material.clearcoat=.9;v.iris.material.clearcoatRoughness=.055;}
   eyes(v.iris.material,look.iris);
+  if(profile.id==='yusuf'){for(const mesh of [v.skin,v.legs,v.sleeves])if(mesh?.material===skin)prepareSkinRest(mesh.geometry);}
   stubble(skin,look.stubble,profile.id==='yusuf');
   sculpt(a,look);
  }
- window.FrontierAtelier={prepareCloth,dress,textile,finishFabric,finishSkin,archiveMap};
+ window.FrontierAtelier={prepareSkinRest,prepareCloth,dress,textile,finishFabric,finishSkin,archiveMap};
 })();

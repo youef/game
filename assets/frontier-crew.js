@@ -581,6 +581,7 @@
     material.name='Explorer hair';material.roughness=.84;
    }
    if(key==='iris'&&p.id!=='yusuf')material.color.multiplyScalar(.53);
+   if(p.id==='yusuf'&&['skin','legs','sleeves'].includes(key))window.FrontierAtelier.prepareSkinRest?.(geo);
    design[key]={geo,material,morphNames:mesh.morphTargetDictionary,hands:key==='skin'?window.HeroHandMotion?.prepare(window.THREE,geo,mesh.morphTargetDictionary):null};
   });
   for(const key of ['skin','shirt','shorts','trim','sleeves','legs','crown','iris']){
@@ -795,8 +796,8 @@
    }else pieces[name]=layer;
   });
   if(design.shirt)for(const [i,slot] of [[4,'underTop'],[5,'underBottom'],[6,'taqiyah'],[7,'pack']])options[i]?.forEach((layer,j)=>pieces[slot+j]={...layer,slot});
-  if(yusuf&&design.watch)Object.assign(pieces,wristwatch(look.watch));
-  const signature=files.map((file,i)=>options[i]?file:'').join('/')+':'+look.headwear+':'+(yusuf?look.watch:'');
+  if(yusuf&&design.watch)Object.assign(pieces,wristwatch(look.watch),window.FrontierRing?.design(look.ring,design.skin.geo)||{});
+  const signature=files.map((file,i)=>options[i]?file:'').join('/')+':'+look.headwear+':'+(yusuf?look.watch+':'+look.ring:'');
   if(a.design!==design||a.signature!==signature){
    mount(root,a,design,pieces);a.signature=signature;
   }
@@ -804,7 +805,7 @@
   root.userData.missingItem=!design.shirt||files.some((file,i)=>file&&!options[i]);
   window.FrontierAtelier.dress(a,p,look);
   const v=a.pieces;
-  if(yusuf){for(const key of ['watch','watchDial','ring'])if(v[key])v[key].visible=false;}
+  if(yusuf){for(const key of ['watch','watchDial','ring'])if(v[key])v[key].visible=false;window.FrontierRing?.update(v);}
   a.thobe=look.top==='thobe'&&!!v.top0;
   a.covered=!!v.Shemagh;
   a.headwear=a.covered||!!v.headwear0;
@@ -958,7 +959,7 @@
    w[2]+=(Math.sin(17*u)*.63*tug-w[2])*weight;
   }
  }
- function handPose(root,time,mode='relaxed',hand='both',strength=1){const a=actors.get(root);if(a?.pieces?.ring)a.pieces.ring.visible=root.userData.frontierCharacter!=='yusuf'&&(mode==='relaxed'||mode==='open');return window.HeroHandMotion?.step(a?.pieces?.skin,time,mode,hand,strength)||false;}
+ function handPose(root,time,mode='relaxed',hand='both',strength=1){const a=actors.get(root);if(a?.pieces?.ring)a.pieces.ring.visible=root.userData.frontierCharacter!=='yusuf'&&(mode==='relaxed'||mode==='open');const changed=window.HeroHandMotion?.step(a?.pieces?.skin,time,mode,hand,strength)||false;if(root.userData.frontierCharacter==='yusuf')window.FrontierRing?.update(a?.pieces);return changed;}
  function restGear(root,rest){
   const a=actors.get(root);if(!a||a.rest===rest)return;
   a.rest=rest;equipment(root,{});

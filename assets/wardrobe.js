@@ -20,10 +20,11 @@
   bottom:{shorts:['شورت','Shorts'],cargo:['كارغو','Cargo'],denim:['جينز','Jeans'],sirwal:['سروال سعودي أبيض','White Saudi sirwal','yusuf-sirwal.glb'],qafarjeans:['جينز قفار ستريت','QAFAR Street denim','yusuf-qafar-street-jeans.glb']},
   fabric:{cotton:['قطن','Cotton'],twill:['نسيج قطري','Twill'],wool:['صوف متعرج','Herringbone wool'],check:['مربعات','Plaid'],camo:['تمويه','Camo'],stripe:['مخطط','Stripes']},
   scarf:{off:['بدون','None'],on:['وشاح','Scarf']},
+  ring:{ringnone:['بدون خاتم','No ring'],silverband:['دبلة فضية','Silver wedding band'],goldband:['دبلة ذهبية','Gold wedding band'],silversignet:['خاتم فضي بفص','Silver signet']},
   watch:{factory:['الساعة الأصلية','Original watch'],silverclassic:['كلاسيكية فضية','Silver classic'],blacksport:['رياضية سوداء','Black sport'],brownleather:['جلد بني','Brown leather'],nowatch:['بدون ساعة','No watch']},
   pack:{on:['مع الحقيبة','Backpack on'],off:['بدون حقيبة','Backpack off']}
  };
- const yusufOnly=new Set(['undershirt','sirwal','taqiyah','qafarcap','qafarstreet','saudiunder','qafartee','qafarjeans','factory','silverclassic','blacksport','brownleather','nowatch']);
+ const yusufOnly=new Set(['undershirt','sirwal','taqiyah','qafarcap','qafarstreet','saudiunder','qafartee','qafarjeans','factory','silverclassic','blacksport','brownleather','nowatch','ringnone','silverband','goldband','silversignet']);
  const allowed=(id,value)=>id==='yusuf'||!yusufOnly.has(value);
  function choices(id,key,values=catalog[key]){return Object.fromEntries(Object.entries(values).filter(([k])=>allowed(id,k)))}
  const defaultHair={rakan:'sweep',nawaf:'knot',mazin:'curls',yusuf:'fade'};
@@ -37,7 +38,7 @@
   return {base,hair:custom?'bare':defaultHair[p.id],hairColor:custom?'#181313':'#302018',skin:'',iris:'',
    top:look.top||(look.thobe?'thobe':look.sleeves?'long':'tee'),headwear:look.headwear||'off',
    drape:custom?'daily':'classic',bottom:look.bottom||(custom?'sirwal':look.pants?'cargo':'shorts'),outer:look.vest?'field':'off',
-   fabric:look.fabric||'cotton',watch:custom||p.id==='yusuf'?'factory':'',pack:'on',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
+   fabric:look.fabric||'cotton',watch:custom||p.id==='yusuf'?'factory':'',ring:p.id==='yusuf'?'ringnone':'',pack:'on',scarf:look.scarf&&p.id!=='mazin'?'on':'off',
    shirt:hex(look.shirt),accent:hex(look.accent??p.vest),pants:hex(look.shorts??p.shorts),
    shoes:custom?'#30231d':'#ffffff',neck:hex(p.scarf),jaw:0,nose:0,mouth:0,brow:0,chin:0,stubble:0};
  }
@@ -56,7 +57,7 @@
  // Presets change clothing only. A named snapshot also includes face and hair.
  function changeOutfit(id,raw,key){
   const next=preset(id,key),before=normalize(id,raw);
-  for(const k of ['hair','skin','hairColor','iris','watch',...faceKeys])next[k]=before[k];
+  for(const k of ['hair','skin','hairColor','iris','watch','ring',...faceKeys])next[k]=before[k];
   if(next.top==='thobe')next.drape=before.drape;
   return next;
  }
