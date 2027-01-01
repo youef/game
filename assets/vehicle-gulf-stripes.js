@@ -118,7 +118,7 @@ silverstorm:{number:8,ar:'عاصفة فضية',en:'Silver storm triple blade',co
  L('accent','M763 141 L824 118 L951 124 L824 126 L782 146 Z')
 ]}
 };
-const fit={hilux:{z0:-2.43,z1:2.29,y0:.565,dy:.72,side:.575},'gulf-pickup':{z0:-2.48,z1:2.34,y0:.68,dy:.75,side:.75}};
+const fit={hilux:{z0:-2.43,z1:2.29,y0:.565,dy:.72,side:.575},'gulf-pickup':{z0:-2.48,z1:2.34,y0:.68,dy:.75,side:.75},'gulf-hilux-vigo':{z0:-2.50,z1:2.40,y0:.48,dy:.72,side:.64}};
 const supports=id=>Object.hasOwn(fit,id);
 const hex=s=>typeof s==='string'&&/^#[a-f0-9]{6}$/i.test(s)?s.toLowerCase():'';
 function sanitize(p,id){const style=supports(id)&&typeof p?.stripeStyle==='string'&&Object.hasOwn(kits,p.stripeStyle)?p.stripeStyle:'';return {stripeStyle:style,stripeColor:style?hex(p.stripeColor):'',stripeAccent:style?hex(p.stripeAccent):''}}

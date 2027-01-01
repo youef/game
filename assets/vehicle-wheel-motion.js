@@ -129,5 +129,5 @@ function motion(root,dx,dz,oldHeading,newHeading,dt,steer=null){
  const target=steer===null?(Math.abs(distance)>.008?clamp(Math.atan2(turn*2.4*Math.sign(distance),Math.abs(distance)),-.46,.46):0):steer;
  return step(root,distance,target,dt)
 }
-global.FrontierWheelMotion={prepare,step,motion,rig,createPivot,models:[...Object.keys(MODELS),'gulf-pickup','gulf-suv']};
+global.FrontierWheelMotion={prepare,step,motion,rig,createPivot,models:[...Object.keys(MODELS),'gulf-pickup','gulf-suv','gulf-hilux-vigo']};
 })(typeof window!=='undefined'?window:globalThis);

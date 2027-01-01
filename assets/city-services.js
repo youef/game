@@ -7,6 +7,7 @@ window.createCityServices = function(api) {
     ['nissan',['نيسان',nisP,'Nissan','مركبة برية']],
     ['corolla',['تويوتا كورولا',null,'Toyota Corolla','سيدان']],
     ['hilux',['تويوتا هايلكس 2014 غمارتين',null,'Toyota Hilux 2014 Double Cab','بيك أب']],
+    ['gulf-hilux-vigo',['تويوتا هايلكس فيغو 2009 غمارة',null,'Toyota Hilux Vigo 2009 Single Cab','بيك أب']],
     ['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer','SUV']],
     ['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette','رياضية']],
     ['porsche',['بورش 911',null,'Porsche 911','رياضية']],
@@ -49,6 +50,9 @@ window.createCityServices = function(api) {
     const paint=paints.find(p=>p[0]===paintId);if(!paint)return;
     // Hilux uses a shared texture atlas (including lights/interior); preserve factory finish.
     if(v.modelId==='hilux'||v.g.userData.worldModelId==='hilux'){v.paintId='sand';return}
+    if(v.modelId==='gulf-hilux-vigo'||v.g.userData.worldModelId==='gulf-hilux-vigo'){
+      v.paintId=paintId;v.g.traverse(o=>{if(!o.isMesh||!o.material)return;if(!originalMaterials.has(o))originalMaterials.set(o,o.material);const original=originalMaterials.get(o);const recolor=m=>{if(paintId==='sand'||!/^paint_body(?:\.\d+)?$/.test(m?.name||''))return m;const n=m.clone();n.color.setHex(paint[2]);return n};o.material=Array.isArray(original)?original.map(recolor):recolor(original)});return;
+    }
     v.paintId=paintId;
     const candidates=[];
     v.g.traverse(o=>{
@@ -158,7 +162,7 @@ window.createCityServices = function(api) {
         const picture=document.createElement('div');picture.className='garage-image';
         const img=document.createElement('img');img.src='./assets/showroom/'+id+'.webp?v=hilux20';img.alt=tr(label,english);img.loading='lazy';img.decoding='async';picture.append(img);
         const badge=document.createElement('span');badge.className='garage-status';picture.append(badge);
-        if(id==='hilux'||id==='corolla'){const fresh=document.createElement('span');fresh.className='garage-new';fresh.textContent=tr('جديدة','NEW');picture.append(fresh)}
+        if(id==='hilux'||id==='corolla'||id==='gulf-hilux-vigo'){const fresh=document.createElement('span');fresh.className='garage-new';fresh.textContent=tr('جديدة','NEW');picture.append(fresh)}
         const info=document.createElement('div');info.className='garage-info';
         const name=document.createElement('strong');name.className='garage-name';name.textContent=tr(label,english);
         const sub=document.createElement('small');sub.className='garage-model';sub.dir='ltr';sub.textContent=english;
@@ -170,7 +174,7 @@ window.createCityServices = function(api) {
       body.append(gallery);
       const credit=document.createElement('small');credit.className='garage-credit';credit.textContent=tr('مجسم هايلكس: sebodeweb · CC BY 4.0','Hilux model: sebodeweb · CC BY 4.0');
       const source=document.createElement('a');source.href='https://sketchfab.com/3d-models/toyota-hilux-low-poly-87dc5e8d45724fe6b4b68b1f432976fc';source.target='_blank';source.rel='noopener noreferrer';source.textContent=tr('المصدر','Source');credit.append(source);
-      const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.target='_blank';license.rel='noopener noreferrer';license.textContent=tr('الرخصة','License');credit.append(license);body.append(credit);for(const id of catalog.keys())updateTile(id);
+      const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.target='_blank';license.rel='noopener noreferrer';license.textContent=tr('الرخصة','License');credit.append(license);body.append(credit);const vigoCredit=document.createElement('small');vigoCredit.className='garage-credit';vigoCredit.textContent=tr('هايلكس فيغو 2009: Ayo850850 · CC BY 4.0','2009 Hilux Vigo: Ayo850850 · CC BY 4.0');const vigoSource=document.createElement('a');vigoSource.href='https://sketchfab.com/3d-models/2009-toyota-hilux-vigo-tuned-78f9605c7a5e48d4ac3bbaae94536d02';vigoSource.target='_blank';vigoSource.rel='noopener noreferrer';vigoSource.textContent=tr('المصدر','Source');vigoCredit.append(vigoSource);const vigoLicense=document.createElement('a');vigoLicense.href='https://creativecommons.org/licenses/by/4.0/';vigoLicense.target='_blank';vigoLicense.rel='noopener noreferrer';vigoLicense.textContent=tr('الرخصة','License');vigoCredit.append(vigoLicense);body.append(vigoCredit);for(const id of catalog.keys())updateTile(id);
       return true;
     }else if(tab==='store'){
       title.textContent='متجر الألوان · الرصيد '+saved.credits;

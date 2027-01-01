@@ -6,7 +6,8 @@ const beds=Object.freeze({
  gmc:{rear:-2.70,front:-.30,width:1.32,floor:.92},
  nissan:{rear:-2.26,front:-1.00,width:.84,floor:.735},
  hilux:{rear:-2.39,front:-1.00,width:.87,floor:.66},
- 'gulf-pickup':{rear:-2.39,front:-1.04,width:1.14,floor:.89}
+ 'gulf-pickup':{rear:-2.39,front:-1.04,width:1.14,floor:.89},
+ 'gulf-hilux-vigo':{rear:-2.37,front:-.48,width:.94,floor:.58}
 });
 const stopped=v=>v&&!v.sunk&&!v.remoteBusy&&!v.ai&&Math.hypot(v.vx||0,v.vz||0)<.50&&v.g?.parent&&v.g.visible;
 function create(T,scene,S,vehicles){
