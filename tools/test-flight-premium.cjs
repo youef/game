@@ -43,8 +43,8 @@ function el(tag='div'){const children=[],groups=new Map(),obj={tag,children,data
  Object.defineProperty(obj,'id',{get(){return this._id},set(v){this._id=v;ids.set(v,this)}});
  Object.defineProperty(obj,'innerHTML',{set(s){for(const m of s.matchAll(/id="([^"]+)"/g)){const o=el();o.id=m[1]}},get(){return ''}});return obj}
 const body=el('body'),canvas=el('canvas');canvas.id='cv';global.document={createElement:el,body,getElementById:k=>ids.get(k),addEventListener(){},hidden:false};
-const S={x:-814,y:4.26,z:-565},player=new T.Group(),cam=new T.PerspectiveCamera(58,1.8,.1,3000),wallet={coins:22},msgs=[];
-const flight=A.create({T,scene:new T.Scene(),S,player,cam,ground:(x,z)=>A.surface(x,z),clear(){},msg:t=>msgs.push(t),ready:()=>true,icon:()=>'<svg/>',foodBalance:()=>wallet.coins,buyFood:id=>B.buyShopItem(wallet,id),refreshment:()=>true,weather:()=>({light:.2,snow:.7})});
+const S={x:-814,y:4.26,z:-565},player=new T.Group(),cam=new T.PerspectiveCamera(58,1.8,.1,3000),wallet={coins:22},msgs=[];let photos=0;
+const flight=A.create({T,scene:new T.Scene(),S,player,cam,ground:(x,z)=>A.surface(x,z),clear(){},msg:t=>msgs.push(t),ready:()=>true,icon:()=>'<svg/>',foodBalance:()=>wallet.coins,buyFood:id=>B.buyShopItem(wallet,id),refreshment:()=>true,photo:()=>{assert(!flight.modal,'close drawer before photo');photos++},weather:()=>({light:.2,snow:.7})});
 function tick(ms=50){now+=ms;flight.update(.05);if(flight.active)flight.camera(.05)}
 tick();ids.get('airportBoard').click();S.x=-809;S.z=-569;tick();ids.get('airportBoard').click();S.x=B.gate.doorX-1;S.z=B.gate.doorZ;S.y=7.56;tick();ids.get('airportBoard').click();assert(flight.chooseRole('passenger'));
 tick(10000);assert(spoken.some(q=>q[1].includes('حياكم')));buttons.get('skip').click();tick();assert(flight.filming);assert.equal(flight.interiorView,false);assert(flight.state.taxi);buttons.get('film-skip').click();assert(!flight.filming);
@@ -60,5 +60,6 @@ for(let i=0;i<24;i++)tick(50);assert.equal(flight.interiors.cabin.getObjectByNam
 buttons.get('comfort').click();option('flightCameraGrid',7).click();tick();assert.equal(flight.view,7);assert(!flight.interiorView);assert.equal(flight.plane.getObjectByName('Fuselage with real boarding opening').visible,true);
 buttons.get('comfort').click();option('flightComfortGrid','film').click();assert(flight.filming);tick();assert.equal(flight.interiorView,false);buttons.get('film-skip').click();
 buttons.get('comfort').click();option('flightCameraGrid',6).click();tick();assert(flight.interiorView);assert.equal(flight.plane.getObjectByName('Fuselage with real boarding opening').visible,false);
+buttons.get('comfort').click();option('flightCameraGrid','photo').click();assert.equal(photos,1);assert(!flight.modal);assert(flight.active);
 assert(flight.interiors.experience.weather==='ثلوج');assert(spoken.some(q=>q[0]==='ar-SA'));
 console.log('PASS actual game entry: premium drawer, passenger role camera filtering, film/skip, physical seat controls, live weather, in-game food debit/inventory, speech, and camera transitions');

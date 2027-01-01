@@ -446,6 +446,7 @@
   doc.body.append(comfort);const comfortOptions=[],cameraOptions=[],mealOptions=[];
   function addOption(parent,id,label,icon,action,list){const b=doc.createElement('button');b.type='button';b.className='flight-comfort-option';b.dataset.option=id;b.innerHTML='<span>'+icon+'</span><strong>'+label+'</strong>';b.onclick=action;doc.getElementById(parent).append(b);list?.push([id,b]);return b}
   for(const v of [0,1,4,5,6,9,2,3,7,10,8])addOption('flightCameraGrid',v,Interior?.modes[v]||'كاميرا',v===9?'▣':v===1||v===4||v===5?'◉':v===7||v===10?'✈':'◈',()=>{if(selectView(v))closeComfort()},cameraOptions);
+  if(c.photo)addOption('flightCameraGrid','photo','التقاط صورة للرحلة',c.icon('camera')||'◉',()=>{if(!active||cinematic)return;closeComfort();c.photo()});
   function closeComfort(){comfort.hidden=true;clear()}
   el('flightComfortClose').onclick=closeComfort;
   const preferenceLabels={cockpitMode:['إضاءة القمرة','◉'],cabinMode:['إضاءة المقصورة','✧'],reading:['إضاءة القراءة','☀'],recline:['إمالة المقعد','◤'],tray:['طاولة المقعد','▤'],screen:['اختيار محتوى الشاشة','▣'],voice:['صوت طاقم اللعبة','♪']};
