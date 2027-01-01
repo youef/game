@@ -20,112 +20,14 @@ html:root {
 }
 .field-icon{display:block;width:23px;height:23px;flex:none;pointer-events:none}
 
-/* Lobby. Keep the skyline visible between the free-standing roster and launch card. */
-#frontierLobby .df-backdrop:before{
- background:linear-gradient(180deg,#020b1b94,transparent 26%,transparent 56%,#040e1ad9 104%),
- linear-gradient(90deg,#061328af,transparent 42%,transparent 69%,#0611254a);
-}
-#frontierLobby .df-backdrop:after{
- background:repeating-radial-gradient(ellipse 65% 105% at -8% 100%,transparent 0 17px,#b6d9ed24 18px,transparent 19px 23px);
- mask-image:linear-gradient(53deg,#000,transparent 30%);
-}
-#frontierLobby .df-tools button{
- background:#071628b8!important;border:1px solid var(--line)!important;border-radius:9px!important;
- box-shadow:inset 0 1px #faffff20,0 3px 14px #010a2230!important;
-}
-#frontierLobby #flGear{border-inline-start:2px solid var(--sand)!important}
-#frontierLobby .df-logo small{color:var(--sand);letter-spacing:.24em}
-#frontierLobby .df-roster{
- padding:0;background:none!important;border:0!important;box-shadow:none!important;
- backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:0 3px 12px #030713c7;
-}
-#frontierLobby .df-tag{color:#ffe4a5;font-size:clamp(12px,1vw,17px)}
-.df-tag:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#fff9)}
-.df-tag i{background:repeating-linear-gradient(90deg,var(--accent) 0 4px,transparent 4px 7px)}
-.df-identity{display:flex;align-items:baseline;gap:14px;margin:0 0 clamp(14px,2.8vh,30px)}
-#frontierLobby #flRole{margin:0;color:#fff;font-weight:750}
-#frontierLobby #flHeroName{line-height:1.4;font-size:clamp(36px,min(5vw,9vh),80px);margin:0}
-#frontierLobby #flRoster button{
- border:1px solid #bfd7e470;border-radius:6px;background:linear-gradient(155deg,#192637,#0b1622);
- box-shadow:0 6px 16px #03081552;aspect-ratio:.83;
-}
-#frontierLobby #flRoster button:before{
- background:linear-gradient(135deg,var(--tone),transparent 90%),repeating-linear-gradient(-60deg,#fff2 0 1px,transparent 1px 7px);
- opacity:.45;
-}
-#frontierLobby #flRoster button[aria-pressed=true]{
- border-color:var(--sand);transform:translateY(-5%);box-shadow:0 0 0 2px var(--sand),0 5px 24px #ffc25a49;
-}
-#flRoster button[aria-pressed=true]:before{opacity:.79}
-#flRoster button[aria-pressed=true] b{clip-path:polygon(0 0,100% 0,100% 100%,32% 100%,0 68%);padding:2px 3px 4px 6px}
-#flRoster span{padding:24% 0 6%;background:linear-gradient(transparent,#06101eee 66%);color:white}
-#flRoster [aria-pressed=true] span{color:#ffde91}
-#frontierLobby .df-launch{
- border-radius:11px!important;background:linear-gradient(118deg,#183248c9,#071322ed 78%)!important;
- border:1px solid #d3e5ff42!important;box-shadow:inset 0 2px #f7cb666e,0 12px 32px #01091c66!important;
- gap:clamp(6px,1.25vh,12px);padding:clamp(10px,1.18vw,19px);
-}
-.df-mode{display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse;font-size:clamp(14px,1.25vw,20px);color:#ffe2a0}
-#frontierLobby .df-mode svg{width:34%;height:auto;stroke-width:1.25;stroke:#ffc65b}
-.df-mode circle{fill:#ffc65b;stroke:none}
-#frontierLobby .df-name,#frontierLobby #flServer{border:1px solid var(--line);background:#07132487;border-radius:5px;backdrop-filter:none}
-#frontierLobby .df-name:focus-within{border-color:var(--sand)}
-#frontierLobby #flPlay,#frontierLobby #dfSave,#survivalUI .sv-primary button{
+/* The entry lobby is owned exclusively by frontier-lobby.css. Keep the
+   shared settings/building confirmation styling here; avoid overriding the
+   lobby grid with absolute offsets or decorative sizing. */
+#frontierLobby #dfSave,#survivalUI .sv-primary button{
  background:var(--gold);color:#101d2c;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
  border-radius:4px;box-shadow:inset 0 1px #fff8,inset 0 -3px #8c500c3d;
 }
-#frontierLobby #flPlay{gap:clamp(12px,2vw,32px)}
-#frontierLobby #flPlay:before{display:block;background:repeating-linear-gradient(-58deg,#fff5 0 5px,transparent 5px 10px);mask-image:linear-gradient(90deg,black,transparent 30%)}
-#frontierLobby #flPlay:after{position:absolute;content:"";inset:0 0 auto auto;height:3px;width:35%;background:#fff7}
-.df-platform,.df-platform:before,.df-platform:after{position:absolute;border-radius:50%;pointer-events:none}
-.df-platform{
- bottom:-.2%;height:9%;width:min(84%,38vh);z-index:-1;
- border:1px solid #ffe2a581;box-shadow:0 0 18px #ffba3640,inset 0 0 22px #ffd36830;
- background:radial-gradient(ellipse,#ffc66838 5%,#ffc6680f 65%,transparent);
-}
-.df-platform:before{content:"";inset:-10% -4%;border:2px solid var(--sand);clip-path:polygon(0 0,19% 0,19% 100%,80% 100%,80% 0,100% 0,100% 100%,0 100%)}
-.df-platform:after{content:"";inset:10%;border:1px solid #ffdc874a}
 #frontierLobby.editing .df-platform{display:none}
-#frontierLobby :is(#flStyle,#flInspect,#flOutfit){background:#071629cf;color:#f8fbff;border:1px solid #d7edff61;border-radius:6px;min-height:40px}
-#frontierLobby #flStyle{color:#ffdd8b;border-color:#e4ba6da8}
-#frontierLobby #flInspect[aria-pressed=true]{background:var(--gold);color:#142235}
-#frontierLobby:not(.editing) .df-model{bottom:calc(max(64px,10%) + env(safe-area-inset-bottom,0px))}
-@media(max-height:540px) and (orientation:landscape){
- #frontierLobby .df-inspect #flOutfit{position:absolute;top:calc(100dvh - 60px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:32vw}
- #frontierLobby:not(.editing):has(#flInspect[aria-pressed=true]) .df-model{bottom:calc(54px + env(safe-area-inset-bottom,0px))}
- #frontierLobby{--df-space:clamp(18px,3.4vw,48px);--v:clamp(14px,5vh,29px);--side:clamp(169px,27vw,292px)}
- #frontierLobby:not(.editing) .df-model{bottom:calc(5% + env(safe-area-inset-bottom,0px));top:calc(48px + env(safe-area-inset-top,0px))}
- #frontierLobby :is(#flStyle,#flInspect,#flOutfit){min-height:37px;padding:6px 10px;font-size:12px}
- #frontierLobby #flRoster button{aspect-ratio:.91}
- #frontierLobby #flHeroName{font-size:clamp(28px,9vh,46px)}
- #frontierLobby .df-mode{font-size:13px}
- #frontierLobby .df-launch{padding:9px;gap:5px}
- .df-identity{gap:10px;margin-bottom:12px}
- #frontierLobby #flPlay{min-height:45px}
-}
-@media(max-height:334px) and (orientation:landscape), (max-width:715px) and (orientation:landscape){
- #frontierLobby #flGear span,.df-mode{display:none}
- .df-logo{gap:5px}
- #frontierLobby .df-mark{height:30px}
- .df-logo strong{font-size:15px}.df-logo small{font-size:7px}
- #frontierLobby .df-tools button{padding:0 6px!important;min-width:35px}
- .df-tools{gap:4px}
-}
-@media(max-width:660px) and (orientation:portrait), (max-aspect-ratio:4/5){
- #frontierLobby:not(.editing) .df-model{top:calc(8% + env(safe-area-inset-top,0px));bottom:calc(clamp(247px,32vh,324px) + env(safe-area-inset-bottom,0px))}
- .df-mode{display:none}
- #frontierLobby .df-launch{padding:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));gap:6px}
- #frontierLobby .df-roster{bottom:calc(166px + env(safe-area-inset-bottom,0px))}
- #flRoster{width:min(63%,30vh)}
- #frontierLobby #flRoster button{aspect-ratio:.95}
- .df-identity{margin:0;display:block;flex:1}
- #frontierLobby #flRole{display:block;font-size:12px}
- #frontierLobby #flHeroName{font-size:clamp(26px,8vw,42px)}
- #frontierLobby #flGear{padding:0!important}
- #frontierLobby .df-tools button{padding:0 7px!important}
- #frontierLobby #flServer{padding-inline:6px}
- #frontierLobby #flPlay{min-height:48px}
-}
 
 /* Field instruments. Portrait and HP use the same player selection as the lobby. */
 body #vitals{

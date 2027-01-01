@@ -114,6 +114,7 @@
   };
   function artwork(note=''){
    const img=q('flPortrait'),fallback=q('flStudioFallback');if(img)img.hidden=false;
+   shell.dataset.previewFailed=String(previewBlocked);
    if(fallback)fallback.hidden=!shell.classList.contains('editing')||!!preview;
    setPreviewState(t('صورة الشخصية','ARTWORK'),note||(previewBlocked?t('المعاينة 3D غير متاحة الآن؛ يمكنك التخصيص بالصورة.','3D is unavailable; customize using artwork instead.'):t('اعرض النموذج ثلاثي الأبعاد أو اختر شخصية أخرى.','Open the 3D view or choose another explorer.')));
   }
@@ -159,7 +160,7 @@
     renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!window.frontierMobile,powerPreference:'low-power'});
     scene=new T.Scene();actor=F.rig();cam=new T.PerspectiveCamera(22,1,.1,14);
    }catch{renderer?.dispose?.();renderer?.forceContextLoss?.();unavailable();return}
-   previewBlocked=false;
+   previewBlocked=false;shell.dataset.previewFailed='false';
    const sun=new T.DirectionalLight(0xffefd7,2.1),rim=new T.DirectionalLight(0xcfeaff,2.4);
    sun.position.set(-2,3,3);rim.position.set(2,2,-3);
    scene.add(actor,sun,rim,new T.HemisphereLight(0xe8f5ff,0xb49681,1.05));
