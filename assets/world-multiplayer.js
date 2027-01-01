@@ -19,7 +19,7 @@ window.createWorldMultiplayer=function(){
   }
   if(!/^(public-[123]|private-[A-Z0-9]{6})$/.test(room))room='public-1';
   let game=null,client=null,channel=null,generation=0,connection='جارٍ الاتصال',count=1;
-  let lastSend=0,lastTick=0,lastStatus=0,closed=false,ride=null;
+  let lastSend=0,lastTick=0,lastStatus=0,closed=false,ride=null,connectionTimer=null;
   const peers=new Map();
   const toggle=document.createElement('button'),panel=document.createElement('section');
   toggle.type='button';toggle.className='world-room-toggle';toggle.textContent='🌐 غرف اللعب';toggle.setAttribute('aria-hidden','true');
@@ -30,18 +30,20 @@ window.createWorldMultiplayer=function(){
 
   const element=(tag,txt)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;return e};
   const roomLabel=r=>r.startsWith('public-')?'السيرفر '+r.slice(7):'غرفة '+r.slice(8);
+  function statusText(){return connection+' · '+roomLabel(room)+(connection==='متصل'?' · '+count+' لاعب':'')}
   function draw(){
-    toggle.textContent='🌐 '+roomLabel(room)+' · '+(connection==='متصل'?count:'…');
+    lobby?.sync?.();
+    toggle.textContent='🌐 '+roomLabel(room)+' · '+(connection==='متصل'?count:connection);
     if(panel.hidden)return;
     if(panel.dataset.room===room&&panel.firstChild){
       const status=panel.querySelector('.world-room-status');
-      if(status)status.textContent=connection+' · '+roomLabel(room)+' · '+count+' لاعب';
+      if(status)status.textContent=statusText();
       return;
     }
     panel.dataset.room=room;
     panel.replaceChildren();
     const title=element('h2','غرف اللعب الجماعي');panel.append(title);
-    const status=element('p',connection+' · '+roomLabel(room)+' · '+count+' لاعب');status.className='world-room-status';panel.append(status);
+    const status=element('p',statusText());status.className='world-room-status';status.setAttribute('role','status');panel.append(status);
     const label=element('label','اسمك في اللعبة'),input=element('input');
     input.value=name;input.maxLength=20;input.setAttribute('aria-label','اسم اللاعب');label.append(input);panel.append(label);
     input.readOnly=true;
@@ -71,9 +73,10 @@ window.createWorldMultiplayer=function(){
   function remove(k){const p=peers.get(k);if(p){disposePeer(p);peers.delete(k)}}
   function clear(){strike=null;window.snowPlay?.clearRemote();if(ride)exitRide();for(const k of [...peers.keys()])remove(k);game?.syncVehicles(new Map());game?.syncVessels?.(new Map());count=1}
   function switchRoom(r){
+    if(!/^(public-[123]|private-[A-Z0-9]{6})$/.test(r))return;
     if(room!==r)game?.saveCheckpoint?.();
-    if(room!==r&&window.FrontierLand?.online){write('world-room',r);location.reload();return}
-    if(room===r&&connection==='متصل')return;
+    if(room!==r&&window.FrontierLand?.online){write('world-room',r);++generation;clearTimeout(connectionTimer);connection='جارٍ تبديل الغرفة';draw();location.reload();return}
+    if(room===r&&['متصل','جارٍ الاتصال','لعب فردي','جارٍ تبديل الغرفة'].includes(connection))return;
     room=r;write('world-room',r);connect();game?.roomChanged?.();
   }
   function tagFor(label){
@@ -191,12 +194,14 @@ window.createWorldMultiplayer=function(){
     const driver=peers.get(ride.driver);ride=null;game?.endRide(driver?.root);rideButton.hidden=true;
   }
   async function connect(){
-    if(window.FrontierLand?.solo)return;
+    if(window.FrontierLand?.solo){connection='لعب فردي';draw();return}
+    clearTimeout(connectionTimer);
     const g=++generation,old=channel;channel=null;clear();connection='جارٍ الاتصال';lastSend=0;draw();
+    connectionTimer=setTimeout(()=>{if(g===generation&&connection==='جارٍ الاتصال'){connection='الاتصال منقطع';draw()}},15000);
     if(old&&client){try{await client.removeChannel(old)}catch{}}
     if(g!==generation)return;
     if(closed)return;
-    if(!window.supabase?.createClient){connection='خدمة الاتصال غير متاحة';draw();return}
+    if(!window.supabase?.createClient){clearTimeout(connectionTimer);connection='خدمة الاتصال غير متاحة';draw();return}
     try{
       client??=window.supabase.createClient('https://qyzmlwtvzzgooccqxglq.supabase.co','sb_publishable_Mcev7qFw9oLWgKO7GBT8Kg_nHvaQ3ES');
       const ch=client.channel('youef-world-v2-'+room,{config:{presence:{key:id}}});channel=ch;
@@ -238,11 +243,14 @@ window.createWorldMultiplayer=function(){
       });
       ch.subscribe(async state=>{
         if(g!==generation)return;
-        if(state==='SUBSCRIBED'){connection='متصل';try{await ch.track({id})}catch{}}
-        else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(state)){connection='الاتصال منقطع';clear()}
-        draw();
+        if(state==='SUBSCRIBED'){
+          clearTimeout(connectionTimer);connection='متصل';draw();
+          try{await ch.track({id})}catch{}
+        }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(state)){
+          clearTimeout(connectionTimer);connection='الاتصال منقطع';clear();draw();
+        }
       });
-    }catch{connection='تعذر الاتصال';draw()}
+    }catch{if(g===generation){clearTimeout(connectionTimer);connection='تعذر الاتصال';draw()}}
   }
   function step(now){
     if(!game)return;
@@ -323,7 +331,7 @@ window.createWorldMultiplayer=function(){
     lobby=window.createFrontierLobby({name:()=>name,room:()=>room,connection:()=>connection,
      switchRoom,quality:()=>game?.quality,player:()=>game,play:()=>game?.setLobby(false),pause:()=>game?.setLobby(true),saveName:n=>{name=n.trim().slice(0,20)||defaultName;write('world-player-name',name)}});
   }
-  window.addEventListener('pagehide',()=>{closed=true;++generation;clear();if(channel&&client)client.removeChannel(channel)});
+  window.addEventListener('pagehide',()=>{closed=true;++generation;clearTimeout(connectionTimer);clear();if(channel&&client)client.removeChannel(channel)});
   window.addEventListener('pageshow',e=>{if(e.persisted){closed=false;start()}});
   draw();start();
   function shot(weapon,victim,{x,y,z},beast){

@@ -449,3 +449,8 @@ html:has(#frontierLobby:not([hidden])),body:has(#frontierLobby:not([hidden])){to
 @media(max-width:700px) and (orientation:portrait),(max-aspect-ratio:4/5){
  #frontierLobby:not(.editing){height:100dvh;bottom:auto;overscroll-behavior-y:contain}
 }
+
+/* Live status: the green dot is reserved for a confirmed room. */
+#frontierLobby .df-launch-status[data-connection="pending"] i{background:#efcb84;box-shadow:0 0 10px #efcb8455}
+#frontierLobby .df-launch-status[data-connection="offline"] i{background:#de8787;box-shadow:none}
+#frontierLobby .df-launch-status[data-connection="solo"] i{background:#a8b9c5;box-shadow:none}

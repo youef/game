@@ -21,7 +21,7 @@ function client(id,initial){
  let snapshot=initial,vesselMap=new Map(),carMap=new Map(),carContacts=0,yielded=0,seated=0,models=0,wheelCalls=0;
  const doc={createElement:tag=>new E(tag),head:new E('head'),body:new E('body')},listeners={},win={THREE:T,PrehistoricIsland:I,FrontierShip:SHIP,FrontierWardrobe:{unpack:()=>({})},crypto:{randomUUID:()=>id},supabase:{createClient:()=>bus},createFrontierLobby:()=>({}),addEventListener:(k,f)=>listeners[k]=f};
  win.FrontierWheelMotion={motion:()=>wheelCalls++};
- const ctx={window:win,document:doc,localStorage:{getItem:()=>null,setItem(){}},location:{href:'https://example.test/game/world.html'},history:{replaceState(){}},URL,Math,Date,Number,performance:{now:()=>time},THREE:T,console};
+ const ctx={window:win,document:doc,localStorage:{getItem:()=>null,setItem(){}},location:{href:'https://example.test/game/world.html'},history:{replaceState(){}},URL,Math,Date,Number,performance:{now:()=>time},THREE:T,console,setTimeout,clearTimeout};
  vm.createContext(ctx);vm.runInContext(network,ctx);const mp=win.createWorldMultiplayer(),scene=new T.Scene();
  const game={scene,characters:['ezz'],vehicleIds:['gmc','a321neo'],snapshot:()=>({...snapshot}),vesselModel:k=>{models++;return SHIP.remoteModel(T,k)},validateVessel:(v,x,z,h)=>v.ref===ship.worldId&&SHIP.validWater(ship,x,z,h,env)&&Math.abs(v.y-C.waterLevel(x,z))<1.4,
   vehicle:()=>new T.Group(),avatar:()=>new T.Group(),seatedAvatar:()=>{seated++;return new T.Group()},syncVehicles:m=>carMap=new Map(m),syncVessels:m=>vesselMap=new Map(m),yieldVehicle:()=>yielded++,canRide:()=>true,combat:{car(){carContacts++},reach:()=>false},message(){}};
