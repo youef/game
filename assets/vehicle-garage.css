@@ -160,3 +160,25 @@ body #gameMenu.tuning-open{width:min(1180px,calc(100vw - 24px - env(safe-area-in
 /* In edit mode the header stays over the car on the left, while the independent
    controls remain on the right. The canvas never covers or intercepts them. */
 .vg-studio.vg-stage-ready.vg-edit .vg-controls{position:relative;z-index:2}
+
+/* One car, one live scene, one compact selector. No visible thumbnail rail.
+   Physical chevrons stay left and right in both English and Arabic. */
+.vg-studio.vg-browse .vg-view{grid-template-rows:minmax(0,1fr) auto auto}
+.vg-studio.vg-browse .vg-rail.vg-picker{display:grid;grid-template-columns:clamp(46px,5vw,60px) minmax(0,1fr) clamp(46px,5vw,60px);align-items:center;justify-content:stretch;justify-self:center;width:min(630px,100%);gap:9px;padding:5px 9px;min-height:52px;border:1px solid #7e909f6e;border-radius:13px;background:linear-gradient(140deg,#23343f,#13212c);overflow:visible;direction:ltr!important;box-shadow:0 6px 17px #0004;touch-action:manipulation}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-picker .vg-cycle{display:grid;place-items:center;min-width:46px;min-height:44px;width:100%;height:100%;padding:0;border:1px solid #d4b1789c;border-radius:10px;background:linear-gradient(145deg,#33434e,#182630);color:#ffe0a5;box-shadow:0 2px 7px #0004;touch-action:manipulation}
+.vg-studio .vg-picker .vg-cycle svg{width:26px;height:26px;stroke-width:2.5}
+.vg-picker-info{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;text-align:center}
+.vg-picker-name{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff1d4;font-size:clamp(14px,1.7vw,21px);font-weight:850;line-height:1.25}
+.vg-picker-index{color:#c7d5db;font-size:clamp(11px,1.05vw,14px);font-weight:800;letter-spacing:.045em;font-variant-numeric:tabular-nums;line-height:1.1}
+.vg-studio.vg-browse .vg-hero-over h3{display:none!important}
+.vg-studio.vg-browse .vg-hero-over small{display:block!important;color:#fff1d5;font-size:11px;text-shadow:0 2px 5px #000b}
+.vg-studio.vg-browse .vg-hero-over small a{color:#f6d794;text-decoration:underline}
+.vg-studio.vg-browse .vg-hero-over{max-width:60%}
+.vg-studio .vg-top-actions .vg-launch-button svg,.vg-studio .vg-top-actions .vg-exit-button svg{width:18px;height:18px;flex:none}
+.vg-studio[dir=rtl] .vg-launch-button svg{transform:rotate(180deg)}
+@media(max-height:500px) and (orientation:landscape){.vg-studio.vg-browse .vg-rail.vg-picker{width:min(450px,92%);min-height:44px;gap:5px;padding:3px 5px;grid-template-columns:44px minmax(0,1fr) 44px;border-radius:10px}.vg-studio .vg-picker .vg-cycle{min-width:42px!important;min-height:36px!important;border-radius:8px!important}.vg-studio .vg-picker .vg-cycle svg{width:23px;height:23px}.vg-picker-name{font-size:14px}.vg-picker-index{font-size:10px}.vg-studio.vg-browse .vg-hero-over small{font-size:9px}.vg-studio .vg-top-actions .vg-launch-button svg,.vg-studio .vg-top-actions .vg-exit-button svg{width:14px;height:14px}}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){#frontierLobby .df-garage-body .vg-studio.vg-browse{min-height:100%;height:100%}.vg-studio.vg-browse .vg-layout{height:100%;min-height:0}.vg-studio.vg-browse .vg-view{grid-template-rows:minmax(220px,1fr) auto auto}.vg-studio.vg-browse .vg-rail.vg-picker{width:100%;min-height:53px;grid-template-columns:48px minmax(0,1fr) 48px}.vg-studio.vg-browse .vg-picker-name{font-size:15px}.vg-studio .vg-header h2{white-space:nowrap;font-size:15px!important}.vg-studio .vg-top-actions{gap:3px}.vg-studio .vg-top-actions .vg-launch-button,.vg-studio .vg-top-actions .vg-edit-button,.vg-studio .vg-top-actions .vg-exit-button{min-width:0!important;padding:5px 7px!important}.vg-studio .vg-top-actions .vg-launch-button svg,.vg-studio .vg-top-actions .vg-exit-button svg{width:14px;height:14px}.vg-studio .vg-header-badge{display:none!important}}
+/* The selector already displays the vehicle name; avoid a second name card.
+   Preserve the supplied Vigo model's visible attribution link. */
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse .vg-hero-over h3{display:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse:not([data-selected-vehicle=gulf-hilux-vigo]) .vg-hero-over small{display:none!important}
