@@ -14,7 +14,7 @@ for name in ('index.html','world.html','sw.js','manifest.webmanifest','assets','
 records=[]
 for path in sorted(files,key=lambda x:x.relative_to(root).as_posix()):
  name=path.relative_to(root).as_posix()
- if name in excluded or name.startswith(('assets/offline-manifests/','assets/qafar-truck/')):continue
+ if name in excluded or name.startswith(('assets/offline-manifests/','assets/qafar-truck/','assets/qafar-voices/')):continue
  data=path.read_bytes();git=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
  records.append({'path':name,'bytes':len(data),'gitSha1':git,'sha256':hashlib.sha256(data).hexdigest()})
 # SHA-1 Git object IDs establish the same deterministic version as the public-tree fallback; downloads prefer SHA-256.
