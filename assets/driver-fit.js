@@ -34,7 +34,11 @@ window.measureDriverFit = function(THREE,player,car) {
   player.updateMatrixWorld(true);
   const body=new THREE.Box3();
   player.traverse(o=>{
-    if(!o.isMesh||!o.geometry?.attributes.position)return;
+    if(!o.isMesh||!o.geometry?.attributes.position||!o.visible)return;
+    // Hidden clothing, weapons, backpacks, parachutes and helmet meshes never
+    // constrain the seated body dimensions. Only visible avatar layers count.
+    if(/bag|pack|rank|chute|armor|helmet|vest|webbing|harness|weapon|tool|strap|grip|glove/i.test(o.name))return;
+    let ancestor=o.parent;while(ancestor&&ancestor!==player){if(!ancestor.visible)return;ancestor=ancestor.parent}
     const p=o.geometry.attributes.position;
     for(let i=0;i<p.count;i+=Math.max(1,Math.floor(p.count/2500))){
       if(o.isSkinnedMesh)o.boneTransform(i,v);else v.fromBufferAttribute(p,i);
@@ -43,10 +47,13 @@ window.measureDriverFit = function(THREE,player,car) {
   });
   if(body.isEmpty())return {scale:.7,x:center.x,passengerX:center.x,y:carBox.min.y+size.y*.23,z:roofZ};
   const b=body.getSize(new THREE.Vector3()),bc=body.getCenter(new THREE.Vector3());
-  const floor=carBox.min.y+size.y*.23,ceiling=roofY-Math.max(.10,size.y*.065);
+  const floor=carBox.min.y+size.y*.19,ceiling=roofY-Math.max(.038,size.y*.028);
   const scale=Math.max(.15,Math.min(1,(ceiling-floor)/Math.max(.1,b.y),
-    size.x*.36/Math.max(.1,b.x),size.z*.40/Math.max(.1,b.z))*.94);
-  return {scale,x:center.x+size.x*.19-bc.x*scale,
+    size.x*.44/Math.max(.1,b.x),size.z*.43/Math.max(.1,b.z))*.99);
+  const wheel=window.HeroHandMotion?.wheel(THREE,car),steering=wheel?car.g.worldToLocal(wheel.object.localToWorld(wheel.center.clone())):null;
+  const driverX=steering&&Math.abs(steering.x-center.x)<size.x*.44?steering.x:center.x+size.x*.19;
+  const seatZ=steering?Math.max(carBox.min.z+size.z*.22,Math.min(carBox.max.z-size.z*.22,steering.z-scale*.34)):roofZ+size.z*.035;
+  return {scale,x:driverX-bc.x*scale,
     passengerX:center.x-size.x*.19-bc.x*scale,
-    y:floor-body.min.y*scale,z:roofZ+size.z*.035-bc.z*scale};
+    y:floor-body.min.y*scale,z:seatZ-bc.z*scale};
 };

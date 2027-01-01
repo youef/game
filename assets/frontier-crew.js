@@ -581,7 +581,7 @@
     material.name='Explorer hair';material.roughness=.84;
    }
    if(key==='iris'&&p.id!=='yusuf')material.color.multiplyScalar(.53);
-   design[key]={geo,material,morphNames:mesh.morphTargetDictionary};
+   design[key]={geo,material,morphNames:mesh.morphTargetDictionary,hands:key==='skin'?window.HeroHandMotion?.prepare(window.THREE,geo,mesh.morphTargetDictionary):null};
   });
   for(const key of ['skin','shirt','shorts','trim','sleeves','legs','crown','iris']){
    if(!design[key])throw Error('Missing explorer layer '+key);
@@ -610,11 +610,12 @@
    discard(part);
   }
   a.pieces={};a.grip=0;a.design=design;a.face=null;
-  for(const [key,{geo,material,rigid,slot,dye,morphNames}] of Object.entries({...design,...extras})){
+  for(const [key,{geo,material,rigid,slot,dye,morphNames,hands}] of Object.entries({...design,...extras})){
    const own=!!dye||['helmet','armor','skin','vest','rank','shirt','shorts','trim','trousers','trainers','crown','brows','iris','sash','collar'].includes(key);
    const mat=own?material.clone():material;
    const part=rigid?new T.Mesh(geo,mat):new T.SkinnedMesh(geo,mat);if(morphNames)part.morphTargetDictionary={...morphNames};
    part.name='frontier-'+key;part.userData={ownMaterial:own,slot,dye,textured:!!material.map};
+   if(hands)part.userData.handPrepared=hands;
    part.frustumCulled=false;part.castShadow=true;part.receiveShadow=true;
    if(rigid){
     a.bones[index.Head].add(part);part.position.y=.116;
@@ -803,7 +804,7 @@
   root.userData.missingItem=!design.shirt||files.some((file,i)=>file&&!options[i]);
   window.FrontierAtelier.dress(a,p,look);
   const v=a.pieces;
-  if(yusuf){for(const key of ['watch','watchDial'])if(v[key])v[key].visible=false;}
+  if(yusuf){for(const key of ['watch','watchDial','ring'])if(v[key])v[key].visible=false;}
   a.thobe=look.top==='thobe'&&!!v.top0;
   a.covered=!!v.Shemagh;
   a.headwear=a.covered||!!v.headwear0;
@@ -957,6 +958,7 @@
    w[2]+=(Math.sin(17*u)*.63*tug-w[2])*weight;
   }
  }
+ function handPose(root,time,mode='relaxed',hand='both',strength=1){const a=actors.get(root);if(a?.pieces?.ring)a.pieces.ring.visible=root.userData.frontierCharacter!=='yusuf'&&(mode==='relaxed'||mode==='open');return window.HeroHandMotion?.step(a?.pieces?.skin,time,mode,hand,strength)||false;}
  function restGear(root,rest){
   const a=actors.get(root);if(!a||a.rest===rest)return;
   a.rest=rest;equipment(root,{});
@@ -1073,5 +1075,5 @@
  }
  function preload(id){return prepare(profiles.find(p=>p.id===id)||profiles[0])}
  const prepareScarf=drape=>accessory(drape==='classic'?'shemagh.glb':'shemagh-'+drape+'.glb');
- window.FrontierCrew={prepareScarf,adjustScarf,restGear,profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,clothMotion,expression,naturalExpression,fabric,release,stance};
+ window.FrontierCrew={handPose,prepareScarf,adjustScarf,restGear,profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,clothMotion,expression,naturalExpression,fabric,release,stance};
 })();
