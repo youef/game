@@ -1,20 +1,20 @@
 // Local weather, surface contacts and camera. No extra world render passes.
-window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,indoor,blocked,rainM,hero,sharedWeather,audioBlocked=()=>false}){
+window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,audioSurfaceAt,indoor,blocked,rainM,hero,sharedWeather,audioBlocked=()=>false}){
  const mobile=!!window.frontierMobile,rand=Math.random;
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
- let first=false,audio,noise,master,muted=!!window.frontierPrefs?.muted,level=.58*(window.frontierPrefs?.volume??80)/80;
+ let first=false,audio,noise,master,effectsBus,ducked=false,muted=!!window.frontierPrefs?.muted,level=.58*(window.frontierPrefs?.volume??80)/80;
  const audioActive=()=>!!window.frontierPlaying&&!S.paused&&!document.hidden&&!muted&&level>0&&!audioBlocked();
  const legacyShots=new Set(),legacyEvents={};
  const primed=window.FrontierGameplayAudio?.takeContext();
- const gameAudio=window.FrontierGameplayAudio?.create({audio:()=>audio,master:()=>master,noise:()=>noise,audible:audioActive,random:rand});
- const sharedSound={event:(name,data)=>gameAudio?.event(name,data),inspect:()=>({context:audio?.state||'locked',enabled:audioActive(),level,muted,legacyEvents:{...legacyEvents},...gameAudio?.inspect()}),isAudible:()=>audioActive()&&audio?.state==='running',volume:()=>Math.min(1,level/.725),voiceContext:()=>audio&&master?{audio,master}:null,unlock:()=>unlock()};
+ const gameAudio=window.FrontierGameplayAudio?.create({audio:()=>audio,master:()=>effectsBus||master,noise:()=>noise,audible:audioActive,random:rand});
+ const sharedSound={event:(name,data)=>gameAudio?.event(name,data),inspect:()=>({context:audio?.state||'locked',enabled:audioActive(),level,muted,ducked,legacyEvents:{...legacyEvents},...gameAudio?.inspect()}),isAudible:()=>audioActive()&&audio?.state==='running',volume:()=>Math.min(1,level/.725),voiceContext:()=>audio&&master?{audio,master}:null,unlock:()=>unlock()};
  window.FrontierGameSound=sharedSound;
  function unlock(){
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio||muted)return;
   try{
    if(!master){
-    audio=audio||primed||new Audio();master=audio.createGain();master.gain.value=0;
+    audio=audio||primed||new Audio();master=audio.createGain();master.gain.value=0;effectsBus=audio.createGain();effectsBus.gain.value=1;effectsBus.connect(master);
     const limiter=audio.createDynamicsCompressor?.();
     if(limiter){limiter.threshold.value=-9;limiter.knee.value=12;limiter.ratio.value=6;limiter.attack.value=.004;limiter.release.value=.12;master.connect(limiter);limiter.connect(audio.destination)}else master.connect(audio.destination);
     noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*4),audio.sampleRate);
@@ -34,7 +34,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   const t=audio.currentTime+delay;
   gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+Math.min(.06,length*.09));
   gain.gain.exponentialRampToValueAtTime(.0001,t+length);
-  src.connect(filter);filter.connect(gain);gain.connect(master);legacyShots.add(src);src.onended=()=>{legacyShots.delete(src);src.disconnect();filter.disconnect();gain.disconnect()};src.start(t,rand()*.35);src.stop(t+length);
+  src.connect(filter);filter.connect(gain);gain.connect(effectsBus||master);legacyShots.add(src);src.onended=()=>{legacyShots.delete(src);src.disconnect();filter.disconnect();gain.disconnect()};src.start(t,rand()*.35);src.stop(t+length);
  }
  // Effect voices share the game's audio context, mute switch and pause gain.
  let motor=null,nextPing=0;
@@ -47,7 +47,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
    amp.gain.setValueAtTime(.0001,now);
    amp.gain.exponentialRampToValueAtTime(.045+signal*.038,now+.007);
    amp.gain.exponentialRampToValueAtTime(.0001,now+.089);
-   beep.connect(amp);amp.connect(master);beep.onended=()=>{beep.disconnect();amp.disconnect()};beep.start(now);beep.stop(now+.095);
+   beep.connect(amp);amp.connect(effectsBus||master);beep.onended=()=>{beep.disconnect();amp.disconnect()};beep.start(now);beep.stop(now+.095);
    nextPing=now+1.18-signal*.99;
   }
   if(!plane||muted){
@@ -64,7 +64,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
    gain.gain.value=0;hum.gain.value=.16;prop.type='triangle';
    src.connect(filter);filter.connect(gain);prop.connect(hum);hum.connect(gain);
    const pan=audio.createStereoPanner?.();
-   if(pan){gain.connect(pan);pan.connect(master)}else gain.connect(master);
+   if(pan){gain.connect(pan);pan.connect(effectsBus||master)}else gain.connect(effectsBus||master);
    src.start();prop.start();motor={src,filter,gain,prop,hum,pan,last:now-1,distance:null};
   }
   const dt=now-motor.last;if(dt<.05)return;
@@ -83,7 +83,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(!rainBed&&A.rain>.04){
    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
    src.buffer=noise;src.loop=true;filter.type='lowpass';filter.frequency.value=3300;
-   gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(master);src.start();
+   gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(effectsBus||master);src.start();
    rainBed={src,gain,filter,level:0};
   }
   if(!rainBed)return;
@@ -98,7 +98,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(!windBed&&strength>.035&&!muted){
    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
    src.buffer=noise;src.loop=true;filter.type='bandpass';filter.frequency.value=420;filter.Q.value=.65;
-   gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(master);src.start();windBed={src,filter,gain,last:-Infinity};
+   gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(effectsBus||master);src.start();windBed={src,filter,gain,last:-Infinity};
   }
   if(!windBed)return;
   if(strength<.012||muted){windBed.gain.gain.setTargetAtTime(0,now,.07);const b=windBed;b.src.onended=()=>{b.src.disconnect();b.filter.disconnect();b.gain.disconnect()};b.src.stop(now+.28);windBed=null;return}
@@ -108,10 +108,10 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   windBed.filter.frequency.setTargetAtTime(inside?210:300+280*gust,now,.25);
  }
  const sounds={sand:[970,.24,.46],stone:[2400,.12,.28],road:[1520,.145,.33],wood:[520,.21,.62],water:[3700,.26,.19]};
- function footstep(kind,side=0){
+ function footstep(kind,side=0,audioKind=kind){
   if(audioActive()&&audio?.state==='running')legacyEvents['foot-'+kind]=(legacyEvents['foot-'+kind]||0)+1;
   const material=A.cover>.38&&kind!=='water'&&!indoor()?'snow':kind==='road'&&A.wet>.45?'wet':kind;
-  if(gameAudio?.footstep(material,Math.min(1.4,m.speed/5.2),side<0?-1:1))return;
+  if(gameAudio?.footstep(material,Math.min(1.4,m.speed/5.2),side<0?-1:1,['snow','wet','water'].includes(material)?material:audioKind))return;
   if(A.cover>.38&&kind!=='water'&&!indoor()){
    burst(680,.19,.41,0,'bandpass');burst(3050,.115,.18,.024,'bandpass');return;
   }
@@ -303,7 +303,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(!hit||m.speed<.42||!S.grounded||m.wet||m.slide>.25)return;
   const side=phase?-.115:.115,sn=Math.sin(S.fa),cs=Math.cos(S.fa);
   const x=S.x+sn*.3+cs*side,z=S.z+cs*.3-sn*side;
-  const kind=materialAt(x,z);footstep(kind,side);
+  const kind=materialAt(x,z);footstep(kind,side,audioSurfaceAt?.(x,z)||kind);
   if(!indoor())scatter(kind,x,z,S.fa,m.speed,0);
   if(!indoor()&&(kind==='sand'||A.cover>.32&&kind!=='water'))mark(x,z,S.fa,.145,.298,false);
  }
@@ -378,7 +378,9 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   master.gain.setTargetAtTime(enabled?level:0,audio.currentTime,.025);
   if(!enabled){window.dispatchEvent(new Event('frontier-audio-silenced'));gameAudio?.stopAll();for(const src of legacyShots)try{src.stop(audio.currentTime+.008)}catch{}legacyShots.clear();silenceBeds()}
  }
- function gameplayAudio(state){syncAudio();gameAudio?.update(state)}
+ function updateDuck(){if(!effectsBus||!audio)return;const speaking=!!window.FrontierVoices?.inspect?.().active||!!window.speechSynthesis?.speaking;if(speaking===ducked)return;ducked=speaking;effectsBus.gain.setTargetAtTime(speaking?.47:1,audio.currentTime,speaking?.035:.18)}
+ window.addEventListener('frontier-voice-play',updateDuck);
+ function gameplayAudio(state){syncAudio();updateDuck();gameAudio?.update(state)}
  function applyView(){
   if(eyes()){
    const bob=reduce?0:.019*Math.min(m.speed*.5,1)*Math.sin(m.phase*2);
@@ -420,7 +422,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(!marineBus){
    const bus=audio.createGain(),pan=audio.createStereoPanner?.(),sources=[],nodes=[bus,...(pan?[pan]:[])];
    bus.gain.value=0;
-   if(pan){bus.connect(pan);pan.connect(master)}else bus.connect(master);
+   if(pan){bus.connect(pan);pan.connect(effectsBus||master)}else bus.connect(effectsBus||master);
    function layer(kind,band){
     const src=kind?audio.createOscillator():audio.createBufferSource();
     if(kind)src.type=kind;else{src.buffer=noise;src.loop=true}

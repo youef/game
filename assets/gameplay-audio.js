@@ -14,7 +14,7 @@ const families={gmc:'diesel','qafar-truck':'diesel',nissan:'old4',corolla:'smoot
  const num=(n,d=0)=>Number.isFinite(Number(n))?Number(n):d;
 function create({audio,master,noise,audible,now,random=Math.random}){
  const loops=new Map(),shots=new Set(),latches=new Map();let chosen=null,ownSiren=null,lastTick=-Infinity,lastFrame={},lastCounts={};
- const MAX_SHOTS=16,MAX_TRAFFIC=2;
+ const MAX_SHOTS=16,MAX_TRAFFIC=2;const recorded=root.FrontierRecordedSFX?.create({audio,master,audible,random});
  let pack=null,packState='waiting',packPromise=null,lastStep=0,stepSide=0;
  const index=()=>root.FrontierQafarSfxIndex;
  function ensurePack(){
@@ -47,7 +47,8 @@ function create({audio,master,noise,audible,now,random=Math.random}){
   src.start(t,m.start,m.length);src.stop(t+m.length/speed+.015);return true;
  }
  const variant=type=>{const base='event_'+type;return index()?.samples?.[base]?base:base+'_'+Math.min(2,Math.floor(random()*3))};
- function footstep(kind,pace=.6,side=0){
+ function footstep(kind,pace=.6,side=0,recordedKind=kind){
+  if(recorded?.footstep(recordedKind,pace,side)){lastCounts['foot-'+recordedKind]=(lastCounts['foot-'+recordedKind]||0)+1;return true}
   if(!sampled()||!ready())return false;
   const material=['road','stone','sand','wood','metal','snow','wet','water'].includes(kind)?kind:'sand';
   const name='foot_'+material+'_'+Math.min(3,Math.floor(random()*4));
@@ -81,7 +82,9 @@ function create({audio,master,noise,audible,now,random=Math.random}){
  'alert':[[1200,.13,.06,'lowpass',630]]
  };
  function event(type,details={}){
-  if(!ready()||!events[type])return false;
+  if(!ready())return false;
+  if(recorded?.event(type,details,lastFrame.listener)){lastCounts[type]=(lastCounts[type]||0)+1;return true}
+  if(!events[type])return false;
   const t=time(),cool=type==='action'?.065:type==='impact'?.32:type==='burst'?.7:type==='splash'?.28:.12;
   if(t-(latches.get(type)??-Infinity)<cool)return false;
   const scale=clamp(details.strength??1,.1,1.4),sp=spatial(details.position,details.listener||lastFrame.listener,details.range||55);
@@ -132,7 +135,7 @@ function create({audio,master,noise,audible,now,random=Math.random}){
   let pending=o.sources.length;for(const src of o.sources){src.onended=()=>{if(--pending<=0)disconnect(o.nodes)};try{src.stop(t+(fast?.025:.22))}catch{if(--pending<=0)disconnect(o.nodes)}}
   if(!pending)disconnect(o.nodes);
  }
- function stopAll(){for(const k of [...loops.keys()])stopLoop(k,true);for(const e of [...shots]){try{e.src.stop(time()+.005)}catch{}disconnect(e.nodes);shots.delete(e)}chosen=null;lastFrame={};lastTick=-Infinity;}
+ function stopAll(){recorded?.stopAll();for(const k of [...loops.keys()])stopLoop(k,true);for(const e of [...shots]){try{e.src.stop(time()+.005)}catch{}disconnect(e.nodes);shots.delete(e)}chosen=null;lastFrame={};lastTick=-Infinity;}
  function get(key,kind,profile,modelId){let o=loops.get(key);if(o&&(o.kind!==kind||o.profile!==profile||o.sampled!==sampled()||o.modelId!==modelId)){stopLoop(key);o=null}return o||createLoop(key,kind,profile,modelId)}
  function bus(o,gain,pan){const t=time();o.seen=t;tune(o.bus.gain,gain,t,.08);tune(o.p?.pan,pan,t,.12)}
  function engine(key,v,a,listener,isOwn){
@@ -175,20 +178,20 @@ function create({audio,master,noise,audible,now,random=Math.random}){
  function toggleSiren(v){if(!supported(v))return false;ownSiren=ownSiren===v?null:v;if(!ownSiren)stopLoop('siren-own');return ownSiren===v}
  function update(state={}){
   lastFrame=state;ensurePack();if(!ready()){if(loops.size||shots.size)stopAll();return}
-  const t=time();if(t-lastTick<.06)return;lastTick=t;const used=new Set(),a=state.vehicle,listener=state.listener;
+  const t=time();if(t-lastTick<.06)return;lastTick=t;const used=new Set(),a=state.vehicle,listener=state.listener,recordedResult=recorded?.update(state,!!a&&ownSiren===(a.ref||a))||{};
   if(!a||a.sunk||state.flight||state.aboard){chosen=null;if(ownSiren&&ownSiren!==a?.ref)ownSiren=null}
   else {
    const ref=a.ref||a;
    if(chosen!==ref){chosen=ref;if(ownSiren&&ownSiren!==ref)ownSiren=null}
-   used.add('own');engine('own',a,a,listener,true);
-   if(ownSiren===ref&&supported(ref)){used.add('siren-own');siren('siren-own',a,listener,true)}
+   used.add('own');const ownAudio=recorded&&(recordedResult.drift||a.slip<.12)?{...a,slip:0}:a;engine('own',ownAudio,ownAudio,listener,true);
+   if(ownSiren===ref&&supported(ref)&&!recordedResult.own){used.add('siren-own');siren('siren-own',a,listener,true)}
   }
   const fleet=(state.traffic||[]).filter(v=>Number.isFinite(v.distance)&&v.distance<65&&v.speed>.4).sort((u,v)=>u.distance-v.distance).slice(0,MAX_TRAFFIC);
   if(!state.flight&&!state.aboard)for(const v of fleet){const key='traffic:'+v.id;used.add(key);engine(key,v,v,listener,false)}
   // A future/actual patrol vehicle source can be supplied by the patrol controller.
   // Prefer the closest moving visible patrol vehicle; do not fabricate vehicle or duplicate its traffic voice.
   const patrolCars=Array.isArray(state.patrol?.vehicles)?state.patrol.vehicles.filter(v=>v?.active&&v.siren&&Number.isFinite(v.x)&&Number.isFinite(v.z)).map(v=>({...v,distance:spatial(v,listener,120).d})).filter(v=>v.distance<120).sort((a,b)=>a.distance-b.distance):[];
-  if(!state.flight&&patrolCars.length){const p=patrolCars[0];used.add('siren-patrol-car');siren('siren-patrol-car',p,listener,false);if(p.distance<65){used.add('patrol-car-engine');engine('patrol-car-engine',{...p,modelId:p.modelId||'corolla',road:true},p,listener,false)}}
+  if(!state.flight&&patrolCars.length){const p=patrolCars[0];if(!recordedResult.siren){used.add('siren-patrol-car');siren('siren-patrol-car',p,listener,false)}if(p.distance<65){used.add('patrol-car-engine');engine('patrol-car-engine',{...p,modelId:p.modelId||'corolla',road:true},p,listener,false)}}
   else if(state.patrol?.active&&!state.flight){used.add('siren-base');siren('siren-base',state.patrol,listener,false)}
   if(state.flight){const v=state.flight,o=get('jet','flight',null);if(o){used.add('jet');const thr=clamp(v.throttle,0,1),speed=clamp(v.speed/70,0,1),active=thr>.01||speed>.01;bus(o,active?(v.interior?.43:.79):0,0);
    if(o.sampled){o.layers.duct(.78+thr*.53,230+thr*920,.12+.20*thr);o.layers.air(.83+speed*.28,480+speed*780,.06+.15*speed)}
@@ -199,7 +202,7 @@ function create({audio,master,noise,audible,now,random=Math.random}){
   if(state.swim&&!state.aboard&&!state.flight){const o=get('water','water',null);if(o){used.add('water');bus(o,.7,0);if(o.sampled)o.layers.swim(.82+.12*clamp(state.moveSpeed,0,4),4800,.055+.035*clamp(state.moveSpeed,0,4));else o.layers.swim(0,910+clamp(state.moveSpeed,0,7)*180,.012+.018*clamp(state.moveSpeed,0,4))}}
   for(const k of [...loops.keys()])if(!used.has(k))stopLoop(k);
  }
- function inspect(){return {ready:ready(),packState,clips:index()?Object.keys(index().samples).length:0,loops:[...loops.keys()],voices:shots.size,events:{...lastCounts},siren:!!ownSiren,profile:chosen?.modelId||null}}
+ function inspect(){return {ready:ready(),packState,clips:index()?Object.keys(index().samples).length:0,loops:[...loops.keys()],voices:shots.size,events:{...lastCounts},siren:!!ownSiren,profile:chosen?.modelId||null,recorded:recorded?.inspect()||null}}
  return {update,event,footstep,sampled,stopAll,toggleSiren,sirenOn:v=>ownSiren===v,supported,inspect};
 }
 // The heavy game world may not yet exist when the player touches Play.

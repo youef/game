@@ -133,7 +133,7 @@ function controller({T,roads,cityRoutes=[],pose,pointAt,spawn,clear,player,notif
    lights(T,V.g,chase,t);
   }
  }
- return {populate,tick,units,film:cam=>response?.film(cam),get state(){return response?.state||{stage:active?'chase':'clear',wanted:active}},get locked(){return !!response?.locked},get cinematic(){return ['approach','surrender'].includes(response?.state?.stage)},get audioState(){const vehicles=units.filter(v=>v.siren).map(v=>({id:v.worldId,modelId:'corolla',x:v.x,y:v.g.position.y,z:v.z,speed:v.ai?.speed||0,active:true,siren:true}));return {active:vehicles.length>0,vehicles}}};
+ return {populate,tick,units,film:cam=>response?.film(cam),get state(){return response?.state||{stage:active?'chase':'clear',wanted:active}},get locked(){return !!response?.locked},get cinematic(){return ['approach','surrender'].includes(response?.state?.stage)},get audioState(){const vehicles=units.map(v=>({id:v.worldId,modelId:'corolla',x:v.x,y:v.g.position.y,z:v.z,speed:v.ai?.speed||0,active:true,siren:!!v.siren}));return {active:vehicles.some(v=>v.siren),vehicles}}};
 }
 g.FrontierPolice={ID,dress,lights,controller};
 })(typeof window!=='undefined'?window:globalThis);

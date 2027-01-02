@@ -8,10 +8,12 @@ function create(api){
  const d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const state=()=>({stage,wanted:stage!=='clear',unit:unit?.worldId||null});
  function reset(){
+  if(unit&&officer)g.FrontierGameSound?.event('patrol-door',{position:{x:unit.x,y:unit.g?.position.y,z:unit.z}});
   if(unit){unit.patrolHold=false;g.FrontierPatrolDriver?.officerReturn(unit);unit.siren=false}
   unit=null;officer=null;heat=wait=hold=0;stage='clear';
  }
  function releaseUnit(){
+  if(unit&&officer)g.FrontierGameSound?.event('patrol-door',{position:{x:unit.x,y:unit.g?.position.y,z:unit.z}});
   if(unit){unit.patrolHold=false;g.FrontierPatrolDriver?.officerReturn(unit);unit.siren=false}unit=null;officer=null;wait=hold=0;
  }
  function backToChase(){releaseUnit();stage='chase'}
@@ -26,7 +28,7 @@ function create(api){
   if(stage==='clear'){
    // Only observed in-game drifting can initiate a wanted state.
    heat=Math.min(2,Math.max(0,heat+(disturb&&choice?dt*2:dt*-1.5)));
-   if(heat>=.85&&choice){stage='chase';unit=choice;notify(text('دورية قفار لاحظت التفحيط · توقّف','QAFAR patrol observed drifting · stop safely'));const V=g.FrontierVoices;V?.play('patrol_officer.drift_stop',{profile:V.actorProfile('patrol_officer',choice)})}
+   if(heat>=.85&&choice){stage='chase';unit=choice;const pos={x:choice.x,y:choice.g?.position.y,z:choice.z};g.FrontierGameSound?.event('patrol-dispatch',{position:pos,range:90});g.FrontierGameSound?.event('patrol-stop-request',{position:pos,range:90});notify(text('دورية قفار لاحظت التفحيط · توقّف','QAFAR patrol observed drifting · stop safely'));const V=g.FrontierVoices;V?.play('patrol_officer.drift_stop',{profile:V.actorProfile('patrol_officer',choice)})}
   }
   if(stage==='chase'){
    if(!unit||!candidates.includes(unit)||d(unit,S)>150){releaseUnit();unit=choice||candidates[0]||null}
@@ -45,7 +47,7 @@ function create(api){
    if(!officer){
     const p={x:unit.x+Math.cos(unit.th)*2.65,z:unit.z-Math.sin(unit.th)*2.65};
     collide?.(p,.4,{x:unit.x,z:unit.z});
-    officer=g.FrontierPatrolDriver?.officerExit(T,unit,scene,ground,p);
+    officer=g.FrontierPatrolDriver?.officerExit(T,unit,scene,ground,p);if(officer)g.FrontierGameSound?.event('patrol-door',{position:{x:unit.x,y:unit.g?.position.y,z:unit.z}});
     if(!officer&&wait>9){backToChase();return state()}
    }
    if(officer){
