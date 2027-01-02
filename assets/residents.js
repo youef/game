@@ -107,10 +107,39 @@ window.createResidents=function(pose){
   const average=i=>legs[0][i].clone().add(legs[1][i]).multiplyScalar(.5).toArray();
   return {leftFloor:-offset,rightFloor:-offset,top:(seat.cushion-seat.floor)/scale-offset,leftEdge:.16,rightEdge:.16,curb:false,hip:average(0),knee:average(1),ankle:average(2)};
  }
+ // A seated river guest holds an actual cup and raises it to drink. Solve the right
+ // elbow and wrist on the existing character rig, rather than drawing floating cups.
+ const drinkAssets=new Map();
+ function drinkProp(tea){
+  const key=tea?'tea':'coffee';if(drinkAssets.has(key))return drinkAssets.get(key).clone(true);
+  const group=new T.Group(),r=tea?.037:.041,h=tea?.079:.052;
+  const shell=new T.Mesh(new T.LatheGeometry([[r*.67,0],[r*.68,.008],[r,h]].map(p=>new T.Vector2(...p)),18),tea?new T.MeshPhongMaterial({color:0xe8eee5,transparent:true,opacity:.58,shininess:95,side:T.DoubleSide}):new T.MeshStandardMaterial({color:0xf1e5ca,roughness:.3,side:T.DoubleSide}));group.add(shell);
+  const liq=new T.Mesh(new T.CircleGeometry(r*.85,18).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:tea?0x98521b:0x6c4824,roughness:.35}));liq.position.y=h*.84;group.add(liq);
+  group.name=tea?'Maela_Tea_Glass':'Maela_Coffee_Cup';drinkAssets.set(key,group);return group.clone(true)
+ }
+ function riverDrink(g,u,t){
+  const a=u.actor,arm=a.getObjectByName('Arm.R'),elbow=a.getObjectByName('Forearm.R'),hand=a.getObjectByName('Hand.R'),head=a.getObjectByName('Head');
+  if(!arm||!elbow||!hand||!head)return;
+  const V=T.Vector3,Q=T.Quaternion;const phase=(t+u.riverTea.phase)%9.2;
+  const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+  const sip=smooth((phase-1.1)/1.25)*(1-smooth((phase-3.8)/1.15));
+  a.updateMatrixWorld(true);
+  const local=b=>a.worldToLocal(b.getWorldPosition(new V())),origin=local(arm),rest=local(hand),mouth=local(head).add(new V(-.075,-.075,.14));
+  const target=rest.clone().lerp(mouth,sip),d=target.clone().sub(origin),la=elbow.position.length(),lb=hand.position.length(),len=Math.max(.035,Math.min(la+lb-.008,d.length()));
+  d.normalize();const along=(la*la-lb*lb+len*len)/(2*len),height=Math.sqrt(Math.max(0,la*la-along*along)),hint=new V(-.8,-.65,.1);hint.addScaledVector(d,-hint.dot(d));if(hint.lengthSq()<1e-5)hint.set(0,0,1);hint.normalize();
+  const k=origin.clone().addScaledVector(d,along).addScaledVector(hint,height),end=origin.clone().addScaledVector(d,len);
+  function aim(b,ch,w){b.parent.updateWorldMatrix(true,false);const v=b.parent.worldToLocal(a.localToWorld(w.clone())).sub(b.position).normalize(),cur=ch.position.clone().applyQuaternion(b.quaternion).normalize();b.quaternion.premultiply(new Q().setFromUnitVectors(cur,v));a.updateMatrixWorld(true)}
+  aim(arm,elbow,k);aim(elbow,hand,end);
+  if(!u.riverCup||u.riverCup.parent!==a){u.riverCup=drinkProp(u.riverTea.tea);a.add(u.riverCup)}
+  const wrist=local(hand),direction=wrist.clone().sub(local(elbow)).normalize();
+  u.riverCup.position.copy(wrist).addScaledVector(direction,.038).add(new V(0,.014,.025));
+  // Cup remains upright between sips; a small tilt is tied to the drinking phase.
+  u.riverCup.rotation.set(-.32*sip,0,.08*sip);
+ }
  let lastLoad=-1;
  function release(g){
-  const u=g.userData;if(u.actor){const actor=u.actor;g.remove(actor);F.release(actor)}
-  u.actor=u.rotate=u.motion=null;u.time=undefined;g.visible=false;
+  const u=g.userData;if(u.actor){const actor=u.actor;if(u.riverCup?.parent)u.riverCup.parent.remove(u.riverCup);g.remove(actor);F.release(actor)}
+  u.actor=u.rotate=u.motion=null;u.riverCup=null;u.time=undefined;g.visible=false;
  }
  function animate(g,speed,t,phase,distance,breeze){
   const u=g.userData;
@@ -146,6 +175,7 @@ window.createResidents=function(pose){
     u.rotate('Forearm'+k,.79,0,-.34*sign);
    }
   }
+  if(u.riverTea&&u.sit)riverDrink(g,u,t);
   if(u.flightGesture==='welcome'&&speed<.15&&!u.airlineSeat){u.rotate('Body',.025,0,0);u.rotate('Head',.035*Math.sin(t*1.25),.07*Math.sin(t*.9+phase),0);u.rotate('Arm.L',.12,0,-.12);u.rotate('Forearm.L',.60+.13*Math.sin(t*2.2),0,0)}
   else if(u.flightGesture==='ticket'&&!u.airlineSeat){u.rotate('Arm.L',.31,0,-.16);u.rotate('Forearm.L',1.25,0,0);u.rotate('Head',.045,.08,0)}
   else if(u.flightGesture==='talk'||u.flightGesture==='pilot'){u.rotate('Head',.045*Math.sin(t*1.8+phase),.16*Math.sin(t*.65+phase),0)}

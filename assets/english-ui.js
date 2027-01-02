@@ -2,7 +2,7 @@
 // DOM node so changing language repeatedly never translates a translation.
 (function(){
  const arabicToEnglish={
-  'واحة أهل البر':'Pastoral Oasis','مرعى الإبل والغنم':'Camel & sheep pasture','بئر الواحة':'Oasis well','مجلس الشرق · الواحة':'East majlis · Oasis','مجلس الغرب · الواحة':'West majlis · Oasis','مجلس الوسط · الواحة':'Central majlis · Oasis','مجلس الربيع · الواحة':'Spring majlis · Oasis',
+  'واحة أهل البر':'Pastoral Oasis','معيله':'Maela','جلسات نهر معيله':'Maela riverside majlis','مجلس معيله':'Maela Bedouin majlis','بئر معيله':'Maela well','مجلس الشرق · معيله':'East majlis · Maela','مجلس الغرب · معيله':'West majlis · Maela','مجلس الوسط · معيله':'Central majlis · Maela','مجلس الربيع · معيله':'Spring majlis · Maela','مرعى الإبل والغنم':'Camel & sheep pasture','بئر الواحة':'Oasis well','مجلس الشرق · الواحة':'East majlis · Oasis','مجلس الغرب · الواحة':'West majlis · Oasis','مجلس الوسط · الواحة':'Central majlis · Oasis','مجلس الربيع · الواحة':'Spring majlis · Oasis',
   'جلسات واستلقاء':'Sit and recline','اضغط مطولاً على الانحناء أو J ثم اضغط للتبديل · تحرّك للوقوف':'Hold crouch or press J, tap to switch, move to stand',
   'جلوس':'Sit','تربّع':'Cross legs','جلسة جانبية':'Side sit','استلقاء':'Lie down','تسلّق للأعلى':'Pull up',
   'قفز للجدار المقابل إن وجد · ارجع للإفلات':'Jump to an opposite wall if available · Move back to drop',
