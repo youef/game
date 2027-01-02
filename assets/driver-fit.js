@@ -53,7 +53,7 @@ window.measureDriverFit = function(THREE,player,car) {
     size.x*.44/Math.max(.1,b.x),size.z*.43/Math.max(.1,b.z))*.99);
   const wheel=window.HeroHandMotion?.wheel(THREE,car),steering=wheel?car.g.worldToLocal(wheel.object.localToWorld(wheel.center.clone())):null;
   const driverX=steering&&Math.abs(steering.x-center.x)<size.x*.44?steering.x:center.x+size.x*.19;
-  const seatZ=steering?Math.max(carBox.min.z+size.z*.22,Math.min(carBox.max.z-size.z*.22,steering.z-scale*.34)):roofZ+size.z*.035;
+  const seatZ=steering?Math.max(carBox.min.z+size.z*.22,Math.min(carBox.max.z-size.z*.22,steering.z-scale*.28)):roofZ+size.z*.035;
   return {scale,x:driverX-bc.x*scale,
     passengerX:center.x-size.x*.19-bc.x*scale,
     y:floor-body.min.y*scale,z:seatZ-bc.z*scale};

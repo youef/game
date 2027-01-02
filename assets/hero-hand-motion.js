@@ -141,7 +141,7 @@ function apply(part,st,target){
  return true;
 }
 const poses={
- open:[0,0,0,0,0],relaxed:[.09,.13,.18,.23,.28],grip:[.80,.91,.98,.98,.94],drive:[.65,.68,.76,.80,.83],reach:[.1,.06,.07,.12,.19],handle:[.79,.85,.95,.96,.90],carry:[.66,.83,.9,.94,.94],point:[.36,.03,.68,.76,.87]
+ open:[0,0,0,0,0],relaxed:[.09,.13,.18,.23,.28],grip:[.80,.91,.98,.98,.94],drive:[.82,.87,.96,.98,.96],reach:[.1,.06,.07,.12,.19],handle:[.79,.85,.95,.96,.90],carry:[.66,.83,.9,.94,.94],point:[.36,.03,.68,.76,.87]
 };
 function step(part,time,mode='relaxed',hand='both',strength=1){
  if(!states.has(part))bind(part,part?.userData?.handPrepared);const st=states.get(part);if(!st)return false;
@@ -181,28 +181,97 @@ function reach(T,root,side,worldGoal,weight=1){
  if(aim.lengthSq()>.1){const now=hand.quaternion.clone(),from=new V(0,1,0).applyQuaternion(now);now.premultiply(new T.Quaternion().setFromUnitVectors(from,aim));hand.quaternion.slerp(now,weight*.72)}
  return true;
 }
-// Named, actual vehicle mesh anchors; never infer a steering wheel from tire/body bounds.
+// Exact steering mesh anchors: authored Datsun and Gulf nodes; the Corolla
+// wheel is an independent glTF material primitive named stwheel. No exterior
+// geometry is inferred or copied. Only the selected local vehicle is pivoted.
 const wheelCache=new WeakMap();
 function wheel(T,vehicle){
  const obj=vehicle?.g;if(!obj)return null;if(wheelCache.has(obj))return wheelCache.get(obj);
- let match=null;obj.traverse(o=>{if(!match&&/^(steering[_ .-]?wheel|steering[_ .-]?wheel[_ .-]?mesh)$/i.test(o.name))match=o});
- if(!match){wheelCache.set(obj,null);return null}
- match.updateWorldMatrix(true,true);const inv=new T.Matrix4().copy(match.matrixWorld).invert(),box=new T.Box3();
- match.traverse(o=>{if(!o.isMesh||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)))});
- if(box.isEmpty()){wheelCache.set(obj,null);return null}
- const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),axes=['x','y','z'].sort((a,b)=>size[b]-size[a]);
- if(size[axes[1]]<.05||size[axes[0]]/size[axes[1]]>2){wheelCache.set(obj,null);return null}
- const data={object:match,center,size,axes,rest:match.quaternion.clone()};wheelCache.set(obj,data);return data;
+ let match=null,rank=99;
+ obj.traverse(o=>{
+  const name=o.name||'',mat=o.isMesh?(Array.isArray(o.material)?o.material: [o.material]):[];
+  const r=/^Steering_new$/i.test(name)?0:/^steering[_ .-]?wheel$/i.test(name)?0:/^steering[_ .-]?wheel[_ .-]?mesh$/i.test(name)?1:mat.some(m=>/^stwheel$/i.test(m?.name||''))?2:99;
+  if(r<rank){rank=r;match=o}
+ });
+ if(!match?.parent){wheelCache.set(obj,null);return null}
+ match.updateWorldMatrix(true,true);obj.updateWorldMatrix(true,false);
+ const inv=new T.Matrix4().copy(match.matrixWorld).invert(),points=[],v=new T.Vector3(),matrix=new T.Matrix4();
+ match.traverse(o=>{if(!o.isMesh||!o.geometry?.attributes.position||(match.isMesh&&o!==match))return;matrix.multiplyMatrices(inv,o.matrixWorld);const p=o.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(matrix);points.push(v.clone())}
+ });
+ if(points.length<25){wheelCache.set(obj,null);return null}
+ const mean=new T.Vector3();for(const p of points)mean.add(p);mean.multiplyScalar(1/points.length);
+ // Inverse covariance power iteration yields the measured normal of the
+ // actual rim (including Corolla's tilted flattened primitive).
+ let xx=0,xy=0,xz=0,yy=0,yz=0,zz=0;for(const p of points){const x=p.x-mean.x,y=p.y-mean.y,z=p.z-mean.z;xx+=x*x;xy+=x*y;xz+=x*z;yy+=y*y;yz+=y*z;zz+=z*z}
+ const eps=Math.max(1e-12,(xx+yy+zz)*1e-8),cov=new T.Matrix3().set(xx+eps,xy,xz,xy,yy+eps,yz,xz,yz,zz+eps).invert();
+ const toLocalDirection=(axis)=>{const o=match.worldToLocal(obj.localToWorld(new T.Vector3()));return match.worldToLocal(obj.localToWorld(axis)).sub(o).normalize()};
+ const forward=toLocalDirection(new T.Vector3(0,0,1)),right=toLocalDirection(new T.Vector3(1,0,0)),upWorld=toLocalDirection(new T.Vector3(0,1,0));
+ const axis=forward.clone();for(let i=0;i<12;i++)axis.applyMatrix3(cov).normalize();if(axis.dot(forward)<0)axis.negate();
+ right.addScaledVector(axis,-right.dot(axis)).normalize();if(right.lengthSq()<.85){wheelCache.set(obj,null);return null}
+ const up=new T.Vector3().crossVectors(axis,right).normalize();if(up.dot(upWorld)<0)up.negate();
+ const ext=[right,up,axis].map(b=>{let lo=Infinity,hi=-Infinity;for(const p of points){const x=p.dot(b);lo=Math.min(lo,x);hi=Math.max(hi,x)}return [lo,hi]});
+ const center=new T.Vector3();[right,up,axis].forEach((b,i)=>center.addScaledVector(b,(ext[i][0]+ext[i][1])/2));
+ const rx=(ext[0][1]-ext[0][0])/2,ry=(ext[1][1]-ext[1][0])/2,depth=(ext[2][1]-ext[2][0])/2;
+ const scale=match.getWorldScale(new T.Vector3()),worldDiameter=2*Math.max(rx,ry)*Math.max(scale.x,scale.y,scale.z);
+ if(!Number.isFinite(worldDiameter)||worldDiameter<.15||worldDiameter>.9||Math.max(rx,ry)/Math.min(rx,ry)>1.9){wheelCache.set(obj,null);return null}
+ // Centerline grip points are derived from the actual outer vertices, not
+ // the car/body bounds. Slight inset keeps the palm on the leather rim.
+ const contacts={};for(const side of ['L','R']){
+  const a=side==='L'?Math.PI*.14:Math.PI*.86,c=Math.cos(a),sn=Math.sin(a);
+  const candidates=[],rimDepth=[];for(const p of points){const d=p.clone().sub(center),x=d.dot(right)/rx,y=d.dot(up)/ry,dist=Math.hypot(x,y);if(dist>.65&&(x*c+y*sn)/dist>.94){candidates.push(dist);if(dist>.82)rimDepth.push(d.dot(axis))}}
+  candidates.sort((a,b)=>a-b);const radial=candidates.length?Math.min(1.05,candidates[Math.floor(candidates.length*.72)])*.92:.92;
+  rimDepth.sort((a,b)=>a-b);const frontSurface=rimDepth.length?rimDepth[Math.floor(rimDepth.length*.08)]:-depth;
+  // Place the palm CENTER just in front of the leather surface, not inside
+  // the rim. Curled phalanges wrap the circumference beyond the palm.
+  const unit=Math.max(.000001,match.localToWorld(axis.clone()).distanceTo(match.localToWorld(new T.Vector3())));
+  contacts[side]=right.clone().multiplyScalar(rx*c*radial).addScaledVector(up,ry*sn*radial).addScaledVector(axis,frontSurface-(.013+Math.min(.024,Math.max(.010,(worldDiameter-.28)*.075)))/unit);
+ }
+ // Introduce a centered pivot without changing a vertex, UV, material, or
+ // the authored world transform at neutral. Parent scale is retained.
+ const parent=match.parent,pivot=new T.Group();pivot.name='QAFAR actual steering rim pivot';
+ pivot.position.copy(center.clone().multiply(match.scale).applyQuaternion(match.quaternion).add(match.position));pivot.quaternion.copy(match.quaternion);pivot.scale.copy(match.scale);parent.add(pivot);
+ parent.remove(match);pivot.add(match);match.position.copy(center).negate();match.quaternion.identity();match.scale.setScalar(1);pivot.updateWorldMatrix(true,true);
+ const data={object:pivot,mesh:match,center:new T.Vector3(),axis,right,up,contacts,rx,ry,depth,rest:pivot.quaternion.clone(),source:match.name};
+ wheelCache.set(obj,data);return data;
+}
+// Fingers extend toward the hub and curl toward the vehicle front, so the
+// thumb/fingers wrap the rim rather than float below the horn pad.
+function reachGrip(T,root,side,worldGoal,fingerDir,bendDir){
+ const arm=root?.getObjectByName('Arm.'+side),fore=root?.getObjectByName('Forearm.'+side),hand=root?.getObjectByName('Hand.'+side);
+ if(!arm||!fore||!hand||!arm.parent)return false;
+ root.updateWorldMatrix(true,true);const V=T.Vector3,Q=T.Quaternion;
+ const y=fingerDir.clone().normalize(),x=bendDir.clone().multiplyScalar(side==='L'?1:-1);x.addScaledVector(y,-x.dot(y)).normalize();if(x.lengthSq()<.8)return false;
+ const z=new V().crossVectors(x,y).normalize();x.crossVectors(y,z).normalize();
+ const palmOrientation=new Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
+ const scale=hand.getWorldScale(new V()),wristWorld=worldGoal.clone().addScaledVector(y,-.070*scale.y);
+ const goal=arm.parent.worldToLocal(wristWorld),vector=goal.sub(arm.position),u=fore.position.length(),l=hand.position.length(),raw=vector.length();
+ if(raw<.02||raw>u+l+.085)return false;
+ const d=Math.min(u+l-.0005,Math.max(Math.abs(u-l)+.0005,raw));vector.normalize();
+ const along=(u*u-l*l+d*d)/(2*d),pole=new V(side==='L'?.64:-.64,-.92,.24);pole.addScaledVector(vector,-pole.dot(vector)).normalize();
+ const elbow=vector.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,u*u-along*along)));
+ const q=arm.quaternion.clone();q.premultiply(new Q().setFromUnitVectors(fore.position.clone().normalize().applyQuaternion(q),elbow.clone().normalize()));
+ const target=vector.clone().multiplyScalar(d).sub(elbow).normalize().applyQuaternion(q.clone().invert());
+ arm.quaternion.copy(q);fore.quaternion.setFromUnitVectors(hand.position.clone().normalize(),target);
+ root.updateWorldMatrix(true,true);
+ hand.quaternion.copy(fore.getWorldQuaternion(new Q()).invert().multiply(palmOrientation));hand.updateWorldMatrix(true,false);
+ return true
 }
 function wheelContact(T,vehicle,root,steer=0){
  const data=wheel(T,vehicle);if(!data)return false;
- const {object,center,size,axes,rest}=data;const axis=new T.Vector3();axis[axes[2]]=1;
- object.quaternion.copy(rest).multiply(new T.Quaternion().setFromAxisAngle(axis,Math.max(-1,Math.min(1,steer))*.55));
+ const {object,axis,rest,contacts}=data;
+ object.quaternion.copy(rest).multiply(new T.Quaternion().setFromAxisAngle(axis,Math.max(-1,Math.min(1,steer))*.76));
  object.updateWorldMatrix(true,true);
- let hit=false;for(const side of ['L','R']){
-  const q=center.clone();q[axes[0]]+=(side==='L'?1:-1)*size[axes[0]]*.39;q[axes[1]]+=size[axes[1]]*.21;
-  hit=reach(T,root,side,object.localToWorld(q),.92)||hit
- }return hit
+ const center=object.localToWorld(new T.Vector3()),forward=object.localToWorld(axis.clone()).sub(center).normalize();
+ const result={};for(const side of ['L','R']){
+  const q=contacts[side],worldGoal=object.localToWorld(q.clone()),radial=center.clone().sub(worldGoal);radial.addScaledVector(forward,-radial.dot(forward)).normalize();
+  const up=object.localToWorld(data.up.clone()).sub(center).normalize();const tangent=up.addScaledVector(radial,-up.dot(radial)).normalize();
+  // Fingers angle upward along the rim; avoid a perpendicular, kinked wrist.
+  const dir=radial.multiplyScalar(.78).addScaledVector(tangent,.38).addScaledVector(forward,.31).normalize();
+  result[side]=reachGrip(T,root,side,worldGoal,dir,forward);
+ }
+ data.grasp=result;return !!(result.L&&result.R)
 }
-g.HeroHandMotion={prepare,bind,step,direct,reach,wheel,wheelContact,poses,DIGITS};
+function resetWheel(vehicle){const d=wheelCache.get(vehicle?.g);if(d)d.object.quaternion.copy(d.rest)}
+g.HeroHandMotion={prepare,bind,step,direct,reach,wheel,wheelContact,resetWheel,poses,DIGITS};
 })(typeof window!=='undefined'?window:globalThis);
