@@ -4,13 +4,13 @@
 'use strict';
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,Number(n)||0));
 const profiles={
- 'gmc':[36,82,.92,3,'truck'],'nissan':[44,106,.72,2,'pickup'],'corolla':[48,119,.48,2,'sedan'],
+ 'gmc':[36,82,.92,3,'truck'],'qafar-truck':[34,96,.87,3,'pickup'],'nissan':[44,106,.72,2,'pickup'],'corolla':[48,119,.48,2,'sedan'],
  'hilux':[39,104,.75,2,'pickup'],'gulf-hilux-vigo':[42,99,.73,2,'pickup'],'blazer':[35,94,.85,3,'suv'],
  'corvette':[42,142,.89,4,'sport'],'porsche':[51,151,.72,3,'sport'],'kodiak':[27,68,1,3,'truck'],
  'caprice':[39,114,.87,4,'sedan'],'gulf-pickup':[41,103,.76,2,'pickup'],'gulf-suv':[35,93,.86,3,'suv'],
  'trail-bike':[0,0,.20,0,'bike']
 };
-const families={gmc:'diesel',nissan:'old4',corolla:'smooth4',hilux:'diesel','gulf-hilux-vigo':'old4',blazer:'sport8',corvette:'sport8',porsche:'sport8',kodiak:'diesel',caprice:'sport8','gulf-pickup':'old4','gulf-suv':'diesel'};
+const families={gmc:'diesel','qafar-truck':'diesel',nissan:'old4',corolla:'smooth4',hilux:'diesel','gulf-hilux-vigo':'old4',blazer:'sport8',corvette:'sport8',porsche:'sport8',kodiak:'diesel',caprice:'sport8','gulf-pickup':'old4','gulf-suv':'diesel'};
  const num=(n,d=0)=>Number.isFinite(Number(n))?Number(n):d;
 function create({audio,master,noise,audible,now,random=Math.random}){
  const loops=new Map(),shots=new Set(),latches=new Map();let chosen=null,ownSiren=null,lastTick=-Infinity,lastFrame={},lastCounts={};

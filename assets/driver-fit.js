@@ -1,5 +1,6 @@
 // Fit the posed driver to the cabin in vehicle-local coordinates.
 window.measureDriverFit = function(THREE,player,car) {
+  if(car?.modelId==='qafar-truck'||car?.g?.userData.worldModelId==='qafar-truck'){const f=window.FrontierQafarTruck?.seatFit(THREE,player,car);if(f)return f}
   const inv=new THREE.Matrix4(),matrix=new THREE.Matrix4(),v=new THREE.Vector3();
   car.g.updateMatrixWorld(true);
   inv.copy(car.g.matrixWorld).invert();

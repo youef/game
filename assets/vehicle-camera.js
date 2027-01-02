@@ -2,7 +2,7 @@
 (function(global){
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const CABINS={nissan:[.45,1.33,.03],corolla:[.40,1.27,-.12],'gulf-pickup':[.37,1.49,-.10],'gulf-suv':[.37,1.45,-.10]};
+const CABINS={'qafar-truck':[.45,1.50,.385],nissan:[.45,1.33,.03],corolla:[.40,1.27,-.12],'gulf-pickup':[.37,1.49,-.10],'gulf-suv':[.37,1.45,-.10]};
 const labels={follow:['كاميرا خارجية','Follow camera'],cockpit:['كاميرا داخلية','Cockpit camera'],hood:['كاميرا الكبوت','Hood camera']};
 const icons={follow:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 6l2-3h4l2 3"/><circle cx="12" cy="12.5" r="3"/>',cockpit:'<circle cx="12" cy="12" r="9"/><path d="M3 10h18M12 13v8M7 11l5 4 5-4"/>',hood:'<path d="M3 16V9l4-4h10l4 4v7M3 13h18M6 16v3M18 16v3M7 9h10"/>'};
 function create(T,{camera,renderer,player,bones,button,translate=(a)=>a}){
@@ -26,7 +26,7 @@ function create(T,{camera,renderer,player,bones,button,translate=(a)=>a}){
    const original=o.geometry,indices=original.index.array,uv=original.attributes.uv;let valid=!!uv;
    const check=indices[8753*3];if(valid)valid=uv.getX(check)>.70&&uv.getX(check)<1&&uv.getY(check)>.38&&uv.getY(check)<.53;
    if(valid){const retained=[];for(let i=0;i<indices.length;i+=3){const face=i/3;if(face>=8719&&face<=8871||face>=9042&&face<=9112)continue;retained.push(indices[i],indices[i+1],indices[i+2])}const g=original.clone();g.setIndex(retained);o.geometry=g;glass.push({o,original,g});}
-  }else materials(o,m=>{if(!/^(glass|d_glass|windshield|other_glasses_than_windshield)$/i.test(m.name||'')&&!/^glass_(windshield|side|rear)/i.test(o.name))return m;const n=cloneMat(m);n.transparent=true;n.opacity=Math.min(.22,m.opacity??1);n.depthWrite=false;n.needsUpdate=true;return n},glass)
+  }else materials(o,m=>{if(!/^(glass|d_glass|windshield|other_glasses_than_windshield|window glass)$/i.test(m.name||'')&&!/^glass_(windshield|side|rear)/i.test(o.name))return m;const n=cloneMat(m);n.transparent=true;n.opacity=Math.min(.22,m.opacity??1);n.depthWrite=false;n.needsUpdate=true;return n},glass)
  })}
  function enter(v,S){restore();current=v;mode='follow';yaw=0;pitch=.26;zoom=v?.wheels?5.1:7.2;innerZoom=1;if(S){S.dist=zoom;S.pitch=pitch;S.yaw=v.th+Math.PI}buttonUI(true)}
  function exit(){restore();current=null;mode='follow';buttonUI(false)}
@@ -41,12 +41,12 @@ function create(T,{camera,renderer,player,bones,button,translate=(a)=>a}){
   v.g.updateWorldMatrix(true,true);v.g.getWorldQuaternion(q);
   if(mode==='cockpit'){
    if(v.wheels){const b=bones();if(b?.Head){b.Head.getWorldPosition(p);p.y+=.13;p.add(dir.set(0,0,.10).applyQuaternion(q))}else p.set(0,1.65,0).applyMatrix4(v.g.matrixWorld);maskHead()}
-   else{p.fromArray(CABINS[v.modelId]).applyMatrix4(v.g.matrixWorld);clearWindows();maskHead()}
+   else{const eye=v.modelId==='qafar-truck'&&v.g.getObjectByName('EyePoint_Driver');if(eye)eye.getWorldPosition(p);else p.fromArray(CABINS[v.modelId]).applyMatrix4(v.g.matrixWorld);clearWindows();maskHead()}
   }else{
    // Real exterior hood camera, never an invented dashboard.
    restoreMask();restoreGlass();if(!v._vehicleOpticHood){
     // Dimensions cached from normalized source models where available, else conservative body-front placement.
-    const preset=CABINS[v.modelId]?[0,CABINS[v.modelId][1]+.08,1.48]:v.modelId==='gulf-hilux-vigo'||v.modelId==='hilux'?[0,1.40,1.51]:v.big?[0,1.88,2.0]:[0,1.42,1.52];v._vehicleOpticHood=preset;}p.fromArray(v._vehicleOpticHood).applyMatrix4(v.g.matrixWorld)
+    const preset=v.modelId==='qafar-truck'?[0,1.45,2.3]:CABINS[v.modelId]?[0,CABINS[v.modelId][1]+.08,1.48]:v.modelId==='gulf-hilux-vigo'||v.modelId==='hilux'?[0,1.40,1.51]:v.big?[0,1.88,2.0]:[0,1.42,1.52];v._vehicleOpticHood=preset;}p.fromArray(v._vehicleOpticHood).applyMatrix4(v.g.matrixWorld)
   }
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).applyQuaternion(q);
   camera.position.copy(p);camera.up.copy(up.set(0,1,0).applyQuaternion(q));camera.lookAt(world.copy(p).add(dir));camera.up.set(0,1,0);return true;

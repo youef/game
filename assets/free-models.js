@@ -2,7 +2,7 @@
 window.installFreeModels=async function(api){
  const {THREE,loadGLBFile,roads,roadWidth,decorClear,nearSite,isW,hAt,OB,mkVeh,VEH,PS,HALF}=api;
  const mobile=!!window.frontierMobile;
- const cars=[['corolla','تويوتا كورولا'],['hilux','تويوتا هايلكس 2014 غمارتين'],['gulf-hilux-vigo','تويوتا هايلكس فيغو 2009 غمارة'],['blazer','شيفروليه بليزر'],['corvette','شيفروليه كورفيت'],['porsche','بورش 911'],['kodiak','شيفروليه كودياك'],['caprice','شيفروليه كابرس 2013'],['gulf-pickup','بيك أب غمارتين – البر'],['gulf-suv','دفع رباعي – الرحلات']];
+ const cars=[['corolla','تويوتا كورولا'],['qafar-truck','وانيت قفار'],['hilux','تويوتا هايلكس 2014 غمارتين'],['gulf-hilux-vigo','تويوتا هايلكس فيغو 2009 غمارة'],['blazer','شيفروليه بليزر'],['corvette','شيفروليه كورفيت'],['porsche','بورش 911'],['kodiak','شيفروليه كودياك'],['caprice','شيفروليه كابرس 2013'],['gulf-pickup','بيك أب غمارتين – البر'],['gulf-suv','دفع رباعي – الرحلات']];
  const url=id=>'./assets/models'+(mobile?'-mobile':'')+'/'+id+'.glb'+(id.startsWith('gulf-')?'?v=gulf3-cockpit':'');
  if(mobile&&!window.frontierPlaying)await new Promise(resolve=>window.addEventListener('frontier-enter',resolve,{once:true}));
  function prepare(gltf){
@@ -40,6 +40,7 @@ window.installFreeModels=async function(api){
  for(const [id,label] of cars){
   try{
    const gltf=id==='corolla'?await api.loadPackedCorolla():await loadGLBFile(id==='hilux'?'./assets/hilux-2014.glb?v=hilux20':id==='caprice'?'./assets/chevrolet_caprice_2013.glb':url(id));
+   if(id==='qafar-truck'){const proto=window.FrontierQafarTruck.normalize(THREE,gltf);api.registerVehicle(id,label,proto);count++;continue}
    const {root,size}=prepare(gltf);
    const proto=new THREE.Group();proto.userData.worldModelId=id;
    if(size.x>size.z)root.rotation.y=Math.PI/2;

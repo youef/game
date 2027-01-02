@@ -8,12 +8,14 @@ const paths={hilux:'./assets/hilux-2014.glb?v=hilux20',caprice:'./assets/chevrol
 function disposeTree(root,shared=false){if(!root)return;const geos=new Set(),mats=new Set(),tex=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)tex.add(v)}});if(!shared){for(const t of tex)t.dispose();for(const m of mats)m.dispose();for(const geo of geos)geo.dispose()}}
 async function load(T,id,signal){
  if(id==='trail-bike')return g.createTrailBike(T);
- let url=packed[id]?'./assets/packed/'+packed[id]:paths[id]||'./assets/'+(!g.frontierMobile&&id.startsWith('gulf-')?'models/':'models-mobile/')+id+'.glb'+(id.startsWith('gulf-')?'?v=gulf3-cockpit':'');
+ let url=packed[id]?'./assets/packed/'+packed[id]:paths[id]||'./assets/'+(!g.frontierMobile&&(id.startsWith('gulf-')||id==='qafar-truck')?'models/':'models-mobile/')+id+'.glb'+(id.startsWith('gulf-')?'?v=gulf3-cockpit':'');
  const r=await fetch(url,{signal});if(!r.ok)throw Error('Preview asset '+r.status);let data;
  if(packed[id]){if(typeof DecompressionStream!=='function')throw Error('Compressed preview unavailable');data=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
  else data=await r.arrayBuffer();
  if(signal.aborted)throw new DOMException('Aborted','AbortError');
- const model=(await new Promise((ok,fail)=>new T.GLTFLoader().parse(data,'',ok,fail))).scene;
+ const gltf=await new Promise((ok,fail)=>new T.GLTFLoader().parse(data,'',ok,fail));
+ if(id==='qafar-truck')return g.FrontierQafarTruck.normalize(T,gltf);
+ const model=gltf.scene;
  // Avoid the transmission render pass in a cosmetic-only studio; keep original
  // geometry and textures, using its existing transparent glass instead.
  model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.transmission>0){m.transmission=0;m.transparent=true;m.opacity=Math.min(m.opacity??1,.76);m.needsUpdate=true}});
@@ -24,7 +26,7 @@ async function load(T,id,signal){
  root.userData.worldModelId=id;g.FrontierWheelMotion?.prepare(T,root,id==='police-corolla'?'corolla':id);if(id==='police-corolla')g.FrontierPolice.dress(T,root);return root
 }
 function create(host,notify){
- const T=g.THREE,G=g.FrontierVehicleGarage;let renderer,scene,camera,environment,shadow,studio,root=null,modelId='',shared=false,loader=null,disposed=false,revision=0,frame=0,changeTimer=0,profile={},angle=.70,elevation=.24,distance=1,baseDistance=7,target=T?new T.Vector3(0,.9,0):null,canvas,lastWidth=0,lastHeight=0;
+ const T=g.THREE,G=g.FrontierVehicleGarage;let renderer,scene,camera,environment,shadow,studio,root=null,modelId='',shared=false,loader=null,disposed=false,revision=0,frame=0,changeTimer=0,profile={},angle=.70,elevation=.24,distance=1,baseDistance=7,target=T?new T.Vector3(0,.9,0):null,canvas,lastWidth=0,lastHeight=0,lastTruckFrame=0;
  if(!T||!G){notify('fallback');return {show(){notify('fallback')},update(){},view(){},zoom(){},dispose(){}}}
  try{
   renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:true});
@@ -126,15 +128,15 @@ function create(host,notify){
   const key=new T.DirectionalLight(0xfff5ea,2.0),fill=new T.DirectionalLight(0xe3edff,1.12),rim=new T.DirectionalLight(0xffe7c2,1.4);
   key.position.set(3,7,4);fill.position.set(-5,4,1);rim.position.set(-2,6,-6);scene.add(key,fill,rim,new T.HemisphereLight(0xf1f5ff,0x36424d,.85));
  }catch(e){renderer?.dispose?.();renderer?.forceContextLoss?.();notify('fallback',e);return {show(){notify('fallback')},update(){},view(){},zoom(){},dispose(){}}}
- function draw(){frame=0;if(disposed||!host.isConnected)return;const width=Math.max(160,host.clientWidth),height=Math.max(120,host.clientHeight);if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;const scale=Math.min(1,Math.sqrt((g.frontierMobile?320000:560000)/(width*height)));renderer.setSize(Math.round(width*scale),Math.round(height*scale),false)}camera.aspect=width/height;const fitWidth=Math.max(1,Number(host.dataset.fitWidth)||width),fitHeight=Math.max(1,Number(host.dataset.fitHeight)||height),fitAspect=fitWidth/fitHeight,centerX=Number(host.dataset.fitCenterX)||width/2,centerY=Number(host.dataset.fitCenterY)||height/2;camera.fov=2*Math.atan(Math.tan(36*Math.PI/360)*Math.max(1,.85/fitAspect)*height/fitHeight)*180/Math.PI;camera.clearViewOffset();camera.setViewOffset(width,height,width/2-centerX,height/2-centerY,width,height);camera.updateProjectionMatrix();const d=Math.min(10.5,baseDistance*distance*Math.max(1,(host.classList.contains('vg-full-stage')?1.52:1.2)/Math.max(.85,fitAspect)));camera.position.set(target.x+Math.sin(angle)*Math.cos(elevation)*d,target.y+Math.sin(elevation)*d,target.z+Math.cos(angle)*Math.cos(elevation)*d);camera.lookAt(target);renderer.render(scene,camera)}
+ function draw(){frame=0;if(disposed||!host.isConnected)return;const width=Math.max(160,host.clientWidth),height=Math.max(120,host.clientHeight);if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;const scale=Math.min(1,Math.sqrt((g.frontierMobile?320000:560000)/(width*height)));renderer.setSize(Math.round(width*scale),Math.round(height*scale),false)}camera.aspect=width/height;const fitWidth=Math.max(1,Number(host.dataset.fitWidth)||width),fitHeight=Math.max(1,Number(host.dataset.fitHeight)||height),fitAspect=fitWidth/fitHeight,centerX=Number(host.dataset.fitCenterX)||width/2,centerY=Number(host.dataset.fitCenterY)||height/2;camera.fov=2*Math.atan(Math.tan(36*Math.PI/360)*Math.max(1,.85/fitAspect)*height/fitHeight)*180/Math.PI;camera.clearViewOffset();camera.setViewOffset(width,height,width/2-centerX,height/2-centerY,width,height);camera.updateProjectionMatrix();const d=Math.min(10.5,baseDistance*distance*Math.max(1,(host.classList.contains('vg-full-stage')?1.52:1.2)/Math.max(.85,fitAspect)));camera.position.set(target.x+Math.sin(angle)*Math.cos(elevation)*d,target.y+Math.sin(elevation)*d,target.z+Math.cos(angle)*Math.cos(elevation)*d);camera.lookAt(target);if(root&&modelId==='qafar-truck'){const now=performance.now();const active=g.FrontierQafarTruck.update(T,root,lastTruckFrame?Math.min(.1,(now-lastTruckFrame)/1000):0);lastTruckFrame=now;if(active)schedule()}renderer.render(scene,camera)}
  function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
- function releaseModel(){if(!root)return;G.apply(T,root,modelId,{});scene.remove(root);disposeTree(root,shared);root=null}
+ function releaseModel(){if(!root)return;if(modelId==='qafar-truck')g.FrontierQafarTruck.dispose(root);G.apply(T,root,modelId,{});scene.remove(root);disposeTree(root,shared);root=null}
  async function show(id,p,prototype){
   if(disposed)return;const ticket=++revision;loader?.abort();loader=new AbortController();const request=loader;clearTimeout(changeTimer);releaseModel();modelId=id;profile=p;notify('loading',id);canvas.hidden=true;
   let next=null,borrowed=!!prototype;
   try{next=prototype?prototype.clone(true):await load(T,id,request.signal);
    if(disposed||revision!==ticket||request.signal.aborted){disposeTree(next,borrowed);return}
-   shared=borrowed;root=next;root.position.set(0,0,0);scene.add(root);
+   shared=borrowed;root=next;lastTruckFrame=0;root.position.set(0,0,0);scene.add(root);
    root.traverse(o=>{if(o.isMesh)o.frustumCulled=true});
    const box=new T.Box3().setFromObject(root),s=box.getSize(new T.Vector3());target.set(0,Math.max(.32,s.y*.44),0);baseDistance=Math.max(2.25,Math.max(s.x,s.z)*1.11,s.y*2.4);distance=1;shadow.scale.set(Math.max(.38,s.x/3.9),Math.max(.42,s.z/4.55),1);
    G.apply(T,root,id,profile);canvas.hidden=false;draw();notify('ready',id);
@@ -155,7 +157,9 @@ function create(host,notify){
  // Closing the lobby/menu or re-rendering another tab releases the second GPU context.
  const observer=new MutationObserver(()=>{if(!host.isConnected||host.closest('[aria-hidden=true]')||host.closest('[hidden]'))dispose()});observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','aria-hidden']});
  function dispose(){if(disposed)return;disposed=true;revision++;loader?.abort();clearTimeout(changeTimer);if(frame)cancelAnimationFrame(frame);observer?.disconnect();resize?.disconnect();canvas.remove();setTimeout(()=>{try{releaseModel();environment?.dispose();disposeTree(studio);renderer.dispose();renderer.forceContextLoss?.()}catch{}},g.frontierMobile?0:800)}
- draw();return {show,update,view,zoom,layout:schedule,dispose};
+ const doors=()=>{if(root&&modelId==='qafar-truck'){lastTruckFrame=performance.now();const open=g.FrontierQafarTruck.allDoors(T,root);schedule();return open}return false};
+ const recline=()=>{if(root&&modelId==='qafar-truck'){lastTruckFrame=performance.now();const value=g.FrontierQafarTruck.recline(T,root);schedule();return value}return false};
+ draw();return {show,update,view,zoom,doors,recline,layout:schedule,dispose};
 }
 g.FrontierGaragePreview={create};
 })(typeof window!=='undefined'?window:globalThis);

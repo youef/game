@@ -4,6 +4,7 @@ window.createCityServices = function(api) {
     isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard} = api;
   const catalog=new Map([
     ['gmc',['جي إم سي',gmcP,'GMC','دفع رباعي']],
+    ['qafar-truck',['وانيت قفار',null,'QAFAR Pickup','بيك أب']],
     ['nissan',['نيسان',nisP,'Nissan','مركبة برية']],
     ['corolla',['تويوتا كورولا',null,'Toyota Corolla','سيدان']],
     ['police-corolla',['كورولا دورية قفار',null,'QAFAR Patrol Corolla','دورية']],
@@ -51,6 +52,7 @@ window.createCityServices = function(api) {
     const paint=paints.find(p=>p[0]===paintId);if(!paint)return;
     // Hilux uses a shared texture atlas (including lights/interior); preserve factory finish.
     if(v.modelId==='police-corolla'){v.paintId='sand';return}
+    if(v.modelId==='qafar-truck'){v.paintId=paintId;v.g.traverse(o=>{if(!o.isMesh||!/^qafar orange paint$/i.test(o.material?.name||''))return;if(!originalMaterials.has(o))originalMaterials.set(o,o.material);const m=originalMaterials.get(o);o.material=paintId==='sand'?m:m.clone();if(paintId!=='sand')o.material.color.setHex(paint[2]).convertSRGBToLinear()});return}
     if(v.modelId==='hilux'||v.g.userData.worldModelId==='hilux'){v.paintId='sand';return}
     if(v.modelId==='gulf-hilux-vigo'||v.g.userData.worldModelId==='gulf-hilux-vigo'){
       v.paintId=paintId;v.g.traverse(o=>{if(!o.isMesh||!o.material)return;if(!originalMaterials.has(o))originalMaterials.set(o,o.material);const original=originalMaterials.get(o);const recolor=m=>{if(paintId==='sand'||!/^paint_body(?:\.\d+)?$/.test(m?.name||''))return m;const n=m.clone();n.color.setHex(paint[2]);return n};o.material=Array.isArray(original)?original.map(recolor):recolor(original)});return;
@@ -89,7 +91,7 @@ window.createCityServices = function(api) {
     if(bike?.remoteBusy){msg(tr('الدراجة مستخدمة الآن','The bike is in use'));return false}
     if(bike&&S.car===bike){api.closeMenu();return true}
     const limit=Number.isFinite(api.mapLimit)&&api.mapLimit>0?api.mapLimit:630;
-    const radius=bike?1.2:(id==='gmc'||id==='kodiak'?3:2.2);
+    const radius=bike?1.2:(id==='qafar-truck'?3.3:id==='gmc'||id==='kodiak'?3:2.2);
     const origin={x:S.x,z:S.z,y:S.y};
     if(![origin.x,origin.z].every(Number.isFinite)||Math.abs(origin.x)>limit+64||Math.abs(origin.z)>limit+64){
       msg(tr('استدعاء السيارة متاح على اليابسة داخل خريطة القيادة','Car summoning is available on land inside the driving map'));return false;
@@ -131,7 +133,8 @@ window.createCityServices = function(api) {
       if(id==='gmc'||id==='kodiak')next.big=true;
       if(profiles?.has(id))customize(next);else paintVehicle(next);
       S.x=spot.x;S.z=spot.z;S.y=spot.y;
-      enterCar(next);
+      enterCar(next,id==='qafar-truck');
+      if(id==='qafar-truck'&&S.car===next)window.FrontierQafarTruck?.board(THREE,next.g,null);
       if(S.car!==next)throw Error('Vehicle entry was blocked');
     }catch(error){
       if(next&&S.car!==next)api.removeVehicle(next);

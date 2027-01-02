@@ -1,7 +1,7 @@
 /* Vehicle Garage: local cosmetic profiles; never changes physics or wheel pivots. */
 (function(g){
 'use strict';
-const ids=['gmc','nissan','corolla','police-corolla','hilux','blazer','corvette','porsche','kodiak','caprice','gulf-pickup','gulf-suv','gulf-hilux-vigo','trail-bike'];
+const ids=['gmc','qafar-truck','nissan','corolla','police-corolla','hilux','blazer','corvette','porsche','kodiak','caprice','gulf-pickup','gulf-suv','gulf-hilux-vigo','trail-bike'];
 const Stripe=g.FrontierGulfStripes;
 const key='frontier-vehicle-garage-v1',defaults={color:'',finish:'gloss',tint:0,front:0,rear:0,frontText:'',rearText:'',sideText:'',stripeStyle:'',stripeColor:'',stripeAccent:''};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+n)?+n:0));
@@ -15,6 +15,7 @@ function createStorage(storage){let all={},dirty=false;const state={persisted:tr
 const nameOf=m=>String(m.name||'').toLowerCase(),glass=/^(glass|window[s]?|r_glass|d_glass|windshield|other_glasses_than_windshield|windowglass)$/i;
 function role(id,m,o){const n=nameOf(m),on=o.name||'';if(/wheel|tyre|tire/i.test(on))return '';
  if(id==='trail-bike')return m.isMeshPhysicalMaterial?'paint':'';
+ if(id==='qafar-truck')return /^window glass$/i.test(n)?'glass':/^qafar orange paint$/i.test(n)?'paint':'';
  if(glass.test(n)||id==='hilux'&&n==='01_-_default'||id==='kodiak'&&n==='chevrolet_kodiak_c70_glass_mat')return 'glass';
  if(id==='nissan'&&n==='ddsen'&&/car_body/i.test(on))return 'atlas-nissan';
  if(id==='hilux'&&n==='material_126')return 'atlas-hilux';
@@ -88,7 +89,7 @@ function apply(T,root,id,raw){
  return p;
 }
 const catalog=()=>new Map([
- ['gmc',['جي إم سي',null,'GMC']],['nissan',['نيسان',null,'Nissan']],['corolla',['تويوتا كورولا',null,'Toyota Corolla']],['police-corolla',['كورولا دورية قفار',null,'QAFAR Patrol Corolla']],['hilux',['تويوتا هايلكس 2014 غمارتين',null,'Toyota Hilux 2014 Double Cab']],['gulf-hilux-vigo',['تويوتا هايلكس فيغو 2009 غمارة',null,'Toyota Hilux Vigo 2009 Single Cab']],['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer']],['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette']],['porsche',['بورش 911',null,'Porsche 911']],['kodiak',['شيفروليه كودياك',null,'Chevrolet Kodiak']],['caprice',['شيفروليه كابرس 2013',null,'Chevrolet Caprice 2013']],['gulf-pickup',['بيك أب غمارتين – البر',null,'Crew-Cab Desert Pickup']],['gulf-suv',['دفع رباعي – الرحلات',null,'Touring SUV']],['trail-bike',['دراجة جبلية',null,'Mountain bike']]
+ ['gmc',['جي إم سي',null,'GMC']],['qafar-truck',['وانيت قفار',null,'QAFAR Pickup']],['nissan',['نيسان',null,'Nissan']],['corolla',['تويوتا كورولا',null,'Toyota Corolla']],['police-corolla',['كورولا دورية قفار',null,'QAFAR Patrol Corolla']],['hilux',['تويوتا هايلكس 2014 غمارتين',null,'Toyota Hilux 2014 Double Cab']],['gulf-hilux-vigo',['تويوتا هايلكس فيغو 2009 غمارة',null,'Toyota Hilux Vigo 2009 Single Cab']],['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer']],['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette']],['porsche',['بورش 911',null,'Porsche 911']],['kodiak',['شيفروليه كودياك',null,'Chevrolet Kodiak']],['caprice',['شيفروليه كابرس 2013',null,'Chevrolet Caprice 2013']],['gulf-pickup',['بيك أب غمارتين – البر',null,'Crew-Cab Desert Pickup']],['gulf-suv',['دفع رباعي – الرحلات',null,'Touring SUV']],['trail-bike',['دراجة جبلية',null,'Mountain bike']]
  ]);
  g.FrontierVehicleGarage={ids,catalog,register:id=>{if(typeof id==='string'&&/^[a-z0-9-]{1,32}$/.test(id)&&!ids.includes(id))ids.push(id)},defaults,sanitize,createStorage,apply,role,stripes:Stripe};
 })(typeof window!=='undefined'?window:globalThis);
@@ -110,7 +111,7 @@ G.render=function(body,api){
  const layout=put(wrap,'div','vg-layout'),view=put(layout,'section','vg-view'),controls=put(layout,'section','vg-controls');
  const hero=put(view,'div','vg-hero');const surface=put(wrap,'div','vg-preview vg-full-stage');const img=put(surface,'img','vg-preview-img');img.alt='';
  const overlay=put(hero,'div','vg-hero-over');const vehicleName=put(overlay,'h3','');const vehicleSub=put(overlay,'small','');const live=put(hero,'span','vg-live-badge',tr('تجهيز النموذج','Loading model'));live.setAttribute('role','status');
- const camera=put(hero,'div','vg-camera');const viewButtons=[];
+ const camera=put(hero,'div','vg-camera');const viewButtons=[];const doorButton=button(camera,tr('الأبواب','Doors'),()=>{const open=preview?.doors?.();doorButton.setAttribute('aria-pressed',String(!!open))});doorButton.hidden=true;doorButton.title=tr('فتح أو إغلاق الأبواب الأربعة','Open or close all four doors');
  for(const [key,label] of [['front',tr('أمامي','Front')],['side',tr('جانبي','Side')]]){const b=button(camera,label,()=>{preview?.view(key);for(const x of viewButtons)x.setAttribute('aria-pressed',String(x===b))});b.setAttribute('aria-label',label);b.dataset.view=key;b.setAttribute('aria-pressed','false');viewButtons.push(b)}
  const details=put(view,'div','vg-details');const drag=put(details,'span','vg-drag');drag.append(icon('orbit'));put(drag,'span','',tr('اسحب لتدوير الكاميرا','Drag to orbit'));const meter=put(details,'span','vg-meter');const chip=put(meter,'span','vg-swatch');const summary=put(meter,'span','');
  const rail=put(view,'div','vg-rail vg-picker');rail.setAttribute('role','group');rail.setAttribute('aria-label',tr('تبديل المركبة','Switch vehicle'));rail.dir='ltr';
@@ -149,6 +150,7 @@ G.render=function(body,api){
    const presets=put(gr,'div','vg-segments');for(const [n,l] of [[0,tr('صافي','Clear')],[30,tr('خفيف','Light')],[55,tr('متوسط','Medium')],[80,tr('داكن','Dark')]])button(presets,l,()=>{p.tint=n;sg.input.value=n;sg.out.textContent=n+'%';update()});
   }else if(active==='susp'){
    const gr=group(tr('ارتفاع الهيكل','Ride height'),tr('تعديل بصري دون تغيير القيادة والتصادم','Visual only; driving and collision unchanged'));
+   if(id==='qafar-truck')button(gr,tr('إمالة مقعد السائق','Driver seat recline'),()=>preview?.recline?.(),'vg-segments');
    const f=slider(gr,tr('المقدمة','Front'),'front',-12,15,' cm'),r=slider(gr,tr('المؤخرة','Rear'),'rear',-12,15,' cm');
    const presets=put(gr,'div','vg-segments');const set=(a,b)=>{p.front=a;p.rear=b;f.input.value=a;r.input.value=b;f.out.textContent=a+' cm';r.out.textContent=b+' cm';update()};
    button(presets,tr('منخفض','Low'),()=>set(-10,-10));button(presets,tr('قياسي','Stock'),()=>set(0,0));button(presets,tr('مرتفع','Raised'),()=>set(12,12));button(gr,tr('موازنة الارتفاع','Balance ride height'),()=>{const h=Math.round((p.front+p.rear)/2);set(h,h)},'vg-secondary');
@@ -174,7 +176,7 @@ G.render=function(body,api){
  function toggleEdit(next){editing=!!next;wrap.classList.toggle('vg-browse',!editing);wrap.classList.toggle('vg-edit',editing);controls.hidden=!editing;editButton.setAttribute('aria-pressed',String(editing));editButton.querySelector('span')?.remove();editButton.replaceChildren(icon(editing?'reset':'paint'),document.createTextNode(editing?tr('عرض','Showroom'):tr('تعديل','Customize')));if(editing){renderForm();tabs.get(active)?.focus({preventScroll:true})}else editButton.focus({preventScroll:true})}
  function launch(){p=store.save(id,p)||p;applySaved(id);if(store.persisted===false){status.textContent=savedMessage();toggleEdit(true);return}if(pregame){preview?.dispose();(api.launch||api.close)?.()}else if(!summon?.(id)){toggleEdit(true);status.textContent=tr('حُفظت التعديلات، الاستدعاء غير متاح الآن','Saved; summon unavailable')}}
  function notify(state,actual){hero.dataset.state=state;hero.dataset.loadedVehicle=state==='ready'&&typeof actual==='string'?actual:'';img.hidden=state==='ready';live.textContent=state==='ready'?tr('معاينة 3D مباشرة','LIVE 3D'):state==='loading'?tr('جارٍ تحميل المجسم','LOADING MODEL'):tr('صورة المجسم · المعاينة غير متاحة','MODEL IMAGE · 3D UNAVAILABLE')}
- function switchCar(key){if(!catalog.has(key))return;id=key;api.onSelect?.(id);p=store.get(id);const [label,proto,english]=catalog.get(id);vehicleName.textContent=tr(label,english);vehicleSub.textContent=en?tr('',label):english;if(id==='gulf-hilux-vigo'){vehicleSub.append(document.createTextNode(' · '));const credit=document.createElement('a');credit.href='https://sketchfab.com/3d-models/2009-toyota-hilux-vigo-tuned-78f9605c7a5e48d4ac3bbaae94536d02';credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='Ayo850850 · CC BY 4.0';vehicleSub.append(credit)}img.src='./assets/showroom/'+id+'.webp?v=hilux20';img.alt=tr(label,english);pickerName.textContent=tr(label,english);pickerIndex.textContent=String(carIds.indexOf(id)+1).padStart(2,'0')+' / '+String(carIds.length).padStart(2,'0');wrap.dataset.selectedVehicle=id;status.textContent='';for(const b of viewButtons)b.setAttribute('aria-pressed','false');renderForm();update();hero.dataset.state='loading';img.hidden=false;if(preview)preview.show(id,p,proto);else notify('fallback')}
+ function switchCar(key){if(!catalog.has(key))return;id=key;doorButton.hidden=id!=='qafar-truck';doorButton.setAttribute('aria-pressed','false');api.onSelect?.(id);p=store.get(id);const [label,proto,english]=catalog.get(id);vehicleName.textContent=tr(label,english);vehicleSub.textContent=en?tr('',label):english;if(id==='gulf-hilux-vigo'){vehicleSub.append(document.createTextNode(' · '));const credit=document.createElement('a');credit.href='https://sketchfab.com/3d-models/2009-toyota-hilux-vigo-tuned-78f9605c7a5e48d4ac3bbaae94536d02';credit.target='_blank';credit.rel='noopener noreferrer';credit.textContent='Ayo850850 · CC BY 4.0';vehicleSub.append(credit)}img.src='./assets/showroom/'+id+'.webp?v=hilux20';img.alt=tr(label,english);pickerName.textContent=tr(label,english);pickerIndex.textContent=String(carIds.indexOf(id)+1).padStart(2,'0')+' / '+String(carIds.length).padStart(2,'0');wrap.dataset.selectedVehicle=id;status.textContent='';for(const b of viewButtons)b.setAttribute('aria-pressed','false');renderForm();update();hero.dataset.state='loading';img.hidden=false;if(preview)preview.show(id,p,proto);else notify('fallback')}
  // The live canvas spans the scene plus the two overlay bands. Resize from
  // the actual responsive layout, not hard-coded header heights. The editing
  // panel and carousel remain separate opaque interaction surfaces.
