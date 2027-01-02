@@ -105,7 +105,18 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         decisionHandler(.cancel)
     }
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { if local(webView.url) { lastLocalURL = webView.url } }
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { statusLabel.isHidden = true; retry.isHidden = true; recovering = false }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        statusLabel.isHidden = true; retry.isHidden = true; recovering = false
+        if ProcessInfo.processInfo.environment["QAFAR_NATIVE_SMOKE"] == "1" { probeBundledWorld(attempt: 0) }
+    }
+    private func probeBundledWorld(attempt: Int) {
+        guard attempt < 45 else { NSLog("QAFAR_NATIVE_WORLD_TIMEOUT"); return }
+        let js = "(()=>{try{const w=document.querySelector('iframe')?.contentWindow;return !!(w&&w.QafarOffline?.active&&w.document.readyState==='complete'&&w.document.querySelector('canvas'))}catch(_){return false}})()"
+        webView.evaluateJavaScript(js) { [weak self] result, _ in
+            if (result as? Bool) == true { NSLog("QAFAR_NATIVE_WORLD_READY"); return }
+            DispatchQueue.main.asyncAfter(deadline: .now()+3) { self?.probeBundledWorld(attempt: attempt+1) }
+        }
+    }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if (error as NSError).code != NSURLErrorCancelled { showError("تعذر بدء اللعبة. جرّب مرة ثانية.") }
     }

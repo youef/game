@@ -20,7 +20,7 @@ jobs:
       - name: Checkout current game
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: 53e68b3d197ed5beda9b596c448e9bc186c13097
           path: game-source
           persist-credentials: false
       - name: Verify current source and toolchain
@@ -38,6 +38,10 @@ jobs:
           file ios/build/DerivedData/Build/Products/Release-iphoneos/QAFAR.app/QAFAR
           unzip -tq ios/build/QAFAR-UNSIGNED-NOT-INSTALLABLE.ipa
           cat ios/build/native-build-report.json
+      - name: Attempt native iPhone simulator launch
+        continue-on-error: true
+        timeout-minutes: 12
+        run: bash ios/tests/smoke_simulator.sh
       - name: Save unsigned build and report (no signing secrets)
         uses: actions/upload-artifact@v4
         with:
@@ -46,4 +50,5 @@ jobs:
             ios/build/QAFAR-UNSIGNED-NOT-INSTALLABLE.ipa
             ios/build/native-build-report.json
             source-commit.txt
+            ios/build/simulator
           retention-days: 7
