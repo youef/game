@@ -7,13 +7,13 @@ const packed={gmc:'G_TRUCK.bin',nissan:'G_NISSAN.bin',corolla:'G_COROLLA.bin','p
 const paths={hilux:'./assets/hilux-2014.glb?v=hilux20',caprice:'./assets/chevrolet_caprice_2013.glb'};
 function disposeTree(root,shared=false){if(!root)return;const geos=new Set(),mats=new Set(),tex=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)tex.add(v)}});if(!shared){for(const t of tex)t.dispose();for(const m of mats)m.dispose();for(const geo of geos)geo.dispose()}}
 async function load(T,id,signal){
- if(id==='trail-bike')return g.createTrailBike(T);
+ if(id==='trail-bike'){const bike=g.createTrailBike(T);g.FrontierVehicleMaterials?.apply(bike,id,{studio:true,mobile:!!g.frontierMobile});return bike}
  let url=packed[id]?'./assets/packed/'+packed[id]:paths[id]||'./assets/'+(!g.frontierMobile&&(id.startsWith('gulf-')||id==='qafar-truck')?'models/':'models-mobile/')+id+'.glb'+(id.startsWith('gulf-')?'?v=gulf3-cockpit':'');
  const r=await fetch(url,{signal});if(!r.ok)throw Error('Preview asset '+r.status);let data;
  if(packed[id]){if(typeof DecompressionStream!=='function')throw Error('Compressed preview unavailable');data=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
  else data=await r.arrayBuffer();
  if(signal.aborted)throw new DOMException('Aborted','AbortError');
- const gltf=await new Promise((ok,fail)=>new T.GLTFLoader().parse(data,'',ok,fail));
+ const gltf=await new Promise((ok,fail)=>new T.GLTFLoader().parse(data,'',ok,fail));g.FrontierVehicleMaterials?.apply(gltf.scene,id,{studio:true,mobile:!!g.frontierMobile});
  if(id==='qafar-truck')return g.FrontierQafarTruck.normalize(T,gltf);
  const model=gltf.scene;
  // Avoid the transmission render pass in a cosmetic-only studio; keep original
@@ -23,7 +23,7 @@ async function load(T,id,signal){
  if(box.isEmpty())throw Error('Empty preview model');
  model.position.set(-center.x,-box.min.y,-center.z);
  if(id==='gmc'||id==='nissan')root.add(model);else{body.add(model);if(size.x>size.z)body.rotation.y=Math.PI/2;if(id==='corvette'||id==='porsche')body.rotation.y+=Math.PI;root.add(body)}
- root.userData.worldModelId=id;g.FrontierWheelMotion?.prepare(T,root,id==='police-corolla'?'corolla':id);if(id==='police-corolla')g.FrontierPolice.dress(T,root);return root
+ root.userData.worldModelId=id;g.FrontierWheelMotion?.prepare(T,root,id==='police-corolla'?'corolla':id);if(id==='police-corolla'){g.FrontierPolice.dress(T,root);g.FrontierVehicleMaterials?.apply(root,id,{studio:true,mobile:!!g.frontierMobile})}return root
 }
 function create(host,notify){
  const T=g.THREE,G=g.FrontierVehicleGarage;let renderer,scene,camera,environment,shadow,studio,root=null,modelId='',shared=false,loader=null,disposed=false,revision=0,frame=0,changeTimer=0,profile={},angle=.96,elevation=.17,distance=1,baseDistance=7,target=T?new T.Vector3(0,.9,0):null,canvas,lastWidth=0,lastHeight=0,lastTruckFrame=0,wheelContacts=[],bounds=null,fitPoints=null,shapeSignature='',renderW=0,renderH=0,settleTimer=0,interactionUntil=0,truckFitDirty=false;

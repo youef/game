@@ -1,0 +1,16 @@
+--- a/assets/frontier-crew.js
++++ b/assets/frontier-crew.js
+@@ -570,7 +570,12 @@
+    joints.every(([name],i)=>mesh.skeleton.bones[i].name===name.replace('.','_'));
+  }
+  async function loadDesign(p){
+-  const {scene}=await new window.THREE.GLTFLoader().loadAsync('./assets/characters/'+p.id+'.glb');
++  const path='./assets/characters/'+p.id+'.glb',refined='./assets/characters/'+p.id+'-refined.glb';
++  const loader=new window.THREE.GLTFLoader();
++  const {scene}=await loader.loadAsync(refined).catch(error=>{
++   console.warn('Refined explorer asset unavailable; retaining original',p.id,error);
++   return loader.loadAsync(path);
++  });
+   const design=build(p,true);
+   scene.traverse(mesh=>{
+    if(!mesh.isSkinnedMesh)return;

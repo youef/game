@@ -59,9 +59,11 @@ window.createNightLighting=function({THREE:T,scene,half,mobile}){
   const p={x,z,base,dx,dz,height,headX,headZ,y,arm,kind,index:poles.length};poles.push(p);insert(poleCells,x,z,p);
   register(headX,y-.10,headZ,range,kind,1);
  }
- const metal=new T.MeshStandardMaterial({color:0x4a5358,metalness:.45,roughness:.55});
- const cap=new T.MeshStandardMaterial({color:0x687179,metalness:.5,roughness:.43});
- const lens=new T.MeshStandardMaterial({color:0xccc4ad,emissive:0xffdb9a,emissiveIntensity:0,roughness:.32});
+ // Refine the original fixtures: galvanized tapered poles, powder-coated
+ // head and foot, diffusing lens. Identical dimensions and illumination.
+ const metal=new T.MeshStandardMaterial({name:'Original street fixture | galvanized steel',color:0x626970,metalness:.67,roughness:.45});
+ const cap=new T.MeshStandardMaterial({name:'Original street fixture | enamel',color:0x505b63,metalness:.54,roughness:.39});
+ const lens=new T.MeshStandardMaterial({name:'Original street fixture | diffuser',color:0xe5decb,emissive:0xffdb9a,emissiveIntensity:0,roughness:.24});
  const glowMaterials=new Set([lens]);
  function glow(mat){if(mat)glowMaterials.add(mat);return mat}
  let finished=false,halos=null,matrixSource=[],lastVisibleX=Infinity,lastVisibleZ=Infinity,lastVisibleOver=false,visibleIndices=null;
@@ -98,10 +100,33 @@ window.createNightLighting=function({THREE:T,scene,half,mobile}){
  }
  function finish(){
   if(finished)return;finished=true;
-  const dummy=new T.Object3D(),cube=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(1,1,1,8);
+  const dummy=new T.Object3D(),cube=new T.BoxGeometry(1,1,1);
+  // Same original five fixture component meshes, same six total batches and
+  // instance matrices. Only the original shapes' own taper/edges are refined.
+  // Mobile retains the simple arm and lens; no added draw modes or distance
+  // passes, and the geometry stays inside its old normalized bounds.
+  const segments=mobile?6:8;
+  const shaftGeometry=new T.CylinderGeometry(.76,1,1,segments);
+  const footProfile=(mobile?[[0,-.5],[1,-.5],[1,-.25],[.79,-.25],[.62,.5],[0,.5]]:
+   [[0,-.5],[1,-.5],[1,-.30],[.90,-.30],[.90,-.16],[.72,-.16],[.61,.5],[0,.5]]);
+  const footGeometry=new T.LatheGeometry(footProfile.map(([r,y])=>new T.Vector2(r,y)),segments);
+  function chamferedHead(bevel){
+   const ring=[[-.36,-.5],[.36,-.5],[.5,-.36],[.5,.36],[.36,.5],[-.36,.5],[-.5,.36],[-.5,-.36]];
+   const levels=bevel?[[-.5,.91],[-.30,1],[.30,1],[.5,.92]]:[[-.5,.96],[.5,1]];
+   const vertices=[],indices=[];
+   for(const [y,k] of levels)for(const [x,z] of ring)vertices.push(x*k,y,z*k);
+   const n=ring.length,top=(levels.length-1)*n;
+   for(let a=1;a<n-1;a++){indices.push(0,a,a+1,top,top+a+1,top+a)}
+   for(let l=0;l<levels.length-1;l++)for(let a=0;a<n;a++){
+    const j=(a+1)%n,b=l*n+a,c=l*n+j;indices.push(b,b+n,c,c,b+n,c+n);
+   }
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();return g;
+  }
+  const housingGeometry=chamferedHead(!mobile);
+  const armGeometry=mobile?cube:chamferedHead(false),lensGeometry=mobile?cube:chamferedHead(false);
   // One draw call per fixture part, with no per-lamp shadow maps.
-  const shafts=new T.InstancedMesh(cylinder,metal,poles.length),bases=new T.InstancedMesh(cylinder,cap,poles.length);
-  const arms=new T.InstancedMesh(cube,metal,poles.length),housings=new T.InstancedMesh(cube,cap,poles.length),leds=new T.InstancedMesh(cube,lens,poles.length);
+  const shafts=new T.InstancedMesh(shaftGeometry,metal,poles.length),bases=new T.InstancedMesh(footGeometry,cap,poles.length);
+  const arms=new T.InstancedMesh(armGeometry,metal,poles.length),housings=new T.InstancedMesh(housingGeometry,cap,poles.length),leds=new T.InstancedMesh(lensGeometry,lens,poles.length);
   function set(mesh,i,x,y,z,w,h,d,angle=0){
    dummy.position.set(x,y,z);dummy.rotation.set(0,angle,0);dummy.scale.set(w,h,d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
   }

@@ -1,0 +1,21 @@
+@@ -2553,9 +2553,19 @@
+      if(access&&f===0&&side===1&&Math.abs(a)<2.8)continue;
+      const color=new THREE.Color().setHSL(.53+rnd(i,f,1210)*.04,.22,.32+rnd(i,f*13+Math.round(a),1211)*.23);
+      box(glass,x+a,yy,z+side*(d/2+.06),2.25,1.8,.12,0,color);
++     // Keep the original facade and glazing; detail only its existing window.
++     if(!access&&(!window.frontierMobile||f%2===0)){
++      box(trim,x+a,yy-.96,z+side*(d/2+.10),2.38,.09,.22);
++      if(!window.frontierMobile)for(const jamb of [-1,1])box(trim,x+a+jamb*1.14,yy,z+side*(d/2+.10),.07,1.86,.14);
++     }
+     }
+-    for(let a=-d/2+2;a<d/2-1;a+=3.2)for(const side of [-1,1])
++    for(let a=-d/2+2;a<d/2-1;a+=3.2)for(const side of [-1,1]){
+      box(glass,x+side*(w/2+.06),yy,z+a,.12,1.8,2.25,0,new THREE.Color(0x668c9d));
++     if(!access&&(!window.frontierMobile||f%2===0)){
++      box(trim,x+side*(w/2+.10),yy-.96,z+a,.22,.09,2.38);
++      if(!window.frontierMobile)for(const jamb of [-1,1])box(trim,x+side*(w/2+.10),yy,z+a+jamb*1.14,.14,1.86,.07);
++     }
++    }
+     if(f%3===0&&!(access&&f===0))box(trim,x,yy-1.15,z,w+.22,.12,d+.22);
+    }
+    box(dark,x,base+h+1,z,w*.65,1.5,d*.65);

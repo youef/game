@@ -1,6 +1,6 @@
 'use strict';
 /* One verified, explicit asset pack for fast connected play and isolated offline play. Accounts and user data always stay outside the pack. */
-const BUILD_HINT='c580c82eb67313ec59a0';
+const BUILD_HINT='77075aec51842a3185ce';
 const SCOPE=new URL(self.registration.scope),PREFIX='qafar-offline-pack-',META='qafar-offline-meta-v1';
 const at=p=>new URL(p,SCOPE).href,metaKey=at('.offline-ready'),markerKey=at('.offline-pack-complete');
 const versionOK=v=>typeof v==='string'&&/^[a-f0-9]{20}$/.test(v);

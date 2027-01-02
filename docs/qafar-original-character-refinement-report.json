@@ -1,0 +1,82 @@
+{
+  "rakan": {
+    "hands": {
+      "old_vertices": 10629,
+      "vertices": 12184,
+      "old_triangles": 19663,
+      "triangles": 22737,
+      "originalVerticesUnchanged": true
+    },
+    "knees": {
+      "old_vertices": 2186,
+      "vertices": 2679,
+      "old_triangles": 4098,
+      "triangles": 5084,
+      "originalVerticesUnchanged": true
+    },
+    "bytes": 3609312,
+    "sha256": "b7bcc9ba3327cfd5ad2f878b9344c5d0be40c9d466177180b8766e7eaf37fafe",
+    "original_bytes": 3303612,
+    "verification": "All original vertex attributes and facial morphs exact; only hand/knee new vertices; all wardrobe/shoes/clothing/hair meshes exact; original inverse binds and joint order exact."
+  },
+  "nawaf": {
+    "hands": {
+      "old_vertices": 10686,
+      "vertices": 12244,
+      "old_triangles": 19775,
+      "triangles": 22847,
+      "originalVerticesUnchanged": true
+    },
+    "knees": {
+      "old_vertices": 2302,
+      "vertices": 2837,
+      "old_triangles": 4329,
+      "triangles": 5399,
+      "originalVerticesUnchanged": true
+    },
+    "bytes": 3551440,
+    "sha256": "4836313ac32d3160c7dba586c8ca45578a578de59c5ef8c7221ce85ecd6b4c1a",
+    "original_bytes": 3240176,
+    "verification": "All original vertex attributes and facial morphs exact; only hand/knee new vertices; all wardrobe/shoes/clothing/hair meshes exact; original inverse binds and joint order exact."
+  },
+  "mazin": {
+    "hands": {
+      "old_vertices": 10532,
+      "vertices": 12030,
+      "old_triangles": 19505,
+      "triangles": 22471,
+      "originalVerticesUnchanged": true
+    },
+    "knees": {
+      "old_vertices": 2196,
+      "vertices": 2713,
+      "old_triangles": 4122,
+      "triangles": 5156,
+      "originalVerticesUnchanged": true
+    },
+    "bytes": 3625072,
+    "sha256": "4032f50debc465d5c42839123911b14be4924e55c96fb4dcd16b79996324eb89",
+    "original_bytes": 3322736,
+    "verification": "All original vertex attributes and facial morphs exact; only hand/knee new vertices; all wardrobe/shoes/clothing/hair meshes exact; original inverse binds and joint order exact."
+  },
+  "yusuf": {
+    "hands": {
+      "old_vertices": 10629,
+      "vertices": 12184,
+      "old_triangles": 19663,
+      "triangles": 22737,
+      "originalVerticesUnchanged": true
+    },
+    "knees": {
+      "old_vertices": 2186,
+      "vertices": 2679,
+      "old_triangles": 4098,
+      "triangles": 5084,
+      "originalVerticesUnchanged": true
+    },
+    "bytes": 12245580,
+    "sha256": "4e5d9a573a51e834742cb448854f6409d2b2caf29f903c0a601cbfefa065b276",
+    "original_bytes": 11690260,
+    "verification": "All original vertex attributes and facial morphs exact; only hand/knee new vertices; all wardrobe/shoes/clothing/hair meshes exact; original inverse binds and joint order exact."
+  }
+}
