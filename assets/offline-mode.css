@@ -23,3 +23,8 @@
 #qafarOfflineMenu progress::-webkit-progress-value{background:linear-gradient(90deg,#549080,#8fe0c9);border-radius:8px}
 #qafarOfflineMenu progress::-moz-progress-bar{background:#64b5a7;border-radius:8px}
 #qafarOfflineMenu #offCount{text-align:end}
+
+#qafarOfflineMenu .off-explain{color:#c8e2e8;font-size:14px;line-height:1.65}
+#qafarOfflineMenu .off-reuse{color:#8fe0c9;font-size:13px}
+#qafarOfflineMenu .off-actions .off-main{flex:1 1 195px;padding:10px 14px}
+#qafarOfflineMenu .off-actions .off-secondary{padding:8px 12px}

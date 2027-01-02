@@ -157,18 +157,21 @@
     const note=t('المعاينة ثلاثية الأبعاد غير متاحة الآن. يمكنك الاختيار والتخصيص بالصورة.','3D preview is unavailable. You can still select and customize with artwork.');
     artwork(note);if(studio&&q('flStudioFallback'))q('flStudioFallback').hidden=false;
    };
-   let renderer,scene,actor,cam;
+   let renderer,scene,actor,cam,contact,contactTex,actorBounds=null;
    try{
-    renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:!window.frontierMobile,powerPreference:'low-power'});
+    renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
     scene=new T.Scene();actor=F.rig();cam=new T.PerspectiveCamera(22,1,.1,14);
    }catch{renderer?.dispose?.();renderer?.forceContextLoss?.();unavailable();return}
    previewBlocked=false;shell.dataset.previewFailed='false';
-   const sun=new T.DirectionalLight(0xffefd7,2.1),rim=new T.DirectionalLight(0xcfeaff,2.4);
-   sun.position.set(-2,3,3);rim.position.set(2,2,-3);
-   scene.add(actor,sun,rim,new T.HemisphereLight(0xe8f5ff,0xb49681,1.05));
+   const sun=new T.DirectionalLight(0xfff1dd,1.38),rim=new T.DirectionalLight(0xb9dcff,1.16),fill=new T.DirectionalLight(0xf4f5ff,.52);
+   sun.position.set(-2,3,3);rim.position.set(2,2,-3);fill.position.set(2,1,4);
+   scene.add(actor,sun,rim,fill,new T.HemisphereLight(0xf1f5ff,0x796452,.68));
+   // A soft floor contact is part of the live scene, not an unrelated CSS oval.
+   const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;const shadowCtx=shadowCanvas.getContext('2d');
+   if(shadowCtx){const tint=shadowCtx.createRadialGradient(64,64,3,64,64,63);tint.addColorStop(0,'rgba(0,0,0,.9)');tint.addColorStop(.32,'rgba(0,0,0,.62)');tint.addColorStop(.72,'rgba(0,0,0,.18)');tint.addColorStop(1,'rgba(0,0,0,0)');shadowCtx.fillStyle=tint;shadowCtx.fillRect(0,0,128,128);contactTex=new T.CanvasTexture(shadowCanvas);contact=new T.Mesh(new T.PlaneGeometry(1.25,.86),new T.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false}));contact.rotation.x=-Math.PI/2;contact.position.set(0,-.026,0);scene.add(contact)}
    renderer.outputEncoding=T.sRGBEncoding;
    renderer.toneMapping=T.ACESFilmicToneMapping;
-   renderer.toneMappingExposure=1.02;
+   renderer.toneMappingExposure=.93;
    actor.rotation.y=.18;
    cam.position.set(0,1.14,4.86);cam.lookAt(0,.891,0);
    canvas.tabIndex=0;canvas.setAttribute('role','img');
@@ -178,13 +181,13 @@
     const compact=!!window.matchMedia?.('(max-height:600px) and (orientation:landscape), (max-width:700px) and (orientation:portrait), (max-aspect-ratio:4/5)')?.matches;
     const inset=shell.classList.contains('editing')?0:compact?53:74;
     const w=Math.max(1,canvas.clientWidth||host.clientWidth),h=Math.max(1,canvas.clientHeight||host.clientHeight-inset);
-    const ratio=Math.min(window.devicePixelRatio||1,2,Math.sqrt(1150000/(w*h)));
+    const ratio=Math.min(window.devicePixelRatio||1,1.9,Math.sqrt((window.frontierMobile?790000:1250000)/(w*h)));
     const width=Math.round(w*ratio),height=Math.round(h*ratio);
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
     cam.aspect=w/h;
-    const [target,z]=zoom==='face'?[1.55,1.21]:zoom==='torso'?[1.175,2.85]:[.882,4.86];
-    cam.position.set(0,target+.05*z,Math.max(z,z*.51/cam.aspect));
-    cam.lookAt(0,target,0);cam.updateProjectionMatrix();draw();
+    const [target,z]=zoom==='face'?[1.55,1.21]:zoom==='torso'?[1.175,2.85]:[actorBounds?.center??.882,Math.max(4.15,(actorBounds?.height??1.78)/(2*Math.tan(cam.fov*Math.PI/360)*.90)+.25)];
+    const distance=Math.max(z,z*.51/cam.aspect);cam.position.set(0,target+.025*distance,distance);
+    if(contact)contact.visible=zoom==='full';cam.lookAt(0,target,0);cam.updateProjectionMatrix();draw();
    }
    let frame=0,windFrame=0,lastWind=0,revision=0,selectTimer=0;
    function windPreview(now){
@@ -215,6 +218,8 @@
       if(preview!==this||ticket!==revision)return;if(!applied){unavailable();return}
       cancelAnimationFrame(windFrame);
       if(draped(look)&&prefs.motion&&!reducedMotion())windFrame=requestAnimationFrame(windPreview);
+      actor.updateMatrixWorld(true);const box=new T.Box3().setFromObject(actor),h=box.max.y-box.min.y;actorBounds=Number.isFinite(h)&&h>1.1&&h<2.5?{center:(box.max.y+box.min.y)/2,height:h}:null;
+      if(contact)contact.position.set(0,actorBounds?box.min.y-.023:-.026,0);
       q('flPortrait').hidden=true;canvas.hidden=false;shell.dataset.previewCharacter=actor.userData.frontierCharacter||requestedId;resize();
       if(q('flStudioFallback'))q('flStudioFallback').hidden=true;
       setPreviewState(t('معاينة 3D مباشرة','LIVE 3D'),t('اسحب لتدوير الشخصية، والسهمان للتبديل.','Drag to rotate · arrows switch explorers.'));
@@ -226,7 +231,7 @@
     window.removeEventListener('resize',resize);
     canvas.removeEventListener('webglcontextlost',lost);revision++;clearTimeout(selectTimer);
     cancelAnimationFrame(windFrame);cancelAnimationFrame(frame);
-    F.release(actor);renderer.dispose();renderer.forceContextLoss?.();canvas.remove();
+    F.release(actor);contact?.geometry.dispose();contact?.material.dispose();contactTex?.dispose();renderer.dispose();renderer.forceContextLoss?.();canvas.remove();
    }};
    q('flNote').textContent='';
    q('flOutfit').hidden=true;const action=q('flInspect');action.innerHTML=icon('rotate')+'<span>'+t('إعادة العرض','Reset view')+'</span>';action.title=t('إعادة زاوية المعاينة','Reset preview angle');action.setAttribute('aria-label',action.title);

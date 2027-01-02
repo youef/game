@@ -26,17 +26,17 @@ async function load(T,id,signal){
  root.userData.worldModelId=id;g.FrontierWheelMotion?.prepare(T,root,id==='police-corolla'?'corolla':id);if(id==='police-corolla')g.FrontierPolice.dress(T,root);return root
 }
 function create(host,notify){
- const T=g.THREE,G=g.FrontierVehicleGarage;let renderer,scene,camera,environment,shadow,studio,root=null,modelId='',shared=false,loader=null,disposed=false,revision=0,frame=0,changeTimer=0,profile={},angle=.70,elevation=.24,distance=1,baseDistance=7,target=T?new T.Vector3(0,.9,0):null,canvas,lastWidth=0,lastHeight=0,lastTruckFrame=0;
+ const T=g.THREE,G=g.FrontierVehicleGarage;let renderer,scene,camera,environment,shadow,studio,root=null,modelId='',shared=false,loader=null,disposed=false,revision=0,frame=0,changeTimer=0,profile={},angle=.70,elevation=.24,distance=1,baseDistance=7,target=T?new T.Vector3(0,.9,0):null,canvas,lastWidth=0,lastHeight=0,lastTruckFrame=0,bounds=null,renderW=0,renderH=0,settleTimer=0,interactionUntil=0,truckFitDirty=false;
  if(!T||!G){notify('fallback');return {show(){notify('fallback')},update(){},view(){},zoom(){},dispose(){}}}
  try{
-  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:true});
-  renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;
-  renderer.setPixelRatio(Math.min(g.devicePixelRatio||1,g.frontierMobile?1.15:1.6));
+  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:false});
+  renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.91;
+  renderer.setPixelRatio(1);
   canvas=renderer.domElement;canvas.className='vg-canvas';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Interactive 3D vehicle');canvas.tabIndex=0;host.append(canvas);
   scene=new T.Scene();scene.background=new T.Color(0x111a22);camera=new T.PerspectiveCamera(36,1,.08,100);
   studio=new T.Group();scene.add(studio);
   const mat=(c,metalness=.1,roughness=.6)=>new T.MeshStandardMaterial({color:c,metalness,roughness});
-  const graphite=mat(0x20282e,.3,.66),dark=mat(0x0c1219,.24,.74),steel=mat(0x7a8184,.75,.48),gunmetal=mat(0x303842,.65,.47),floor=mat(0x636c73,.12,.72),red=mat(0x802925,.51,.44),black=mat(0x101418,.12,.78);
+  const graphite=mat(0x1e262c,.26,.72),dark=mat(0x10151a,.18,.82),steel=mat(0x657078,.72,.42),gunmetal=mat(0x2b343d,.62,.5),floor=mat(0x50575d,.10,.74),red=mat(0x653b2c,.48,.50),black=mat(0x101418,.12,.78);
   const gold=new T.MeshBasicMaterial({color:0xd9a854}),light=new T.MeshBasicMaterial({color:0xfff4df}),cool=new T.MeshBasicMaterial({color:0xcfe8ff}),amber=new T.MeshBasicMaterial({color:0xe2a34d});
   const mesh=(geo,m,x=0,y=0,z=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);studio.add(o);return o};
   const box=(w,h,d,m,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z);
@@ -45,7 +45,7 @@ function create(host,notify){
   let seed=9127;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   const concrete=textureCanvas(512,512,(c,w,h)=>{
    const pixels=c.createImageData(w,h);
-   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;const a=105+Math.sin(x*.024)*4+Math.sin(y*.028+x*.012)*3+(rng()-.5)*16;pixels.data[i]=a;pixels.data[i+1]=a+2;pixels.data[i+2]=a+4;pixels.data[i+3]=255}
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;const a=130+Math.sin(x*.024)*5+Math.sin(y*.028+x*.012)*4+(rng()-.5)*24;pixels.data[i]=a;pixels.data[i+1]=a+2;pixels.data[i+2]=a+4;pixels.data[i+3]=255}
    c.putImageData(pixels,0,0);
    for(let n=0;n<1800;n++){const x=rng()*w,y=rng()*h;c.fillStyle=n%3?'rgba(198,201,199,.13)':'rgba(16,20,22,.13)';c.fillRect(x,y,1+rng()*2,1+rng()*2)}
    c.strokeStyle='rgba(12,19,24,.35)';c.lineWidth=2;c.beginPath();c.moveTo(0,0);c.lineTo(w,0);c.lineTo(w,h);c.stroke();
@@ -125,30 +125,66 @@ function create(host,notify){
    pc.fillStyle='#fff1d9';pc.fillRect(0,0,w,40);
   });eq.mapping=T.EquirectangularReflectionMapping;
   const pmrem=new T.PMREMGenerator(renderer);environment=pmrem.fromEquirectangular(eq);scene.environment=environment.texture;eq.dispose();pmrem.dispose();
-  const key=new T.DirectionalLight(0xfff5ea,2.0),fill=new T.DirectionalLight(0xe3edff,1.12),rim=new T.DirectionalLight(0xffe7c2,1.4);
-  key.position.set(3,7,4);fill.position.set(-5,4,1);rim.position.set(-2,6,-6);scene.add(key,fill,rim,new T.HemisphereLight(0xf1f5ff,0x36424d,.85));
+  const key=new T.DirectionalLight(0xfff4e8,1.45),fill=new T.DirectionalLight(0xd6e9ff,.68),rim=new T.DirectionalLight(0xffcc9b,1.05);
+  key.position.set(3,7,4);fill.position.set(-5,4,1);rim.position.set(-2,6,-6);scene.add(key,fill,rim,new T.HemisphereLight(0xe8f3ff,0x3d332d,.54));
  }catch(e){renderer?.dispose?.();renderer?.forceContextLoss?.();notify('fallback',e);return {show(){notify('fallback')},update(){},view(){},zoom(){},dispose(){}}}
- function draw(){frame=0;if(disposed||!host.isConnected)return;const width=Math.max(160,host.clientWidth),height=Math.max(120,host.clientHeight);if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;const scale=Math.min(1,Math.sqrt((g.frontierMobile?320000:560000)/(width*height)));renderer.setSize(Math.round(width*scale),Math.round(height*scale),false)}camera.aspect=width/height;const fitWidth=Math.max(1,Number(host.dataset.fitWidth)||width),fitHeight=Math.max(1,Number(host.dataset.fitHeight)||height),fitAspect=fitWidth/fitHeight,centerX=Number(host.dataset.fitCenterX)||width/2,centerY=Number(host.dataset.fitCenterY)||height/2;camera.fov=2*Math.atan(Math.tan(36*Math.PI/360)*Math.max(1,.85/fitAspect)*height/fitHeight)*180/Math.PI;camera.clearViewOffset();camera.setViewOffset(width,height,width/2-centerX,height/2-centerY,width,height);camera.updateProjectionMatrix();const d=Math.min(10.5,baseDistance*distance*Math.max(1,(host.classList.contains('vg-full-stage')?1.52:1.2)/Math.max(.85,fitAspect)));camera.position.set(target.x+Math.sin(angle)*Math.cos(elevation)*d,target.y+Math.sin(elevation)*d,target.z+Math.cos(angle)*Math.cos(elevation)*d);camera.lookAt(target);if(root&&modelId==='qafar-truck'){const now=performance.now();const active=g.FrontierQafarTruck.update(T,root,lastTruckFrame?Math.min(.1,(now-lastTruckFrame)/1000):0);lastTruckFrame=now;if(active)schedule()}renderer.render(scene,camera)}
+ // Projection fit in world units, against the exact safe rectangle instead
+ // of the whole canvas. Bounds include roof gear, flag and the tires.
+ function measureBounds(){
+  if(!root)return;
+  root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root);
+  if(box.isEmpty())return;
+  const s=box.getSize(new T.Vector3());bounds=box;target.copy(box.getCenter(new T.Vector3()));
+  shadow.position.x=target.x;shadow.position.z=target.z;shadow.scale.set(Math.max(.38,s.x/3.9),Math.max(.42,s.z/4.55),1);
+ }
+ function cameraFit(width,height,fitWidth,fitHeight,centerX,centerY){
+  const n=new T.Vector3(Math.sin(angle)*Math.cos(elevation),Math.sin(elevation),Math.cos(angle)*Math.cos(elevation));
+  const right=new T.Vector3(Math.cos(angle),0,-Math.sin(angle)),up=new T.Vector3().crossVectors(n,right);
+  let fov=39,required=baseDistance;
+  if(bounds){
+   // A 9% margin on each edge and a small reserve for animated doors.
+   const halfX=fitWidth/height*.82,halfY=fitHeight/height*.82;
+   const corners=[];
+   for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new T.Vector3(x,y,z).sub(target));
+   const solve=degree=>{const tangent=Math.tan(degree*Math.PI/360);let d=1.5;for(const v of corners)d=Math.max(d,n.dot(v)+Math.max(Math.abs(right.dot(v))/(tangent*halfX),Math.abs(up.dot(v))/(tangent*halfY)));return d};
+   required=solve(fov);
+   while(required*distance>11.3&&fov<78){fov+=3;required=solve(fov)}
+  }
+  const d=clamp(required*distance,1.2,12.6);
+  camera.fov=fov;camera.aspect=width/height;camera.clearViewOffset();
+  camera.setViewOffset(width,height,width/2-centerX,height/2-centerY,width,height);
+  camera.position.copy(target).addScaledVector(n,d);camera.lookAt(target);camera.updateProjectionMatrix();
+ }
+ function draw(){
+  frame=0;if(disposed||!host.isConnected)return;
+  const width=Math.max(160,host.clientWidth),height=Math.max(120,host.clientHeight);lastWidth=width;lastHeight=height;
+  const now=performance.now(),interacting=now<interactionUntil,budget=g.frontierMobile?(interacting?360000:720000):(interacting?690000:1250000);
+  const scale=Math.min(Math.min(g.devicePixelRatio||1,1.8),Math.sqrt(budget/(width*height))),rw=Math.round(width*scale),rh=Math.round(height*scale);
+  if(rw!==renderW||rh!==renderH){renderW=rw;renderH=rh;renderer.setSize(rw,rh,false)}
+  const fitWidth=Math.max(1,Number(host.dataset.fitWidth)||width),fitHeight=Math.max(1,Number(host.dataset.fitHeight)||height),centerX=Number(host.dataset.fitCenterX)||width/2,centerY=Number(host.dataset.fitCenterY)||height/2;
+  if(root&&modelId==='qafar-truck'){const active=g.FrontierQafarTruck.update(T,root,lastTruckFrame?Math.min(.1,(now-lastTruckFrame)/1000):0);lastTruckFrame=now;if(active){truckFitDirty=true;schedule()}else if(truckFitDirty){truckFitDirty=false;measureBounds()}}
+  cameraFit(width,height,fitWidth,fitHeight,centerX,centerY);renderer.render(scene,camera)
+ }
+ function interaction(){interactionUntil=performance.now()+150;clearTimeout(settleTimer);settleTimer=setTimeout(schedule,175);schedule()}
  function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
- function releaseModel(){if(!root)return;if(modelId==='qafar-truck')g.FrontierQafarTruck.dispose(root);G.apply(T,root,modelId,{});scene.remove(root);disposeTree(root,shared);root=null}
+ function releaseModel(){if(!root)return;if(modelId==='qafar-truck')g.FrontierQafarTruck.dispose(root);G.apply(T,root,modelId,{});scene.remove(root);disposeTree(root,shared);root=null;bounds=null}
  async function show(id,p,prototype){
   if(disposed)return;const ticket=++revision;loader?.abort();loader=new AbortController();const request=loader;clearTimeout(changeTimer);releaseModel();modelId=id;profile=p;notify('loading',id);canvas.hidden=true;
   let next=null,borrowed=!!prototype;
   try{next=prototype?prototype.clone(true):await load(T,id,request.signal);
    if(disposed||revision!==ticket||request.signal.aborted){disposeTree(next,borrowed);return}
-   shared=borrowed;root=next;lastTruckFrame=0;root.position.set(0,0,0);scene.add(root);
+   shared=borrowed;root=next;lastTruckFrame=0;truckFitDirty=false;root.position.set(0,0,0);scene.add(root);
    root.traverse(o=>{if(o.isMesh)o.frustumCulled=true});
-   const box=new T.Box3().setFromObject(root),s=box.getSize(new T.Vector3());target.set(0,Math.max(.32,s.y*.44),0);baseDistance=Math.max(2.25,Math.max(s.x,s.z)*1.11,s.y*2.4);distance=1;shadow.scale.set(Math.max(.38,s.x/3.9),Math.max(.42,s.z/4.55),1);
-   G.apply(T,root,id,profile);canvas.hidden=false;draw();notify('ready',id);
+   distance=1;G.apply(T,root,id,profile);measureBounds();canvas.hidden=false;draw();notify('ready',id);
   }catch(e){if(disposed||revision!==ticket||request.signal.aborted)return;if(next&&next!==root)disposeTree(next,borrowed);releaseModel();canvas.hidden=true;notify('fallback',e)}
  }
- function update(p){profile={...p};clearTimeout(changeTimer);changeTimer=setTimeout(()=>{if(disposed||!root)return;G.apply(T,root,modelId,profile);schedule()},100)}
+ function update(p){profile={...p};clearTimeout(changeTimer);changeTimer=setTimeout(()=>{if(disposed||!root)return;G.apply(T,root,modelId,profile);measureBounds();schedule()},80)}
  const view=mode=>{angle=mode==='front'?0:mode==='rear'?Math.PI:mode==='side'?Math.PI/2:.70;elevation=mode==='side'?.14:.24;distance=1;schedule()};
- const zoom=amount=>{distance=clamp(distance+amount,.72,1.65);schedule()};
+ const zoom=amount=>{distance=clamp(distance+amount,.72,1.65);interaction()};
  const pointers=new Map();const gap=()=>{const [a,b]=pointers.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0};
  canvas.style.touchAction='none';
  canvas.addEventListener('pointerdown',e=>{if(pointers.size>=2||e.button>0)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture?.(e.pointerId)});
- canvas.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p)return;const before=gap(),dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(pointers.size===2){const after=gap();if(before>4&&after>4)distance=clamp(distance*before/after,.72,1.65)}else{angle-=dx*.009;elevation=clamp(elevation+dy*.006,.07,.72)}schedule()});
+ canvas.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p)return;const before=gap(),dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(pointers.size===2){const after=gap();if(before>4&&after>4)distance=clamp(distance*before/after,.72,1.65)}else{angle-=dx*.009;elevation=clamp(elevation+dy*.006,.07,.72)}interaction()});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>pointers.delete(e.pointerId));
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY*.0012)},{passive:false});
  canvas.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();angle+=e.key==='ArrowLeft'?-.2:.2;schedule()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();elevation=clamp(elevation+(e.key==='ArrowUp'?.07:-.07),.07,.72);schedule()}else if(e.key==='+'||e.key==='-'){e.preventDefault();zoom(e.key==='+'?-.1:.1)}});
@@ -156,8 +192,8 @@ function create(host,notify){
  const resize=new ResizeObserver(schedule);resize.observe(host);
  // Closing the lobby/menu or re-rendering another tab releases the second GPU context.
  const observer=new MutationObserver(()=>{if(!host.isConnected||host.closest('[aria-hidden=true]')||host.closest('[hidden]'))dispose()});observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','aria-hidden']});
- function dispose(){if(disposed)return;disposed=true;revision++;loader?.abort();clearTimeout(changeTimer);if(frame)cancelAnimationFrame(frame);observer?.disconnect();resize?.disconnect();canvas.remove();setTimeout(()=>{try{releaseModel();environment?.dispose();disposeTree(studio);renderer.dispose();renderer.forceContextLoss?.()}catch{}},g.frontierMobile?0:800)}
- const doors=()=>{if(root&&modelId==='qafar-truck'){lastTruckFrame=performance.now();const open=g.FrontierQafarTruck.allDoors(T,root);schedule();return open}return false};
+ function dispose(){if(disposed)return;disposed=true;revision++;loader?.abort();clearTimeout(changeTimer);clearTimeout(settleTimer);if(frame)cancelAnimationFrame(frame);observer?.disconnect();resize?.disconnect();canvas.remove();setTimeout(()=>{try{releaseModel();environment?.dispose();disposeTree(studio);renderer.dispose();renderer.forceContextLoss?.()}catch{}},g.frontierMobile?0:800)}
+ const doors=()=>{if(root&&modelId==='qafar-truck'){lastTruckFrame=performance.now();const open=g.FrontierQafarTruck.allDoors(T,root);if(open&&bounds)bounds.expandByVector(new T.Vector3(.48,.015,.12));truckFitDirty=true;schedule();return open}return false};
  const recline=()=>{if(root&&modelId==='qafar-truck'){lastTruckFrame=performance.now();const value=g.FrontierQafarTruck.recline(T,root);schedule();return value}return false};
  draw();return {show,update,view,zoom,doors,recline,layout:schedule,dispose};
 }

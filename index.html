@@ -12,6 +12,7 @@
 <link rel="icon" type="image/png" href="./assets/qafar-favicon.png">
 <title>قفار | QAFAR</title>
 <link rel="stylesheet" href="./assets/qafar-intro.css?v=qafar1">
+<link rel="stylesheet" href="./assets/offline-mode.css?v=fastpack2">
 </head>
 <body>
 <div id="qafarIntro" hidden aria-label="مقدمة قفار" role="dialog" aria-modal="true">
@@ -26,17 +27,19 @@
  </div>
  <button id="qafarSkip" type="button" aria-label="تخطي المقدمة"><span>تخطي</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 11 7L5 19V5Zm14 0v14"/></svg></button>
 </div>
+<script src="./assets/offline-mode.js?v=fastpack2"></script>
 <script>
+const PACK_BUILD='fa999b81efa0a647945c';
 if('serviceWorker'in navigator && isSecureContext && navigator.onLine) navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 const world=document.createElement('iframe');
 world.title=document.title;
 world.allow='fullscreen; autoplay; clipboard-write';
 const source=new URL('./world.html'+location.search+location.hash,location.href);
 source.searchParams.delete('intro');
+source.searchParams.delete('fastpack');source.searchParams.delete('packbuild');if(source.searchParams.get('offline')!=='1')source.searchParams.set('packbuild',PACK_BUILD);
 source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14','snowplay15','snowzones16','snowhud17','sharedwx18','climate15','airport33','garage19','hilux20','icons21','airport22','airport22b','roadlabels23','flight24','passenger25','bridge26','cabin27','lobby28','snow-reply29','sahl30','yusuf29','qafar1'].filter(Boolean).join('-'));
-world.src=source.href;
 let mounted=false;
-function mountWorld(){if(mounted)return;mounted=true;document.body.append(world);syncViewport()}
+function mountWorld(){if(mounted)return;mounted=true;world.src=source.href;document.body.append(world);syncViewport()}
 function viewportLayout(w,h,coarse){
  const rotate=coarse&&h>w;
  return {width:rotate?h:w,height:rotate?w:h,transform:rotate?'translateX('+w+'px) rotate(90deg)':'none'};
@@ -110,7 +113,12 @@ skip.addEventListener('click',finishIntro);
 addEventListener('keydown',e=>{if(active&&(e.key==='Escape'||e.key===' '&&e.target===skip)){e.preventDefault();finishIntro()}});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.source===world.contentWindow&&e.data?.type==='qafar:replay-intro')startIntro()});
 let seen=false;try{seen=sessionStorage.getItem(introKey)==='1'}catch{seen=true}
-if(!offline&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&(!seen||forceIntro))startIntro();else mountWorld();
+async function bootWorld(){
+ const pin=!offline?await window.QafarOffline?.bootstrap?.(PACK_BUILD):null;
+ if(pin?.version&&pin.build===PACK_BUILD){source.searchParams.set('fastpack',pin.version);source.searchParams.set('packbuild',pin.build)}
+ if(!offline&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&(!seen||forceIntro))startIntro();else mountWorld();
+}
+bootWorld().catch(()=>mountWorld());
 </script>
 </body>
 </html>
