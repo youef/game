@@ -1,9 +1,10 @@
-// The lobby, local player and peers use the same three articulated explorers.
+// The lobby, local player and peers use the same articulated explorers.
 (function(){
  const profiles=[
   {id:'rakan',name:'عز',en:'Ezz',role:'دليل الصحراء',title:'Dune scout',color:'#ffb638',vest:0xe89331,shorts:0x202d44,scarf:0xcc4822,skin:0xc5794c,hair:0x35231e},
   {id:'nawaf',name:'زياد',en:'Ziyad',role:'رحّال الواحة',title:'Oasis ranger',color:'#5be0c3',vest:0x40786b,shorts:0xd7c49e,scarf:0x095352,skin:0xd38a55,hair:0x201b22},
-  {id:'mazin',name:'فواز',en:'Fawaz',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff',vest:0x8242a5,shorts:0x241f32,scarf:0x552a82,skin:0x995230,hair:0x171523}
+  {id:'mazin',name:'فواز',en:'Fawaz',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff',vest:0x8242a5,shorts:0x241f32,scarf:0x552a82,skin:0x995230,hair:0x171523},
+  {id:'yusuf',name:'يوسف',en:'Yusuf',role:'رحّال الشمال',title:'Northern explorer',color:'#e3ceb1',vest:0x82786d,shorts:0x2d2830,scarf:0xedece6,skin:0xd18b60,hair:0x201815}
  ];
  const outfits={
   original:{ar:'الأصلية',en:'Original',shirt:0x252936,vest:true,scarf:true},
@@ -17,10 +18,14 @@
   travel:{ar:'مسافر أنيق',en:'Weekend traveler',accent:0x807b71,shirt:0xd8c7b1,shorts:0x3b5366,sleeves:true,pants:true,bottom:'denim',fabric:'twill'},
   formal:{ar:'زي الضيافة',en:'Civilian hospitality',accent:0xb4a16e,shirt:0xf1efe5,shorts:0x24364a,sleeves:true,pants:true,bottom:'cargo',fabric:'cotton'},
   workwear:{ar:'زي العمل الميداني',en:'Everyday workwear',accent:0x6b6c51,shirt:0x546253,shorts:0x3e4542,sleeves:true,pants:true,bottom:'cargo',fabric:'twill',vest:true},
+  qafarstreet:{ar:'قفار ستريت',en:'QAFAR Street',top:'qafartee',shirt:0x232326,shorts:0x252a30,bottom:'qafarjeans',pants:true,headwear:'qafarcap',fabric:'twill'},
+  saudiunder:{ar:'الزي السعودي الداخلي',en:'Saudi underlayers',top:'undershirt',shirt:0xf8f6ef,shorts:0xf8f6ef,bottom:'sirwal',pants:true,headwear:'off'},
   winterwool:{ar:'الصوف الشتوي',en:'Winter wool',accent:0x55616b,shirt:0xadb9bc,shorts:0x333e4b,sleeves:true,pants:true,bottom:'denim',fabric:'wool',scarf:true}
  };
  const isOutfit=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(outfits,id);
  const actors=new WeakMap(),designs=new Map();
+ let ghutraWeave;
+ function whiteWeave(){if(ghutraWeave)return ghutraWeave;const T=window.THREE,n=256,pixels=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=Math.max(0,Math.min(1,.92+.04*Math.cos(x*Math.PI/8)*Math.cos(y*Math.PI/8)+.016*Math.sin(x*Math.PI/2)));const i=(y*n+x)*4;pixels[i]=pixels[i+1]=Math.round(a*255);pixels[i+2]=Math.round(Math.min(1,a*1.025)*255);pixels[i+3]=255;}const tex=ghutraWeave=new T.DataTexture(pixels,n,n,T.RGBAFormat);tex.name='Yusuf white woven cotton';tex.encoding=T.sRGBEncoding;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;return tex}
  const sides=[-1,1],tau=Math.PI*2,clamp=x=>Math.min(1,Math.max(0,x));
  // Rest coordinates in millimetres, looking along +Z. Limb frames have local +Y
  // pointing down the limb so a positive pitch moves the limb forward.
@@ -575,8 +580,9 @@
    if(key==='crown'){
     material.name='Explorer hair';material.roughness=.84;
    }
-   if(key==='iris')material.color.multiplyScalar(.53);
-   design[key]={geo,material};
+   if(key==='iris'&&p.id!=='yusuf')material.color.multiplyScalar(.53);
+   if(p.id==='yusuf'&&['skin','legs','sleeves'].includes(key))window.FrontierAtelier.prepareSkinRest?.(geo);
+   design[key]={geo,material,morphNames:mesh.morphTargetDictionary,hands:key==='skin'?window.HeroHandMotion?.prepare(window.THREE,geo,mesh.morphTargetDictionary):null};
   });
   for(const key of ['skin','shirt','shorts','trim','sleeves','legs','crown','iris']){
    if(!design[key])throw Error('Missing explorer layer '+key);
@@ -605,11 +611,12 @@
    discard(part);
   }
   a.pieces={};a.grip=0;a.design=design;a.face=null;
-  for(const [key,{geo,material,rigid,slot,dye}] of Object.entries({...design,...extras})){
-   const own=!!dye||['helmet','armor','skin','vest','rank','shirt','shorts','trim','trousers','trainers','crown','brows','iris','sash'].includes(key);
+  for(const [key,{geo,material,rigid,slot,dye,morphNames,hands}] of Object.entries({...design,...extras})){
+   const own=!!dye||['helmet','armor','skin','vest','rank','shirt','shorts','trim','trousers','trainers','crown','brows','iris','sash','collar'].includes(key);
    const mat=own?material.clone():material;
-   const part=rigid?new T.Mesh(geo,mat):new T.SkinnedMesh(geo,mat);
+   const part=rigid?new T.Mesh(geo,mat):new T.SkinnedMesh(geo,mat);if(morphNames)part.morphTargetDictionary={...morphNames};
    part.name='frontier-'+key;part.userData={ownMaterial:own,slot,dye,textured:!!material.map};
+   if(hands)part.userData.handPrepared=hands;
    part.frustumCulled=false;part.castShadow=true;part.receiveShadow=true;
    if(rigid){
     a.bones[index.Head].add(part);part.position.y=.116;
@@ -651,6 +658,74 @@
    part.geometry.setDrawRange(0,part.userData.cuffs[count]);
   }
  }
+ // Measured 48-point wrist sections from the approved skin GLB.
+ // Entries encode radius in 10 micrometres and Hand.L blend in thousandths;
+ // the three sections are -7.5 mm, centre, +7.5 mm along the forearm axis.
+ // The measured inner strap has only 1.0 mm clearance, with the exact
+ // skin-weight interpolation at each sample: not a large rigid hand torus.
+ const wristSections=[[[1987,264],[1933,288],[1889,312],[1857,317],[1831,348],[1841,356],[1889,370],[1927,400],[1978,422],[2093,423],[2190,428],[2288,420],[2400,407],[2504,392],[2587,380],[2638,360],[2674,339],[2664,331],[2621,315],[2568,294],[2472,278],[2371,246],[2272,223],[2170,211],[2085,199],[2022,193],[1978,153],[1968,111],[1961,90],[1980,74],[1989,65],[2036,63],[2077,48],[2137,51],[2199,67],[2253,86],[2277,89],[2299,95],[2318,110],[2325,127],[2323,145],[2309,154],[2282,169],[2250,197],[2222,205],[2179,219],[2114,238],[2043,255]],[[2115,170],[2035,207],[1987,223],[1952,228],[1935,227],[1942,242],[1938,305],[1965,355],[2024,318],[2134,328],[2212,343],[2293,344],[2391,336],[2494,313],[2576,304],[2625,293],[2654,265],[2645,233],[2610,230],[2544,222],[2456,208],[2367,181],[2277,158],[2193,143],[2121,133],[2054,120],[2018,108],[2000,89],[2007,69],[2018,47],[2049,37],[2091,39],[2126,36],[2187,39],[2238,49],[2282,58],[2310,63],[2327,68],[2342,69],[2347,72],[2362,75],[2350,102],[2332,118],[2305,155],[2289,142],[2256,169],[2223,167],[2164,178]],[[2200,113],[2140,122],[2078,143],[2036,149],[2017,148],[1992,199],[1983,255],[2006,306],[2065,253],[2162,235],[2234,259],[2300,267],[2389,262],[2486,240],[2564,226],[2611,218],[2632,201],[2621,181],[2585,173],[2517,167],[2448,163],[2359,154],[2292,135],[2217,123],[2153,109],[2115,91],[2086,78],[2080,63],[2083,49],[2088,46],[2127,36],[2163,34],[2214,32],[2279,28],[2344,35],[2380,36],[2398,40],[2410,49],[2414,54],[2421,60],[2410,63],[2398,67],[2379,71],[2361,115],[2343,117],[2310,138],[2293,121],[2255,120]]];
+ const watchDesigns=new Map();
+ function wristwatch(style){
+  if(watchDesigns.has(style))return watchDesigns.get(style);
+  const T=window.THREE,parts={},sets={factory:[0x25252a,0x1d242a,0x101419,0xd8dce0],silverclassic:[0x9fa8af,0xbac3ca,0x17242c,0xf5e7c6],blacksport:[0x101215,0x222a32,0x0a1a21,0x72e0c9],brownleather:[0x3a1c10,0xa67a41,0xf0e0bc,0x26231c]};
+  const palette=sets[style];if(!palette)return {};
+  const [strapColor,caseColor,dialColor,markColor]=palette;
+  const center=new T.Vector3(.273,.852,.030),axis=new T.Vector3(-.058,.984,-.166).normalize();
+  const u=new T.Vector3(1,0,0).addScaledVector(axis,-axis.x).normalize(),v=new T.Vector3().crossVectors(u,axis).normalize();
+  const localToBody=new T.Matrix4().makeBasis(u,axis,v);localToBody.setPosition(center);
+  const bins={},gap=.001,wall=.0018,caseBlend=wristSections[1][0][1]/1000;
+  function mesh(key,geo,x,y,z,rx=0,ry=0,rz=0,blend=caseBlend){
+   geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z);geo.applyMatrix4(localToBody);
+   if(geo.index)geo=geo.toNonIndexed();const b=bins[key]||(bins[key]={p:[],n:[],blend:[]});
+   const pos=geo.attributes.position.array,norm=geo.attributes.normal.array,weights=geo.attributes.wristBlend;
+   for(let i=0;i<pos.length;i++)b.p.push(pos[i]);for(let i=0;i<norm.length;i++)b.n.push(norm[i]);
+   for(let i=0;i<pos.length/3;i++)b.blend.push(weights?weights.getX(i):blend);geo.dispose();
+  }
+  // Cross-section derived directly from the skin triangle/ray intersections:
+  // outer and inner surfaces follow the anatomical wrist contour.
+  const p=[],weights=[],ids=[],N=48;
+  for(let section=0;section<3;section++)for(let layer=0;layer<2;layer++)for(let i=0;i<N;i++){
+   const t=i*Math.PI/24,[r,h]=wristSections[section][i],radius=r/100000+gap+layer*wall;
+   p.push(radius*Math.cos(t),(section-1)*.0075,radius*Math.sin(t));weights.push(h/1000);
+  }
+  const vertex=(s,l,i)=>s*2*N+l*N+(i+N)%N;
+  function quad(a,b,c,d){ids.push(a,b,d,b,c,d)}
+  for(let s=0;s<2;s++)for(let l=0;l<2;l++)for(let i=0;i<N;i++){
+   quad(vertex(s,l,i),vertex(s,l,i+1),vertex(s+1,l,i+1),vertex(s+1,l,i));
+  }
+  for(const s of [0,2])for(let i=0;i<N;i++)quad(vertex(s,0,i),vertex(s,0,i+1),vertex(s,1,i+1),vertex(s,1,i));
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('wristBlend',new T.Float32BufferAttribute(weights,1));g.setIndex(ids);g.computeVertexNormals();mesh('band',g,0,0,0);
+  // Fine steel links or leather edge stitches follow the measured radius,
+  // each carrying a local forearm/hand weight instead of pivoting on a palm.
+  for(let i=0;i<N;i+=2){const t=i*Math.PI/24,[raw,h]=wristSections[1][i],r=raw/100000+gap+wall,blend=h/1000;
+   if(Math.cos(t)>.74)continue;
+   if(style==='silverclassic')mesh('case',new T.BoxGeometry(.0058,.0138,.0012),(r+.0003)*Math.cos(t),0,(r+.0003)*Math.sin(t),0,Math.PI/2-t,0,blend);
+   if(style==='brownleather')for(const s of [-1,1])mesh('mark',new T.BoxGeometry(.002,.0006,.0006),(r+.00018)*Math.cos(t),s*.0059,(r+.00018)*Math.sin(t),0,Math.PI/2-t,0,blend);
+  }
+  const sport=style==='blacksport',radius=sport?.017:style==='factory'?.0147:.0161;
+  const faceX=wristSections[1][0][0]/100000+gap+wall+.00215;
+  // Face is dorsal and perpendicular to the fitted forearm axis. The case
+  // underside is flush with the strap centre, and shallow lugs fill the
+  // transition along both sides of the curved wrist rather than float.
+  mesh('case',new T.CylinderGeometry(radius,radius,.0046,48),faceX,0,0,0,0,Math.PI/2);
+  function face(key,geo,uu,vv,lift,angle=0){geo.rotateZ(angle);mesh(key,geo,faceX+lift,vv,-uu,0,Math.PI/2)}
+  face('dial',new T.CircleGeometry(radius-.0018,48),0,0,.0024);
+  face('case',new T.TorusGeometry(radius-.00065,.00075,8,48),0,0,.0026);
+  for(let i=0;i<12;i++){const t=i*Math.PI/6;face('mark',new T.BoxGeometry(i%3===0?.00145:.00065,i%3===0?.0026:.0018,.0004),(radius-.0036)*Math.sin(t),(radius-.0036)*Math.cos(t),.0028,-t)}
+  for(const [angle,len,w] of [[-1.1,.0088,.00125],[.65,.011,.0009]])face('mark',new T.BoxGeometry(w,len,.00042),-Math.sin(angle)*len*.37,Math.cos(angle)*len*.37,.0031,angle);
+  mesh('case',new T.CylinderGeometry(.0019,.0019,.0023,16),faceX,0,-radius-.0006,Math.PI/2);
+  for(const side of [-1,1])mesh('case',new T.BoxGeometry(.004,.0128,.0042),faceX-.0021,0,side*(radius-.0003));
+  const spec={band:[strapColor,style==='silverclassic'?.72:.02,style==='silverclassic'?.36:.68],case:[caseColor,.66,.29],dial:[dialColor,.1,.43],mark:[markColor,.12,.31]};
+  for(const [key,b] of Object.entries(bins)){const geo=new T.BufferGeometry(),count=b.p.length/3;
+   geo.setAttribute('position',new T.Float32BufferAttribute(b.p,3));geo.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));
+   const joint=new Uint16Array(count*4),w=new Float32Array(count*4),indices=new Uint16Array(count);
+   for(let i=0;i<count;i++){const h=b.blend[i];joint[i*4]=index['Forearm.L'];joint[i*4+1]=index['Hand.L'];w[i*4]=1-h;w[i*4+1]=h;indices[i]=i;}
+   geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(joint,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(w,4));geo.setIndex(new T.BufferAttribute(indices,1));
+   const [color,metalness,roughness]=spec[key],material=new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide});if('skinning' in material)material.skinning=true;material.name='QAFAR fitted watch '+key;parts['wrist'+key]={geo,material,slot:'watch'};
+  }
+  watchDesigns.set(style,parts);return parts;
+ }
+
  const extras=new Map();
  // Only paths from the local catalogue can reach the GLTF loader.
  function accessory(file){
@@ -686,8 +761,15 @@
   const request={};a.request=request;
   const W=window.FrontierWardrobe,look=W.normalize(p.id,outfit);
   const hair=look.headwear==='off'&&look.hair!=='bare'&&look.hair!==W.defaultHair[p.id]?look.hair+'.glb':null;
-  const scarf=look.drape==='classic'?'shemagh.glb':'shemagh-'+look.drape+'.glb';
-  const files=[hair,W.catalog.top[look.top][2],W.catalog.bottom[look.bottom][2],look.headwear==='off'?null:scarf];
+  const yusuf=p.id==='yusuf',scarfed=look.headwear==='shemagh'||look.headwear==='ghutra';
+  const customGhutra=yusuf&&look.headwear==='ghutra'&&look.drape==='daily';
+  const scarf=customGhutra?'yusuf-ghutra.glb':look.drape==='classic'?'shemagh.glb':'shemagh-'+look.drape+'.glb';
+  const headwear=scarfed?scarf:look.headwear==='qafarcap'?'yusuf-qafar-cap.glb':look.headwear==='taqiyah'?'yusuf-taqiyah.glb':null;
+  const inner=yusuf&&look.top==='thobe';
+  const fittedPack=yusuf&&!inner&&!scarfed&&['qafartee','tee','long'].includes(look.top)&&look.outer!=='field';
+  // Underlayers are real rigged geometry but are not drawn through an opaque
+  // moving thobe. They can also be selected as standalone white garments.
+  const files=[hair,yusuf&&look.top==='thobe'?'yusuf-thobe.glb':W.catalog.top[look.top][2],inner?null:W.catalog.bottom[look.bottom][2],headwear,inner?'yusuf-undershirt.glb':null,inner?'yusuf-sirwal.glb':null,yusuf&&scarfed?'yusuf-taqiyah.glb':null,fittedPack?'yusuf-qafar-fitted-backpack.glb':null];
   const [design,...options]=await Promise.all([prepare(p),...files.map(file=>file&&accessory(file))]);
   if(!actors.has(root)||a.request!==request)return false;
   const pieces={};
@@ -698,9 +780,13 @@
    options[i]?.forEach((layer,j)=>pieces[slot+j]={...layer,slot});
    if(files[i]&&!options[i])look[slot]=slot==='top'?'long':'shorts';
   }
-  if(design.shirt)options[3]?.forEach(layer=>{
+  if(design.shirt)options[3]?.forEach((layer,j)=>{
    const name=layer.material.name;
-   if(name==='Shemagh'&&look.headwear==='ghutra'){
+   if(!scarfed){pieces['headwear'+j]={...layer,slot:'headwear'};return}
+   if(customGhutra){pieces[name]=layer;}else if(look.headwear==='ghutra'&&p.id==='yusuf'&&(name==='Shemagh'||name==='Selvedge')){
+    if(!layer.whiteYusuf){const m=layer.whiteYusuf=layer.material.clone();m.map=name==='Shemagh'?whiteWeave():null;m.color.setHex(name==='Shemagh'?0xffffff:0xd9dfe5).convertSRGBToLinear();m.needsUpdate=true}
+    pieces[name]={...layer,material:layer.whiteYusuf};
+   }else if(name==='Shemagh'&&look.headwear==='ghutra'){
     if(!layer.white){
      layer.white=layer.material.clone();
      layer.white.map=null;
@@ -709,15 +795,32 @@
     pieces[name]={...layer,material:layer.white};
    }else pieces[name]=layer;
   });
-  const signature=files.map((file,i)=>options[i]?file:'').join('/')+':'+look.headwear;
+  if(design.shirt)for(const [i,slot] of [[4,'underTop'],[5,'underBottom'],[6,'taqiyah'],[7,'pack']])options[i]?.forEach((layer,j)=>pieces[slot+j]={...layer,slot});
+  if(yusuf&&design.watch)Object.assign(pieces,wristwatch(look.watch),window.FrontierRing?.design(look.ring,design.skin.geo)||{});
+  const signature=files.map((file,i)=>options[i]?file:'').join('/')+':'+look.headwear+':'+(yusuf?look.watch+':'+look.ring:'');
   if(a.design!==design||a.signature!==signature){
    mount(root,a,design,pieces);a.signature=signature;
   }
+  root.userData.frontierCharacter=p.id;
   root.userData.missingItem=!design.shirt||files.some((file,i)=>file&&!options[i]);
   window.FrontierAtelier.dress(a,p,look);
   const v=a.pieces;
+  if(yusuf){for(const key of ['watch','watchDial','ring'])if(v[key])v[key].visible=false;window.FrontierRing?.update(v);}
   a.thobe=look.top==='thobe'&&!!v.top0;
   a.covered=!!v.Shemagh;
+  a.headwear=a.covered||!!v.headwear0;
+  a.underwear=look.top==='undershirt';
+  a.street=look.top==='qafartee';a.customPack=!!v.pack0;a.packWanted=look.pack!=='off';
+  // Control visibility after every dress call, including repeated tint changes.
+  for(const [name,m] of Object.entries(v)){
+   if(/^under(?:Top|Bottom)/.test(name))m.visible=!a.thobe;
+   // The cap crown is physically present under the scarf but fully occluded.
+   // Draw only the folded lower hem there, avoiding fabric intersections
+   // during all eight drape movements. Standalone taqiyah renders both.
+   if(/^taqiyah/.test(name))m.visible=m.material.name==='SaudiWhiteSeam';
+  }
+  if(a.underwear||a.street){for(const key of ['harness','straps','webbing','vest'])if(v[key])v[key].visible=false;if(v.sleeves)v.sleeves.visible=true}
+  if(v.pen)v.pen.visible=a.thobe;if(v.collar){v.collar.visible=a.thobe;v.collar.material.color.set(look.shirt).convertSRGBToLinear();window.FrontierAtelier.finishFabric?.(v.collar.material,'cotton')}
   if(a.thobe){
    for(const name of ['shorts','legs','trousers','waist','trim','cargo','straps','sash']){
     if(v[name])v[name].visible=false;
@@ -733,7 +836,7 @@
   const a=actors.get(root);if(!a)return;
   const v=a.pieces,g=Object.assign(a.gear,options);
   if(!v.helmet)return;
-  v.helmet.visible=!!g.helmet&&!a.covered;v.crown.visible=!g.helmet&&!a.bare&&!a.covered;
+  v.helmet.visible=!!g.helmet&&!a.headwear;v.crown.visible=!g.helmet&&!a.bare&&!a.headwear;
   v.armor.visible=!!g.vest&&!a.rest;v.chute.visible=!!g.chute&&!a.rest;
   for(let level=1;level<=4;level++){
    if(v['helmPlate'+level])v['helmPlate'+level].visible=v.helmet.visible&&g.helmetLevel>=level;
@@ -745,8 +848,13 @@
    piece.material.metalness=.12+level*.13;
    piece.material.roughness=.72-level*.08;
   }
-  v.bag.visible=v.rank.visible=!g.chute&&!a.thobe&&!a.covered;
-  if(a.covered){
+  const bagShown=a.packWanted!==false&&!g.chute&&!a.thobe&&!a.covered&&!a.underwear;
+  v.bag.visible=v.rank.visible=bagShown&&!a.customPack;
+  // The fitted bag follows Body rather than either swinging arm. Remove it
+  // while sitting/resting (the player keeps all inventory capacity).
+  for(const [key,mesh] of Object.entries(v))if(/^pack\d+$/.test(key))mesh.visible=bagShown&&!a.rest;
+  if(a.customPack||a.packWanted===false){if(v.harness)v.harness.visible=false;if(v.straps)v.straps.visible=false}
+  if(a.covered||a.underwear||a.street){
    if(v.harness)v.harness.visible=false;
    if(v.straps)v.straps.visible=false;
   }
@@ -851,6 +959,7 @@
    w[2]+=(Math.sin(17*u)*.63*tug-w[2])*weight;
   }
  }
+ function handPose(root,time,mode='relaxed',hand='both',strength=1){const a=actors.get(root);if(a?.pieces?.ring)a.pieces.ring.visible=root.userData.frontierCharacter!=='yusuf'&&(mode==='relaxed'||mode==='open');const changed=window.HeroHandMotion?.step(a?.pieces?.skin,time,mode,hand,strength)||false;if(root.userData.frontierCharacter==='yusuf')window.FrontierRing?.update(a?.pieces);return changed;}
  function restGear(root,rest){
   const a=actors.get(root);if(!a||a.rest===rest)return;
   a.rest=rest;equipment(root,{});
@@ -875,7 +984,7 @@
    actor.hemTime=time;
   }
   const cloth=actors.get(root)?.cloth;
-  if(!cloth?.length)return;
+  if(!cloth?.length&&!actor?.pieces.beard)return;
   const travel=clamp(speed/8),wind=clamp(breeze*.72);
   const side=Math.cos(yaw)-.31*Math.sin(yaw);
   const headwind=-Math.sin(yaw)-.31*Math.cos(yaw);
@@ -883,13 +992,16 @@
   const cross=Math.max(-1,Math.min(1,wind*side*(.87+.13*wave)+travel*.12*Math.sin(time*5)));
   const wake=clamp(travel*.79+wind*(.29+.57*Math.max(0,headwind))+.1*travel*wave);
   const flutter=clamp(.69*travel+wind)*wave;
-  for(const part of cloth){
+  for(const key of ['beard','beardStubble','moustache']){const beard=actor?.pieces[key],flex=beard?.morphTargetDictionary?.BeardFlutter;if(Number.isInteger(flex))beard.morphTargetInfluences[flex]=flutter*(key==='beard'?.35:.15);}
+  for(const part of cloth||[]){
    const w=part.morphTargetInfluences;
    w[0]=cross;w[1]=wake;w[2]=flutter;
   }
  }
- function expression(root,closed,gaze){
-  const {bones,pieces:{eyes,iris}}=actors.get(root);
+ function expression(root,closed,gaze,jaw=0,smile=0){
+  const {bones,pieces:{eyes,iris,skin,beard,beardBase,beardStubble,moustache,moustacheBase,brows}}=actors.get(root);
+  for(const m of [skin,beard,beardBase,beardStubble,moustache,moustacheBase])if(m?.morphTargetDictionary&&m.morphTargetInfluences){for(const [k,val] of [['JawOpen',jaw],['Smile',smile]]){const i=m.morphTargetDictionary[k];if(Number.isInteger(i))m.morphTargetInfluences[i]=clamp(val)}}
+  if(brows?.morphTargetDictionary&&brows.morphTargetInfluences){const i=brows.morphTargetDictionary.BrowLift;if(Number.isInteger(i))brows.morphTargetInfluences[i]=clamp(smile*.35)}
   if(!iris)return;
   if(eyes){
    eyes.scale.y=iris.scale.y=1-.95*clamp(closed);
@@ -902,6 +1014,18 @@
    bones[index['orbicularis03'+side]].rotation.x=.38*clamp(closed);
    bones[index['orbicularis04'+side]].rotation.x=-.12*clamp(closed);
   }
+ }
+ // Low-cost procedural micro-expressions; the existing skinned face
+ // and its groom morph together without moving a texture or changing identity.
+ function naturalExpression(root,t,closed,gaze){
+  if(!Number.isFinite(t))return;
+  const cycle=((t%12.7)+12.7)%12.7;
+  const pulse=(c,d)=>{const phase=(cycle-c)/d;return phase>=0&&phase<1?Math.sin(Math.PI*phase)**2:0};
+  const blink=closed??Math.max(pulse(.8,.19),pulse(4.1,.16),pulse(8.6,.18),pulse(8.94,.15));
+  const look=gaze??(.0026*Math.sin(t*.67)+.0013*Math.sin(t*2.13));
+  const jaw=.018+.022*(.5+.5*Math.sin(t*1.56));
+  const smile=.065+.055*(.5+.5*Math.sin(t*.43+.8));
+  expression(root,clamp(blink),look,jaw,smile);
  }
  function fabric(root,pores,weave){
   for(const [name,mesh] of Object.entries(actors.get(root).pieces)){
@@ -952,5 +1076,5 @@
  }
  function preload(id){return prepare(profiles.find(p=>p.id===id)||profiles[0])}
  const prepareScarf=drape=>accessory(drape==='classic'?'shemagh.glb':'shemagh-'+drape+'.glb');
- window.FrontierCrew={prepareScarf,adjustScarf,restGear,profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,clothMotion,expression,fabric,release,stance};
+ window.FrontierCrew={handPose,prepareScarf,adjustScarf,restGear,profiles,outfits,isOutfit,rig,grip,preload,dress,equipment,clothMotion,expression,naturalExpression,fabric,release,stance};
 })();

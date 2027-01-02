@@ -11,7 +11,7 @@
   if(Math.abs(v.x)>5000||Math.abs(v.z)>5000||v.y< -100||v.y>2000)return null;
   return {v:VERSION,x:round(v.x),y:round(v.y),z:round(v.z),yaw:wrap(v.yaw),face:wrap(v.face),pitch:clamp(v.pitch,-.75,1.1),dist:clamp(v.dist,2.2,24)};
  }
- function create({storage,room,state,canSave=()=>true,validate,apply,fallback,now=()=>Date.now()}){
+ function create({storage,room,state,canSave=()=>true,validate,apply,fallback,fallbackOnFirst=false,now=()=>Date.now()}){
   let active=null,lastWrite=-Infinity,lastAttempt=-Infinity,lastRecord=null;
   const key=r=>PREFIX+roomKey(r);
   function read(r){try{return normalize(JSON.parse(storage?.getItem(key(r))||'null'))}catch{return null}}
@@ -28,10 +28,29 @@
    const old=active;active=next;lastWrite=-Infinity;lastAttempt=-Infinity;lastRecord=null;
    const saved=read(next);
    if(saved){const safe=validate(saved);if(safe){apply({...saved,...safe});lastRecord={...saved,...safe};return 'restored'}}
-   if(old!==null||saved)fallback?.();
+   if(old!==null||saved||fallbackOnFirst)fallback?.();
    return 'new';
   }
   return {save,enter,read,activeRoom:()=>active};
  }
- root.FrontierPosition={create,normalize,roomKey,PREFIX};
+ // Zero the first/restored frame and reject reversed or invalid timestamps.
+ // A stale animation timestamp after a long startup must not make damping
+ // exponentiate backwards and fling the player across the world.
+ function frameDelta(previous,current){
+  if(!finite(previous)||!finite(current))return 0;
+  return clamp((current-previous)/1000,0,.05);
+ }
+ function chooseSpawn(seeds,validate){
+  for(const seed of seeds){
+   if(!seed||!finite(seed.x)||!finite(seed.z))continue;
+   const exact=validate(seed.x,seed.z);
+   if(exact)return {...seed,...exact};
+   for(const radius of [1.2,2.5,5,8,12,18,25,36,48])for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,p=validate(seed.x+Math.cos(a)*radius,seed.z+Math.sin(a)*radius);
+    if(p)return {...seed,...p};
+   }
+  }
+  return null;
+ }
+ root.FrontierPosition={create,normalize,roomKey,PREFIX,frameDelta,chooseSpawn};
 })(typeof window!=='undefined'?window:globalThis);

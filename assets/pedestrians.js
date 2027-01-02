@@ -81,7 +81,7 @@ window.createPedestrians=function({roads,width,city,ring,walkHeight,residents,sc
    const [range,limit]=profile,candidates=[],potential=nearby(player,range+8);scanned=potential.size;
    for(const p of potential){
     if(p.engaged)continue;
-    sample(p,time);
+    if(!(p.vehicleContactUntil>tm))sample(p,time);
     p.distance=Math.hypot(player.x-p.x,player.z-p.z);
     if(p.distance<(active.has(p)?Math.min(67,range+7):range))candidates.push(p);
    }
@@ -97,7 +97,8 @@ window.createPedestrians=function({roads,width,city,ring,walkHeight,residents,sc
   }
   for(const p of active){
    if(p.engaged)continue;
-   sample(p,time);
+   if(p.vehicleContactUntil>tm){residents.animate(p.g,0,tm,p.phase*6.28,p.distance,breeze);window.FrontierVehiclePersonContact?.pose(p,p.g,tm,p.y);continue}
+   window.FrontierVehiclePersonContact?.pose(p,p.g,tm,p.y);sample(p,time);
    p.distance=Math.hypot(player.x-p.x,player.z-p.z);
    const g=p.g,d=p.yaw-g.rotation.y;
    g.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*9);

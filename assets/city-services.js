@@ -4,15 +4,24 @@ window.createCityServices = function(api) {
     isW,hAt,surfaceAt,resolve,resolveV,msg,menuCard} = api;
   const catalog=new Map([
     ['gmc',['جي إم سي',gmcP,'GMC','دفع رباعي']],
+    ['qafar-truck',['وانيت قفار',null,'QAFAR Pickup','بيك أب']],
     ['nissan',['نيسان',nisP,'Nissan','مركبة برية']],
     ['corolla',['تويوتا كورولا',null,'Toyota Corolla','سيدان']],
+    ['police-corolla',['كورولا دورية قفار',null,'QAFAR Patrol Corolla','دورية']],
     ['hilux',['تويوتا هايلكس 2014 غمارتين',null,'Toyota Hilux 2014 Double Cab','بيك أب']],
+    ['gulf-hilux-vigo',['تويوتا هايلكس فيغو 2009 غمارة',null,'Toyota Hilux Vigo 2009 Single Cab','بيك أب']],
     ['blazer',['شيفروليه بليزر',null,'Chevrolet Blazer','SUV']],
     ['corvette',['شيفروليه كورفيت',null,'Chevrolet Corvette','رياضية']],
     ['porsche',['بورش 911',null,'Porsche 911','رياضية']],
     ['kodiak',['شيفروليه كودياك',null,'Chevrolet Kodiak','شاحنة']],
+    ['caprice',['شيفروليه كابرس 2013',null,'Chevrolet Caprice 2013','سيدان']],
+    ['gulf-pickup',['بيك أب غمارتين – البر',null,'Crew-Cab Desert Pickup','بيك أب']],
+    ['gulf-suv',['دفع رباعي – الرحلات',null,'Touring SUV','دفع رباعي']],
     ['trail-bike',['دراجة جبلية',null,'Mountain bike','دراجة']]
   ]);
+  const tuning=window.FrontierVehicleGarage,profiles=tuning?.createStorage(localStorage);let selectedTune='gmc';
+  const customize=v=>{if(!v||!profiles?.has(v.modelId))return;v.garageProfile=tuning.apply(THREE,v.g,v.modelId,profiles.get(v.modelId));};
+  function applySaved(id){const v=S.car?.modelId===id?S.car:summoned?.modelId===id?summoned:id==='trail-bike'?api.trailBike:null;if(v){v.garageProfile=tuning.apply(THREE,v.g,id,profiles.get(id));if(v===S.car)api.invalidateDriverFit?.();if(!profiles.has(id)){delete v.garageProfile;paintVehicle(v)}}}
   const unavailable=new Set();let gallery=null;
   const en=()=>window.GameI18n?.get?.()==='en',tr=(ar,english)=>en()?english:ar;
   const ready=id=>id==='trail-bike'?!!api.trailBike:!!catalog.get(id)?.[1];
@@ -34,7 +43,7 @@ window.createCityServices = function(api) {
   function save(){try{localStorage.setItem('desert-city-store',JSON.stringify(saved))}catch{}}
   let summoned=null,travel=0,lastX=null,lastZ=null;
   function registerVehicle(id,label,prototype){
-    const old=catalog.get(id);catalog.set(id,[label,prototype,old?.[2]||label,old?.[3]||'مركبة']);
+    tuning?.register(id);const old=catalog.get(id);catalog.set(id,[label,prototype,old?.[2]||label,old?.[3]||'مركبة']);
     unavailable.delete(id);updateTile(id);
   }
   function markVehicleFailed(id){unavailable.add(id);updateTile(id)}
@@ -42,7 +51,12 @@ window.createCityServices = function(api) {
   function paintVehicle(v,paintId=saved.paint){
     const paint=paints.find(p=>p[0]===paintId);if(!paint)return;
     // Hilux uses a shared texture atlas (including lights/interior); preserve factory finish.
+    if(v.modelId==='police-corolla'){v.paintId='sand';return}
+    if(v.modelId==='qafar-truck'){v.paintId=paintId;v.g.traverse(o=>{if(!o.isMesh||!/^qafar orange paint$/i.test(o.material?.name||''))return;if(!originalMaterials.has(o))originalMaterials.set(o,o.material);const m=originalMaterials.get(o);o.material=paintId==='sand'?m:m.clone();if(paintId!=='sand')o.material.color.setHex(paint[2]).convertSRGBToLinear()});return}
     if(v.modelId==='hilux'||v.g.userData.worldModelId==='hilux'){v.paintId='sand';return}
+    if(v.modelId==='gulf-hilux-vigo'||v.g.userData.worldModelId==='gulf-hilux-vigo'){
+      v.paintId=paintId;v.g.traverse(o=>{if(!o.isMesh||!o.material)return;if(!originalMaterials.has(o))originalMaterials.set(o,o.material);const original=originalMaterials.get(o);const recolor=m=>{if(paintId==='sand'||!/^paint_body(?:\.\d+)?$/.test(m?.name||''))return m;const n=m.clone();n.color.setHex(paint[2]);return n};o.material=Array.isArray(original)?original.map(recolor):recolor(original)});return;
+    }
     v.paintId=paintId;
     const candidates=[];
     v.g.traverse(o=>{
@@ -77,7 +91,7 @@ window.createCityServices = function(api) {
     if(bike?.remoteBusy){msg(tr('الدراجة مستخدمة الآن','The bike is in use'));return false}
     if(bike&&S.car===bike){api.closeMenu();return true}
     const limit=Number.isFinite(api.mapLimit)&&api.mapLimit>0?api.mapLimit:630;
-    const radius=bike?1.2:(id==='gmc'||id==='kodiak'?3:2.2);
+    const radius=bike?1.2:(id==='qafar-truck'?3.3:id==='gmc'||id==='kodiak'?3:2.2);
     const origin={x:S.x,z:S.z,y:S.y};
     if(![origin.x,origin.z].every(Number.isFinite)||Math.abs(origin.x)>limit+64||Math.abs(origin.z)>limit+64){
       msg(tr('استدعاء السيارة متاح على اليابسة داخل خريطة القيادة','Car summoning is available on land inside the driving map'));return false;
@@ -110,16 +124,17 @@ window.createCityServices = function(api) {
       S.x=spot.x;S.z=spot.z;S.y=spot.y;
       enterCar(bike);
       if(S.car!==bike){Object.assign(bike,old);api.place(bike.g,bike.x,bike.z,bike.th);Object.assign(S,previous);msg(tr('تعذّر الركوب الآن، حاول بعد إنهاء النشاط','Cannot ride now; finish the current activity and try again'));return false}
-      api.closeMenu();msg(tr('تمت استعادة الدراجة','Bike recovered'));return true;
+      customize(bike);api.closeMenu();msg(tr('تمت استعادة الدراجة','Bike recovered'));return true;
     }
     let next=null;
     try{
       next=mkVeh(item[1],spot.x,spot.z,S.yaw+Math.PI,null,'spawn-'+(window.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36)));
       if(!next)throw Error('Vehicle builder did not return an instance');
       if(id==='gmc'||id==='kodiak')next.big=true;
-      paintVehicle(next);
+      if(profiles?.has(id))customize(next);else paintVehicle(next);
       S.x=spot.x;S.z=spot.z;S.y=spot.y;
-      enterCar(next);
+      enterCar(next,id==='qafar-truck');
+      if(id==='qafar-truck'&&S.car===next)window.FrontierQafarTruck?.board(THREE,next.g,null);
       if(S.car!==next)throw Error('Vehicle entry was blocked');
     }catch(error){
       if(next&&S.car!==next)api.removeVehicle(next);
@@ -138,6 +153,7 @@ window.createCityServices = function(api) {
     }else{lastX=null;lastZ=null}
   }
   function render(tab,body){
+    if(tab==='tuning'&&tuning){tuning.render(body,{catalog,store:profiles,S,summon,applySaved,close:api.closeMenu,selected:selectedTune,onSelect:id=>selectedTune=id});return true}
     if(!['garage','store','plan'].includes(tab))return false;
     const title=document.createElement('div');title.className='menu-section-title';body.appendChild(title);
     const grid=document.createElement('div');grid.className='menu-grid';
@@ -151,7 +167,7 @@ window.createCityServices = function(api) {
         const picture=document.createElement('div');picture.className='garage-image';
         const img=document.createElement('img');img.src='./assets/showroom/'+id+'.webp?v=hilux20';img.alt=tr(label,english);img.loading='lazy';img.decoding='async';picture.append(img);
         const badge=document.createElement('span');badge.className='garage-status';picture.append(badge);
-        if(id==='hilux'||id==='corolla'){const fresh=document.createElement('span');fresh.className='garage-new';fresh.textContent=tr('جديدة','NEW');picture.append(fresh)}
+        if(id==='hilux'||id==='corolla'||id==='gulf-hilux-vigo'){const fresh=document.createElement('span');fresh.className='garage-new';fresh.textContent=tr('جديدة','NEW');picture.append(fresh)}
         const info=document.createElement('div');info.className='garage-info';
         const name=document.createElement('strong');name.className='garage-name';name.textContent=tr(label,english);
         const sub=document.createElement('small');sub.className='garage-model';sub.dir='ltr';sub.textContent=english;
@@ -163,7 +179,7 @@ window.createCityServices = function(api) {
       body.append(gallery);
       const credit=document.createElement('small');credit.className='garage-credit';credit.textContent=tr('مجسم هايلكس: sebodeweb · CC BY 4.0','Hilux model: sebodeweb · CC BY 4.0');
       const source=document.createElement('a');source.href='https://sketchfab.com/3d-models/toyota-hilux-low-poly-87dc5e8d45724fe6b4b68b1f432976fc';source.target='_blank';source.rel='noopener noreferrer';source.textContent=tr('المصدر','Source');credit.append(source);
-      const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.target='_blank';license.rel='noopener noreferrer';license.textContent=tr('الرخصة','License');credit.append(license);body.append(credit);for(const id of catalog.keys())updateTile(id);
+      const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.target='_blank';license.rel='noopener noreferrer';license.textContent=tr('الرخصة','License');credit.append(license);body.append(credit);const vigoCredit=document.createElement('small');vigoCredit.className='garage-credit';vigoCredit.textContent=tr('هايلكس فيغو 2009: Ayo850850 · CC BY 4.0','2009 Hilux Vigo: Ayo850850 · CC BY 4.0');const vigoSource=document.createElement('a');vigoSource.href='https://sketchfab.com/3d-models/2009-toyota-hilux-vigo-tuned-78f9605c7a5e48d4ac3bbaae94536d02';vigoSource.target='_blank';vigoSource.rel='noopener noreferrer';vigoSource.textContent=tr('المصدر','Source');vigoCredit.append(vigoSource);const vigoLicense=document.createElement('a');vigoLicense.href='https://creativecommons.org/licenses/by/4.0/';vigoLicense.target='_blank';vigoLicense.rel='noopener noreferrer';vigoLicense.textContent=tr('الرخصة','License');vigoCredit.append(vigoLicense);body.append(vigoCredit);for(const id of catalog.keys())updateTile(id);
       return true;
     }else if(tab==='store'){
       title.textContent='متجر الألوان · الرصيد '+saved.credits;
@@ -171,7 +187,7 @@ window.createCityServices = function(api) {
         const owned=saved.unlocked.includes(id),selected=saved.paint===id;
         grid.append(menuCard(label,selected?'اللون المختار':owned?'اختيار اللون':'شراء · '+cost,'car',()=>{
           if(!owned){if(saved.credits<cost){msg('الرصيد غير كافٍ');return}saved.credits-=cost;saved.unlocked.push(id)}
-          saved.paint=id;save();if(S.car)paintVehicle(S.car);msg('تم اختيار اللون');
+          saved.paint=id;save();if(S.car&&!profiles?.has(S.car.modelId))paintVehicle(S.car);msg('تم اختيار اللون');
           api.refreshMenu();
         },selected));
       }
@@ -191,5 +207,5 @@ window.createCityServices = function(api) {
     if(tab!=='plan')body.append(grid);return true;
   }
   function earn(amount){if(Number.isFinite(amount)&&amount>0){saved.credits+=Math.floor(amount);save()}}
-  return {registerVehicle,markVehicleFailed,render,step,summon,earn,paintVehicle,balance:()=>saved.credits};
+  return {registerVehicle,markVehicleFailed,render,step,summon,earn,paintVehicle,customize,balance:()=>saved.credits};
 };

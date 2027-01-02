@@ -11,7 +11,7 @@ check('small movements stay stable',()=>assert.equal(runPinch(40,[44,48,49]),10)
 check('pinch close zooms out',()=>assert(runPinch(125,[90,60])>10));
 check('typing guard precedes motion hotkeys',()=>assert(world.indexOf("e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])')")<world.indexOf("if(['Escape','KeyP','KeyM'].includes(e.code))")));
 check('clear run state',()=>assert(/function clearInput\(\)\{[\s\S]{0,400}S\.run=false/.test(world)));
-check('preserve user revision cache key',()=>{assert(index.includes("source.searchParams.get('v'),'controls2'"));assert(world.includes('GLTFLoader.js?v=uvsafe1'));assert(world.includes('world-quality.js?v=adaptive1'))});
+check('preserve user revision cache key',()=>{assert(index.includes("source.searchParams.get('v'),'controls2'"));assert(world.includes('GLTFLoader.js?v=uvsafe1'));assert(world.includes('world-quality.js?v=qafarPerf2'))});
 const createCode=world.slice(world.indexOf('function createGameRenderer(canvas)'),world.indexOf('const R=createGameRenderer(cv)'));
 function testRenderer(failCount,low){let calls=[];function C(opts){calls.push(opts);if(calls.length<=failCount)throw new Error('Error creating WebGL context');this.opts=opts}const c={THREE:{WebGLRenderer:C},window:{frontierMobile:false},lowGraphics:low};vm.runInNewContext(createCode,c);let error;try{c.createGameRenderer({})}catch(e){error=e}return {calls,error}}
 check('normal renderer and conservative retry',()=>{const r=testRenderer(1,false);assert.equal(r.calls.length,2);assert.equal(r.calls[0].antialias,true);assert.equal(r.calls[1].antialias,false);assert.equal(r.calls[1].powerPreference,'default');assert(!r.error)});

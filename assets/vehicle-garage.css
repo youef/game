@@ -1,0 +1,214 @@
+/* Garage studio: vehicle stage is dominant; tuning uses dedicated controls, never a dropdown. */
+.vg-studio{--vg-ink:#ecf6fb;--vg-muted:#a1bac9;--vg-accent:#f4c979;--vg-line:#4862746e;--vg-surface:#122333;box-sizing:border-box;color:var(--vg-ink);display:grid;grid-template-rows:auto minmax(0,1fr);gap:9px;width:100%;height:100%;min-height:0;max-width:none;padding:0;font:inherit}
+.vg-studio *{box-sizing:border-box}.vg-studio svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.vg-header{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}.vg-header h2{margin:2px 0;font-size:clamp(18px,2.2vw,28px);line-height:1.18;color:var(--vg-ink)}.vg-kicker{letter-spacing:1.6px;color:var(--vg-accent);font-size:9px;font-weight:800;white-space:nowrap;direction:ltr}.vg-header-badge{display:flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--vg-line);border-radius:10px;background:#1a2f40;color:var(--vg-muted);font-size:11px;white-space:nowrap}.vg-header-badge svg{color:var(--vg-accent)}
+.vg-layout{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:10px;min-height:0;min-width:0;direction:ltr}.vg-layout>*{direction:inherit;min-width:0;min-height:0}.vg-studio[dir=rtl] .vg-layout>*{direction:rtl}
+.vg-view{display:grid;grid-template-rows:minmax(140px,1fr) auto auto auto;gap:8px;min-width:0;min-height:0}
+.vg-hero{position:relative;min-height:0;border:1px solid #63829880;border-radius:17px;overflow:hidden;background:radial-gradient(ellipse at 50% 68%,#435c71,#0b1d2c 76%);isolation:isolate}
+.vg-preview{position:absolute;inset:0;overflow:hidden;display:grid;place-items:center}.vg-preview-img{display:block;width:90%;height:80%;object-fit:contain;filter:drop-shadow(0 12px 18px #0008)}.vg-preview-img[hidden],.vg-canvas[hidden]{display:none!important}.vg-canvas{width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab;position:absolute;inset:0}.vg-canvas:active{cursor:grabbing}
+.vg-hero-over{position:absolute;inset-block-start:11px;inset-inline-start:13px;pointer-events:none;max-width:70%;text-shadow:0 2px 9px #000}.vg-hero-over h3{margin:0;line-height:1.22;font-size:clamp(15px,2.05vw,25px);font-weight:850;color:white}.vg-hero-over small{color:#b8ceda;font-size:10px;line-height:1.3}.vg-live-badge{position:absolute;inset-block-start:11px;inset-inline-end:11px;max-width:40%;text-align:center;background:#091a2adc;border:1px solid #c3d9e14f;border-radius:20px;padding:5px 7px;color:#c5dae8;font-weight:750;font-size:9px;line-height:1.3;pointer-events:none}.vg-hero[data-state=ready] .vg-live-badge{border-color:#64dcb099;color:#86edbc}.vg-hero[data-state=loading] .vg-live-badge{color:#ffe2a2}
+.vg-camera{position:absolute;inset-block-end:9px;left:50%;transform:translateX(-50%);display:flex;gap:3px;padding:4px;border-radius:10px;border:1px solid #5874897d;background:#0d1d2be8;max-width:calc(100% - 12px);direction:ltr}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{min-height:30px;min-width:30px;line-height:1.2;padding:4px 7px;font-size:10px;white-space:nowrap;border-radius:7px;background:#213746;border:1px solid transparent;color:#cfe0ea}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button[aria-pressed=true]{background:#e9be74;color:#17242c}
+.vg-details{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--vg-muted);font-size:10px;min-width:0}.vg-drag,.vg-meter{display:flex;align-items:center;gap:5px;min-width:0}.vg-meter{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vg-swatch{width:18px;height:18px;border:1px solid #adc5d7;border-radius:50%;display:inline-block;flex:none}.vg-drag svg{width:15px;height:15px;color:var(--vg-accent)}
+.vg-rail-title{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;font-size:11px}.vg-rail-title strong{color:#d7e6f0;font-weight:800}.vg-rail-title small{color:#96adbd}
+.vg-rail{display:flex;align-items:stretch;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#708c9b66 transparent;overscroll-behavior-x:contain;touch-action:pan-x;padding:1px 1px 4px;min-width:0}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-car-card{display:grid;grid-template-rows:43px auto;align-items:center;justify-items:center;gap:3px;flex:0 0 clamp(78px,8vw,110px);border:1px solid #6682976b;border-radius:9px;background:#192f40;padding:4px;color:#e4edf5;min-width:0;min-height:61px;overflow:hidden}
+.vg-car-card img{width:100%;height:43px;object-fit:contain}.vg-car-card span{font-size:10px;font-weight:700;text-align:center;line-height:1.12;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-car-card[aria-pressed=true]{border-color:#f4c979;background:#3d4038;box-shadow:inset 0 0 0 1px #f4c979}
+.vg-controls{border:1px solid var(--vg-line);background:linear-gradient(150deg,#193041,#101e2d);border-radius:15px;padding:10px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:8px;overflow:hidden;min-width:0}
+.vg-control-head{display:grid;gap:2px}.vg-control-head strong{font-size:clamp(13px,1.5vw,20px);line-height:1.2;color:var(--vg-ink)}.vg-control-head small{font-size:10px;color:var(--vg-muted);line-height:1.25}
+.vg-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button{display:grid;place-items:center;gap:3px;background:#203b4c;border:1px solid #5c7b8e63;border-radius:9px;padding:6px 3px;font-size:10px;min-height:43px;min-width:0;line-height:1.2;color:#c4d9e4}.vg-nav button svg{width:16px;height:16px}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[aria-pressed=true]{color:#f6d38f;border-color:#f4c979;background:#584b34}.vg-nav button:disabled{opacity:.35;cursor:not-allowed}
+.vg-form{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;display:grid;align-content:start;gap:8px;min-width:0;min-height:0;padding:1px 2px 1px 0}.vg-group{min-width:0;margin:0;border:1px solid #5f7c8d57;border-radius:10px;background:#122435;padding:10px;display:grid;align-content:start;gap:8px}.vg-group legend{font-weight:800;color:var(--vg-accent);font-size:12px;padding:0 4px}.vg-note{color:var(--vg-muted);font-size:10px;line-height:1.35}
+.vg-palette{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button{width:100%;min-width:0;aspect-ratio:1;min-height:0;border:1px solid #83a2b38f;border-radius:50%;padding:0}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[aria-pressed=true]{outline:2px solid #f4c979;outline-offset:1px}
+.vg-custom{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--vg-muted);font-size:12px}.vg-color{width:38px;height:27px;background:#172935;padding:0;border:1px solid #8ba0ad;border-radius:5px;cursor:pointer}
+.vg-finishes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button{min-width:0;display:grid;gap:4px;justify-items:center;min-height:46px;padding:5px;font-size:10px;color:#cbdce6;border-radius:8px;background:#203c4b;border:1px solid #58788b77}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button[aria-pressed=true]{color:#f5d185;border-color:#ecc374;background:#5a4b30}
+.vg-finish-sample{display:block;width:24px;height:16px;border-radius:5px;background:linear-gradient(135deg,#152b48,#acc9db 45%,#274c6d 55%,#7cabc8);border:1px solid #7d95a5}.vg-finish-sample.matte{background:#56798f}.vg-finish-sample.metallic{background:repeating-linear-gradient(135deg,#47677a,#b1cad4 3px,#688c9e 5px,#39556b 7px)}
+.vg-range{display:grid;gap:4px;min-width:0}.vg-range-label{display:flex;justify-content:space-between;gap:4px;color:#c6d7e2;font-size:12px}.vg-range-label output{color:#f5ce82;white-space:nowrap;direction:ltr;font-weight:750}.vg-range input{width:100%;accent-color:#f4c979;min-height:25px;touch-action:none}
+.vg-segments{display:flex;gap:4px;flex-wrap:wrap}.vg-letter{display:grid;gap:5px;color:#c5d7e2;font-size:12px}.vg-letter input{width:100%;min-width:0;min-height:38px;border:1px solid #58798b8f;border-radius:8px;background:#0d1f2d;color:#eaf6fb;font-size:16px;padding:7px 9px}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio button{cursor:pointer;touch-action:manipulation;font:inherit}.vg-studio button:focus-visible,.vg-studio input:focus-visible{outline:2px solid #f4c979;outline-offset:2px}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-secondary,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-segments button{min-height:32px;flex:1;border:1px solid #68889970;border-radius:7px;background:#203a4a;color:#dcecf3;padding:6px 7px;font-size:11px;white-space:normal}
+.vg-status{font-size:11px;line-height:1.2;color:#f7cc85;margin:0;min-height:12px}.vg-actions{display:flex;align-items:stretch;gap:5px;min-width:0}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions button{display:flex;align-items:center;justify-content:center;min-height:37px;border:1px solid #607b8c99;border-radius:8px;background:#253d4e;color:#e0edf4;padding:7px 9px;font-size:11px;font-weight:800;flex:1;min-width:0;line-height:1.2;white-space:normal}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions .vg-primary{background:#f1c875;color:#16232b;border-color:#ffe5a4;flex:1.5}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions .vg-reset{flex:0 0 34px;padding:5px}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions .vg-summon{flex:1.5}
+@media(max-height:500px) and (orientation:landscape){
+ .vg-studio{gap:4px}.vg-header h2{font-size:16px}.vg-kicker{font-size:8px}.vg-header-badge{padding:3px 6px}.vg-layout{gap:7px;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr)}.vg-view{grid-template-rows:minmax(108px,1fr) auto auto auto;gap:3px}.vg-controls{gap:4px;padding:6px;border-radius:10px}.vg-control-head small{display:none}.vg-nav button svg{width:14px;height:14px}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button{min-height:33px;padding:3px 2px;font-size:9px;gap:1px}.vg-group{padding:6px;gap:5px}.vg-form{gap:5px}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions button{min-height:31px;font-size:10px;padding:5px}.vg-status{min-height:11px;font-size:10px}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-car-card{grid-template-rows:30px auto;flex-basis:74px;min-height:47px;gap:2px;padding:3px}.vg-car-card img{height:30px}.vg-car-card span{font-size:9px}.vg-details,.vg-rail-title{font-size:9px}.vg-hero-over{inset-block-start:7px;inset-inline-start:8px}.vg-hero-over h3{font-size:14px}.vg-hero-over small{font-size:8px}.vg-live-badge{font-size:8px;inset-block-start:7px;inset-inline-end:7px;padding:3px 5px}.vg-camera{inset-block-end:5px;padding:2px;gap:2px}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{min-height:24px;min-width:24px;font-size:9px;padding:3px 4px}
+}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ .vg-studio{height:auto;min-height:100%;grid-template-rows:auto auto}.vg-layout{grid-template-columns:minmax(0,1fr);gap:10px;min-height:initial}.vg-view{grid-template-rows:clamp(220px,43vh,340px) auto auto auto}.vg-controls{display:grid;min-height:310px;grid-template-rows:auto auto auto auto auto}.vg-form{overflow:visible}.vg-actions{position:sticky;bottom:0;padding:5px 0;background:#162c3d;z-index:3}.vg-hero-over h3{font-size:18px}
+}
+body #gameMenu.tuning-open{width:min(1180px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));height:min(790px,calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));grid-template-columns:clamp(100px,14vw,150px) minmax(0,1fr)}
+#gameMenu.tuning-open .menu-body{padding:7px 9px;overflow:auto;min-height:0}
+@media(max-height:500px) and (orientation:landscape){body #gameMenu.tuning-open{width:calc(100vw - 14px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100dvh - 10px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));grid-template-columns:100px minmax(0,1fr)}#gameMenu.tuning-open .menu-body{padding:3px 5px}}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){body #gameMenu.tuning-open{grid-template-columns:minmax(0,1fr)}}
+#frontierLobby .vg-hero-over h3{display:block!important}
+@media(max-height:500px) and (orientation:landscape){#frontierLobby .df-garage-body .vg-header{display:none} .vg-studio{grid-template-rows:minmax(0,1fr)} .vg-view{grid-template-rows:minmax(115px,1fr) auto auto auto}.vg-hero-over small{display:none}.vg-studio .vg-control-head{display:none}.vg-controls{grid-template-rows:auto minmax(0,1fr) auto auto}}
+/* Browse first: large central live car and horizontal thumbnail carousel.
+   The customization controls appear only when the driver chooses Edit. */
+.vg-studio.vg-browse .vg-layout{grid-template-columns:minmax(0,1fr)}
+.vg-studio.vg-browse .vg-view{grid-column:1/-1}
+.vg-studio .vg-controls[hidden]{display:none!important}
+.vg-studio.vg-browse .vg-rail{justify-content:flex-start}
+.vg-studio.vg-browse .vg-car-card{flex-basis:clamp(90px,10.6vw,137px)}
+.vg-studio.vg-browse .vg-hero{border-radius:13px}
+.vg-top-actions{display:flex;align-items:center;gap:7px}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-edit-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button{min-width:105px;min-height:41px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;border:1px solid #d9ae648f;background:#213646;color:#f4d08c;padding:6px 14px;font-size:14px;font-weight:850}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button{background:linear-gradient(135deg,#f8d994,#e4a94a);border-color:#ffe5a1;color:#17232a;min-width:122px}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-edit-button[aria-pressed=true]{background:#634b31;color:#ffe0a1}
+.vg-studio.vg-edit .vg-layout{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+@media(max-height:500px) and (orientation:landscape){
+ #frontierLobby .df-garage-body .vg-header{display:flex}
+ .vg-studio{grid-template-rows:auto minmax(0,1fr)}
+ .vg-studio .vg-head-main .vg-kicker{font-size:8px}
+ .vg-studio .vg-header-badge{display:none}
+ .vg-top-actions{gap:5px}
+ :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-edit-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button{min-width:68px;min-height:31px;padding:3px 9px;font-size:12px}
+ .vg-studio.vg-edit .vg-layout{grid-template-columns:minmax(0,1.46fr) minmax(0,1fr)}
+ .vg-studio.vg-browse .vg-car-card{flex-basis:82px}
+ .vg-studio.vg-browse .vg-view{grid-template-rows:minmax(120px,1fr) auto auto auto}
+}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ .vg-studio.vg-edit .vg-layout,.vg-studio.vg-browse .vg-layout{grid-template-columns:minmax(0,1fr)}
+ .vg-header-badge{display:none}
+ :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-edit-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button{min-width:70px;min-height:36px;padding:4px 8px}
+}
+/* Full-screen garage lobby: keep the close action in the studio itself so the
+   industrial scene receives the vertical space, like the supplied reference. */
+#frontierLobby .df-overlay:has(.df-garage-panel){padding:0;background:#06111b}
+#frontierLobby .df-garage-panel{width:100%;height:100%;max-height:none;grid-template-rows:minmax(0,1fr);border-radius:0;border:0}
+#frontierLobby .df-garage-panel>header{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+#frontierLobby .df-garage-body{padding:8px clamp(8px,1.4vw,18px) max(8px,env(safe-area-inset-bottom,0px));height:100%}
+#frontierLobby .df-garage-body .vg-header h2{display:block;font-size:clamp(17px,2.1vw,28px);margin:0}
+#frontierLobby .df-garage-body .vg-head-main .vg-kicker{display:none}
+.vg-studio.vg-browse .vg-rail-title{display:none}
+.vg-studio.vg-browse .vg-view{grid-template-rows:minmax(150px,1fr) auto auto}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-exit-button{min-height:34px;border:1px solid #6e8a9f99;border-radius:9px;background:#243a4a;color:#d7e8f2;font-size:12px;padding:5px 10px;min-width:46px}
+@media(max-height:500px) and (orientation:landscape){
+ #frontierLobby .df-garage-body .vg-header h2{font-size:16px}
+ #frontierLobby .df-garage-body{padding:6px 8px}
+ .vg-studio.vg-browse .vg-view{grid-template-rows:minmax(130px,1fr) auto auto}
+ :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-exit-button{min-height:31px;font-size:11px;padding:3px 8px}
+}
+/* Higher specificity intentionally beats the later shared lobby stylesheet. */
+#frontierLobby .df-overlay .df-panel.df-garage-panel{grid-template-rows:minmax(0,1fr)!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;height:100%!important;border:0;border-radius:0}
+#frontierLobby .df-panel.df-garage-panel .df-garage-body{grid-row:1;grid-column:1;height:100%;min-height:0;padding:6px 8px}
+#frontierLobby .df-panel.df-garage-panel .vg-head-main h2{display:block!important;font-size:clamp(16px,2.1vw,28px);margin:0}
+/* Keep viewing controls away from the vehicle's wheels and bumper. */
+.vg-studio.vg-browse .vg-camera{left:auto;inset-inline-end:10px;transform:none}
+
+/* Vehicle already selected in Edit: only stage and tuning remain. */
+.vg-studio.vg-edit .vg-rail,.vg-studio.vg-edit .vg-rail-title{display:none!important}
+.vg-studio.vg-edit .vg-view{grid-template-rows:minmax(0,1fr) auto}
+.vg-studio .vg-nav.vg-five-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.vg-studio .vg-nav button[hidden]{display:none!important}
+.vg-stripe-kits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card{display:grid;justify-items:center;align-items:center;gap:4px;padding:6px 4px;background:#203a49;border:1px solid #6d87968f;border-radius:8px;min-width:0;min-height:42px;color:#e6edf3;font-size:10px;line-height:1.2}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card[aria-pressed=true]{border-color:#f4c979;background:#494334;color:#f5d38e}
+.vg-stripe-card svg{width:90%;height:19px;display:block;stroke:inherit;flex:none}
+.vg-stripe-none{display:block;min-height:19px;color:#a8bdc9;font-size:16px}
+.vg-stripe-colors{display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-height:500px) and (orientation:landscape){.vg-studio.vg-edit .vg-view{grid-template-rows:minmax(110px,1fr) auto}.vg-studio .vg-nav.vg-five-tabs button{font-size:8px;gap:1px}.vg-stripe-card svg{height:15px}.vg-stripe-colors .vg-custom{font-size:10px;flex-wrap:wrap}.vg-stripe-colors .vg-color{width:34px;height:24px}}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){.vg-studio.vg-edit .vg-view{grid-template-rows:clamp(220px,43vh,340px) auto}}
+
+/* Detailed vector decals have wider, legible preview tiles. */
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card{min-height:53px;padding:6px 4px;gap:2px}
+.vg-stripe-card svg{width:100%;height:26px;display:block;overflow:visible}
+@media(max-height:500px) and (orientation:landscape){:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card{min-height:43px;padding:4px 3px}.vg-stripe-card svg{height:21px}}
+
+/* Motor Studio premium finish: restrained graphite chrome, champagne controls
+   and subtle framing. Keeps the full-screen car first workflow and mobile sizes. */
+.vg-studio{--vg-ink:#f3f5f7;--vg-muted:#b8c3cc;--vg-accent:#e6ba73;--vg-line:#65717f70;--vg-surface:#151e26}
+#frontierLobby .df-overlay:has(.df-garage-panel){background:#0b1117}
+#frontierLobby .df-panel.df-garage-panel .df-garage-body{background:linear-gradient(135deg,#18242d,#101820 70%,#111a20)}
+.vg-studio .vg-header{border-bottom:1px solid #7e8b922d;padding:2px 6px 7px}
+.vg-studio .vg-header h2{font-weight:850;letter-spacing:.2px}
+.vg-studio .vg-hero{border-color:#a2b0bb45;box-shadow:0 8px 22px #0006,inset 0 0 0 1px #0006;background:#17222c}
+.vg-studio .vg-hero::after{content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 32px #0b11172e}
+.vg-studio .vg-hero-over,.vg-studio .vg-live-badge,.vg-studio .vg-camera{z-index:1}
+.vg-studio .vg-hero-over h3{color:#fff3d8;text-shadow:0 2px 10px #000b}
+.vg-studio .vg-hero-over small{color:#d0dbe2}
+.vg-studio .vg-live-badge{background:#111c22db;border-color:#6f8a97a0;box-shadow:0 4px 12px #0003}
+.vg-studio .vg-camera{background:#141e27e8;border-color:#8a9ca563;box-shadow:0 3px 12px #0005}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{background:#26333d}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button[aria-pressed=true]{background:linear-gradient(135deg,#f5ddaa,#c99a55);color:#18222b}
+.vg-studio .vg-rail{padding:5px 4px;border-top:1px solid #a1aeb22a;background:linear-gradient(#111a22,#17232c);border-radius:9px}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-car-card{background:linear-gradient(150deg,#23323d,#13212b);border-color:#63778068;box-shadow:0 2px 5px #0003}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-car-card[aria-pressed=true]{background:linear-gradient(155deg,#514b3c,#252d30);border-color:#e3b779;box-shadow:inset 0 0 0 1px #e3b779,0 4px 9px #0004}
+.vg-studio .vg-controls{background:linear-gradient(150deg,#202b34,#141e27);border-color:#7a8c9560;box-shadow:0 7px 18px #0004}
+.vg-studio .vg-group{background:#17232d;border-color:#8b9aa642}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button{background:#263743;border-color:#81919c51}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[aria-pressed=true]{background:linear-gradient(145deg,#584c36,#3d382d);color:#ffe2ab;border-color:#ddb16d}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions .vg-primary{background:linear-gradient(135deg,#fff0ca,#d7a059);box-shadow:0 3px 9px #0004}
+@media(max-height:500px) and (orientation:landscape){.vg-studio .vg-header{padding:0 2px 3px}.vg-studio .vg-rail{padding:2px 3px}.vg-studio .vg-hero::after{box-shadow:inset 0 0 18px #0b11172c}}
+@media(prefers-reduced-motion:reduce){.vg-studio *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Stripe preview artwork is a long vector graphic, not a square toolbar icon. */
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card svg{width:100%!important;height:25px!important;max-width:none!important;stroke:none!important;display:block;flex:none}
+@media(max-height:500px) and (orientation:landscape){:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card svg{height:20px!important}}
+
+/* The requested header/info strips are overlays on one continuous 3D stage.
+   Only these two bands are translucent; car cards and tuning sheet keep their
+   normal contrast, and pointer events reach the canvas through empty areas. */
+.vg-studio.vg-stage-ready{position:relative;isolation:isolate}
+.vg-studio.vg-stage-ready .vg-full-stage{position:absolute;inset:auto;z-index:0;border-radius:12px;overflow:hidden;background:#17222c;box-shadow:inset 0 0 0 1px #a2b0bb45;pointer-events:auto}
+.vg-studio.vg-stage-ready .vg-layout,.vg-studio.vg-stage-ready .vg-header{position:relative;z-index:1;pointer-events:none}
+.vg-studio.vg-stage-ready .vg-view,.vg-studio.vg-stage-ready .vg-hero{pointer-events:none}
+.vg-studio.vg-stage-ready .vg-hero{background:transparent!important;border-color:transparent!important;box-shadow:none!important;overflow:visible;isolation:auto}
+.vg-studio.vg-stage-ready .vg-hero::after{display:none}
+.vg-studio.vg-stage-ready .vg-header{border-bottom-color:transparent;background:linear-gradient(180deg,rgba(8,15,21,.30),rgba(8,15,21,.03));border-radius:12px 12px 0 0}
+.vg-studio.vg-stage-ready .vg-header h2,.vg-studio.vg-stage-ready .vg-details{color:#fff;text-shadow:0 1px 3px #000,0 1px 8px #0009}
+.vg-studio.vg-stage-ready .vg-details{background:linear-gradient(0deg,rgba(8,15,21,.28),rgba(8,15,21,.04));border-radius:0 0 12px 12px;padding-inline:5px;pointer-events:none}
+.vg-studio.vg-stage-ready .vg-top-actions,.vg-studio.vg-stage-ready .vg-camera,.vg-studio.vg-stage-ready .vg-controls,.vg-studio.vg-stage-ready .vg-rail,.vg-studio.vg-stage-ready .vg-hero-over a{pointer-events:auto}
+.vg-studio.vg-stage-ready .vg-full-stage .vg-canvas{pointer-events:auto;touch-action:none}
+/* In edit mode the header stays over the car on the left, while the independent
+   controls remain on the right. The canvas never covers or intercepts them. */
+.vg-studio.vg-stage-ready.vg-edit .vg-controls{position:relative;z-index:2}
+
+/* One car, one live scene, one compact selector. No visible thumbnail rail.
+   Physical chevrons stay left and right in both English and Arabic. */
+.vg-studio.vg-browse .vg-view{grid-template-rows:minmax(0,1fr) auto auto}
+.vg-studio.vg-browse .vg-rail.vg-picker{display:grid;grid-template-columns:clamp(46px,5vw,60px) minmax(0,1fr) clamp(46px,5vw,60px);align-items:center;justify-content:stretch;justify-self:center;width:min(630px,100%);gap:9px;padding:5px 9px;min-height:52px;border:1px solid #7e909f6e;border-radius:13px;background:linear-gradient(140deg,#23343f,#13212c);overflow:visible;direction:ltr!important;box-shadow:0 6px 17px #0004;touch-action:manipulation}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-picker .vg-cycle{display:grid;place-items:center;min-width:46px;min-height:44px;width:100%;height:100%;padding:0;border:1px solid #d4b1789c;border-radius:10px;background:linear-gradient(145deg,#33434e,#182630);color:#ffe0a5;box-shadow:0 2px 7px #0004;touch-action:manipulation}
+.vg-studio .vg-picker .vg-cycle svg{width:26px;height:26px;stroke-width:2.5}
+.vg-picker-info{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;text-align:center}
+.vg-picker-name{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff1d4;font-size:clamp(14px,1.7vw,21px);font-weight:850;line-height:1.25}
+.vg-picker-index{color:#c7d5db;font-size:clamp(11px,1.05vw,14px);font-weight:800;letter-spacing:.045em;font-variant-numeric:tabular-nums;line-height:1.1}
+.vg-studio.vg-browse .vg-hero-over h3{display:none!important}
+.vg-studio.vg-browse .vg-hero-over small{display:block!important;color:#fff1d5;font-size:11px;text-shadow:0 2px 5px #000b}
+.vg-studio.vg-browse .vg-hero-over small a{color:#f6d794;text-decoration:underline}
+.vg-studio.vg-browse .vg-hero-over{max-width:60%}
+.vg-studio .vg-top-actions .vg-launch-button svg,.vg-studio .vg-top-actions .vg-exit-button svg{width:18px;height:18px;flex:none}
+.vg-studio[dir=rtl] .vg-launch-button svg{transform:rotate(180deg)}
+@media(max-height:500px) and (orientation:landscape){.vg-studio.vg-browse .vg-rail.vg-picker{width:min(450px,92%);min-height:44px;gap:5px;padding:3px 5px;grid-template-columns:44px minmax(0,1fr) 44px;border-radius:10px}.vg-studio .vg-picker .vg-cycle{min-width:42px!important;min-height:36px!important;border-radius:8px!important}.vg-studio .vg-picker .vg-cycle svg{width:23px;height:23px}.vg-picker-name{font-size:14px}.vg-picker-index{font-size:10px}.vg-studio.vg-browse .vg-hero-over small{font-size:9px}.vg-studio .vg-top-actions .vg-launch-button svg,.vg-studio .vg-top-actions .vg-exit-button svg{width:14px;height:14px}}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){#frontierLobby .df-garage-body .vg-studio.vg-browse{min-height:100%;height:100%}.vg-studio.vg-browse .vg-layout{height:100%;min-height:0}.vg-studio.vg-browse .vg-view{grid-template-rows:minmax(220px,1fr) auto auto}.vg-studio.vg-browse .vg-rail.vg-picker{width:100%;min-height:53px;grid-template-columns:48px minmax(0,1fr) 48px}.vg-studio.vg-browse .vg-picker-name{font-size:15px}.vg-studio .vg-header h2{white-space:nowrap;font-size:15px!important}.vg-studio .vg-top-actions{gap:3px}.vg-studio .vg-top-actions .vg-launch-button,.vg-studio .vg-top-actions .vg-edit-button,.vg-studio .vg-top-actions .vg-exit-button{min-width:0!important;padding:5px 7px!important}.vg-studio .vg-top-actions .vg-launch-button svg,.vg-studio .vg-top-actions .vg-exit-button svg{width:14px;height:14px}.vg-studio .vg-header-badge{display:none!important}}
+/* The selector already displays the vehicle name; avoid a second name card.
+   Preserve the supplied Vigo model's visible attribution link. */
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse .vg-hero-over h3{display:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse:not([data-selected-vehicle=gulf-hilux-vigo]) .vg-hero-over small{display:none!important}
+
+/* One workshop from edge to edge. The camera renders behind every control;
+   translucent editor and picker replace separate opaque model/panel boxes. */
+#frontierLobby .df-panel.df-garage-panel .df-garage-body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#10191f}
+#frontierLobby .df-overlay .df-panel.df-garage-panel{border:0!important;border-radius:0!important}
+.vg-studio.vg-stage-ready .vg-full-stage{border-radius:0!important;box-shadow:none!important;background:#18232a}
+.vg-studio.vg-stage-ready .vg-full-stage .vg-preview-img{position:absolute;inset:10% auto auto var(--vg-fit-left,0px);width:var(--vg-fit-width,100%);height:76%;object-fit:contain}
+.vg-studio.vg-stage-ready .vg-hero{border:0!important;border-radius:0!important;box-shadow:none!important}
+.vg-studio.vg-stage-ready .vg-header{border:0!important;border-radius:0;padding:7px 10px 5px;background:linear-gradient(180deg,rgba(9,20,27,.52),rgba(10,20,27,.04));text-shadow:0 1px 5px #000b}
+.vg-studio.vg-stage-ready .vg-details{padding-inline:9px;border-radius:0;background:linear-gradient(0deg,rgba(8,15,21,.32),rgba(8,15,21,0));color:#fff}
+.vg-studio.vg-stage-ready.vg-browse .vg-rail.vg-picker{margin-bottom:6px;background:linear-gradient(145deg,rgba(81,111,123,.46),rgba(13,29,40,.67));border:1px solid #d2e1e45f;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff28,0 5px 18px #0004}
+.vg-studio.vg-stage-ready .vg-controls{margin:0 8px 7px 0;padding:9px;background:linear-gradient(145deg,rgba(19,35,46,.76),rgba(9,22,31,.83));border:1px solid #d1e2e42e;border-radius:13px;box-shadow:inset 0 1px 0 #ffffff22,0 5px 18px #0004;color:#fff}
+.vg-studio.vg-stage-ready .vg-group{background:rgba(15,30,41,.36);border:1px solid #c8dadf3e;color:#f4f7f9}
+.vg-studio.vg-stage-ready .vg-group legend,.vg-studio.vg-stage-ready .vg-control-head strong{color:#fff0cd;text-shadow:0 1px 5px #0009}
+.vg-studio.vg-stage-ready .vg-note,.vg-studio.vg-stage-ready .vg-control-head small,.vg-studio.vg-stage-ready .vg-custom,.vg-studio.vg-stage-ready .vg-range-label,.vg-studio.vg-stage-ready .vg-letter{color:#e9f1f4;text-shadow:0 1px 4px #0007}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-picker .vg-cycle,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-top-actions button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-segments button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-secondary,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{background:linear-gradient(150deg,rgba(100,136,151,.39),rgba(13,28,39,.59));border-color:#d1e0e253;color:#f7fafb;box-shadow:inset 0 1px 0 #ffffff1f;text-shadow:0 1px 4px #0006}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[aria-pressed=true],:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button[aria-pressed=true],:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-stripe-card[aria-pressed=true],:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-edit-button[aria-pressed=true],:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button[aria-pressed=true]{background:linear-gradient(145deg,rgba(190,153,88,.55),rgba(79,62,40,.62));color:#ffe6ad;border-color:#f0ca88ad}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-launch-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions .vg-primary{background:linear-gradient(135deg,rgba(255,241,199,.95),rgba(226,167,86,.9));color:#14222b;border-color:#fff0c2b6;text-shadow:none;box-shadow:inset 0 1px 0 #fff9,0 4px 12px #0003}
+.vg-studio.vg-stage-ready .vg-camera{background:rgba(16,31,42,.45);border:1px solid #dadfdc4a;box-shadow:inset 0 1px 0 #ffffff26,0 3px 12px #0004;border-radius:9px}
+.vg-studio.vg-stage-ready .vg-hero-over small a{color:#fff1be}
+.vg-studio.vg-stage-ready.vg-edit .vg-hero-over h3{font-size:clamp(14px,1.7vw,22px);color:#fff4d9}
+.vg-studio .vg-letter input{background:rgba(9,24,36,.48);border-color:#d5e0e45c;color:#fff}
+.vg-studio .vg-color{background:#15263197;border-color:#e5edf092}
+@media(max-height:500px) and (orientation:landscape){.vg-studio.vg-stage-ready .vg-header{padding:4px 7px 3px}.vg-studio.vg-stage-ready .vg-controls{margin:0 5px 4px 0;padding:5px}.vg-studio.vg-stage-ready.vg-browse .vg-rail.vg-picker{margin-bottom:4px}.vg-studio.vg-stage-ready .vg-details{padding-inline:7px}.vg-studio.vg-stage-ready.vg-edit .vg-hero-over h3{font-size:14px}}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){.vg-studio.vg-stage-ready .vg-controls{margin:0 7px 7px}.vg-studio.vg-stage-ready .vg-header{padding:5px 6px}.vg-studio.vg-stage-ready.vg-browse .vg-rail.vg-picker{width:calc(100% - 12px)}}
+/* Gold remains the primary action, with translucent reflective finish. */
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-top-actions .vg-launch-button{background:linear-gradient(145deg,rgba(255,239,194,.9),rgba(218,160,75,.74));color:#14222b;border-color:#fff0c2bd;box-shadow:inset 0 1px 0 #fff8,0 4px 12px #0003;text-shadow:none}
+/* Only two camera presets remain, so each can have a comfortable hit area. */
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{min-width:52px;min-height:38px;font-size:12px;padding:4px 8px}
+@media(max-height:500px) and (orientation:landscape){:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{min-width:46px;min-height:34px;font-size:11px;padding:3px 6px}}

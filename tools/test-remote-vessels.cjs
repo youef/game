@@ -49,11 +49,11 @@ const settle=async()=>{for(let i=0;i<5;i++)await Promise.resolve()};
  let disposed=0;p.body.getObjectByName('Animated wake foam').geometry.addEventListener('dispose',()=>disposed++);
  // Invalid spoofed vessel ref is rejected, and an old non-vessel move is compatible.
  a.set({...packet(),vessel:{...packet().vessel,ref:'sea-ship-123-456'}});time+=100;a.mp.step(time);b.mp.step(time);assert.equal(p.target.vehicleRef,ship.worldId);
- a.set(avatar);time+=100;a.mp.step(time);await settle();b.mp.step(time+1);assert.equal(p.target.vehicle,'');assert(!p.target.vessel);assert.equal(disposed,1);assert.equal(b.vesselMap.size,0);
- a.set({...avatar,vehicle:'gmc',vehicleRef:'game-car-1'});time+=100;a.mp.step(time);await settle();b.mp.step(time+1);assert(b.carMap.has('game-car-1'),'existing remote cars still use the original path');assert(b.counts.seated>0);assert(b.counts.wheelCalls>0);assert.equal(b.vesselMap.size,0);
- a.set(packet());time+=100;a.mp.step(time);await settle();b.mp.step(time+1);assert(b.vesselMap.has(ship.worldId));b.listeners.pagehide();assert.equal(b.vesselMap.size,0);assert.equal([...b.mp.targets()].length,0);
+ a.set(avatar);time+=100;a.mp.step(time);await settle();b.mp.step(time+1);await settle();b.mp.step(time+2);assert.equal(p.target.vehicle,'');assert(!p.target.vessel);assert.equal(disposed,1);assert.equal(b.vesselMap.size,0);
+ a.set({...avatar,vehicle:'gmc',vehicleRef:'game-car-1'});time+=100;a.mp.step(time);await settle();b.mp.step(time+1);await settle();b.mp.step(time+2);assert(b.carMap.has('game-car-1'),'existing remote cars still use the original path');assert(b.counts.seated>0);assert(b.counts.wheelCalls>0);assert.equal(b.vesselMap.size,0);
+ a.set(packet());time+=100;a.mp.step(time);await settle();b.mp.step(time+1);await settle();b.mp.step(time+2);assert(b.vesselMap.has(ship.worldId));b.listeners.pagehide();assert.equal(b.vesselMap.size,0);assert.equal([...b.mp.targets()].length,0);
  // Actual production entry source is wired, not merely a demo harness.
- assert(world.includes('world-multiplayer.js?v=crew31-vessel2-pilot'));assert(world.includes('rideable-ship.js?v=ship-vessel2-pilot'));
+ assert(world.includes('world-multiplayer.js?v=garage1-crew31-vessel2-pilot-room2-offline1-stream2'));assert(world.includes('rideable-ship.js?v=ship-vessel2-pilot'));
  assert(world.includes('vessel:SHIP.networkState(b)'));assert(world.includes('return SHIP.remoteModel(THREE,kind,driver)'));assert(world.includes('validateVessel:(v,x,z,heading)'));assert(world.includes('syncVessels:remotes=>'));
  assert(world.includes('if(b.remoteBusy)continue'));assert(world.includes('!b.remoteBusy&&Math.hypot'));
  for(const m of world.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new vm.Script(m[1]);

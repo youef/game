@@ -53,7 +53,7 @@ function setup({webgl=false,language='ar',saved={},invite='',motion=false}={}){
  let frames=[],start=0,accountOpen=0,allowed=false,accountName='',calls=[],studioView=null,release=0,drag=0;let rendererCount=0;
  class Renderer{constructor(){rendererCount++;if(!webgl)throw Error('WebGL unavailable')}render(){}setSize(){}dispose(){}forceContextLoss(){}}
  const fakeT={...T,WebGLRenderer:Renderer};
- const profiles=[{id:'rakan',name:'عز',en:'Ezz',role:'دليل الصحراء',title:'Dune scout',color:'#ffb638'},{id:'nawaf',name:'زياد',en:'Ziyad',role:'رحّال الواحة',title:'Oasis ranger',color:'#5be0c3'},{id:'mazin',name:'فواز',en:'Fawaz',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff'}];
+ const profiles=[{id:'rakan',name:'عز',en:'Ezz',role:'دليل الصحراء',title:'Dune scout',color:'#ffb638'},{id:'nawaf',name:'زياد',en:'Ziyad',role:'رحّال الواحة',title:'Oasis ranger',color:'#5be0c3'},{id:'mazin',name:'فواز',en:'Fawaz',role:'كشّاف الليل',title:'Night tracker',color:'#c196ff'},{id:'yusuf',name:'يوسف',en:'Yusuf',role:'رحّال الشمال',title:'Northern explorer',color:'#e3ceb1'}];
  const outfits=Object.fromEntries(['original','najd','desert','travel','formal','workwear','winterwool'].map(k=>[k,{ar:k,en:k}]));const looks=new Map();
  const win={frontierMobile:true,devicePixelRatio:2,THREE:fakeT,matchMedia:q=>({matches:q.includes('prefers-reduced-motion')?motion:false}),addEventListener(){},removeEventListener(){},dispatchEvent(){},requestFrontierLandscape(){calls.push('landscape')},
   FrontierCrew:{profiles,outfits,rig:()=>new T.Group(),stance(){},dress:()=>Promise.resolve(true),release(){release++},clothMotion(){}},
@@ -68,9 +68,9 @@ function setup({webgl=false,language='ar',saved={},invite='',motion=false}={}){
 }
 (async()=>{
  let h=setup({saved:{'frontier-character':'nawaf'},invite:'?room=abc123',motion:true});
- assert(h.calls.includes('invite'));assert.equal(h.q('flHeroName').textContent,'زياد');assert.equal(h.q('flSelectedIndex').textContent,'02 / 03');assert.equal(h.q('frontierLobby').querySelectorAll('[data-character]').length,3);assert(h.q('frontierLobby').classList.contains('still'));assert.equal(h.q('frontierLobby').querySelectorAll('.df-regions li').length,3);
+ assert(h.calls.includes('invite'));assert.equal(h.q('flHeroName').textContent,'زياد');assert.equal(h.q('flSelectedIndex').textContent,'02 / 04');assert.equal(h.q('frontierLobby').querySelectorAll('[data-character]').length,4);assert(h.q('frontierLobby').classList.contains('still'));assert.equal(h.q('frontierLobby').querySelectorAll('.df-regions li').length,3);
  assert(h.q('flServer').textContent.includes('ABC123'));assert(h.q('flStudioFallback').hidden);
- h.query('[data-character=mazin]').click();assert.equal(h.q('flHeroName').textContent,'فواز');assert.equal(h.mem.get('frontier-character'),'mazin');h.q('flNext').click();assert.equal(h.q('flHeroName').textContent,'عز');
+ h.query('[data-character=mazin]').click();assert.equal(h.q('flHeroName').textContent,'فواز');assert.equal(h.mem.get('frontier-character'),'mazin');h.q('flNext').click();assert.equal(h.q('flHeroName').textContent,'يوسف');h.q('flNext').click();assert.equal(h.q('flHeroName').textContent,'عز');
  h.q('flInspect').click();assert(h.q('flPreviewHint').textContent.includes('غير متاحة'));assert(!h.q('flPortrait').hidden);h.q('flStyle').click();assert(h.calls.includes('studio'));assert(h.q('frontierLobby').classList.contains('editing'));assert(!h.q('flStudioFallback').hidden);h.studioView.close(true);assert(!h.q('frontierLobby').classList.contains('editing'));assert(h.q('flStudioFallback').hidden);
  h.q('flGear').click();assert.equal(h.q('dfNick').readOnly,true);h.q('dfManageAccount').click();assert.equal(h.accountOpen,1);h.q('dfClose').click();h.q('flServer').click();
  const input=h.q('dfCode');assert(input&&!input.readOnly);input.value='ab';input.oninput({target:input});assert.equal(input.value,'AB');h.q('dfSave').click();assert(h.q('dfError').textContent.length>0);assert.equal(h.doc.activeElement,h.q('dfCode'));

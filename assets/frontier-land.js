@@ -1,6 +1,16 @@
 // The public client never receives admin credentials. Ownership is checked
 // inside a single Postgres transaction using the Supabase Auth session.
 window.FrontierLand=(()=>{
+ if(window.QafarOffline?.active){
+  const t=(a,b)=>window.GameI18n.t(a,b);
+  const localName=()=>{try{return localStorage.getItem('world-player-name')||t('ضيف محلي','Local guest')}catch{return t('ضيف محلي','Local guest')}};
+  return {account(button,setName){button.querySelector('strong').textContent=localName();button.querySelector('span').textContent=t('لاعب محلي · بدون إنترنت','OFFLINE PLAYER');setName(localName());button.onclick=()=>window.QafarOffline.open()},
+   async enter(){if(!window.QafarOffline.safeStorage){window.QafarOffline.open();return false}return true},
+   message:()=>t('اللعب الفردي محلي؛ الحساب يحتاج اتصالًا','Local single-player; account requires internet'),
+   current:()=>({name:localName(),rev:0,parts:[]}),bind:fn=>fn(null,false),save:async()=>{throw Error('offline-local-only')},begin(){},end(){},team:async()=>window.QafarOffline.explain(),
+   get name(){return localName()},get uid(){return undefined},get room(){return 'solo'},get target(){return ''},get online(){return false},get assisting(){return false},get busy(){return false},get solo(){return true},get modal(){return !!document.querySelector('#qafarOfflineMenu[open]')},get initial(){return []}};
+ }
+
  const url='https://wzvoxuqveuawfrxykyke.supabase.co',key='sb_publishable_ClSBcWydFlpsLyXwjVdPcg_e4p__Bp0';
  const t=(a,b)=>window.GameI18n.t(a,b);
  const client=window.supabase.createClient(url,key,{auth:{storageKey:'df-world-auth',detectSessionInUrl:false}});
@@ -96,7 +106,7 @@ window.FrontierLand=(()=>{
   accountButton=()=>{
    const name=user?.app_metadata?.frontier_name;
    button.querySelector('strong').textContent=name||(guest?t('لاعب محلي','Local player'):t('دخول أو إنشاء حساب','Sign in or register'));
-   button.querySelector('span').textContent=name?t('حساب اللاعب','PLAYER ACCOUNT'):t('مغامرة البر','DESERT FRONTIER');
+   button.querySelector('span').textContent=name?t('حساب اللاعب','PLAYER ACCOUNT'):t('قفار','QAFAR');
    setName(name||(guest?t('ضيف','Guest'):''));
   };
   accountButton();button.onclick=async()=>{await ready;showAccount()};

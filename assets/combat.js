@@ -1,5 +1,5 @@
 // Damage is evaluated locally. Only movement and swing intent travel over the room channel.
-window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate=n=>n}){
+window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate=n=>n,vehicleAllowed=()=>false}){
  const bar=document.getElementById('vitals'),fill=document.getElementById('lifeFill'),number=document.getElementById('lifeValue'),hit=document.getElementById('strike'),flash=document.getElementById('hurtFx'),notice=document.getElementById('hitNote');
  let hp=100,guard=0,lastHit=-Infinity,swing=-Infinity,seq=0,spent=true,recoil=0,noticeEnd=0;
  const contacts=new WeakSet();
@@ -10,10 +10,10 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
  }
  function note(text){notice.textContent=text;noticeEnd=now()+1100}
  function vulnerable(){return hp>0&&allowed()&&!safe()&&now()>=guard}
- function damage(amount,reason){
-  const t=now();if(!vulnerable()||t-lastHit<350||!Number.isFinite(amount)||amount<=0)return false;
+ function damage(amount,reason,vehicle=false){
+  const t=now();if(!(vehicle?hp>0&&vehicleAllowed()&&!safe()&&t>=guard:vulnerable())||t-lastHit<350||!Number.isFinite(amount)||amount<=0)return false;
   lastHit=t;const loss=Math.min(hp,mitigate(Math.round(amount)));hp-=loss;draw();note(reason+'  −'+loss);
-  flash.style.opacity='1';recoil=1;
+  flash.style.opacity='1';recoil=1;window.FrontierGameSound?.event('hit',{strength:Math.min(1.3,.6+loss/40)});
   if(!hp)die();
   return true;
  }
@@ -33,7 +33,7 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
  }
  function attack(){
   if(window.encounters?.carrying||!allowed()||safe()||!S.grounded||now()-swing<640||hp<=0)return;
-  swing=now();spent=false;seq++;
+  swing=now();spent=false;seq++;window.FrontierGameSound?.event('action',{strength:.65});
   window.frontierSurvival?.swingTool?.();
  }
  hit.onpointerdown=e=>{e.preventDefault();e.stopPropagation();attack()};
@@ -57,7 +57,7 @@ window.createCombat=function({S,allowed,safe,die,network,clearLine,pose,mitigate
   if(recoil>0)pose('Body',-.23*recoil,0,.1*recoil);
  }
  draw();
- return {tick,heal,down,revive,car,reach,attack,damage,vulnerable,get hp(){return hp}};
+ return {tick,heal,down,revive,car,reach,attack,damage,vehicleImpact:amount=>damage(amount,'اصطدام بالمركبة',true),vulnerable,get hp(){return hp}};
 };
 window.heroStrike=function(pose,age,seq){
  if(age<0||age>=510)return;

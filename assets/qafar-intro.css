@@ -1,0 +1,31 @@
+:root{color-scheme:dark;--qafar-orange:#ff6900;--qafar-silver:#e9e8e4;--qafar-teal:#16c4bc}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050505;overscroll-behavior:none;font-family:system-ui,-apple-system,Tahoma,sans-serif}
+iframe{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;border:0;transform-origin:0 0;display:block}
+@media (orientation:portrait) and (any-pointer:coarse){iframe{width:100vh;width:100dvh;height:100vw;transform:translateX(100vw) rotate(90deg)}}
+#qafarIntro{position:fixed;inset:0;overflow:hidden;isolation:isolate;z-index:2147483647;background:#000;color:#fff}
+#qafarIntro[hidden],#qafarIntro [hidden]{display:none!important}
+.qafar-splash{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding:5vmin;background:#000}
+.qafar-emblem{position:relative;width:min(78vw,128vh,780px);aspect-ratio:1006/545;opacity:1;animation:qafarArrival .7s cubic-bezier(.2,.7,.1,1) both}
+.qafar-emblem img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 12px #ff68001c);user-select:none;-webkit-user-drag:none}
+.qafar-emblem i{position:absolute;inset:0;pointer-events:none;background:linear-gradient(104deg,transparent 36%,#ffffff00 40%,#ffb86786 47%,#ffffffe8 50%,#fff4d72b 54%,transparent 61%) -120% 0/280% 100% no-repeat;mask:url('./qafar-logo.png') center/contain no-repeat;-webkit-mask:url('./qafar-logo.png') center/contain no-repeat;mix-blend-mode:screen;animation:qafarGlint 1.45s .45s ease-in-out both}
+.qafar-strap{margin-top:clamp(12px,3vmin,30px);color:#bcb8b2;font-size:clamp(10px,1.7vmin,15px);font-weight:700;letter-spacing:.15em;display:flex;align-items:center;gap:9px;direction:ltr;animation:qafarArrival .7s .55s both}
+.qafar-strap b{display:block;width:16px;height:2px;background:var(--qafar-orange)}
+#qafarFilm{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.qafar-film-controls{position:absolute;inset:auto max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;pointer-events:none}
+.qafar-film-caption{display:grid;justify-items:center;gap:2px;color:#ddd;font-size:10px;text-shadow:0 2px 8px #000}
+.qafar-film-caption img{width:clamp(70px,13vw,135px);height:auto}
+#qafarIntroProgress{appearance:none;-webkit-appearance:none;width:100%;height:3px;border:0;border-radius:5px;background:#ffffff25;opacity:.85}
+#qafarIntroProgress::-webkit-progress-bar{background:#ffffff25;border-radius:5px}
+#qafarIntroProgress::-webkit-progress-value{background:linear-gradient(90deg,#ff6900,#fbb769);border-radius:5px}
+#qafarIntroProgress::-moz-progress-bar{background:#ff6900;border-radius:5px}
+#qafarSkip{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 15px;border:1px solid #ffffff43;border-radius:30px;background:#101012cc;color:#f9f9f9;font:700 14px system-ui;cursor:pointer;touch-action:manipulation}
+#qafarSkip svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;transform:rotate(180deg)}
+#qafarSkip:focus-visible{outline:2px solid #ff6900;outline-offset:3px}
+#qafarSkip:active{background:#3a1b0a}
+@media(orientation:portrait) and (any-pointer:coarse){.qafar-emblem{width:min(86vw,72vh,560px)}}
+@keyframes qafarArrival{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes qafarGlint{from{background-position:-120% 0;opacity:0}20%{opacity:1}to{background-position:220% 0;opacity:0}}
+@media(prefers-reduced-motion:reduce){.qafar-emblem,.qafar-strap{animation:none}.qafar-emblem i{display:none}}
+/* Keep the video in the render tree before calling play(), which is safer on
+   WebKit. The black splash remains above it until the actual playing event. */
+.qafar-splash{z-index:2}.qafar-film-controls{z-index:3}#qafarSkip{z-index:4}

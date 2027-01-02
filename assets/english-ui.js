@@ -6,7 +6,7 @@
   'جلوس':'Sit','تربّع':'Cross legs','جلسة جانبية':'Side sit','استلقاء':'Lie down','تسلّق للأعلى':'Pull up',
   'قفز للجدار المقابل إن وجد · ارجع للإفلات':'Jump to an opposite wall if available · Move back to drop',
   'مخططات الأراضي':'Land plans','استعراض القطع والطرق':'Browse plots and roads',
-  'الشخصيات':'Explorers','شاشة البداية':'Lobby','الإعدادات':'Settings','مغامرة البر':'Desert Frontier',
+  'الشخصيات':'Explorers','شاشة البداية':'Lobby','الإعدادات':'Settings','مغامرة البر':'QAFAR',
   'جودة الرسوم':'Graphics','الخامات والظلال ومعدل الإطارات':'Materials, shadows and frame rate',
   'سلسة':'Smooth','تلقائية':'Automatic','فائقة':'Ultra','إطار/ثانية':'FPS','الحد المستهدف':'Target frame rate',
   'دقة أخف وبدون ظلال الشمس':'Reduced resolution without sun shadows',
@@ -30,7 +30,7 @@
   'حصلت على بدلة طيران نادرة · انطلق من قمة جبل':'Rare wingsuit acquired · Launch from a summit',
   'وجّه البدلة بعصا الحركة · الهبوط تلقائي':'Steer to glide · Automatic landing',
   'نفد الأكسجين · صعود اضطراري':'Out of air · Emergency ascent','هبوط ناجح · استُخدمت البدلة':'Landed · Wingsuit spent',
-  'تضاريس مغامرات يوسف':'Desert Frontier','مغامرة البر':'Desert Frontier','استكشف عالمك على راحتك':'Explore the open world',
+  'تضاريس مغامرات يوسف':'QAFAR','مغامرة البر':'QAFAR','استكشف عالمك على راحتك':'Explore the open world',
   'اللعب':'Play','المواقع':'Locations','الشخصية':'Character','العالم':'World','المعرض':'Garage','المتجر':'Store',
   'مخطط المدينة':'City plan','المهام':'Missions','إغلاق القائمة':'Close menu','فتح القائمة':'Open menu',
   'قائمة اللعبة':'Game menu','أقسام القائمة':'Menu sections','إغلاق المنيو':'Close menu','لعب':'Play',
@@ -148,7 +148,7 @@
  };
  // Text used by the English-authored lobby and showroom.
  const englishToArabic={
-  'DESERT FRONTIER':'مغامرة البر','DESERT':'مغامرة','FRONTIER':'البر','OPEN WORLD EXPERIENCE':'تجربة عالم مفتوح',
+  'DESERT FRONTIER':'قفار','DESERT':'مغامرة','FRONTIER':'البر','OPEN WORLD EXPERIENCE':'تجربة عالم مفتوح',
   'WORLD ONLINE':'العالم متصل','Settings':'الإعدادات','Choose your explorer, customize their outfit, and begin your journey.':'اختر مستكشفك وخصص ملابسه وابدأ رحلتك.',
   '01 / CHARACTER':'٠١ / الشخصية','Select explorer':'اختر المستكشف','02 / WARDROBE':'٠٢ / الملابس','Outfit skin':'نمط الملابس',
   'Confirm character':'اعتماد الشخصية','ENTER WORLD':'دخول العالم','EXPLORER PREVIEW':'معاينة المستكشف',

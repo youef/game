@@ -61,7 +61,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  let archive=null;
  try{
   archive=await new Promise((resolve,reject)=>{
-   const request=indexedDB.open('frontier-settlements',1);
+   const request=indexedDB.open(window.QafarOffline?.active?'qafar-offline-settlements-v1':'frontier-settlements',1);
    request.onupgradeneeded=()=>request.result.createObjectStore('saves');
    request.onsuccess=()=>resolve(request.result);request.onerror=request.onblocked=reject;
   });
@@ -330,7 +330,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  function notify(text){
   if(writing){pendingNotice=text;return}
   if(!panel){worldNotice(text);return}
-  feedback=text;
+  feedback=text;window.FrontierVoices?.notify(text);
   const status=list.querySelector('.sv-feedback');if(status)status.textContent=text;
  }
  list.setAttribute('role','dialog');list.setAttribute('aria-modal','true');
@@ -935,10 +935,6 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    if(p.kind==='stairs'){if(Math.abs(u)>.79)continue;top+=Math.min(3,Math.max(0,Math.ceil((2-v)*3.5)*3/14))}
    if(top<=y+.48)h=Math.max(h,top);
   }return h;
- },homeCollision(pos,rad){
-  const x=pos.x,z=pos.z;
-  for(const v of structures())if(window.SaudiHome?.plans[v.p.kind]&&v!==moving)design.collide(pos,rad,v);
-  return x!==pos.x||z!==pos.z;
  },collide(pos,rad){
   for(const node of nodes){
    if(!node.m.visible || !['tree','ore'].includes(node.type))continue;

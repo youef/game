@@ -1,0 +1,10 @@
+const assert=require('assert'),{create}=require('../assets/vehicle-water.js');
+let exited=0,removed=0,bikes=0,notices=0;
+const fx=create({place:g=>{g.position.y=0},exit:(v,p)=>{assert(v.sunk);assert.equal(p.x,-2);exited++},remove:()=>removed++,notify:()=>notices++,recoverBike:()=>bikes++});
+const v={th:0,vx:5,vz:0,g:{rotation:{},position:{}}};
+assert(fx.start(v,{x:0,z:0,level:0},{x:-2}));assert(!fx.start(v,{x:0,z:0,level:0},{x:-2}));assert.equal(exited,1);assert(v.sunk);assert.equal(v.vx,0);
+for(let i=0;i<70;i++)fx.tick(.05);
+assert.equal(removed,1);assert.equal(fx.count(),0);
+const bike={th:0,vx:5,vz:0,wheels:[],g:{rotation:{},position:{}}};assert(fx.start(bike,{x:0,z:0,level:0},{x:-2}));for(let i=0;i<70;i++)fx.tick(.05);assert.equal(bikes,1);assert(!bike.sunk);
+assert(fx.start(bike,{x:0,z:0,level:0},{x:-2}));assert(fx.cancel(bike));for(let i=0;i<70;i++)fx.tick(.05);assert.equal(bikes,1);
+console.log('PASS auto-egress before sink, repeat guard, disabled driving, cleanup, bike recovery and cancellation');

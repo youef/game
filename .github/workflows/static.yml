@@ -37,8 +37,9 @@ jobs:
       - name: Prepare game
         run: |
           mkdir -p _site
-          cp index.html world.html _site/
+          cp index.html world.html sw.js manifest.webmanifest _site/
           cp -R vendor assets _site/
+          python3 tools/build-offline-manifest.py _site
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

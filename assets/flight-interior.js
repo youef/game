@@ -264,6 +264,15 @@
    p.fillStyle='#439b93';p.fillRect(30,307,452,2);passengerTex.needsUpdate=true;
   }
   function setExperience(patch){for(const [key,value] of Object.entries(patch||{}))if(Object.prototype.hasOwnProperty.call(experience,key)&&experience[key]!==value){experience[key]=value;if(['screen','service','destination','weather'].includes(key))seatLast=-Infinity;}return {...experience}}
+  // Visual hands in the existing AI pilot cabin. No aircraft behavior or input changes.
+  function pilotHands(person,side,t){
+   const a=person?.g?.userData?.actor;if(!a||!window.HeroHandMotion||!person.g.visible)return;
+   const outer=side<0?'R':'L',inner=outer==='L'?'R':'L';
+   const stick=sticks[side<0?0:1],lever=throttleLevers[side<0?0:1];
+   window.HeroHandMotion.reach(T,a,outer,stick.localToWorld(new T.Vector3(0,.365,-.02)),.88);
+   window.HeroHandMotion.reach(T,a,inner,lever.localToWorld(new T.Vector3(0,.30,-.03)),.76);
+   window.FrontierCrew?.handPose(a,t,'drive');
+  }
   function controlHit(ray){if(!ray||!deck.visible)return null;root.updateMatrixWorld(true);return ray.intersectObjects(cockpitControls,false)[0]?.object?.userData?.arcadeControl||null}
   box(cabin,3.45,2.55,.12,shell,0,4.72,-15.2);
   for(const x of [-1.08,1.08])box(cabin,1.29,2.55,.12,shell,x,4.72,14.25);
@@ -378,8 +387,8 @@
     service.speed=blocked||dist<.025?0:step/Math.max(dt,.001);if(!blocked){q.x=nx;q.z=nz}if(service.speed>.04||near){const aim=service.speed>.04?Math.atan2(tx,tz):Math.atan2(viewer.x-q.x,viewer.z-q.z);service.g.rotation.y+=Math.atan2(Math.sin(aim-service.g.rotation.y),Math.cos(aim-service.g.rotation.y))*Math.min(1,dt*5)}service.g.userData.flightGesture=near&&service.speed<.1?'welcome':'';targets.push(service);
    }else if(service)targets.push(service);
    if(role!=='captain'&&!aiCaptain)aiCaptain=makeStaff('AI Captain','man',679,{shirt:'#f4f2eb',pants:'#17273c',hair:'fade',stubble:0},-.72,16.08,true);
-   if(aiCaptain){aiCaptain.g.visible=role!=='captain';residents.animate(aiCaptain.g,0,t,.3,role!=='captain'&&visible?2:100,0);dressUniform(aiCaptain)}
-   if(copilot){copilot.g.visible=role!=='copilot';copilot.g.userData.flightGesture='pilot';residents.animate(copilot.g,0,t,.3,visible&&role!=='copilot'?2:100,0);dressUniform(copilot)}
+   if(aiCaptain){aiCaptain.g.visible=role!=='captain';residents.animate(aiCaptain.g,0,t,.3,role!=='captain'&&visible?2:100,0);dressUniform(aiCaptain);pilotHands(aiCaptain,-1,t)}
+   if(copilot){copilot.g.visible=role!=='copilot';copilot.g.userData.flightGesture='pilot';residents.animate(copilot.g,0,t,.3,visible&&role!=='copilot'?2:100,0);dressUniform(copilot);pilotHands(copilot,1,t)}
    for(const p of targets){residents.animate(p.g,p.speed,t,p.kind==='woman'?1:2,visible?4:100,0);dressUniform(p)}
   }
   function speak(x,z,st,now=0,force=false){

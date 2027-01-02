@@ -23,5 +23,5 @@ const guard=world(0,0,{locked:true});assert.equal(guard.click('gmc'),false);asse
 const afloat=world(0,0,{boat:true});assert.equal(afloat.click('gmc'),false);assert.equal(afloat.made.length,0);
 const bike=world(-900,800);assert(bike.click('trail-bike'));assert(bike.S.car);
 const outside=world(2500,0);assert.equal(outside.click('gmc'),false);assert.equal(outside.made.length,0);
-const w=fs.readFileSync(path.resolve(__dirname,'../world.html'),'utf8');assert(w.includes('city-services.js?v=showroom21'));assert(w.includes('mapLimit:HALF-6,canSummon:'));assert(w.includes('summonClear:(from,spot,radius)'));
+const w=fs.readFileSync(path.resolve(__dirname,'../world.html'),'utf8');assert(w.includes('city-services.js?v=studio2'));assert(w.includes('mapLimit:HALF-6,canSummon:'));assert(w.includes('summonClear:(from,spot,radius)'));
 console.log('PASS expanded search, collision/water/boat/activity/entry rejection and actual game wiring');

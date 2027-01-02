@@ -1,0 +1,3282 @@
+{
+ "game": "قفار QAFAR",
+ "pack": "voice gaps",
+ "total_files": 216,
+ "voices": {
+  "narrator": "Neighborly Gate — راوي/نظام واضح ودود",
+  "resident_male": "Fluid Hammock — ساكن",
+  "resident_female": "Dynamic Sparkler — ساكنة",
+  "yusuf": "Warm Pebble — يوسف",
+  "ezz": "Confident Trumpet — عز",
+  "ziyad": "Burnished Trophy — زياد",
+  "fawaz": "Satiny Moon — فواز"
+ },
+ "numbers_folder": "recordings/00_variables/numbers/number__<n>.wav",
+ "entries": [
+  {
+   "id": "expedition.gap_0314_062",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "نفد الأكسجين · صعود اضطراري",
+   "suggested_file": "expedition__gap_0314_062.wav",
+   "source": "assets/expedition.js:314",
+   "variables": "",
+   "files": [
+    "01_expedition/expedition__gap_0314_062.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_arrival",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "وصلت إلى {dock_name} · يمكنك النزول",
+   "suggested_file": "marine__gap_arrival.wav",
+   "source": "assets/rideable-ship.js:406",
+   "variables": "dock_name",
+   "files": [
+    "02_marine/segments/marine__gap_arrival__prefix.wav",
+    "02_marine/segments/marine__gap_arrival__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "02_marine/segments/marine__gap_arrival__prefix.wav",
+     "text": "وصلت إلى"
+    },
+    {
+     "variable": "dock_name"
+    },
+    {
+     "file": "02_marine/segments/marine__gap_arrival__seg02.wav",
+     "text": "يمكنك النزول"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0416_105",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "جهزت المظلة · اقفز من حافة برج اللؤلؤة",
+   "suggested_file": "survival_gear__gap_0416_105.wav",
+   "source": "assets/summit-gear.js:416",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0416_105.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0469_107",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "المظلة جاهزة · اقفز خارج الحافة",
+   "suggested_file": "survival_gear__gap_0469_107.wav",
+   "source": "assets/summit-gear.js:469",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0469_107.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0469_108",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "خطر السقوط · المظلة غير مجهزة",
+   "suggested_file": "survival_gear__gap_0469_108.wav",
+   "source": "assets/summit-gear.js:469",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0469_108.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0499_109",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "فتحت المظلة · وجّه الهبوط بعصا الحركة",
+   "suggested_file": "survival_gear__gap_0499_109.wav",
+   "source": "assets/summit-gear.js:499",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0499_109.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0514_110",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "هبوط ناجح · استُهلكت المظلة",
+   "suggested_file": "survival_gear__gap_0514_110.wav",
+   "source": "assets/summit-gear.js:514",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0514_110.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0069_093",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "✈ إيردروب قادم · راقب الدائرة على الخريطة",
+   "suggested_file": "survival_gear__gap_0069_093.wav",
+   "source": "assets/summit-gear.js:69",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0069_093.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0086_094",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "هبط الإيردروب · اتبع الدخان الملوّن",
+   "suggested_file": "survival_gear__gap_0086_094.wav",
+   "source": "assets/summit-gear.js:86",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0086_094.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0903_149",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "العطش مرتفع · اجمع الماء واشرب",
+   "suggested_file": "building_farm__gap_0903_149.wav",
+   "source": "assets/survival.js:903",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0903_149.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0903_150",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الجوع مرتفع · اجمع الثمار وكُل",
+   "suggested_file": "building_farm__gap_0903_150.wav",
+   "source": "assets/survival.js:903",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0903_150.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "general_system.gap_custody_countdown",
+   "category": "التوقيف",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "مخالفة التفحيط · الإفراج خلال {seconds_left} ثانية",
+   "suggested_file": "general_system__gap_custody_countdown.wav",
+   "source": "assets/patrol.js:290",
+   "variables": "seconds_left",
+   "files": [
+    "13_custody/segments/general_system__gap_custody_countdown__prefix.wav",
+    "13_custody/segments/general_system__gap_custody_countdown__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "13_custody/segments/general_system__gap_custody_countdown__prefix.wav",
+     "text": "مخالفة التفحيط ، الإفراج خلال"
+    },
+    {
+     "variable": "seconds_left"
+    },
+    {
+     "file": "13_custody/segments/general_system__gap_custody_countdown__seg02.wav",
+     "text": "ثانية"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "snow.gap_0354_090",
+   "category": "الثلج",
+   "status_original": "رد فعل شخصية",
+   "speaker": "ساكن / ساكنة (نسختان)",
+   "text": "هههه! خذ هذي عاد 😄",
+   "suggested_file": "snow__gap_0354_090.wav",
+   "source": "assets/snow-play.js:354",
+   "variables": "",
+   "files": [
+    "05_snow/male/snow__gap_0354_090.wav",
+    "05_snow/female/snow__gap_0354_090.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Fluid Hammock — ساكن, Dynamic Sparkler — ساكنة"
+  },
+  {
+   "id": "snow.gap_0354_091",
+   "category": "الثلج",
+   "status_original": "رد فعل شخصية",
+   "speaker": "ساكن / ساكنة (نسختان)",
+   "text": "هههه! 😄",
+   "suggested_file": "snow__gap_0354_091.wav",
+   "source": "assets/snow-play.js:354",
+   "variables": "",
+   "files": [
+    "05_snow/male/snow__gap_0354_091.wav",
+    "05_snow/female/snow__gap_0354_091.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Fluid Hammock — ساكن, Dynamic Sparkler — ساكنة"
+  },
+  {
+   "id": "flight_ops.gap_0432_003",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم تفعيل الهبوط المساعد نحو {destination_name}",
+   "suggested_file": "flight_ops__gap_0432_003.wav",
+   "source": "assets/airport.js:432",
+   "variables": "destination_name",
+   "files": [
+    "06_flight_ops/segments/flight_ops__gap_0432_003__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "06_flight_ops/segments/flight_ops__gap_0432_003__prefix.wav",
+     "text": "تم تفعيل الهبوط المساعد نحو"
+    },
+    {
+     "variable": "destination_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0432_004",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "إلغاء الهبوط المساعد",
+   "suggested_file": "flight_ops__gap_0432_004.wav",
+   "source": "assets/airport.js:432",
+   "variables": "",
+   "files": [
+    "06_flight_ops/flight_ops__gap_0432_004.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0435_005",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "جاري التحرك إلى المدرج",
+   "suggested_file": "flight_ops__gap_0435_005.wav",
+   "source": "assets/airport.js:435",
+   "variables": "",
+   "files": [
+    "06_flight_ops/flight_ops__gap_0435_005.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0516_017",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم النزول من الطائرة",
+   "suggested_file": "flight_ops__gap_0516_017.wav",
+   "source": "assets/airport.js:516",
+   "variables": "",
+   "files": [
+    "06_flight_ops/flight_ops__gap_0516_017.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0539_018",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "وصلت إلى {destination_name} · اكتملت الوجهة",
+   "suggested_file": "flight_ops__gap_0539_018.wav",
+   "source": "assets/airport.js:539",
+   "variables": "destination_name",
+   "files": [
+    "06_flight_ops/segments/flight_ops__gap_0539_018__prefix.wav",
+    "06_flight_ops/segments/flight_ops__gap_0539_018__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "06_flight_ops/segments/flight_ops__gap_0539_018__prefix.wav",
+     "text": "وصلت إلى"
+    },
+    {
+     "variable": "destination_name"
+    },
+    {
+     "file": "06_flight_ops/segments/flight_ops__gap_0539_018__seg02.wav",
+     "text": "اكتملت الوجهة"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0539_019",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "وصلت إلى {destination_name} · هبوط في وجهة أخرى",
+   "suggested_file": "flight_ops__gap_0539_019.wav",
+   "source": "assets/airport.js:539",
+   "variables": "destination_name",
+   "files": [
+    "06_flight_ops/segments/flight_ops__gap_0539_019__prefix.wav",
+    "06_flight_ops/segments/flight_ops__gap_0539_019__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "06_flight_ops/segments/flight_ops__gap_0539_019__prefix.wav",
+     "text": "وصلت إلى"
+    },
+    {
+     "variable": "destination_name"
+    },
+    {
+     "file": "06_flight_ops/segments/flight_ops__gap_0539_019__seg02.wav",
+     "text": "هبوط في وجهة أخرى"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_2990_161",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "المطر يمنع إشعال النار",
+   "suggested_file": "world__gap_2990_161.wav",
+   "source": "world.html:2990",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_2990_161.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_2990_162",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم إشعال النار 🔥",
+   "suggested_file": "world__gap_2990_162.wav",
+   "source": "world.html:2990",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_2990_162.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3168_167",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "صفارة الدورية تعمل",
+   "suggested_file": "world__gap_3168_167.wav",
+   "source": "world.html:3168",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_3168_167.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3168_168",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "أوقفت صفارة الدورية",
+   "suggested_file": "world__gap_3168_168.wav",
+   "source": "world.html:3168",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_3168_168.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3197_174",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "انتظر حركة الباب",
+   "suggested_file": "world__gap_3197_174.wav",
+   "source": "world.html:3197",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_3197_174.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3197_175",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "جارٍ فتح باب السائق",
+   "suggested_file": "world__gap_3197_175.wav",
+   "source": "world.html:3197",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_3197_175.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0116_029",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "لا توجد مساحة آمنة قريبة لاستدعاء السيارة، اتجه إلى طريق أو ساحة مفتوحة",
+   "suggested_file": "garage__gap_0116_029.wav",
+   "source": "assets/city-services.js:116",
+   "variables": "",
+   "files": [
+    "08_garage/garage__gap_0116_029.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0369_074",
+   "category": "تفاعل اللاعبين",
+   "status_original": "رد فعل شخصية",
+   "speaker": "اللاعب (أصوات يوسف وعز وزياد وفواز)",
+   "text": "سباحة على الناشف!",
+   "suggested_file": "player_interaction__gap_0369_074.wav",
+   "source": "assets/motion.js:369",
+   "variables": "",
+   "files": [
+    "09_player_interaction/yusuf/player_interaction__gap_0369_074.wav",
+    "09_player_interaction/ezz/player_interaction__gap_0369_074.wav",
+    "09_player_interaction/ziyad/player_interaction__gap_0369_074.wav",
+    "09_player_interaction/fawaz/player_interaction__gap_0369_074.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Warm Pebble — يوسف, Confident Trumpet — عز, Burnished Trophy — زياد, Satiny Moon — فواز"
+  },
+  {
+   "id": "player_interaction.gap_0369_075",
+   "category": "تفاعل اللاعبين",
+   "status_original": "رد فعل شخصية",
+   "speaker": "اللاعب (أصوات يوسف وعز وزياد وفواز)",
+   "text": "فزّة من النوم!",
+   "suggested_file": "player_interaction__gap_0369_075.wav",
+   "source": "assets/motion.js:369",
+   "variables": "",
+   "files": [
+    "09_player_interaction/yusuf/player_interaction__gap_0369_075.wav",
+    "09_player_interaction/ezz/player_interaction__gap_0369_075.wav",
+    "09_player_interaction/ziyad/player_interaction__gap_0369_075.wav",
+    "09_player_interaction/fawaz/player_interaction__gap_0369_075.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Warm Pebble — يوسف, Confident Trumpet — عز, Burnished Trophy — زياد, Satiny Moon — فواز"
+  },
+  {
+   "id": "airport_ui.gap_arrival",
+   "category": "خدمات المطار",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "وصلت إلى {service_location}",
+   "suggested_file": "airport_ui__gap_arrival.wav",
+   "source": "assets/airport-service-hub.js:229",
+   "variables": "service_location",
+   "files": [
+    "11_airport_ui/segments/airport_ui__gap_arrival__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "11_airport_ui/segments/airport_ui__gap_arrival__prefix.wav",
+     "text": "وصلت إلى"
+    },
+    {
+     "variable": "service_location"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "expedition.gap_0103_052",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الكشّاف يعمل",
+   "suggested_file": "expedition__gap_0103_052.wav",
+   "source": "assets/expedition.js:103",
+   "variables": "",
+   "files": [
+    "01_expedition/expedition__gap_0103_052.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "expedition.gap_0103_053",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "أطفأت الكشّاف",
+   "suggested_file": "expedition__gap_0103_053.wav",
+   "source": "assets/expedition.js:103",
+   "variables": "",
+   "files": [
+    "01_expedition/expedition__gap_0103_053.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "expedition.gap_0126_054",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "{location_name} · ابحث عن الصندوق ثم ارجع للباب المضيء",
+   "suggested_file": "expedition__gap_0126_054.wav",
+   "source": "assets/expedition.js:126",
+   "variables": "location_name",
+   "files": [
+    "01_expedition/segments/expedition__gap_0126_054__seg01.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "variable": "location_name"
+    },
+    {
+     "file": "01_expedition/segments/expedition__gap_0126_054__seg01.wav",
+     "text": "ابحث عن الصندوق ثم ارجع للباب المضيء"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "expedition.gap_0139_055",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "حصلت على بدلة طيران نادرة · انطلق من قمة جبل",
+   "suggested_file": "expedition__gap_0139_055.wav",
+   "source": "assets/expedition.js:139",
+   "variables": "",
+   "files": [
+    "01_expedition/expedition__gap_0139_055.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "expedition.gap_0139_056",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "حصلت على {item_name}",
+   "suggested_file": "expedition__gap_0139_056.wav",
+   "source": "assets/expedition.js:139",
+   "variables": "item_name",
+   "files": [
+    "01_expedition/segments/expedition__gap_0139_056__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "01_expedition/segments/expedition__gap_0139_056__prefix.wav",
+     "text": "حصلت على"
+    },
+    {
+     "variable": "item_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "expedition.gap_0209_057",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "انتظر حتى تستعيد أنفاسك",
+   "suggested_file": "expedition__gap_0209_057.wav",
+   "source": "assets/expedition.js:209",
+   "variables": "",
+   "files": [
+    "01_expedition/expedition__gap_0209_057.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "expedition.gap_0223_058",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "وجّه البدلة بعصا الحركة · الهبوط تلقائي",
+   "suggested_file": "expedition__gap_0223_058.wav",
+   "source": "assets/expedition.js:223",
+   "variables": "",
+   "files": [
+    "01_expedition/expedition__gap_0223_058.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "expedition.gap_0258_059",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "حرّك للأمام للصعود وللخلف للنزول · قفز للإفلات",
+   "suggested_file": "expedition__gap_0258_059.wav",
+   "source": "assets/expedition.js:258",
+   "variables": "",
+   "files": [
+    "01_expedition/expedition__gap_0258_059.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "expedition.gap_0281_060",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "قفز للجدار المقابل إن وجد · ارجع للإفلات",
+   "suggested_file": "expedition__gap_0281_060.wav",
+   "source": "assets/expedition.js:281",
+   "variables": "",
+   "files": [
+    "01_expedition/expedition__gap_0281_060.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "expedition.gap_0303_061",
+   "category": "الاستكشاف والتسلق والغوص",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "هبوط ناجح · استُخدمت البدلة",
+   "suggested_file": "expedition__gap_0303_061.wav",
+   "source": "assets/expedition.js:303",
+   "variables": "",
+   "files": [
+    "01_expedition/expedition__gap_0303_061.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_0043_066",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "المسار التلقائي إلى {dock_name}",
+   "suggested_file": "marine__gap_0043_066.wav",
+   "source": "assets/marine-console.js:43",
+   "variables": "dock_name",
+   "files": [
+    "02_marine/segments/marine__gap_0043_066__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "02_marine/segments/marine__gap_0043_066__prefix.wav",
+     "text": "المسار التلقائي إلى"
+    },
+    {
+     "variable": "dock_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_0055_067",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "انتهت الجولة البحرية",
+   "suggested_file": "marine__gap_0055_067.wav",
+   "source": "assets/marine-discovery.js:55",
+   "variables": "",
+   "files": [
+    "02_marine/marine__gap_0055_067.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_0063_068",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من المرسى أو أوقف القارب في الماء",
+   "suggested_file": "marine__gap_0063_068.wav",
+   "source": "assets/marine-discovery.js:63",
+   "variables": "",
+   "files": [
+    "02_marine/marine__gap_0063_068.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_0072_069",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "مشاهدة جديدة: {species_name}",
+   "suggested_file": "marine__gap_0072_069.wav",
+   "source": "assets/marine-discovery.js:72",
+   "variables": "species_name",
+   "files": [
+    "02_marine/segments/marine__gap_0072_069__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "02_marine/segments/marine__gap_0072_069__prefix.wav",
+     "text": "مشاهدة جديدة:"
+    },
+    {
+     "variable": "species_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_0072_070",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "ختم بحري جديد: {species_name}",
+   "suggested_file": "marine__gap_0072_070.wav",
+   "source": "assets/marine-discovery.js:72",
+   "variables": "species_name",
+   "files": [
+    "02_marine/segments/marine__gap_0072_070__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "02_marine/segments/marine__gap_0072_070__prefix.wav",
+     "text": "ختم بحري جديد:"
+    },
+    {
+     "variable": "species_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_0072_071",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "مشاهدة جديدة: {species_name} · لم يُحفظ محليًا",
+   "suggested_file": "marine__gap_0072_071.wav",
+   "source": "assets/marine-discovery.js:72",
+   "variables": "species_name",
+   "files": [
+    "02_marine/segments/marine__gap_0072_071__prefix.wav",
+    "02_marine/segments/marine__gap_0072_071__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "02_marine/segments/marine__gap_0072_071__prefix.wav",
+     "text": "مشاهدة جديدة:"
+    },
+    {
+     "variable": "species_name"
+    },
+    {
+     "file": "02_marine/segments/marine__gap_0072_071__seg02.wav",
+     "text": "لم يُحفظ محليًا"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_0072_072",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "ختم بحري جديد: {species_name} · لم يُحفظ محليًا",
+   "suggested_file": "marine__gap_0072_072.wav",
+   "source": "assets/marine-discovery.js:72",
+   "variables": "species_name",
+   "files": [
+    "02_marine/segments/marine__gap_0072_072__prefix.wav",
+    "02_marine/segments/marine__gap_0072_072__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "02_marine/segments/marine__gap_0072_072__prefix.wav",
+     "text": "ختم بحري جديد:"
+    },
+    {
+     "variable": "species_name"
+    },
+    {
+     "file": "02_marine/segments/marine__gap_0072_072__seg02.wav",
+     "text": "لم يُحفظ محليًا"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_0079_073",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "فاتتك الإشارة. جرّب مرة أخرى!",
+   "suggested_file": "marine__gap_0079_073.wav",
+   "source": "assets/marine-discovery.js:79",
+   "variables": "",
+   "files": [
+    "02_marine/marine__gap_0079_073.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_0403_085",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "فرملة السفينة داخل اللعبة",
+   "suggested_file": "marine__gap_0403_085.wav",
+   "source": "assets/rideable-ship.js:403",
+   "variables": "",
+   "files": [
+    "02_marine/marine__gap_0403_085.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "marine.gap_0403_086",
+   "category": "البحر والسفينة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم تحرير الفرملة",
+   "suggested_file": "marine__gap_0403_086.wav",
+   "source": "assets/rideable-ship.js:403",
+   "variables": "",
+   "files": [
+    "02_marine/marine__gap_0403_086.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0348_095",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "معك ٣ مفاتيح بالفعل",
+   "suggested_file": "survival_gear__gap_0348_095.wav",
+   "source": "assets/summit-gear.js:348",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0348_095.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0373_098",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الكنز لم يظهر بعد · راجع وقت عودته",
+   "suggested_file": "survival_gear__gap_0373_098.wav",
+   "source": "assets/summit-gear.js:373",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0373_098.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0383_100",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "صحتك كاملة",
+   "suggested_file": "survival_gear__gap_0383_100.wav",
+   "source": "assets/summit-gear.js:383",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0383_100.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0385_101",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "{item_name} · +{health} صحة",
+   "suggested_file": "survival_gear__gap_0385_101.wav",
+   "source": "assets/summit-gear.js:385",
+   "variables": "item_name,health",
+   "files": [
+    "03_survival_gear/segments/survival_gear__gap_0385_101__seg01.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "variable": "item_name"
+    },
+    {
+     "variable": "health"
+    },
+    {
+     "file": "03_survival_gear/segments/survival_gear__gap_0385_101__seg01.wav",
+     "text": "صحة"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0385_102",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "{item_name} · +{health} صحة · طاقة ٣٠ ث",
+   "suggested_file": "survival_gear__gap_0385_102.wav",
+   "source": "assets/summit-gear.js:385",
+   "variables": "item_name,health",
+   "files": [
+    "03_survival_gear/segments/survival_gear__gap_0385_102__seg01.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "variable": "item_name"
+    },
+    {
+     "variable": "health"
+    },
+    {
+     "file": "03_survival_gear/segments/survival_gear__gap_0385_102__seg01.wav",
+     "text": "صحة ، طاقة ثلاثة٠ ث"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0393_103",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اتجه إلى المنطقة الذهبية على الخريطة",
+   "suggested_file": "survival_gear__gap_0393_103.wav",
+   "source": "assets/summit-gear.js:393",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0393_103.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0393_104",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "توقف التتبع",
+   "suggested_file": "survival_gear__gap_0393_104.wav",
+   "source": "assets/summit-gear.js:393",
+   "variables": "",
+   "files": [
+    "03_survival_gear/survival_gear__gap_0393_104.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "survival_gear.gap_0416_106",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم ارتداء {item_name}",
+   "suggested_file": "survival_gear__gap_0416_106.wav",
+   "source": "assets/summit-gear.js:416",
+   "variables": "item_name",
+   "files": [
+    "03_survival_gear/segments/survival_gear__gap_0416_106__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "03_survival_gear/segments/survival_gear__gap_0416_106__prefix.wav",
+     "text": "تم ارتداء"
+    },
+    {
+     "variable": "item_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0398_111",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من قطعتك",
+   "suggested_file": "building_farm__gap_0398_111.wav",
+   "source": "assets/survival.js:398",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0398_111.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0405_112",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم تجديد القطعة",
+   "suggested_file": "building_farm__gap_0405_112.wav",
+   "source": "assets/survival.js:405",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0405_112.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0568_115",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تحتاج {wood} خشب و{stone} حجر",
+   "suggested_file": "building_farm__gap_0568_115.wav",
+   "source": "assets/survival.js:568",
+   "variables": "wood,stone",
+   "files": [
+    "04_building_farm/segments/building_farm__gap_0568_115__prefix.wav",
+    "04_building_farm/segments/building_farm__gap_0568_115__seg02.wav",
+    "04_building_farm/segments/building_farm__gap_0568_115__seg03.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "04_building_farm/segments/building_farm__gap_0568_115__prefix.wav",
+     "text": "تحتاج"
+    },
+    {
+     "variable": "wood"
+    },
+    {
+     "file": "04_building_farm/segments/building_farm__gap_0568_115__seg02.wav",
+     "text": "خشب و"
+    },
+    {
+     "variable": "stone"
+    },
+    {
+     "file": "04_building_farm/segments/building_farm__gap_0568_115__seg03.wav",
+     "text": "حجر"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0578_117",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "انقل الأثاث المضاف أولًا",
+   "suggested_file": "building_farm__gap_0578_117.wav",
+   "source": "assets/survival.js:578",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0578_117.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0585_118",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "فكك السطح قبل آخر جدار داعم",
+   "suggested_file": "building_farm__gap_0585_118.wav",
+   "source": "assets/survival.js:585",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0585_118.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0588_119",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "فكك القطع فوقها أولًا",
+   "suggested_file": "building_farm__gap_0588_119.wav",
+   "source": "assets/survival.js:588",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0588_119.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0592_120",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "فُككت القطعة واستعدت بعض المواد",
+   "suggested_file": "building_farm__gap_0592_120.wav",
+   "source": "assets/survival.js:592",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0592_120.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0610_123",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تحتاج ثمرة للزراعة",
+   "suggested_file": "building_farm__gap_0610_123.wav",
+   "source": "assets/survival.js:610",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0610_123.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0611_124",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "زُرعت البذور · اسقِ الحوض",
+   "suggested_file": "building_farm__gap_0611_124.wav",
+   "source": "assets/survival.js:611",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0611_124.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0613_125",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تحتاج ماء للري",
+   "suggested_file": "building_farm__gap_0613_125.wav",
+   "source": "assets/survival.js:613",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0613_125.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0614_126",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم الري · الحصاد بعد دقيقة",
+   "suggested_file": "building_farm__gap_0614_126.wav",
+   "source": "assets/survival.js:614",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0614_126.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0616_127",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "حصدت 6 ثمار",
+   "suggested_file": "building_farm__gap_0616_127.wav",
+   "source": "assets/survival.js:616",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0616_127.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0617_128",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "المحصول ينمو",
+   "suggested_file": "building_farm__gap_0617_128.wav",
+   "source": "assets/survival.js:617",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0617_128.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0626_129",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من شجرة أو صخرة أو شجيرة أو نبع",
+   "suggested_file": "building_farm__gap_0626_129.wav",
+   "source": "assets/survival.js:626",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0626_129.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0692_131",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "عملات غير كافية",
+   "suggested_file": "building_farm__gap_0692_131.wav",
+   "source": "assets/survival.js:692",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0692_131.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0696_132",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من باب أو بوابة",
+   "suggested_file": "building_farm__gap_0696_132.wav",
+   "source": "assets/survival.js:696",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0696_132.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0708_136",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "جهز المجرفة",
+   "suggested_file": "building_farm__gap_0708_136.wav",
+   "source": "assets/survival.js:708",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0708_136.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0710_137",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اختر أرضًا خالية بعيدًا عن البناء والموارد",
+   "suggested_file": "building_farm__gap_0710_137.wav",
+   "source": "assets/survival.js:710",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0710_137.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0714_139",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم تجهيز الأرض",
+   "suggested_file": "building_farm__gap_0714_139.wav",
+   "source": "assets/survival.js:714",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0714_139.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0722_140",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من الأثاث أولًا",
+   "suggested_file": "building_farm__gap_0722_140.wav",
+   "source": "assets/survival.js:722",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0722_140.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0744_142",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اكتمل بناء {recipe_name}",
+   "suggested_file": "building_farm__gap_0744_142.wav",
+   "source": "assets/survival.js:744",
+   "variables": "recipe_name",
+   "files": [
+    "04_building_farm/segments/building_farm__gap_0744_142__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "04_building_farm/segments/building_farm__gap_0744_142__prefix.wav",
+     "text": "اكتمل بناء"
+    },
+    {
+     "variable": "recipe_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0749_143",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من منضدة الصناعة",
+   "suggested_file": "building_farm__gap_0749_143.wav",
+   "source": "assets/survival.js:749",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0749_143.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0753_144",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من القطعة",
+   "suggested_file": "building_farm__gap_0753_144.wav",
+   "source": "assets/survival.js:753",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0753_144.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0754_145",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "جهز مطرقة",
+   "suggested_file": "building_farm__gap_0754_145.wav",
+   "source": "assets/survival.js:754",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0754_145.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0754_146",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "وصلت لأعلى تقوية",
+   "suggested_file": "building_farm__gap_0754_146.wav",
+   "source": "assets/survival.js:754",
+   "variables": "",
+   "files": [
+    "04_building_farm/building_farm__gap_0754_146.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "building_farm.gap_0758_148",
+   "category": "البناء والزراعة",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اجمع {resource_name} أولًا",
+   "suggested_file": "building_farm__gap_0758_148.wav",
+   "source": "assets/survival.js:758",
+   "variables": "resource_name",
+   "files": [
+    "04_building_farm/segments/building_farm__gap_0758_148__prefix.wav",
+    "04_building_farm/segments/building_farm__gap_0758_148__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "04_building_farm/segments/building_farm__gap_0758_148__prefix.wav",
+     "text": "اجمع"
+    },
+    {
+     "variable": "resource_name"
+    },
+    {
+     "file": "04_building_farm/segments/building_farm__gap_0758_148__seg02.wav",
+     "text": "أولًا"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "snow.gap_0308_087",
+   "category": "الثلج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "جمعت ثلجاً · {count}/{capacity}",
+   "suggested_file": "snow__gap_0308_087.wav",
+   "source": "assets/snow-play.js:308",
+   "variables": "count,capacity",
+   "files": [
+    "05_snow/segments/snow__gap_0308_087__prefix.wav",
+    "05_snow/segments/snow__gap_0308_087__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "05_snow/segments/snow__gap_0308_087__prefix.wav",
+     "text": "جمعت ثلجاً"
+    },
+    {
+     "variable": "count"
+    },
+    {
+     "file": "05_snow/segments/snow__gap_0308_087__seg02.wav",
+     "text": "من"
+    },
+    {
+     "variable": "capacity"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "snow.gap_0336_088",
+   "category": "الثلج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "ابنِ رجل الثلج في ساحة مفتوحة بعيداً عن الطريق",
+   "suggested_file": "snow__gap_0336_088.wav",
+   "source": "assets/snow-play.js:336",
+   "variables": "",
+   "files": [
+    "05_snow/snow__gap_0336_088.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "snow.gap_0338_089",
+   "category": "الثلج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "بنيت رجل ثلج! ☃️",
+   "suggested_file": "snow__gap_0338_089.wav",
+   "source": "assets/snow-play.js:338",
+   "variables": "",
+   "files": [
+    "05_snow/snow__gap_0338_089.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "snow.gap_0358_092",
+   "category": "الثلج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "أصابك الثلج! 😄 بدون ضرر",
+   "suggested_file": "snow__gap_0358_092.wav",
+   "source": "assets/snow-play.js:358",
+   "variables": "",
+   "files": [
+    "05_snow/snow__gap_0358_092.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0450_007",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اكتمل تمرين الإطفاء الافتراضي في اللعبة · شكراً لمساعدتك",
+   "suggested_file": "flight_ops__gap_0450_007.wav",
+   "source": "assets/airport.js:450",
+   "variables": "",
+   "files": [
+    "06_flight_ops/flight_ops__gap_0450_007.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0450_008",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "مهمة مساعدة مدنية: استلم حقيبة الخدمات ثم سلّمها عند مقعد الانتظار",
+   "suggested_file": "flight_ops__gap_0450_008.wav",
+   "source": "assets/airport.js:450",
+   "variables": "",
+   "files": [
+    "06_flight_ops/flight_ops__gap_0450_008.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0450_009",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم تسليم حقيبة الخدمات للمسافرين · شكراً لك",
+   "suggested_file": "flight_ops__gap_0450_009.wav",
+   "source": "assets/airport.js:450",
+   "variables": "",
+   "files": [
+    "06_flight_ops/flight_ops__gap_0450_009.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0497_010",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من الراكب التالي في صف {row_number}",
+   "suggested_file": "flight_ops__gap_0497_010.wav",
+   "source": "assets/airport.js:497",
+   "variables": "row_number",
+   "files": [
+    "06_flight_ops/segments/flight_ops__gap_0497_010__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "06_flight_ops/segments/flight_ops__gap_0497_010__prefix.wav",
+     "text": "اقترب من الراكب التالي في صف"
+    },
+    {
+     "variable": "row_number"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0497_011",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم تقديم الضيافة · {service_count}/3",
+   "suggested_file": "flight_ops__gap_0497_011.wav",
+   "source": "assets/airport.js:497",
+   "variables": "service_count",
+   "files": [
+    "06_flight_ops/segments/flight_ops__gap_0497_011__prefix.wav",
+    "06_flight_ops/segments/flight_ops__gap_0497_011__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "06_flight_ops/segments/flight_ops__gap_0497_011__prefix.wav",
+     "text": "تم تقديم الضيافة"
+    },
+    {
+     "variable": "service_count"
+    },
+    {
+     "file": "06_flight_ops/segments/flight_ops__gap_0497_011__seg02.wav",
+     "text": "من 3"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0497_012",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "انتظر لحظة ثم حاول الطلب",
+   "suggested_file": "flight_ops__gap_0497_012.wav",
+   "source": "assets/airport.js:497",
+   "variables": "",
+   "files": [
+    "06_flight_ops/flight_ops__gap_0497_012.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0498_013",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الانتقال إلى موقف الوصول داخل اللعبة",
+   "suggested_file": "flight_ops__gap_0498_013.wav",
+   "source": "assets/airport.js:498",
+   "variables": "",
+   "files": [
+    "06_flight_ops/flight_ops__gap_0498_013.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0502_014",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "رحلة تلقائية · يمكنك الاستمتاع بالمشاهد والتفاعل",
+   "suggested_file": "flight_ops__gap_0502_014.wav",
+   "source": "assets/airport.js:502",
+   "variables": "",
+   "files": [
+    "06_flight_ops/flight_ops__gap_0502_014.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "flight_ops.gap_0509_015",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "أنت الكابتن الآن · اضغط أيقونة التحرك للمدرج",
+   "suggested_file": "flight_ops__gap_0509_015.wav",
+   "source": "assets/airport.js:509",
+   "variables": "",
+   "files": [
+    "06_flight_ops/flight_ops__gap_0509_015.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_2774_159",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "فتح الباب · {door_name}",
+   "suggested_file": "world__gap_2774_159.wav",
+   "source": "world.html:2774",
+   "variables": "door_name",
+   "files": [
+    "07_world/segments/world__gap_2774_159__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "07_world/segments/world__gap_2774_159__prefix.wav",
+     "text": "فتح الباب"
+    },
+    {
+     "variable": "door_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_2774_160",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "إغلاق الباب · {door_name}",
+   "suggested_file": "world__gap_2774_160.wav",
+   "source": "world.html:2774",
+   "variables": "door_name",
+   "files": [
+    "07_world/segments/world__gap_2774_160__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "07_world/segments/world__gap_2774_160__prefix.wav",
+     "text": "إغلاق الباب"
+    },
+    {
+     "variable": "door_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_2990_163",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم إطفاء النار",
+   "suggested_file": "world__gap_2990_163.wav",
+   "source": "world.html:2990",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_2990_163.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_2998_164",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "مطل {peak_name} · اسحب لتغيير زاوية النظر",
+   "suggested_file": "world__gap_2998_164.wav",
+   "source": "world.html:2998",
+   "variables": "peak_name",
+   "files": [
+    "07_world/segments/world__gap_2998_164__prefix.wav",
+    "07_world/segments/world__gap_2998_164__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "07_world/segments/world__gap_2998_164__prefix.wav",
+     "text": "مطل"
+    },
+    {
+     "variable": "peak_name"
+    },
+    {
+     "file": "07_world/segments/world__gap_2998_164__seg02.wav",
+     "text": "اسحب لتغيير زاوية النظر"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_2998_165",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اتبع العلامات البرتقالية إلى القمة",
+   "suggested_file": "world__gap_2998_165.wav",
+   "source": "world.html:2998",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_2998_165.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3009_166",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "جزيرة الديناصورات · {location_name}",
+   "suggested_file": "world__gap_3009_166.wav",
+   "source": "world.html:3009",
+   "variables": "location_name",
+   "files": [
+    "07_world/segments/world__gap_3009_166__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "07_world/segments/world__gap_3009_166__prefix.wav",
+     "text": "جزيرة الديناصورات"
+    },
+    {
+     "variable": "location_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3170_169",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من نار مخيم لاستخدامها",
+   "suggested_file": "world__gap_3170_169.wav",
+   "source": "world.html:3170",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_3170_169.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3617_176",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "مطل {lookout_name} · {height} م · اسحب لتغيير زاوية النظر",
+   "suggested_file": "world__gap_3617_176.wav",
+   "source": "world.html:3617",
+   "variables": "lookout_name,height",
+   "files": [
+    "07_world/segments/world__gap_3617_176__prefix.wav",
+    "07_world/segments/world__gap_3617_176__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "07_world/segments/world__gap_3617_176__prefix.wav",
+     "text": "مطل"
+    },
+    {
+     "variable": "lookout_name"
+    },
+    {
+     "variable": "height"
+    },
+    {
+     "file": "07_world/segments/world__gap_3617_176__seg02.wav",
+     "text": "م ، اسحب لتغيير زاوية النظر"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3811_177",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "وجدت كنزاً!",
+   "suggested_file": "world__gap_3811_177.wav",
+   "source": "world.html:3811",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_3811_177.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3814_178",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اتبع الحلقات بالترتيب",
+   "suggested_file": "world__gap_3814_178.wav",
+   "source": "world.html:3814",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_3814_178.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3817_179",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "قفزة!",
+   "suggested_file": "world__gap_3817_179.wav",
+   "source": "world.html:3817",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_3817_179.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_3822_180",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "أكملت سباق الجزيرة!",
+   "suggested_file": "world__gap_3822_180.wav",
+   "source": "world.html:3822",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_3822_180.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_4672_186",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "ختم جديد: {place_name} · {count}/{total}",
+   "suggested_file": "world__gap_4672_186.wav",
+   "source": "world.html:4672",
+   "variables": "place_name,count,total",
+   "files": [
+    "07_world/segments/world__gap_4672_186__prefix.wav",
+    "07_world/segments/world__gap_4672_186__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "07_world/segments/world__gap_4672_186__prefix.wav",
+     "text": "ختم جديد:"
+    },
+    {
+     "variable": "place_name"
+    },
+    {
+     "variable": "count"
+    },
+    {
+     "file": "07_world/segments/world__gap_4672_186__seg02.wav",
+     "text": "من"
+    },
+    {
+     "variable": "total"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_4687_187",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "ختم رحلة بحرية جديد",
+   "suggested_file": "world__gap_4687_187.wav",
+   "source": "world.html:4687",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_4687_187.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "world.gap_4687_188",
+   "category": "العالم والرحلات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "ختم رحلة جوية جديد",
+   "suggested_file": "world__gap_4687_188.wav",
+   "source": "world.html:4687",
+   "variables": "",
+   "files": [
+    "07_world/world__gap_4687_188.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0116_028",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "لا توجد مساحة كافية لاستعادة الدراجة",
+   "suggested_file": "garage__gap_0116_028.wav",
+   "source": "assets/city-services.js:116",
+   "variables": "",
+   "files": [
+    "08_garage/garage__gap_0116_028.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0117_030",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "انزل عند المرسى أولاً لاستدعاء مركبة",
+   "suggested_file": "garage__gap_0117_030.wav",
+   "source": "assets/city-services.js:117",
+   "variables": "",
+   "files": [
+    "08_garage/garage__gap_0117_030.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0126_031",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر الركوب الآن، حاول بعد إنهاء النشاط",
+   "suggested_file": "garage__gap_0126_031.wav",
+   "source": "assets/city-services.js:126",
+   "variables": "",
+   "files": [
+    "08_garage/garage__gap_0126_031.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0142_033",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر استدعاء المركبة الآن، جرّب مرة أخرى",
+   "suggested_file": "garage__gap_0142_033.wav",
+   "source": "assets/city-services.js:142",
+   "variables": "",
+   "files": [
+    "08_garage/garage__gap_0142_033.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0146_034",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم استدعاء {vehicle_name}",
+   "suggested_file": "garage__gap_0146_034.wav",
+   "source": "assets/city-services.js:146",
+   "variables": "vehicle_name",
+   "files": [
+    "08_garage/segments/garage__gap_0146_034__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "08_garage/segments/garage__gap_0146_034__prefix.wav",
+     "text": "تم استدعاء"
+    },
+    {
+     "variable": "vehicle_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0189_035",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الرصيد غير كافٍ",
+   "suggested_file": "garage__gap_0189_035.wav",
+   "source": "assets/city-services.js:189",
+   "variables": "",
+   "files": [
+    "08_garage/garage__gap_0189_035.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0088_024",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "المركبة ليست جاهزة بعد",
+   "suggested_file": "garage__gap_0088_024.wav",
+   "source": "assets/city-services.js:88",
+   "variables": "",
+   "files": [
+    "08_garage/garage__gap_0088_024.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0089_025",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "أنهِ النشاط الحالي أولاً لاستدعاء مركبة",
+   "suggested_file": "garage__gap_0089_025.wav",
+   "source": "assets/city-services.js:89",
+   "variables": "",
+   "files": [
+    "08_garage/garage__gap_0089_025.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0091_026",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الدراجة مستخدمة الآن",
+   "suggested_file": "garage__gap_0091_026.wav",
+   "source": "assets/city-services.js:91",
+   "variables": "",
+   "files": [
+    "08_garage/garage__gap_0091_026.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "garage.gap_0097_027",
+   "category": "المركبات والكراج",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "استدعاء السيارة متاح على اليابسة داخل خريطة القيادة",
+   "suggested_file": "garage__gap_0097_027.wav",
+   "source": "assets/city-services.js:97",
+   "variables": "",
+   "files": [
+    "08_garage/garage__gap_0097_027.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0106_044",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "لا توجد مساحة مناسبة في الحوض",
+   "suggested_file": "player_interaction__gap_0106_044.wav",
+   "source": "assets/encounters.js:106",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_0106_044.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0151_049",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "أخذت {coins} عملة",
+   "suggested_file": "player_interaction__gap_0151_049.wav",
+   "source": "assets/encounters.js:151",
+   "variables": "coins",
+   "files": [
+    "09_player_interaction/segments/player_interaction__gap_0151_049__prefix.wav",
+    "09_player_interaction/segments/player_interaction__gap_0151_049__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "09_player_interaction/segments/player_interaction__gap_0151_049__prefix.wav",
+     "text": "أخذت"
+    },
+    {
+     "variable": "coins"
+    },
+    {
+     "file": "09_player_interaction/segments/player_interaction__gap_0151_049__seg02.wav",
+     "text": "عملة"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0151_050",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "ما معه عملات",
+   "suggested_file": "player_interaction__gap_0151_050.wav",
+   "source": "assets/encounters.js:151",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_0151_050.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0158_051",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر نقل الزي",
+   "suggested_file": "player_interaction__gap_0158_051.wav",
+   "source": "assets/encounters.js:158",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_0158_051.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0432_077",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "ارتدِ الشماغ أو الغترة أولاً",
+   "suggested_file": "player_interaction__gap_0432_077.wav",
+   "source": "assets/motion.js:432",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_0432_077.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0439_078",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "قف على اليابسة أولاً",
+   "suggested_file": "player_interaction__gap_0439_078.wav",
+   "source": "assets/motion.js:439",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_0439_078.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0441_079",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "قف أولاً",
+   "suggested_file": "player_interaction__gap_0441_079.wav",
+   "source": "assets/motion.js:441",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_0441_079.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0446_080",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من كرسي أو مجلس أو رصيف أو كبوت متوقف",
+   "suggested_file": "player_interaction__gap_0446_080.wav",
+   "source": "assets/motion.js:446",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_0446_080.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0461_081",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "بانتظار اختيار اللاعب نفس الحركة",
+   "suggested_file": "player_interaction__gap_0461_081.wav",
+   "source": "assets/motion.js:461",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_0461_081.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0461_082",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من مصاب صحته ٥٠ أو أقل",
+   "suggested_file": "player_interaction__gap_0461_082.wav",
+   "source": "assets/motion.js:461",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_0461_082.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0461_083",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اقترب من لاعب آخر",
+   "suggested_file": "player_interaction__gap_0461_083.wav",
+   "source": "assets/motion.js:461",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_0461_083.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_0476_084",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "طلب {gesture_name} · اخترها من العجلة للموافقة",
+   "suggested_file": "player_interaction__gap_0476_084.wav",
+   "source": "assets/motion.js:476",
+   "variables": "gesture_name",
+   "files": [
+    "09_player_interaction/segments/player_interaction__gap_0476_084__prefix.wav",
+    "09_player_interaction/segments/player_interaction__gap_0476_084__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "09_player_interaction/segments/player_interaction__gap_0476_084__prefix.wav",
+     "text": "طلب"
+    },
+    {
+     "variable": "gesture_name"
+    },
+    {
+     "file": "09_player_interaction/segments/player_interaction__gap_0476_084__seg02.wav",
+     "text": "اخترها من العجلة للموافقة"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_seat_taken",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "مقعد الراكب مشغول",
+   "suggested_file": "player_interaction__gap_seat_taken.wav",
+   "source": "assets/world-multiplayer.js:190",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_seat_taken.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_ride_with_driver",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "ركبت مع السائق",
+   "suggested_file": "player_interaction__gap_ride_with_driver.wav",
+   "source": "assets/world-multiplayer.js:192",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_ride_with_driver.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "player_interaction.gap_ride_finished",
+   "category": "تفاعل اللاعبين",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "انتهت الرحلة",
+   "suggested_file": "player_interaction__gap_ride_finished.wav",
+   "source": "assets/world-multiplayer.js:311",
+   "variables": "",
+   "files": [
+    "09_player_interaction/player_interaction__gap_ride_finished.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "island.gap_0134_064",
+   "category": "جزيرة الديناصورات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "هزمت {animal_name}",
+   "suggested_file": "island__gap_0134_064.wav",
+   "source": "assets/island-hunt.js:134",
+   "variables": "animal_name",
+   "files": [
+    "10_island/segments/island__gap_0134_064__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "10_island/segments/island__gap_0134_064__prefix.wav",
+     "text": "هزمت"
+    },
+    {
+     "variable": "animal_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "island.gap_0134_065",
+   "category": "جزيرة الديناصورات",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "هزمت {animal_name} · +30 عملة",
+   "suggested_file": "island__gap_0134_065.wav",
+   "source": "assets/island-hunt.js:134",
+   "variables": "animal_name",
+   "files": [
+    "10_island/segments/island__gap_0134_065__prefix.wav",
+    "10_island/segments/island__gap_0134_065__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "10_island/segments/island__gap_0134_065__prefix.wav",
+     "text": "هزمت"
+    },
+    {
+     "variable": "animal_name"
+    },
+    {
+     "file": "10_island/segments/island__gap_0134_065__seg02.wav",
+     "text": "30 عملة"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "airport_ui.gap_route_selected",
+   "category": "خدمات المطار",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم تحديد المسار: {route_name}",
+   "suggested_file": "airport_ui__gap_route_selected.wav",
+   "source": "assets/airport-service-hub.js:196",
+   "variables": "route_name",
+   "files": [
+    "11_airport_ui/segments/airport_ui__gap_route_selected__prefix.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "11_airport_ui/segments/airport_ui__gap_route_selected__prefix.wav",
+     "text": "تم تحديد المسار:"
+    },
+    {
+     "variable": "route_name"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "desert_quest.gap_0126_037",
+   "category": "مهام البر والسوق",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اكتملت مهمة {mission_name} · +{reward} ريال",
+   "suggested_file": "desert_quest__gap_0126_037.wav",
+   "source": "assets/desert-quests.js:126",
+   "variables": "mission_name,reward",
+   "files": [
+    "12_desert_quest/segments/desert_quest__gap_0126_037__prefix.wav",
+    "12_desert_quest/segments/desert_quest__gap_0126_037__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "12_desert_quest/segments/desert_quest__gap_0126_037__prefix.wav",
+     "text": "اكتملت مهمة"
+    },
+    {
+     "variable": "mission_name"
+    },
+    {
+     "variable": "reward"
+    },
+    {
+     "file": "12_desert_quest/segments/desert_quest__gap_0126_037__seg02.wav",
+     "text": "ريال"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "desert_quest.gap_0137_038",
+   "category": "مهام البر والسوق",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم بيع المحصول · +{reward} ريال",
+   "suggested_file": "desert_quest__gap_0137_038.wav",
+   "source": "assets/desert-quests.js:137",
+   "variables": "reward",
+   "files": [
+    "12_desert_quest/segments/desert_quest__gap_0137_038__prefix.wav",
+    "12_desert_quest/segments/desert_quest__gap_0137_038__seg02.wav"
+   ],
+   "state": "مقاطع متغيرات",
+   "sequence": [
+    {
+     "file": "12_desert_quest/segments/desert_quest__gap_0137_038__prefix.wav",
+     "text": "تم بيع المحصول"
+    },
+    {
+     "variable": "reward"
+    },
+    {
+     "file": "12_desert_quest/segments/desert_quest__gap_0137_038__seg02.wav",
+     "text": "ريال"
+    }
+   ],
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "desert_quest.gap_0138_039",
+   "category": "مهام البر والسوق",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "سوق البر · لا توجد بضائع للبيع",
+   "suggested_file": "desert_quest__gap_0138_039.wav",
+   "source": "assets/desert-quests.js:138",
+   "variables": "",
+   "files": [
+    "12_desert_quest/desert_quest__gap_0138_039.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "desert_quest.gap_0143_041",
+   "category": "مهام البر والسوق",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "جمعت حبة فقع",
+   "suggested_file": "desert_quest__gap_0143_041.wav",
+   "source": "assets/desert-quests.js:143",
+   "variables": "",
+   "files": [
+    "12_desert_quest/desert_quest__gap_0143_041.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "desert_quest.gap_0144_042",
+   "category": "مهام البر والسوق",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "أمسكت ضباً",
+   "suggested_file": "desert_quest__gap_0144_042.wav",
+   "source": "assets/desert-quests.js:144",
+   "variables": "",
+   "files": [
+    "12_desert_quest/desert_quest__gap_0144_042.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "desert_quest.gap_0210_043",
+   "category": "مهام البر والسوق",
+   "status_original": "تنبيه حدث اختياري",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "أكمل المهام السابقة أولاً",
+   "suggested_file": "desert_quest__gap_0210_043.wav",
+   "source": "assets/desert-quests.js:210",
+   "variables": "",
+   "files": [
+    "12_desert_quest/desert_quest__gap_0210_043.wav"
+   ],
+   "state": "تم التسجيل",
+   "voice": "Neighborly Gate — راوي/نظام واضح ودود"
+  },
+  {
+   "id": "photo.gap_0029_151",
+   "category": "ألبوم الرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر الوصول إلى الألبوم المحلي",
+   "suggested_file": "photo__gap_0029_151.wav",
+   "source": "assets/travel-photo.js:29",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "photo.gap_0030_152",
+   "category": "ألبوم الرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الألبوم ممتلئ؛ نزّل صورة ثم احذفها",
+   "suggested_file": "photo__gap_0030_152.wav",
+   "source": "assets/travel-photo.js:30",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "photo.gap_0040_153",
+   "category": "ألبوم الرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "لا توجد مساحة كافية في الألبوم",
+   "suggested_file": "photo__gap_0040_153.wav",
+   "source": "assets/travel-photo.js:40",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "photo.gap_0052_154",
+   "category": "ألبوم الرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر حفظ الصورة؛ تحقّق من مساحة التخزين",
+   "suggested_file": "photo__gap_0052_154.wav",
+   "source": "assets/travel-photo.js:52",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "photo.gap_0053_155",
+   "category": "ألبوم الرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "حُفظت الصورة في ألبوم الرحلات",
+   "suggested_file": "photo__gap_0053_155.wav",
+   "source": "assets/travel-photo.js:53",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "photo.gap_0054_156",
+   "category": "ألبوم الرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر التقاط الصورة من هذا المشهد",
+   "suggested_file": "photo__gap_0054_156.wav",
+   "source": "assets/travel-photo.js:54",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "photo.gap_0082_157",
+   "category": "ألبوم الرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "حُذفت الصورة",
+   "suggested_file": "photo__gap_0082_157.wav",
+   "source": "assets/travel-photo.js:82",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "photo.gap_0082_158",
+   "category": "ألبوم الرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر حذف الصورة",
+   "suggested_file": "photo__gap_0082_158.wav",
+   "source": "assets/travel-photo.js:82",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "survival_gear.gap_0352_096",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الحقيبة ممتلئة · استخدم بعض المؤن أولًا",
+   "suggested_file": "survival_gear__gap_0352_096.wav",
+   "source": "assets/summit-gear.js:352",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "survival_gear.gap_0356_097",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تحتاج مفتاحًا · راجع تلميحات الحقيبة",
+   "suggested_file": "survival_gear__gap_0356_097.wav",
+   "source": "assets/summit-gear.js:356",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "survival_gear.gap_0381_099",
+   "category": "البقاء والمظلة والمؤن",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "مفعول الطاقة مستمر",
+   "suggested_file": "survival_gear__gap_0381_099.wav",
+   "source": "assets/summit-gear.js:381",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0469_113",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "جارٍ تحميل المجسم…",
+   "suggested_file": "building_farm__gap_0469_113.wav",
+   "source": "assets/survival.js:469",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0471_114",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر التحميل، أعد المحاولة",
+   "suggested_file": "building_farm__gap_0471_114.wav",
+   "source": "assets/survival.js:471",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0572_116",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "متانة القطعة {hp}",
+   "suggested_file": "building_farm__gap_0572_116.wav",
+   "source": "assets/survival.js:572",
+   "variables": "hp",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0604_121",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "كلمة المرور غير صحيحة",
+   "suggested_file": "building_farm__gap_0604_121.wav",
+   "source": "assets/survival.js:604",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0606_122",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذر فتح القفل",
+   "suggested_file": "building_farm__gap_0606_122.wav",
+   "source": "assets/survival.js:606",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0643_130",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "المساعد يضيف قطعًا فقط",
+   "suggested_file": "building_farm__gap_0643_130.wav",
+   "source": "assets/survival.js:643",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0701_133",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اكتب 4 أحرف على الأقل",
+   "suggested_file": "building_farm__gap_0701_133.wav",
+   "source": "assets/survival.js:701",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0703_134",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم تحديث قفل الباب",
+   "suggested_file": "building_farm__gap_0703_134.wav",
+   "source": "assets/survival.js:703",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0704_135",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذر حفظ القفل",
+   "suggested_file": "building_farm__gap_0704_135.wav",
+   "source": "assets/survival.js:704",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0711_138",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "وصلت لحد تعديل الأرض",
+   "suggested_file": "building_farm__gap_0711_138.wav",
+   "source": "assets/survival.js:711",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0739_141",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم نقل القطعة",
+   "suggested_file": "building_farm__gap_0739_141.wav",
+   "source": "assets/survival.js:739",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "building_farm.gap_0756_147",
+   "category": "البناء والزراعة",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم استخدام المنتج",
+   "suggested_file": "building_farm__gap_0756_147.wav",
+   "source": "assets/survival.js:756",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "inventory.gap_0116_020",
+   "category": "الحقيبة والعتاد",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذر حفظ العتاد",
+   "suggested_file": "inventory__gap_0116_020.wav",
+   "source": "assets/arsenal.js:116",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "inventory.gap_0142_021",
+   "category": "الحقيبة والعتاد",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "+{rounds} ذخيرة {item_name}",
+   "suggested_file": "inventory__gap_0142_021.wav",
+   "source": "assets/arsenal.js:142",
+   "variables": "rounds,item_name",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "inventory.gap_0142_022",
+   "category": "الحقيبة والعتاد",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم حفظ منظار {item_name}",
+   "suggested_file": "inventory__gap_0142_022.wav",
+   "source": "assets/arsenal.js:142",
+   "variables": "item_name",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "inventory.gap_0249_023",
+   "category": "الحقيبة والعتاد",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "اجمع ذخيرة {item_name}",
+   "suggested_file": "inventory__gap_0249_023.wav",
+   "source": "assets/arsenal.js:249",
+   "variables": "item_name",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "flight_ops.gap_0414_002",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم شراء {item_name} بـ {price} عملة",
+   "suggested_file": "flight_ops__gap_0414_002.wav",
+   "source": "assets/airport.js:414",
+   "variables": "item_name,price",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "flight_ops.gap_0442_006",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم تقييم الرحلة",
+   "suggested_file": "flight_ops__gap_0442_006.wav",
+   "source": "assets/airport.js:442",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "flight_ops.gap_0514_016",
+   "category": "الطائرة ومهام المسافرين",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "A321neo · رحلة داخل عالم اللعبة",
+   "suggested_file": "flight_ops__gap_0514_016.wav",
+   "source": "assets/airport.js:514",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "world.gap_3182_170",
+   "category": "العالم والرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الحركة: WASD · الضرب: Q · الركض: Shift · القفز: Space",
+   "suggested_file": "world__gap_3182_170.wav",
+   "source": "world.html:3182",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "world.gap_3192_171",
+   "category": "العالم والرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "كاميرا الكبوت · المقصورة غير متوفرة في المجسم",
+   "suggested_file": "world__gap_3192_171.wav",
+   "source": "world.html:3192",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "world.gap_3193_172",
+   "category": "العالم والرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "منظور أول عند المشي",
+   "suggested_file": "world__gap_3193_172.wav",
+   "source": "world.html:3193",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "world.gap_3193_173",
+   "category": "العالم والرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "منظور ثالث",
+   "suggested_file": "world__gap_3193_173.wav",
+   "source": "world.html:3193",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "world.gap_4259_181",
+   "category": "العالم والرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تمت استعادة الرسوم",
+   "suggested_file": "world__gap_4259_181.wav",
+   "source": "world.html:4259",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "world.gap_4351_182",
+   "category": "العالم والرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم استعادة آخر موقع محفوظ",
+   "suggested_file": "world__gap_4351_182.wav",
+   "source": "world.html:4351",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "world.gap_4574_183",
+   "category": "العالم والرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر تحميل عِدّة البقاء. أعد تحميل اللعبة",
+   "suggested_file": "world__gap_4574_183.wav",
+   "source": "world.html:4574",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "world.gap_4611_184",
+   "category": "العالم والرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر حفظ التنسيفة",
+   "suggested_file": "world__gap_4611_184.wav",
+   "source": "world.html:4611",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "world.gap_4612_185",
+   "category": "العالم والرحلات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر تغيير الشماغ",
+   "suggested_file": "world__gap_4612_185.wav",
+   "source": "world.html:4612",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "garage.gap_0127_032",
+   "category": "المركبات والكراج",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تمت استعادة الدراجة",
+   "suggested_file": "garage__gap_0127_032.wav",
+   "source": "assets/city-services.js:127",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "garage.gap_0190_036",
+   "category": "المركبات والكراج",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم اختيار اللون",
+   "suggested_file": "garage__gap_0190_036.wav",
+   "source": "assets/city-services.js:190",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "player_interaction.gap_0139_045",
+   "category": "تفاعل اللاعبين",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر حفظ الزي",
+   "suggested_file": "player_interaction__gap_0139_045.wav",
+   "source": "assets/encounters.js:139",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "player_interaction.gap_0144_046",
+   "category": "تفاعل اللاعبين",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الزي موجود · التخصيص ← السكنات المحفوظة",
+   "suggested_file": "player_interaction__gap_0144_046.wav",
+   "source": "assets/encounters.js:144",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "player_interaction.gap_0144_047",
+   "category": "تفاعل اللاعبين",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "حُفظ {outfit_name} · التخصيص ← السكنات المحفوظة",
+   "suggested_file": "player_interaction__gap_0144_047.wav",
+   "source": "assets/encounters.js:144",
+   "variables": "outfit_name",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "player_interaction.gap_0150_048",
+   "category": "تفاعل اللاعبين",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "انتظر تحميل الحقيبة",
+   "suggested_file": "player_interaction__gap_0150_048.wav",
+   "source": "assets/encounters.js:150",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "player_interaction.gap_0388_076",
+   "category": "تفاعل اللاعبين",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر تحميل التنسيفة",
+   "suggested_file": "player_interaction__gap_0388_076.wav",
+   "source": "assets/motion.js:388",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "island.gap_0065_063",
+   "category": "جزيرة الديناصورات",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذّر تحميل {animal_name} · سنعيد المحاولة",
+   "suggested_file": "island__gap_0065_063.wav",
+   "source": "assets/island-hunt.js:65",
+   "variables": "animal_name",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "airport_ui.gap_item_count",
+   "category": "خدمات المطار",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم شراء {item_name} · الكمية في أغراضك: {count}",
+   "suggested_file": "airport_ui__gap_item_count.wav",
+   "source": "assets/airport-public-activities.js:290",
+   "variables": "item_name,count",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "airport_ui.gap_order_failed",
+   "category": "خدمات المطار",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تعذر إتمام الطلب، حاول لاحقاً",
+   "suggested_file": "airport_ui__gap_order_failed.wav",
+   "source": "assets/airport-public-activities.js:291",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "airport_ui.gap_0306_001",
+   "category": "خدمات المطار",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الصوت غير متاح على هذا الجهاز",
+   "suggested_file": "airport_ui__gap_0306_001.wav",
+   "source": "assets/airport-public-activities.js:306",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "airport_ui.gap_purchase",
+   "category": "خدمات المطار",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "تم شراء {item_name} وإضافته للحقيبة",
+   "suggested_file": "airport_ui__gap_purchase.wav",
+   "source": "assets/airport-service-hub.js:216",
+   "variables": "item_name",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  },
+  {
+   "id": "desert_quest.gap_0141_040",
+   "category": "مهام البر والسوق",
+   "status_original": "واجهة فقط - لا يلزم تسجيل",
+   "speaker": "راوي اللعبة / النظام",
+   "text": "الحقيبة ممتلئة · بع المحصول في سوق البر",
+   "suggested_file": "desert_quest__gap_0141_040.wav",
+   "source": "assets/desert-quests.js:141",
+   "variables": "",
+   "files": [],
+   "state": "واجهة فقط - لا يلزم تسجيل"
+  }
+ ]
+}

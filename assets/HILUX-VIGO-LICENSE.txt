@@ -1,0 +1,13 @@
+Model Information:
+* title:	2009 Toyota Hilux Vigo Tuned
+* source:	https://sketchfab.com/3d-models/2009-toyota-hilux-vigo-tuned-78f9605c7a5e48d4ac3bbaae94536d02
+* author:	Ayo850850 (https://sketchfab.com/win850850th)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "2009 Toyota Hilux Vigo Tuned" (https://sketchfab.com/3d-models/2009-toyota-hilux-vigo-tuned-78f9605c7a5e48d4ac3bbaae94536d02) by Ayo850850 (https://sketchfab.com/win850850th) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Game modifications: centered and scaled to 5.29 m; independent axle groups; paint and glazing materials for vehicle tuning; separate mobile LOD; model preview and game-only passenger bed calibration. All original model geometry from the user-supplied CC BY 4.0 archive.

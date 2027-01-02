@@ -72,7 +72,7 @@ test('Reopening after a completed voyage resumes at the destination pier, not th
  c.flight.state.grounded=false;assert(!rec.save(true));assert.equal(rec.read('solo').x,A.regional.standX+12);
 });
 test('Real entry point restores once before rendering and saves on pause, close, visibility and room switch',()=>{
- for(const s of ['last-position.js?v=position31','checkpoint?.save();','createCheckpoint();\n worldMP.bindGame(worldGame)','if(inLobby)checkpoint?.save(true)','checkpoint?.enter()','addEventListener(\'pagehide\',()=>checkpoint.save(true))','document.hidden)checkpoint.save(true)','if(result.arrived)checkpoint?.save(true)','if(!force)checkpoint?.save(true)','saveCheckpoint:()=>checkpoint?.save(true)'])assert(w.includes(s),s);
+ for(const s of ['last-position.js?v=position32-clockspawn','checkpoint?.save();','createCheckpoint();','worldMP.bindGame(worldGame)','if(inLobby)checkpoint?.save(true)','checkpoint?.enter()','addEventListener(\'pagehide\',()=>checkpoint.save(true))','document.hidden)checkpoint.save(true)','if(result.arrived)checkpoint?.save(true)','if(!force)checkpoint?.save(true)','saveCheckpoint:()=>checkpoint?.save(true)'])assert(w.includes(s),s);
  assert(mult.includes('if(room!==r)game?.saveCheckpoint?.()'));assert(mult.includes('room:()=>room'));assert(mult.includes('game?.roomChanged?.()'));
 });
 console.log(n+' last-position tests passed');

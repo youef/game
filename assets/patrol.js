@@ -56,7 +56,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
  }
  function alert(){
   if(custody)return;
-  if(!alarm)msg('الحرس يلاحقك · ابتعد عن القاعدة');
+  if(!alarm){msg('الحرس يلاحقك · ابتعد عن القاعدة');window.FrontierGameSound?.event('alert',{position:{x:b.x,y,z:b.z},range:120})}
   alertX=S.x;alertZ=S.z;alarm=24;
  }
  const actors=[];
@@ -247,25 +247,57 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
  const caption=document.createElement('div');
  caption.dir='rtl';caption.hidden=true;
  caption.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:1200;background:linear-gradient(#020910aa,transparent 22%,transparent 65%,#020910e6);color:white;text-align:center;font:bold clamp(15px,2.4vw,23px) system-ui;text-shadow:0 2px 5px black';
- caption.innerHTML=`<style>body.inCustody :is(#joy,#act,#strike,#vitals,#hud,#top){visibility:hidden!important}</style>
+ caption.innerHTML=`<style>body.inCustody :is(#joy,#act,#strike,#vitals,#hud,#top){visibility:hidden!important} body.cityCustodyActive :is(#joy,#act,#strike,#bj,#br,#bd,#miniMap,#compass,#contextActions,#vitals,#top){visibility:hidden!important;pointer-events:none!important}</style>
  <div style="position:absolute;top:6%;width:100%;font-size:.72em;color:#ffdb93">حرس الصحراء　 /　 توقيف 07</div>
  <div style="position:absolute;bottom:6%;width:90%;left:5%"><small style="color:#ffce74"></small><div role="status"></div>
  <div style="margin:10px auto 0;width:32%;height:3px;background:#ffffff40"><div style="height:100%;background:#ffce74;transform-origin:right"></div></div></div>`;
  document.body.append(caption);
  const speaker=caption.querySelector('small'),line=caption.querySelector('[role]'),progress=caption.lastElementChild.lastElementChild.firstElementChild;
- let fired=false,charge='',visits=0;
+ let fired=false,charge='',visits=0,cityCustody=null;
  function arrest(){
-  exitCar();clearInput();window.arsenal?.holster();alarm=0;custody=15;
+  exitCar();clearInput();window.arsenal?.holster();alarm=0;custody=15;window.FrontierGameSound?.event('lock');
   charge=fired?'سجّلنا إطلاق نار على الدورية. سلاحك يبقى في الحقيبة.':'اعتديت على الحرس. بنراجع تسجيل البوابة.';
   fired=false;visits++;caption.hidden=false;document.body.classList.add('inCustody');
   signal.material.color.setHex(0xe74825);
   Object.assign(S,{x,y,z,vy:0,grounded:true});player.position.set(x,y,z);
+ }
+ // City traffic incidents use the existing fictional game holding cell, not combat.
+ function arrestCity(release){
+  if(custody||S.dead)return false;
+  exitCar();clearInput();window.arsenal?.holster();alarm=0;fired=false;
+  custody=25;cityCustody={release};window.FrontierVoices?.playGap('general_system.gap_custody_countdown',{seconds_left:25});caption.hidden=false;document.body.classList.add('inCustody','cityCustodyActive');
+  caption.firstElementChild.nextElementSibling.textContent='دوريات قفار　 /　 توقيف 07';
+  signal.material.color.setHex(0xe74825);bars.position.x=0;
+  Object.assign(S,{x,y,z,vy:0,grounded:true});player.position.set(x,y,z);
+  window.FrontierGameSound?.event('lock');return true;
+ }
+ function endCity(abort=false){
+  const c=cityCustody;cityCustody=null;custody=0;bars.position.x=0;lawyer.visible=lamp.visible=false;caption.hidden=true;
+  document.body.classList.remove('inCustody','cityCustodyActive');signal.material.color.setHex(0xc2482b);
+  caption.firstElementChild.nextElementSibling.textContent='حرس الصحراء　 /　 توقيف 07';clearInput();
+  if(!abort)c?.release?.();
+ }
+ function filmCity(dt){
+  if(S.dead){endCity(true);return}
+  if(S.paused||!window.frontierPlaying||document.hidden)dt=0;
+  custody=Math.max(0,custody-dt);clearInput();
+  const passed=25-custody,slide=Math.max(0,Math.min(1,(3-custody)/1.4));
+  bars.position.x=-1.38*slide*slide*(3-2*slide);if(slide)signal.material.color.setHex(0x56eda2);
+  Object.assign(S,{x,y:y+.015,z,vy:0,grounded:true,fa:Math.PI,face:Math.PI});
+  player.visible=true;player.position.set(x,S.y,z);player.rotation.set(0,Math.PI,0);
+  for(const side of ['L','R'])for(const part of ['Thigh','Shin','Foot','Arm','Forearm','Hand'])pose(part+'.'+side,0,0,0);
+  speaker.textContent='توقيف داخل اللعبة';
+  const cityLine=custody>3?'مخالفة التفحيط · الإفراج خلال '+Math.ceil(custody)+' ثانية':'انتهى التوقيف · جارٍ الإفراج';if(line.textContent!==cityLine){line.textContent=cityLine;if(custody<=3)window.FrontierVoices?.play('general_system.custody_ending')}
+  progress.style.transform='scaleX('+(passed/25)+')';
+  cam.position.set(x-.8+Math.min(1,passed*.06),y+1.52,z-1.25);cam.lookAt(x,y+1.26,z+.25);
+  if(!custody)endCity();
  }
  function film(dt){
   const now=performance.now();
   while(marks.length&&now-marks[0].time>25000)removeMark();
   cell.visible=!!custody||cam.position.distanceToSquared(cell.position)<130*130;
   lamp.visible=!!custody;
+  if(cityCustody){filmCity(dt);return;}
   if(!custody)return;
   custody=Math.max(0,custody-dt);clearInput();
   const elapsed=15-custody,walk=Math.max(0,4-custody);
@@ -287,7 +319,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
    custody>6?['ناصر  ·  المحامي','قدّمت الكفالة. أول ما تضيء اللمبة الخضراء، تحرّك.']:
    custody>4?['ضابط المناوبة','اعتمدنا الكفالة. افتحوا سبعة.']:
    ['ناصر  ·  المحامي',visits>1?'خلّها آخر زيارة لنا هنا، اتفقنا؟':'امشِ من هنا. بوابة الخروج قدّامك.'];
-  if(line.textContent!==words){speaker.textContent=who;line.textContent=words}
+  if(line.textContent!==words){speaker.textContent=who;line.textContent=words;const V=window.FrontierVoices,actor=V?.speaker(who);if(actor)V.playText(words,actor)}
   progress.style.transform='scaleX('+(elapsed/15)+')';
   if(custody>12){
    cam.position.set(x-.68+elapsed*.13,y+1.49,z-1.28);cam.lookAt(x,y+1.37,z);
@@ -365,5 +397,5 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
    if(visible)a.step(t,o.userData.live,t-(o.userData.shot??-10)<.13?1:0);
   }
  }
- return {ready,step,film,impact,alert,received:p=>bodyMark(player,new V(p.x,p.y,p.z)),get locked(){return custody>0}};
+ return {ready,step,film,arrestCity,impact,alert,get cityCustody(){return cityCustody?custody:0},received:p=>bodyMark(player,new V(p.x,p.y,p.z)),get locked(){return custody>0},get audioState(){return {active:alarm>0&&!custody,x:b.x,y,z:b.z}}};
 };

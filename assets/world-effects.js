@@ -1,34 +1,46 @@
 // Local weather, surface contacts and camera. No extra world render passes.
-window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,indoor,blocked,rainM,hero,sharedWeather}){
+window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,audioSurfaceAt,indoor,blocked,rainM,hero,sharedWeather,audioBlocked=()=>false,voiceBlocked=audioBlocked}){
  const mobile=!!window.frontierMobile,rand=Math.random;
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
- let first=false,audio,noise,master,muted=!!window.frontierPrefs?.muted,level=.58*(window.frontierPrefs?.volume??80)/80;
+ let first=false,audio,noise,master,effectsBus,ducked=false,muted=!!window.frontierPrefs?.muted,level=.58*(window.frontierPrefs?.volume??80)/80;
+ const audioActive=()=>!!window.frontierPlaying&&!S.paused&&!document.hidden&&!muted&&level>0&&!audioBlocked();
+ const voiceActive=()=>!!window.frontierPlaying&&!S.paused&&!document.hidden&&!muted&&level>0&&!voiceBlocked();
+ const legacyShots=new Set(),legacyEvents={};
+ const primed=window.FrontierGameplayAudio?.takeContext();
+ const gameAudio=window.FrontierGameplayAudio?.create({audio:()=>audio,master:()=>effectsBus||master,noise:()=>noise,audible:audioActive,random:rand});
+ const sharedSound={event:(name,data)=>gameAudio?.event(name,data),inspect:()=>({context:audio?.state||'locked',enabled:audioActive(),level,muted,ducked,legacyEvents:{...legacyEvents},...gameAudio?.inspect()}),isAudible:()=>audioActive()&&audio?.state==='running',isNotificationAudible:()=>voiceActive()&&audio?.state==='running',volume:()=>Math.min(1,level/.725),voiceContext:()=>audio&&master?{audio,master}:null,unlock:()=>unlock()};
+ window.FrontierGameSound=sharedSound;
  function unlock(){
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio||muted)return;
   try{
-   if(!audio){
-    audio=new Audio();master=audio.createGain();master.gain.value=level;master.connect(audio.destination);
+   if(!master){
+    audio=audio||primed||new Audio();master=audio.createGain();master.gain.value=0;effectsBus=audio.createGain();effectsBus.gain.value=1;effectsBus.connect(master);
+    const limiter=audio.createDynamicsCompressor?.();
+    if(limiter){limiter.threshold.value=-9;limiter.knee.value=12;limiter.ratio.value=6;limiter.attack.value=.004;limiter.release.value=.12;master.connect(limiter);limiter.connect(audio.destination)}else master.connect(audio.destination);
     noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*4),audio.sampleRate);
     const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=rand()*2-1;
    }
-   if(audio.state==='suspended')audio.resume().catch(()=>{});
+   if(audio.state!=='running')audio.resume()?.then(()=>syncAudio(true)).catch(()=>{});else syncAudio(true);
   }catch{}
  }
- for(const event of ['pointerdown','keydown'])window.addEventListener(event,unlock,{passive:true});
+ for(const event of ['pointerdown','touchend','keydown'])window.addEventListener(event,unlock,{passive:true,capture:true});
+ document.addEventListener('visibilitychange',()=>syncAudio(true));
+ window.addEventListener('pagehide',()=>{if(master){master.gain.cancelScheduledValues(audio.currentTime);master.gain.setValueAtTime(0,audio.currentTime)}gameAudio?.stopAll();silenceBeds();});
+ window.addEventListener('pageshow',()=>syncAudio(true));
  function burst(freq,length,volume,delay=0,type='lowpass'){
-  if(!noise||muted||audio.state!=='running')return;
+  if(!noise||!audioActive()||audio.state!=='running'||legacyShots.size>=14)return;
   const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
   src.buffer=noise;filter.type=type;filter.frequency.value=freq*(.91+.18*rand());filter.Q.value=.73;
   const t=audio.currentTime+delay;
   gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+Math.min(.06,length*.09));
   gain.gain.exponentialRampToValueAtTime(.0001,t+length);
-  src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,rand()*.35);src.stop(t+length);
+  src.connect(filter);filter.connect(gain);gain.connect(effectsBus||master);legacyShots.add(src);src.onended=()=>{legacyShots.delete(src);src.disconnect();filter.disconnect();gain.disconnect()};src.start(t,rand()*.35);src.stop(t+length);
  }
  // Effect voices share the game's audio context, mute switch and pause gain.
  let motor=null,nextPing=0;
  function supplyAudio(plane,signal){
-  if(!noise||audio.state!=='running')return;
+  if(!noise||!audioActive()||audio.state!=='running')return;
   const now=audio.currentTime;
   if(signal>0&&!muted&&now>=nextPing){
    const beep=audio.createOscillator(),amp=audio.createGain();
@@ -36,13 +48,13 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
    amp.gain.setValueAtTime(.0001,now);
    amp.gain.exponentialRampToValueAtTime(.045+signal*.038,now+.007);
    amp.gain.exponentialRampToValueAtTime(.0001,now+.089);
-   beep.connect(amp);amp.connect(master);beep.start(now);beep.stop(now+.095);
+   beep.connect(amp);amp.connect(effectsBus||master);beep.onended=()=>{beep.disconnect();amp.disconnect()};beep.start(now);beep.stop(now+.095);
    nextPing=now+1.18-signal*.99;
   }
   if(!plane||muted){
    if(motor){
     motor.gain.gain.setTargetAtTime(0,now,.08);
-    motor.src.stop(now+.35);motor.prop.stop(now+.35);motor=null;
+    const b=motor;b.src.onended=()=>{for(const n of [b.src,b.filter,b.gain,b.prop,b.hum,b.pan])n?.disconnect()};b.src.stop(now+.35);b.prop.stop(now+.35);motor=null;
    }
    return;
   }
@@ -53,8 +65,8 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
    gain.gain.value=0;hum.gain.value=.16;prop.type='triangle';
    src.connect(filter);filter.connect(gain);prop.connect(hum);hum.connect(gain);
    const pan=audio.createStereoPanner?.();
-   if(pan){gain.connect(pan);pan.connect(master)}else gain.connect(master);
-   src.start();prop.start();motor={src,filter,gain,prop,pan,last:now-1,distance:null};
+   if(pan){gain.connect(pan);pan.connect(effectsBus||master)}else gain.connect(effectsBus||master);
+   src.start();prop.start();motor={src,filter,gain,prop,hum,pan,last:now-1,distance:null};
   }
   const dt=now-motor.last;if(dt<.05)return;
   const dx=plane.x-S.x,dz=plane.z-S.z,d=Math.hypot(dx,dz,plane.y-S.y);
@@ -68,41 +80,45 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  }
  let rainBed;
  function rainfall(){
-  if(!noise||audio.state!=='running')return;
+  if(!noise||!audioActive()||audio.state!=='running')return;
   if(!rainBed&&A.rain>.04){
    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
    src.buffer=noise;src.loop=true;filter.type='lowpass';filter.frequency.value=3300;
-   gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(master);src.start();
-   rainBed={src,gain,level:0};
+   gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(effectsBus||master);src.start();
+   rainBed={src,gain,filter,level:0};
   }
   if(!rainBed)return;
-  if(A.rain<.01){rainBed.src.stop();rainBed=null;return}
+  if(A.rain<.01){const b=rainBed;b.src.onended=()=>{b.src.disconnect();b.filter.disconnect();b.gain.disconnect()};b.src.stop();rainBed=null;return}
   const level=Math.round(A.rain*20)*(indoor() ? .00065 : .0025);
   if(rainBed.level!==level){rainBed.gain.gain.setTargetAtTime(level,audio.currentTime,.13);rainBed.level=level}
  }
  let windBed;
  function windAudio(inside){
-  if(!noise||audio.state!=='running')return;
+  if(!noise||!audioActive()||audio.state!=='running')return;
   const now=audio.currentTime, strength=Math.max(A.dust,A.rain*.42,A.snow*.52+A.blizzard*.62);
   if(!windBed&&strength>.035&&!muted){
    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
    src.buffer=noise;src.loop=true;filter.type='bandpass';filter.frequency.value=420;filter.Q.value=.65;
-   gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(master);src.start();windBed={src,filter,gain,last:-Infinity};
+   gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(effectsBus||master);src.start();windBed={src,filter,gain,last:-Infinity};
   }
   if(!windBed)return;
-  if(strength<.012||muted){windBed.gain.gain.setTargetAtTime(0,now,.07);windBed.src.stop(now+.28);windBed=null;return}
+  if(strength<.012||muted){windBed.gain.gain.setTargetAtTime(0,now,.07);const b=windBed;b.src.onended=()=>{b.src.disconnect();b.filter.disconnect();b.gain.disconnect()};b.src.stop(now+.28);windBed=null;return}
   if(now-windBed.last<.12)return;windBed.last=now;
   const wxTime=sharedWeather?.()?.seconds??clock.value,gust=.65+.25*Math.sin(wxTime*.81)+.10*Math.sin(wxTime*2.6);
   windBed.gain.gain.setTargetAtTime(strength*gust*(inside?.022:.10),now,.20);
   windBed.filter.frequency.setTargetAtTime(inside?210:300+280*gust,now,.25);
  }
  const sounds={sand:[970,.24,.46],stone:[2400,.12,.28],road:[1520,.145,.33],wood:[520,.21,.62],water:[3700,.26,.19]};
- function footstep(kind){
+ function footstep(kind,side=0,audioKind=kind){
+  if(audioActive()&&audio?.state==='running')legacyEvents['foot-'+kind]=(legacyEvents['foot-'+kind]||0)+1;
+  const material=A.cover>.38&&kind!=='water'&&!indoor()?'snow':kind==='road'&&A.wet>.45?'wet':kind;
+  if(gameAudio?.footstep(material,Math.min(1.4,m.speed/5.2),side<0?-1:1,['snow','wet','water'].includes(material)?material:audioKind))return;
   if(A.cover>.38&&kind!=='water'&&!indoor()){
    burst(680,.19,.41,0,'bandpass');burst(3050,.115,.18,.024,'bandpass');return;
   }
-  const [hz,duration,volume]=sounds[kind];
-  burst(hz,duration,volume,0,'bandpass');burst(kind==='wood'?225:140,.15,.72);
+  const [hz,duration,volume]=sounds[kind]||sounds.sand;
+  const pace=Math.min(1,m.speed/6.4),v=.56+.44*pace;
+  burst(hz,duration,volume*v,0,'bandpass');burst(kind==='wood'?225:140,.15,.42*v);
   if(kind==='sand'||kind==='water'||(kind==='road'&&A.wet>.45))burst(4250,.18,.095,.038,'bandpass');
  }
  const clock={value:0},wind={value:0},flash={value:0};
@@ -288,7 +304,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(!hit||m.speed<.42||!S.grounded||m.wet||m.slide>.25)return;
   const side=phase?-.115:.115,sn=Math.sin(S.fa),cs=Math.cos(S.fa);
   const x=S.x+sn*.3+cs*side,z=S.z+cs*.3-sn*side;
-  const kind=materialAt(x,z);footstep(kind);
+  const kind=materialAt(x,z);footstep(kind,side,audioSurfaceAt?.(x,z)||kind);
   if(!indoor())scatter(kind,x,z,S.fa,m.speed,0);
   if(!indoor()&&(kind==='sand'||A.cover>.32&&kind!=='water'))mark(x,z,S.fa,.145,.298,false);
  }
@@ -346,13 +362,27 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   return first&&!S.dead&&!S.car&&!S.over&&!S.towerFall&&!blocked();
  }
  const near=cam.near;
+ function silenceBeds(){
+  const t=audio?.currentTime||0;
+  function stop(sources,nodes){if(!sources.length)return;let n=sources.length;const done=()=>{if(--n<=0)for(const node of nodes)try{node?.disconnect()}catch{}};for(const src of sources){try{src.onended=done;src.stop(t+.03)}catch{done()}}}
+  if(rainBed){stop([rainBed.src],[rainBed.src,rainBed.filter,rainBed.gain]);rainBed=null}
+  if(windBed){stop([windBed.src],[windBed.src,windBed.filter,windBed.gain]);windBed=null}
+  if(motor){stop([motor.src,motor.prop],[motor.src,motor.prop,motor.filter,motor.gain,motor.hum,motor.pan]);motor=null}
+  if(marineBus){stop(marineBus.sources,marineBus.nodes);marineBus=null}
+ }
  function syncAudio(force=false){
   if(!master)return;
-  const enabled=!!window.frontierPlaying&&!S.paused&&!document.hidden&&!muted;
-  if(!force&&master.enabled===enabled)return;
-  master.enabled=enabled;
-  master.gain.setTargetAtTime(enabled?level:0,audio.currentTime,.04);
+  const enabled=audioActive(),voiceEnabled=voiceActive(),wasEnabled=master.enabled;
+  if(!force&&wasEnabled===enabled&&master.voiceEnabled===voiceEnabled)return;
+  master.enabled=enabled;master.voiceEnabled=voiceEnabled;
+  master.gain.cancelScheduledValues(audio.currentTime);
+  master.gain.setTargetAtTime(enabled||voiceEnabled?level:0,audio.currentTime,.025);
+  if(!voiceEnabled||wasEnabled&&!enabled)window.dispatchEvent(new Event('frontier-audio-silenced'));
+  if(!enabled){gameAudio?.stopAll();for(const src of legacyShots)try{src.stop(audio.currentTime+.008)}catch{}legacyShots.clear();silenceBeds()}
  }
+ function updateDuck(){if(!effectsBus||!audio)return;const speaking=!!window.FrontierVoices?.inspect?.().active||!!window.speechSynthesis?.speaking;if(speaking===ducked)return;ducked=speaking;effectsBus.gain.setTargetAtTime(speaking?.47:1,audio.currentTime,speaking?.035:.18)}
+ window.addEventListener('frontier-voice-play',updateDuck);
+ function gameplayAudio(state){syncAudio();updateDuck();gameAudio?.update(state)}
  function applyView(){
   if(eyes()){
    const bob=reduce?0:.019*Math.min(m.speed*.5,1)*Math.sin(m.phase*2);
@@ -369,7 +399,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   clock.value+=dt;
   syncAudio();
   const inside=indoor()||!!window.landmarkLift?.riding;
-  if(active){rainfall();windAudio(inside)}
+  if(active&&audioActive()){rainfall();windAudio(inside)}
   frost.value=Math.min(1,A.cover*2);
   weather(dt,inside);
   if(dt>0)contacts();
@@ -383,25 +413,25 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  // the existing context and mute bus. Position the sound at the transom.
  let marineBus;
  function marineAudio(b){
+  if(gameAudio?.sampled())b=null;
   if(!b&&marineBus){
    const now=audio.currentTime;
    marineBus.bus.gain.setTargetAtTime(0,now,.05);
-   for(const src of marineBus.sources)src.stop(now+.3);
-   marineBus=null;
+   const b=marineBus;let done=b.sources.length;for(const src of b.sources){src.onended=()=>{if(--done===0)for(const n of b.nodes)n.disconnect()};src.stop(now+.3)}marineBus=null;
   }
-  if(!b||!noise||muted||audio.state!=='running')return;
+  if(!b||!noise||!audioActive()||audio.state!=='running')return;
   const now=audio.currentTime;
   if(!marineBus){
-   const bus=audio.createGain(),pan=audio.createStereoPanner?.(),sources=[];
+   const bus=audio.createGain(),pan=audio.createStereoPanner?.(),sources=[],nodes=[bus,...(pan?[pan]:[])];
    bus.gain.value=0;
-   if(pan){bus.connect(pan);pan.connect(master)}else bus.connect(master);
+   if(pan){bus.connect(pan);pan.connect(effectsBus||master)}else bus.connect(effectsBus||master);
    function layer(kind,band){
     const src=kind?audio.createOscillator():audio.createBufferSource();
     if(kind)src.type=kind;else{src.buffer=noise;src.loop=true}
     const filter=audio.createBiquadFilter(),gain=audio.createGain();
     filter.type=band;gain.gain.value=0;
     src.connect(filter);filter.connect(gain);gain.connect(bus);src.start(now,kind?0:rand()*2);
-    sources.push(src);
+    sources.push(src);nodes.push(src,filter,gain);
     return (pitch,cutoff,amp)=>{
      if(kind)src.frequency.setTargetAtTime(pitch,nowTime(),.069);
      filter.frequency.setTargetAtTime(cutoff,nowTime(),.07);
@@ -409,7 +439,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
     };
    }
    const nowTime=()=>audio.currentTime;
-   marineBus={bus,pan,sources,beat:0,gear:0,steer:0,wash:now,click:b.click,
+   marineBus={bus,pan,sources,nodes,beat:0,gear:0,steer:0,wash:now,click:b.click,
     left:layer('triangle','lowpass'),right:layer('sawtooth','lowpass'),air:layer(null,'bandpass'),wake:layer(null,'lowpass'),intake:layer(null,'bandpass')};
   }
   const m=marineBus,p=Math.abs(b.power),rev=b.rpm/60,s=Math.abs(b.speed)/19,g=b.ignition;
@@ -434,7 +464,8 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
   if(Math.abs(b.steering-m.steer)>.29){burst(950,.1,.085);m.steer=b.steering}
   if(now>m.wash){burst(1750,.6,(.029+s*.16)*(b.sea||1));m.wash=now+.45+rand()*.75}
  }
- return {marineAudio,step,applyView,eyes,bindWind,supplyAudio,get first(){return first},get muted(){return muted},
+ if(primed&&!muted)unlock();
+ return {marineAudio,step,applyView,eyes,bindWind,supplyAudio,gameplayAudio,syncAudio,togglePatrolSiren:v=>gameAudio?.toggleSiren(v),patrolSirenOn:v=>gameAudio?.sirenOn(v),supportsPatrolSiren:v=>gameAudio?.supported(v),get first(){return first},get muted(){return muted},
   get breeze(){return breeze},get localBreeze(){return localBreeze},
   setAudio(value,silent){
    const wasMuted=muted;
@@ -442,7 +473,7 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
    if(wasMuted&&!muted)unlock();
    syncAudio(true);
   },
-  toggleSound(){muted=!muted;if(!muted)unlock()},
+  toggleSound(){muted=!muted;if(!muted)unlock();syncAudio(true)},
   toggleView(){
    first=!first;S.pitch=window.FrontierLook.pitch(S.pitch,"hero");
    if(!first&&!S.dead&&!blocked())player.visible=true;

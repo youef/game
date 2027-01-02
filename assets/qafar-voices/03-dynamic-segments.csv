@@ -1,0 +1,27 @@
+﻿segment_id,group,text,file,source,notes,status,voice
+airport_pa__bag_prefix,airport_pa,وصلت حقيبة,recordings/01_airport_pa/segments/airport_pa__bag_prefix.wav,assets/airport-public-activities.js:108,مقدّمة الجملة الفعلية,تم التسجيل,Soothing Ribbon
+airport_pa__bag_suffix,airport_pa,إلى منطقة استلام الأمتعة,recordings/01_airport_pa/segments/airport_pa__bag_suffix.wav,assets/airport-public-activities.js:108,نهاية الجملة الفعلية,تم التسجيل,Soothing Ribbon
+luggage__claim_prefix,luggage,استلمت حقيبتك,recordings/14_luggage_optional/segments/luggage__claim_prefix.wav,assets/airport-public-activities.js:87,جزء اختياري من النص الفعلي,تم التسجيل,Homespun Basket
+luggage__claim_suffix,luggage,من سير الأمتعة,recordings/14_luggage_optional/segments/luggage__claim_suffix.wav,assets/airport-public-activities.js:87,جزء اختياري من النص الفعلي,تم التسجيل,Homespun Basket
+airport_pa__tag_letters,airport_pa,بي جي,recordings/01_airport_pa/segments/airport_pa__tag_letters.wav,assets/airport-public-activities.js:78,نطق مقترح للرمز الفعلي BG؛ ليس حوارًا إضافيًا,تم التسجيل,Soothing Ribbon
+airport_pa__digit_0,airport_pa,صفر,recordings/01_airport_pa/segments/airport_pa__digit_0.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 0 من رمز الأمتعة,تم التسجيل,Soothing Ribbon
+airport_pa__digit_1,airport_pa,واحد,recordings/01_airport_pa/segments/airport_pa__digit_1.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 1 من رمز الأمتعة,تم التسجيل,Soothing Ribbon
+airport_pa__digit_2,airport_pa,اثنان,recordings/01_airport_pa/segments/airport_pa__digit_2.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 2 من رمز الأمتعة,تم التسجيل,Soothing Ribbon
+airport_pa__digit_3,airport_pa,ثلاثة,recordings/01_airport_pa/segments/airport_pa__digit_3.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 3 من رمز الأمتعة,تم التسجيل,Soothing Ribbon
+airport_pa__digit_4,airport_pa,أربعة,recordings/01_airport_pa/segments/airport_pa__digit_4.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 4 من رمز الأمتعة,تم التسجيل,Soothing Ribbon
+airport_pa__digit_5,airport_pa,خمسة,recordings/01_airport_pa/segments/airport_pa__digit_5.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 5 من رمز الأمتعة,تم التسجيل,Soothing Ribbon
+airport_pa__digit_6,airport_pa,ستة,recordings/01_airport_pa/segments/airport_pa__digit_6.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 6 من رمز الأمتعة,تم التسجيل,Soothing Ribbon
+airport_pa__digit_7,airport_pa,سبعة,recordings/01_airport_pa/segments/airport_pa__digit_7.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 7 من رمز الأمتعة,تم التسجيل,Soothing Ribbon
+airport_pa__digit_8,airport_pa,ثمانية,recordings/01_airport_pa/segments/airport_pa__digit_8.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 8 من رمز الأمتعة,تم التسجيل,Soothing Ribbon
+airport_pa__digit_9,airport_pa,تسعة,recordings/01_airport_pa/segments/airport_pa__digit_9.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 9 من رمز الأمتعة,تم التسجيل,Soothing Ribbon
+luggage__tag_letters,luggage,بي جي,recordings/14_luggage_optional/segments/luggage__tag_letters.wav,assets/airport-public-activities.js:78,نطق مقترح للرمز الفعلي BG؛ ليس حوارًا إضافيًا,تم التسجيل,Homespun Basket
+luggage__digit_0,luggage,صفر,recordings/14_luggage_optional/segments/luggage__digit_0.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 0 من رمز الأمتعة,تم التسجيل,Homespun Basket
+luggage__digit_1,luggage,واحد,recordings/14_luggage_optional/segments/luggage__digit_1.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 1 من رمز الأمتعة,تم التسجيل,Homespun Basket
+luggage__digit_2,luggage,اثنان,recordings/14_luggage_optional/segments/luggage__digit_2.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 2 من رمز الأمتعة,تم التسجيل,Homespun Basket
+luggage__digit_3,luggage,ثلاثة,recordings/14_luggage_optional/segments/luggage__digit_3.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 3 من رمز الأمتعة,تم التسجيل,Homespun Basket
+luggage__digit_4,luggage,أربعة,recordings/14_luggage_optional/segments/luggage__digit_4.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 4 من رمز الأمتعة,تم التسجيل,Homespun Basket
+luggage__digit_5,luggage,خمسة,recordings/14_luggage_optional/segments/luggage__digit_5.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 5 من رمز الأمتعة,تم التسجيل,Homespun Basket
+luggage__digit_6,luggage,ستة,recordings/14_luggage_optional/segments/luggage__digit_6.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 6 من رمز الأمتعة,تم التسجيل,Homespun Basket
+luggage__digit_7,luggage,سبعة,recordings/14_luggage_optional/segments/luggage__digit_7.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 7 من رمز الأمتعة,تم التسجيل,Homespun Basket
+luggage__digit_8,luggage,ثمانية,recordings/14_luggage_optional/segments/luggage__digit_8.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 8 من رمز الأمتعة,تم التسجيل,Homespun Basket
+luggage__digit_9,luggage,تسعة,recordings/14_luggage_optional/segments/luggage__digit_9.wav,assets/airport-public-activities.js:78,مقطع نطق للرقم 9 من رمز الأمتعة,تم التسجيل,Homespun Basket

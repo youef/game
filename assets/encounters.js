@@ -1,5 +1,5 @@
 // Keep the same scene node through contact, combat, carrying and recovery.
-window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,residents,ground,pose,rig,ready,character}){
+window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,residents,ground,pose,rig,ready,character,transport}){
  const active=new Map(),contacts=new WeakSet(),pick=a=>a[Math.floor(Math.random()*a.length)];
  let reply=null,held=null,time=0,speakAt=0;
  function* people(){
@@ -20,8 +20,9 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
    S.x=p.x+Math.sin(a)*radius;S.z=p.z+Math.cos(a)*radius;
    if(!contacts.has(n)&&time>=speakAt&&!active.has(n)){
     reply=n;contacts.add(n);speakAt=time+2.7;
-    msg(n.role?pick(['العسكري · فضلاً، حافظ على مسافة آمنة.','العسكري · انتبه أثناء المرور، من فضلك.','العسكري · أفسح الطريق للدورية.']):
-     pick(['انتبه لطريقك يا أخوي!','على مهلك، وين مستعجل؟','سلامات! ما شفتني؟','بشويش، الله يهديك.']));
+    const spoken=n.role?pick(['العسكري · فضلاً، حافظ على مسافة آمنة.','العسكري · انتبه أثناء المرور، من فضلك.','العسكري · أفسح الطريق للدورية.']):
+     pick(['انتبه لطريقك يا أخوي!','على مهلك، وين مستعجل؟','سلامات! ما شفتني؟','بشويش، الله يهديك.']);
+    msg(spoken);const group=n.role?'patrol_officer':'resident',V=window.FrontierVoices;V?.playText(n.role?spoken.slice('العسكري · '.length):spoken,{group,profile:V.actorProfile(group,n)});
     n.g.rotation.y=a;
    }
   }
@@ -31,7 +32,7 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   reply=null;
   const g=n.g,u=g.userData;
   if(!active.has(n)){
-   active.set(n,{home:g.position.clone(),yaw:g.rotation.y,sit:u.sit,attack:time+.52,seq:0});
+   active.set(n,{home:g.position.clone(),parent:g.parent,yaw:g.rotation.y,sit:u.sit,attack:time+.52,seq:0});
    n.engaged=u.encounter=true;u.sit=false;
   }
   const a=active.get(n);
@@ -40,7 +41,7 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   if(n.role)patrol.alert();
   if(n.role&&n.health&&dist(g.position)>4){n.engaged=u.encounter=false;active.delete(n);return}
   if(n.health){
-   msg((n.role?'العسكري · توقف فورًا!':'وش فيك تضرب؟!')+'  ♥ '+n.health);
+   msg((n.role?'العسكري · توقف فورًا!':'وش فيك تضرب؟!')+'  ♥ '+n.health);const group=n.role?'patrol_officer':'resident',V=window.FrontierVoices;V?.play(n.role?'patrol_officer.stop':'resident.hit_reaction',{profile:V.actorProfile(group,n)});
    return;
   }
   n.down=true;a.until=time+60;a.floor=g.position.clone();
@@ -60,6 +61,8 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
  }
  function restore(n,a){
   const g=n.g;
+  if(a.transport)transport?.remove(a.transport);
+  if(a.parent&&g.parent!==a.parent)a.parent.add(g);
   if(n.role&&g.userData.rotate)g.userData.rotate('Body',0,0,0);
   if(a.basic){g.remove(a.basic);FrontierCrew.release(a.basic)}
   if(g.userData.actor)g.userData.actor.visible=true;
@@ -68,7 +71,7 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
  }
  function nearest(){
   let target=null,r=2.3;
-  for(const [n,a] of active)if(n.down&&dist(a.floor)<r&&combat.reach({...S,yaw:Math.atan2(a.floor.x-S.x,a.floor.z-S.z)},a.floor,r)){
+  for(const [n,a] of active)if(n.down&&!a.transport&&dist(a.floor)<r&&combat.reach({...S,yaw:Math.atan2(a.floor.x-S.x,a.floor.z-S.z)},a.floor,r)){
    target=n;r=dist(a.floor);
   }
   return target;
@@ -79,6 +82,39 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   a.release={at:time,p:held.g.position.clone(),q:held.g.quaternion.clone()};
   a.floor.set(S.x+Math.sin(S.fa)*1.16,S.y,S.z+Math.cos(S.fa)*1.16);
   a.floor.y=ground(a.floor.x,a.floor.z);a.until=time+60;held=null;
+ }
+ function cargoPose(n,a,t){
+  const u=n.g.userData,rotate=a.rotateBasic||u.rotate;
+  if(rotate){
+   window.motionPose('carried',rotate,t);
+   // Compact, relaxed fetal-height knee bend for short pickup beds.
+   for(const side of ['.L','.R']){
+    rotate('Thigh'+side,1.45,0,side==='.L'?.10:-.10);
+    rotate('Shin'+side,-2.15,0,0);rotate('Foot'+side,.48,0,0);
+   }
+  }
+  const actor=a.basic||u.actor||n.g;
+  if(actor)window.FrontierCrew.clothMotion(actor,t,0,0,0,0,0,null,1);
+  return actor;
+ }
+ function loadCargo(){
+  if(!held||!ready()||!S.grounded||!transport)return;
+  const v=transport.near(false),n=held,a=active.get(n);
+  if(!v||!a)return;
+  const actor=cargoPose(n,a,time);
+  const state=transport.load(v,n,actor);
+  if(!state){msg('لا توجد مساحة مناسبة في الحوض');return}
+  a.transport=state;a.lift=null;a.release=null;n.g.userData.carriedPose=1;held=null;
+  msg('تم وضع المصاب في حوض السيارة');
+ }
+ function unloadCargo(){
+  if(held||!ready()||!S.grounded||!transport)return;
+  const v=transport.near(true),state=transport.find(v);
+  if(!state)return;
+  const n=state.n,a=active.get(n);if(!a)return;
+  transport.remove(state);a.transport=null;a.release=null;
+  held=n;a.lift={at:time,p:n.g.position.clone(),q:n.g.quaternion.clone()};
+  a.until=time+60;msg('تم حمل المصاب من الحوض');
  }
  function carry(){
   if(held)return drop();
@@ -120,11 +156,12 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
  }
  const take=button('تفتيش',search),wear=button('أخذ الزي',()=>{
   const n=nearest();if(n&&!held&&ready())clothes(n,active.get(n)).catch(()=>msg('تعذّر نقل الزي'));
- }),lift=button('حمل',carry);
+ }),lift=button('حمل',carry),loadBed=button('وضع في الحوض',loadCargo),unloadBed=button('حمل من الحوض',unloadCargo);
  const apology=button('اعتذار',()=>{
   if(!reply||!ready())return;
-  msg(reply.role?'أنت · المعذرة يا حضرة العسكري.   العسكري · تفضّل بالمرور.':
-   pick(['أنت · حقّك علي.   الرد · حصل خير!','أنت · آسف ما انتبهت.   الرد · معذور يا الغالي.']));
+  const V=window.FrontierVoices,playerProfile=character();
+  if(reply.role){msg('أنت · المعذرة يا حضرة العسكري.   العسكري · تفضّل بالمرور.');V?.sequence([{clip_id:'player.apology_police',profile:playerProfile},{clip_id:'patrol_officer.accept_apology',profile:V.actorProfile('patrol_officer',reply)}])}
+  else {const n=pick([0,1]);msg(['أنت · حقّك علي.   الرد · حصل خير!','أنت · آسف ما انتبهت.   الرد · معذور يا الغالي.'][n]);V?.sequence([{clip_id:'player.apology_resident_'+(n+1),profile:playerProfile},{clip_id:'resident.apology_reply_'+(n+1),profile:V.actorProfile('resident',reply)}])}
   reply=null;
  });
  function step(dt,t){
@@ -136,6 +173,11 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   for(const [n,a] of active){
    const g=n.g,p=g.position,u=g.userData;
    const ramp=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+   if(a.transport){
+    if(!transport.update(a.transport)){restore(n,a);continue}
+    // The same real actor, not a proxy, follows the chassis every frame.
+    u.carriedPose=1;continue;
+   }
    u.carriedPose=n===held?ramp((time-a.lift.at)/.55):a.release?1-ramp((time-a.release.at)/.45):0;
    if(n!==held&&time>a.until){restore(n,a);continue}
    if(!n.role)residents.animate(g,!n.down&&dist(p)>1.5&&dist(p)<4&&!n.fixed?1.65:0,t,0,0,0);
@@ -199,6 +241,9 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
   take.style.display=a&&!a.searched?'flex':'none';
   wear.style.display=a&&!n.changed&&n.g.userData.clothing?'flex':'none';
   lift.style.display=held||n?'flex':'none';
+  const cargoReady=!!transport&&ready()&&S.grounded;
+  loadBed.style.display=cargoReady&&held&&transport.near(false)?'flex':'none';
+  unloadBed.style.display=cargoReady&&!held&&transport.near(true)?'flex':'none';
   if(lift.dataset.held!==String(!!held)){lift.dataset.held=String(!!held);lift.textContent=held?'إنزال':'حمل'}
  }
  return {step,collide,punch,hit,get carrying(){return !!held}};
