@@ -2,7 +2,7 @@
 (function(global){
  'use strict';
  if(typeof module!=='undefined'&&module.exports){
-  require('./marine-craft.js');require('./marine-dynamics.js');require('./marine-fx.js');
+  require('./marine-hands.js');require('./marine-craft.js');require('./marine-dynamics.js');require('./marine-fx.js');
  }
  const craft=global.MarineCraft,drive=global.MarineDynamics,foam=global.MarineFX;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
@@ -339,6 +339,7 @@
     b.parts.Throttle.updateWorldMatrix(true,false);
     goal.lerp(body.worldToLocal(b.parts.Throttle.localToWorld(new V(0,.21,-.078))),b.reach);
    }
+   const finish=b.piloted&&global.MarineHands?.solve(T,b,body,side,arm,hand,goal);
    const axis=goal.sub(arm.position),upper=fore.position.length(),lower=hand.position.length(),len=axis.length();
    if(len<.001)continue;
    const d=clamp(len,Math.abs(upper-lower)+.001,upper+lower-.001);axis.normalize();
@@ -349,7 +350,7 @@
    q.premultiply(new Q().setFromUnitVectors(fore.position.clone().normalize().applyQuaternion(q),elbow.clone().normalize()));
    const wrist=axis.multiplyScalar(d).sub(elbow).normalize().applyQuaternion(q.clone().invert());
    arm.quaternion.copy(q);fore.quaternion.setFromUnitVectors(hand.position.clone().normalize(),wrist);
-   hand.quaternion.setFromEuler(new T.Euler(.13,sign*.20,sign*.15));
+   hand.quaternion.setFromEuler(new T.Euler(.13,sign*.20,sign*.15));if(finish)finish();
   }
   actor.updateWorldMatrix(true,true);return true;
  }

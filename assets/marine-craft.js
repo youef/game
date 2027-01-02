@@ -205,8 +205,26 @@
   group('Chart display surface',0,1.798,.298).rotation.x=.33;
   bar(m.Steel,[0,1.635,.318],[0,1.635,.064],.06);
   const wheel=group('Turning ship helm',0,1.638,.051);
-  rim(m.Rubber,[0,0,0],.177,.023,undefined,wheel);
-  rim(m.Steel,[0,0,.001],.151,.007,undefined,wheel);
+  rim(m.Rubber,[0,0,0],.173,.0165,undefined,wheel);
+  for(let i=0;i<12;i++){
+   const a=i*PI/6;
+   group('Socket'+i,.173*Math.sin(a),.173*Math.cos(a),0,wheel);
+   if(fine&&i%2===0){
+    const x=.032*Math.sin(a),y=.032*Math.cos(a);
+    bar(m.Steel,[x,y,-.049],[x,y,-.042],.005,wheel);
+    bar(m.Rubber,[x,y,-.05],[x,y,-.049],.002,wheel);
+   }
+  }
+  if(fine){
+   for(let i=0;i<12;i++){
+    const a=i*PI/6;
+    bar(m.Steel,[.582+.04*Math.cos(a),1.42+.04*Math.sin(a),.234],[.582+.04*Math.cos(a),1.42+.04*Math.sin(a),.212],.004);
+   }
+   for(const s of [-1,1]){
+    for(let j=0;j<6;j++)bar(m.Steel,[s*.706,1.68+j*.095,.427-j*.03],[s*.733,1.68+j*.095,.427-j*.03],.007);
+    pipe(m.Rubber,[[s*.64,.43,-3.54],[s*.76,.62,-3.69],[s*.63,.55,-3.81],[s*.45,.51,-3.88]],.021);
+   }
+  }
   for(let j=0;j<3;j++){
    const a=PI*(1+2*j/3);
    bar(m.Steel,[0,0,0],[.161*Math.sin(a),.161*Math.cos(a),0],.025,wheel,.013);
@@ -224,8 +242,11 @@
    pad(m.Rubber,[.326,1.35,.216],[.345,.148,.115],.035);
    for(let j=0;j<4;j++)bar(m.Aluminium,[.312,1.311+.02*j,.155],[.433,1.311+.02*j,.155],.004);
    pad(m.LED,[.233,1.347,.155],[.1,.052,.015],.007);
-   pad(m.Pearl,[0,.955,.226],[.94,.56,.068],.028);
-   bar(m.Steel,[-.119,1.133,.18],[.119,1.133,.18],.014);
+   const hatch=group('Locker',-.47,.955,.226);
+   pad(m.Pearl,[.47,0,0],[.94,.56,.068],.028,undefined,hatch);
+   bar(m.Steel,[.35,.178,-.055],[.59,.178,-.055],.014,hatch);
+   for(const x of [.35,.59])bar(m.Steel,[x,.178,-.055],[x,.178,0],.012,hatch);
+
   }
   // Laminated screen with wraparound returns and polished cap.
   const glass=(u,v,d=0)=>[.708*Math.sin((u-.5)*PI),1.63+.607*v,.44+(.529+d)*Math.cos((u-.5)*PI)-v*.19];
@@ -241,7 +262,7 @@
    }
    if(close)for(let j=0;j<54;j++){
     const a=j*PI/27;
-    bar(m.Cord,[.176*Math.sin(a),.176*Math.cos(a),-.023],[.176*Math.sin(a+.055),.176*Math.cos(a+.055),-.023],.0018,wheel);
+    bar(m.Cord,[.173*Math.sin(a),.173*Math.cos(a),-.016],[.173*Math.sin(a+.055),.173*Math.cos(a+.055),-.016],.001,wheel);
    }
   }
   const arch=(u,v)=>[(u-.5)*2.14,2.614-.129*(2*u-1)**2-.028*(2*v-1)**2,v*2.12-1.23];
@@ -283,11 +304,20 @@
    bar(m.Steel,[0,1.263,-3.14],[0,1.991,-3.14],.015);
    oval(m.Deck,[0,1.995,-3.14],[.04,.05,.04]);
    const pennant=group('Pennant',0,1.915,-3.14);
-   surface(m.Canvas,12,3,(u,v)=>[.028*Math.sin(8*u+v)*u,-.189*v,-.343*u],false,pennant);
-   surface(m.Canvas,12,3,(u,v)=>[.028*Math.sin(8*u+v)*u,-.189*v,-.343*u],true,pennant);
-   for(const side of [-1,1])surface(m.Amber,3,3,(t,v)=>{
-    const u=.57+.18*t;return [.002*side+.028*Math.sin(8*u+v)*u,-.189*v,-.343*u];
-   },side>0,pennant);
+   for(const side of [-1,1]){
+    const geo=new T.PlaneGeometry(.48,.32,24,6),a=geo.attributes.position;
+    for(let i=0;i<a.count;i++){
+     const u=.5+side*a.getX(i)/.48;
+     a.setXYZ(i,.042*u*Math.sin(8*u+a.getY(i)*4),a.getY(i)-.16,-.48*u);
+    }
+    geo.computeVertexNormals();
+    if(!m.Saudi){
+     const map=typeof document==='undefined'?null:new T.TextureLoader().load('./assets/saudi-flag.svg');
+     if(map)map.encoding=T.sRGBEncoding;
+     m.Saudi=new T.MeshStandardMaterial({map,roughness:.89,name:'Saudi'});
+    }
+    const flag=new T.Mesh(geo,m.Saudi);flag.name='Flag'+side;pennant.add(flag);
+   }
    const ladder=group('Ladder',-.963,.444,-4.217);
    for(const s of [-1,1])bar(m.Steel,[s*.163,0,0],[s*.163,-.84,0],.02,ladder);
    for(let j=0;j<4;j++)bar(m.Steel,[-.167,-.21*j,0],[.167,-.21*j,0],.022,ladder);
@@ -317,6 +347,25 @@
  }
  function load(T,renderer,mode){
   const lib=library(T),size=G.frontierMobile||mode==='low'?1024:mode==='ultra'?4096:2048;
+  if(!lib.streaming&&T.GLTFLoader&&!G.frontierMobile&&mode!=='low'){
+   lib.streaming=true;
+   model(T,0);
+   new T.GLTFLoader().load('./assets/marine/Sahl.glb',asset=>{
+    const root=asset.scene.children[0];
+    root.traverse(o=>{
+     if(o.name==='Turning_ship_helm')o.name='Turning ship helm';
+     if(o.name==='Chart_display_surface')o.name='Chart display surface';
+     if(o.name==='Driver_deck_anchor')o.name='Driver deck anchor';
+     if(!o.isMesh)return;
+     const mat=lib.paint[o.material.name];
+     if(mat){o.material.dispose();o.material=mat}
+     const uv=o.geometry.attributes.uv;
+     if(uv)o.geometry.setAttribute('uv2',uv)
+     o.castShadow=!o.material.transparent;o.receiveShadow=true;
+    });
+    if(root.getObjectByName('Turning ship helm')&&root.getObjectByName('Chart display surface'))lib.templates[0]=lib.asset=root;
+   });
+  }
   if(lib.size===size)return;
   lib.size=size;
   const names=['color','normal','surface'];
@@ -345,16 +394,16 @@
   }).catch(()=>{lib.size=0});
  }
  function tier(T,b,n){
-  if(b.tier===n)return;
+  const source=model(T,n);if(b.source===source)return;b.source=source;
   if(b.body)b.g.remove(b.body);
-  const body=b.body=model(T,n).clone(true);b.g.add(body);b.tier=n;
+  const body=b.body=source.clone(true);b.g.add(body);b.tier=n;
   b.helm=body.getObjectByName('Turning ship helm');
-  b.parts={};for(const id of ['Throttle','Pennant','Ladder','Prop1','Prop-1','Drive1','Drive-1','Cowl1','Cowl-1'])b.parts[id]=body.getObjectByName(id);
+  b.parts={};for(const id of ['Locker','Throttle','Pennant','Ladder','Prop1','Prop-1','Drive1','Drive-1','Cowl1','Cowl-1'])b.parts[id]=body.getObjectByName(id);
   if(b.monitor)body.getObjectByName('Chart display surface').add(b.monitor);
  }
  function create(T,doc,spec,routeCapable){
   const g=new T.Group();g.name='Sahl 85';
-  const proto={spec,driverY:.486,driverZ:-.38,deckY:.482,helmRadius:.177,materials:library(T).paint};
+  const proto={spec,driverY:.486,driverZ:-.38,deckY:.482,helmRadius:.173,materials:library(T).paint};
   const b={g,proto,kind:'boat',routeCapable,length:spec.length,beam:spec.beam,deckY:proto.deckY,speed:0,steering:0,assist:null,cameraMode:'chase',
    rpm:0,temp:27,fuel:100,power:0,run:true,ignition:1,bank:0,pitch:0,heave:0,yawRate:0,wet:0,screenAt:-1};
   const c=doc?.createElement?.('canvas');

@@ -96,16 +96,20 @@
   b.rpm=ease(b.rpm,b.ignition*(735+5210*load),5,dt);
   b.temp=ease(b.temp,26+49*b.ignition+14*load,.032,dt);
   b.fuel=Math.max(0,b.fuel-b.ignition*dt*(.0009+load*.008));
-  b.helm.rotation.z=-b.steering*.65;p.Throttle.rotation.x=.58*b.power;
+  const lock=b.piloted?Math.PI*1.25:.65;
+  b.helm.rotation.z=b.piloted?(b.wheelAngle=(b.wheelAngle||0)+clamp(-b.steering*lock-(b.wheelAngle||0),-3.4*dt,3.4*dt)):-b.steering*lock;
+  if(p.Locker)p.Locker.rotation.y=ease(p.Locker.rotation.y,b.open?1.22:0,7,dt);
+  b.volts=ease(b.volts||12.6,b.run?13.9+.42*load:12.6,2,dt);
+  p.Throttle.rotation.x=.58*b.power;
   for(const side of [-1,1]){
    p['Cowl'+side].position.y=Math.sin(t*41+side)*.0024*b.ignition;
-   p['Drive'+side].rotation.y=.44*b.steering;
+   p['Drive'+side].rotation.y=.44*b.steering;p['Drive'+side].rotation.x=-.075*load;
    p['Prop'+side].rotation.z+=dt*side*Math.sign(b.power)*b.rpm*.016;
   }
   if(p.Pennant){
    p.Pennant.rotation.y=.18*Math.sin(t*7)+.15*Math.cos(t*(10+.2*s));
    p.Pennant.rotation.x=-.48/(1+s)+.07*Math.cos(t*9);
-   p.Ladder.rotation.x=ease(p.Ladder.rotation.x,b.piloted&&s<.25&&!b.run?0:-1.58,4,dt);
+   p.Ladder.rotation.x=ease(p.Ladder.rotation.x,s<.25&&!b.run?0:-1.58,4,dt);
   }
   if(b.ctx&&(b.run||b.displayOn!==false)&&(t<b.screenAt||t-b.screenAt>.14)){
    b.displayOn=b.run;
@@ -128,7 +132,7 @@
      c.textAlign='center';c.fillStyle='#ffffff';c.font='bold 26px sans-serif';c.fillText(Math.round(v),x,102);
      c.font='bold 17px sans-serif';c.fillText(['KM/H','RPM','FUEL %','°C'][i],x,154);
     }
-    c.fillStyle='#bdeeff';c.font='bold 19px monospace';c.fillText('GPS  '+Math.round(b.x)+' / '+Math.round(b.z)+'     HDG '+compass+'°     SAHL 85',515,193);
+    c.fillStyle='#bdeeff';c.font='bold 19px monospace';c.fillText('GPS  '+Math.round(b.x)+' / '+Math.round(b.z)+'     HDG '+compass+'°   '+b.volts.toFixed(1)+' V',515,193);
    }
    b.map.needsUpdate=true;
   }
