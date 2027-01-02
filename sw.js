@@ -35,7 +35,8 @@ async function getPack(v,verify=false){
  const pack={manifest:m,cache:c};complete.set(v,pack);return pack;
 }
 const historical=new Set(['assets/toyota_corolla.glb','assets/characters/Luffy_Rigged.glb','assets/portraits/luffy.png','assets/offline-manifest.json']);
-const runtimePath=p=>['index.html','world.html','sw.js','manifest.webmanifest'].includes(p)||((p.startsWith('assets/')||p.startsWith('vendor/'))&&!historical.has(p)&&!p.startsWith('assets/offline-manifests/')&&!p.startsWith('assets/qafar-truck/')&&(!p.startsWith('assets/qafar-voices/')||p.startsWith('assets/qafar-voices/recordings/')||['assets/qafar-voices/voice-manifest.json','assets/qafar-voices/02-recording-list.csv','assets/qafar-voices/03-dynamic-segments.csv'].includes(p)));
+const sourceArchive=p=>/^assets\/(?:mughamarat-albar-ui-kit|qafar-loading-pack|qafar-logo|qafar-sfx-real|qafar-sfx|qafar-ui-kit)\/.*\.zip(?:\.part\d+)?$/i.test(p);
+const runtimePath=p=>['index.html','world.html','sw.js','manifest.webmanifest'].includes(p)||((p.startsWith('assets/')||p.startsWith('vendor/'))&&!historical.has(p)&&!sourceArchive(p)&&!p.startsWith('assets/offline-manifests/')&&!p.startsWith('assets/qafar-truck/')&&(!p.startsWith('assets/qafar-voices/')||p.startsWith('assets/qafar-voices/recordings/')||['assets/qafar-voices/voice-manifest.json','assets/qafar-voices/02-recording-list.csv','assets/qafar-voices/03-dynamic-segments.csv'].includes(p)));
 async function gitTreeManifest(){
  // Public repository metadata is a last-resort online-only update check, never
  // part of local play or authentication. No secret, token or user state is sent.

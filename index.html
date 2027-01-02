@@ -63,20 +63,29 @@ let introRun=0,active=false,timeout=0,hardLimit=0;
 const introKey='qafar-intro-seen-v1';
 const offline=source.searchParams.get('offline')==='1'||navigator.onLine===false;
 function clearIntroTimers(){clearTimeout(timeout);clearTimeout(hardLimit);timeout=hardLimit=0}
+// Replaying the short film must not compete with the live WebGL game.
+// Keep the iframe mounted (and its state intact), but pause its own frame loop.
+function setWorldIntro(active){
+ if(!mounted)return;
+ world.contentWindow?.postMessage({type:'qafar:intro-state',active},location.origin);
+ world.style.visibility=active?'hidden':'';
+ world.inert=active;
+ if(active)world.setAttribute('aria-hidden','true');else world.removeAttribute('aria-hidden');
+}
 function finishIntro(){
  if(!active)return;
  active=false;introRun++;clearIntroTimers();
- film.onplaying=film.onended=film.onerror=film.ontimeupdate=film.onstalled=null;
+ film.onplaying=film.onended=film.onerror=film.ontimeupdate=film.onstalled=film.onwaiting=null;
  film.pause();film.removeAttribute('src');film.removeAttribute('poster');film.load();
  intro.hidden=true;splash.hidden=false;film.hidden=true;filmControls.hidden=true;progress.value=0;
- mountWorld();world.inert=false;world.removeAttribute('aria-hidden');world.focus({preventScroll:true});
+ mountWorld();setWorldIntro(false);world.focus({preventScroll:true});
 }
 function startIntro(){
  if(active||offline){mountWorld();return}
  active=true;const token=++introRun;
  try{sessionStorage.setItem(introKey,'1')}catch{}
  intro.hidden=false;splash.hidden=false;film.hidden=true;filmControls.hidden=true;
- if(mounted){world.inert=true;world.setAttribute('aria-hidden','true')}
+ setWorldIntro(true);
  skip.focus({preventScroll:true});
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishIntro();return}
  timeout=setTimeout(()=>{
@@ -90,7 +99,7 @@ function startIntro(){
   };
   film.ontimeupdate=()=>{progress.max=Math.min(30,Number.isFinite(film.duration)?film.duration:30);progress.value=Math.min(progress.max,film.currentTime);if(film.currentTime>=30.1)finishIntro()};
   film.onended=film.onerror=()=>{if(token===introRun)finishIntro()};
-  film.onstalled=()=>{if(token===introRun&&film.readyState<2){clearTimeout(timeout);timeout=setTimeout(()=>{if(token===introRun)finishIntro()},2500)}};
+  film.onstalled=film.onwaiting=()=>{if(token===introRun&&film.readyState<3){clearTimeout(timeout);timeout=setTimeout(()=>{if(token===introRun)finishIntro()},3500)}};
   // Autoplay may be blocked; a failed or absent movie never holds the lobby.
   timeout=setTimeout(()=>{if(token===introRun)finishIntro()},4500);
   const p=film.play();if(p?.catch)p.catch(()=>{if(token===introRun)finishIntro()});

@@ -90,7 +90,7 @@ button:active,button.on{background:rgba(120,90,30,.9)}
 <script src="./assets/rideable-ship.js?v=ship-vessel2-pilot-sahl30"></script><script src="./assets/driver-fit.js?v=qafartruck1"></script><script src="./assets/photo-displays.js?v=roads3"></script><script src="./assets/arabic-grocery.js?v=lite2"></script><script src="./assets/desert-quests.js?v=field21-input2"></script><link rel="stylesheet" href="./assets/world-multiplayer.css?v=motion4"><script src="./assets/arar.js?v=city2"></script><script src="./assets/gathering-landmark.js?v=snowhud17-input2"></script>
 <script src="./assets/streets.js?v=prom1"></script><script src="./assets/pickup-transport.js?v=bed1-vigo09"></script><script src="./assets/encounters.js?v=qafarVoices1"></script><script src="./assets/pedestrians.js?v=crowd2-personcontact1"></script>
 <script src="./assets/land-plans.js?v=roads3"></script>
-<script src="./assets/world-quality.js?v=adaptive1-sahl30"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
+<script src="./assets/world-quality.js?v=qafarPerf1"></script><script src="./assets/expedition-sites.js?v=motion2"></script>
 <script src="./assets/context-actions.js?v=icons21"></script>
 <script src="./assets/motion.js?v=icons21"></script><script src="./assets/expedition.js?v=icons21"></script>
 <script src="./assets/field-grips.js?v=finishes1-cc0paint"></script>
@@ -4003,7 +4003,7 @@ function updateGameAudio(inFlight=false){
  const st=inFlight?flight?.state:null;
  effects.gameplayAudio({listener,vehicle:own,traffic,patrol:{...patrol?.audioState,vehicles:cityPolice.audioState.vehicles},aboard:!!aboard,boat:aboard?.kind==='boat'?{power:aboard.power,speed:aboard.speed,ignition:aboard.ignition,rpm:aboard.rpm}:null,swim:!v&&!inFlight&&locomotion.wet,moveSpeed:locomotion.speed,flight:st?{speed:st.speed,throttle:st.throttle,interior:!!flight.interiorView,walkSpeed:flight.walkSpeed||0}:null});
 }
-let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);advanceWeather();atmStep();const dt=window.FrontierPosition.frameDelta(last,t);last=t;const tm=t/1000;
+let lastPausedNetwork=0,mobileSimTime=0;const heroCamera={x:Infinity,z:Infinity,y:0,dist:7.5,mode:null};function frame(t){requestAnimationFrame(frame);if(window.frontierIntroPlaying){worldQuality.shouldRender(t);last=null;return}if(!worldQuality.shouldRender(t)){if(window.frontierEntered&&window.frontierPlaying===false&&!document.hidden&&t-lastPausedNetwork>300){lastPausedNetwork=t;worldMP.step(t)}return;}worldQuality.step(t);PSC.value=cv.height*.866;worldMP.step(t);advanceWeather();atmStep();const dt=window.FrontierPosition.frameDelta(last,t);last=t;const tm=t/1000;
  airportActivities?.update(dt,tm);airportHub?.update(dt,tm);
  if(flight?.update(dt)){
   vehicleCamera.sync(null,S,true);pedestrians?.suspend(tm);marineDiscovery?.cancel();suspendCampLife(tm);checkpoint?.save();flight.camera(dt);sky.position.copy(cam.position);wu.uFogC.value.copy(scene.fog.color);wu.uFN.value=scene.fog.near;wu.uFF.value=scene.fog.far;
@@ -4204,6 +4204,7 @@ effects=window.createWorldEffects({THREE,scene,S,cam,player,A,sun,sky,water,asph
 });
 window.frontierLoad(98);
 const worldQuality=window.createWorldQuality(R);worldMP=window.createWorldMultiplayer();
+window.addEventListener('frontier-intro-state',()=>{clearInput();last=null;effects?.syncAudio?.(true)});
 // Decode road relief only when requested on touch devices. Reuse both tilings.
 const pavementMaps=new Map();
 function applyDetail(mode){

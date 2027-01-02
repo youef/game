@@ -1,11 +1,20 @@
 // Rendering profiles and measured, reversible automatic detail. No world state changes.
 window.frontierMobile=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>1||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+// Only the same-origin containing game shell may suspend a live iframe.
+window.frontierIntroPlaying=false;
+window.addEventListener('message',event=>{
+ if(window.parent===window||event.source!==window.parent||event.origin!==location.origin||event.data?.type!=='qafar:intro-state'||typeof event.data.active!=='boolean')return;
+ const active=event.data.active;
+ if(window.frontierIntroPlaying===active)return;
+ window.frontierIntroPlaying=active;
+ window.dispatchEvent(new CustomEvent('frontier-intro-state',{detail:active}));
+});
 window.createWorldQuality=function(renderer){
   const touch=window.frontierMobile,allowed=['auto','low','medium','high','ultra'];
   let lost=false,recovering=false,stalls=0,lastStall=-Infinity;
   let mode=null,effective='auto',ratio=0,previous=null,nextRender=null,targetFPS=touch?30:60;
   let sum=0,samples=0,slow=0,elapsed=0,bad=0,good=0,lastTier=-Infinity;
-  let measuredFPS=null,measuredSlow=null;
+  let measuredFPS=null,measuredSlow=null,lastPixelChange=-Infinity;
   let initial='auto';
   try{initial=localStorage.getItem('world-quality')||'auto'}catch{}
   if(new URLSearchParams(location.search).get('graphics')==='low')initial='low';
@@ -21,7 +30,7 @@ window.createWorldQuality=function(renderer){
   const floor=()=>mode==='auto'?(touch?.85:.7):(touch?1:.7);
   function apply(n){ratio=Math.min(ceiling(),Math.max(floor(),n));if(Math.abs(renderer.getPixelRatio()-ratio)>.01)renderer.setPixelRatio(ratio)}
   function clearWindow(){sum=samples=slow=elapsed=0}
-  function reset(){clearWindow();previous=null;bad=good=0;stalls=0;lastStall=-Infinity}
+  function reset(){clearWindow();previous=null;bad=good=0;stalls=0;lastStall=-Infinity;lastPixelChange=-Infinity}
   function setDetail(m,now,force=false){
     const changed=effective!==m;effective=m;
     renderer.shadowMap.enabled=m==='ultra'||m==='high'||(!touch&&m!=='low');
@@ -57,27 +66,27 @@ window.createWorldQuality=function(renderer){
   function step(now){
     if(previous===null){previous=now;return}
     const delta=now-previous;previous=now;
-    if(!Number.isFinite(delta)||delta<=0||delta>2000){reset();return}
+    if(!Number.isFinite(delta)||delta<=0||delta>10000){reset();return}
     if(delta>150){
       // A short run of long frames indicates load pressure; a sleep gap does not.
       if(mode==='auto'&&!recovering){
         stalls=now-lastStall<5000?stalls+1:1;lastStall=now;
-        if(stalls>=3){apply(ratio-.3);downgrade(now);stalls=0}
+        if(stalls>=2&&now-lastPixelChange>=1800){apply(ratio-.25);lastPixelChange=now;stalls=0} // First reduce fill cost; avoid recompiling shaders during camera changes.
       }
     }
     sum+=delta;samples++;elapsed+=delta;
     if(delta>1.5*1000/targetFPS)slow++;
-    if(elapsed<2500)return;
+    if(elapsed<(touch?1800:2500))return;
     const ms=sum/samples,slowShare=slow/samples;
     measuredFPS=Math.round(1000/ms);measuredSlow=Math.round(slowShare*100);
     if(mode==='auto'&&!recovering){
       const overloaded=ms>1220/targetFPS||slowShare>.24;
       const smooth=ms<1080/targetFPS&&slowShare<.10;
       if(overloaded){
-        bad++;good=0;const prior=ratio;apply(ratio-.12);
+        bad++;good=0;if(now-lastPixelChange>=1800){apply(ratio-.12);lastPixelChange=now}
         // Lower the expensive visual tier only when render resolution cannot
         // materially help, or when sustained overload lasts several windows.
-        if(bad>=3&&(ratio>=prior-.025||bad>=4))downgrade(now);
+        if(bad>=3&&(ratio<=floor()+.025||bad>=4))downgrade(now);
       }else if(smooth){
         good++;bad=0;
         if(effective==='low'){
@@ -89,7 +98,7 @@ window.createWorldQuality=function(renderer){
     clearWindow();
   }
   function shouldRender(now){
-    if(lost||document.hidden||window.frontierPlaying===false){nextRender=null;reset();return false}
+    if(lost||document.hidden||window.frontierIntroPlaying||window.frontierPlaying===false){nextRender=null;reset();return false}
     // Keep a phase-aligned deadline, instead of rounding every cap to the next
     // refresh. This avoids 45fps on 90Hz screens when the selected cap is 60.
     const period=1000/targetFPS;
