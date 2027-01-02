@@ -236,3 +236,94 @@ body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey,#con
 body.game-active #qafarSecondaryActions #contextActions:is([style*="display: none"],[style*="display:none"],[hidden]){display:none!important}
 body.game-active:has(#load) #qafarSecondaryActions{display:none!important}
 body.game-active #knob{border-radius:50%!important}
+
+/* Exact V3 PNG visual layers. Keep the corrected live layout, state,
+   hitboxes, text and real game-generated map. These are the user's original
+   image files; no source image was flattened, redrawn or cropped. */
+body.game-active #vitals{
+ background:linear-gradient(155deg,#2a2922b8,#101d25af 72%),url("./qafar-redesign-ui-kit-v3-realistic/buttons/btn-glass-blank.png") center/112% 135% no-repeat!important;
+ border-color:#ffe3a3a6!important
+}
+body.game-active #vitals b{
+ color:transparent!important;width:19px;height:19px;
+ background:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-health.png") center/172% 172% no-repeat!important
+}
+body.game-active #compass{
+ background:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-compass.png") left 10px top 1px/28px 28px no-repeat,linear-gradient(90deg,#14232da0,#101c26ed,#14232da0)!important;
+ padding-inline:31px
+}
+body.game-active #top .menu-toggle{
+ background:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-menu.png") center/108% 108% no-repeat,var(--qf-glass)!important
+}
+body.game-active #top .menu-toggle svg{opacity:0!important}
+body.game-active #top .menu-toggle[aria-expanded=true]{border-color:#19e3d2!important;box-shadow:0 0 9px #19e3d26b!important}
+body.game-active #joy{
+ background:url("./qafar-redesign-ui-kit-v3-realistic/hud/v1-joystick-base.png") center/132% 132% no-repeat!important;
+ border-color:#ffe3a3b3!important;box-shadow:0 4px 13px #0006!important
+}
+body.game-active #joy:before,body.game-active #joy:after{display:none!important}
+body.game-active #knob{
+ background:url("./qafar-redesign-ui-kit-v3-realistic/hud/joystick-knob.png") center/130% 130% no-repeat!important;
+ border:none!important;box-shadow:none!important
+}
+body.game-active #act button:is([data-qf-action=jump],[data-qf-action=run]){
+ position:relative;isolation:isolate;border:0!important;box-shadow:none!important;background:transparent!important;align-items:center;justify-content:end;padding:0 0 2px!important;overflow:visible
+}
+body.game-active #act button[data-qf-action=jump]{--qf-action-png:url("./qafar-redesign-ui-kit-v3-realistic/hud/btn-jump.png")}
+body.game-active #act button[data-qf-action=run]{--qf-action-png:url("./qafar-redesign-ui-kit-v3-realistic/hud/btn-run.png")}
+body.game-active #act button:is([data-qf-action=jump],[data-qf-action=run])::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--qf-action-png) center/129% 129% no-repeat
+}
+body.game-active #act button:is([data-qf-action=jump],[data-qf-action=run]) svg{display:none!important}
+body.game-active #act button:is([data-qf-action=jump],[data-qf-action=run]) .control-label{
+ color:#ffeac5;position:relative;z-index:1;background:#0a1622e6;border:1px solid #e3ba715e;border-radius:6px;padding:1px 4px;line-height:1!important;white-space:nowrap
+}
+body.game-active #act button:is([data-qf-action=jump],[data-qf-action=run]):is(.on,:active){filter:brightness(1.25) drop-shadow(0 0 3px #19e3d28f)}
+body.game-active #act button:is([data-qf-action=jump],[data-qf-action=run]):disabled{filter:grayscale(.75) brightness(.6)}
+body.game-active #act button[data-qf-action=car] svg{
+ color:transparent!important;stroke:none!important;background:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-car.png") center/150% 150% no-repeat
+}
+body.game-active #act button[data-qf-action=car].on svg{background-image:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-car.png")}
+body.game-active #act button[data-qf-action=car] svg *{opacity:0}
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey,#contextActions>button){
+ background:linear-gradient(155deg,#2a292299,#101d2599 72%),url("./qafar-redesign-ui-kit-v3-realistic/buttons/btn-glass-blank-md.png") center/113% 135% no-repeat!important
+}
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey,#contextActions>button):is(.on,:active){border-color:#19e3d2!important;box-shadow:inset 0 0 10px #19e3d244,0 3px 8px #0006!important;filter:brightness(1.22)}
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey,#contextActions>button):disabled{filter:grayscale(.72) brightness(.65)}
+/* Only semantically matching context pictograms use raster artwork. Other
+   contextual meanings retain their distinct actual SVG instead of repeating
+   a generic hand on every action. */
+body.game-active #qafarSecondaryActions #contextActions>button[data-qf-icon="hand-click"]:not(:has(svg))::before{
+ -webkit-mask:none!important;mask:none!important;background:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-hand.png") center/157% 157% no-repeat!important
+}
+body.game-active #qafarSecondaryActions #contextActions>button[data-qf-icon="hand-grab"]:not(:has(svg))::before{
+ -webkit-mask:none!important;mask:none!important;background:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-hand.png") center/157% 157% no-repeat!important
+}
+#qafarHudStats .qf-stat-head img{transform:scale(1.45);transform-origin:center;object-fit:contain}
+body.game-active #qafarHudStats:not([hidden]){
+ background:linear-gradient(145deg,#30281cba,#111c20ba),url("./qafar-redesign-ui-kit-v3-realistic/buttons/btn-glass-blank.png") center/112% 135% no-repeat
+}
+/* The map PNG also contains a preprinted arrow and N. Only its outer
+   decorative ring is admitted through this annular mask. Actual roads,
+   heading, position and peer markers stay from the game's live canvas. */
+body.game-active:has(#miniMap[style*="display: block"]) #qafarMinimapRim:not([hidden]){
+ display:block!important;position:fixed;z-index:8;pointer-events:none;
+ top:var(--qf-hud-top);right:calc(var(--qf-hud-right) + var(--qf-menu-key) + 13px);
+ width:var(--qf-map-size);height:var(--qf-map-size);border-radius:50%;
+ background:url("./qafar-redesign-ui-kit-v3-realistic/hud/v1-minimap-frame.png") center/139% 139% no-repeat;
+ -webkit-mask-image:radial-gradient(circle closest-side,transparent 91.5%,black 94%,black 99%,transparent 100%);
+ mask-image:radial-gradient(circle closest-side,transparent 91.5%,black 94%,black 99%,transparent 100%)
+}
+@media(orientation:portrait) and (max-width:700px),(max-aspect-ratio:4/5){
+ body.game-active:has(#miniMap[style*="display: block"]) #qafarMinimapRim:not([hidden]){top:calc(var(--qf-hud-top) + var(--qf-menu-key) + 10px);right:var(--qf-hud-right)}
+}
+
+/* Actual speed value stays live; the original vehicle emoji becomes a V3
+   pictogram only on the numeric speed-only HUD, never on a game notice. */
+body.game-active #hud[data-notice=false][data-qf-speed]:not(:empty)::before{
+ content:"";display:inline-block;vertical-align:middle;width:21px;height:21px;margin-inline-end:3px;
+ background:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-speed.png") center/160% 160% no-repeat
+}
+body.game-active #hud[data-notice=false][data-qf-speed=boat]:not(:empty)::before{
+ background-image:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-boat.png")
+}

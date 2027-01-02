@@ -6,10 +6,10 @@
   ['water','الارتواء','Water','droplet',100],
   ['coins','رصيد العملات','Coins','coin',null]
  ];
- const assets={bolt:'icons-gold/icon-energy.png',apple:'icons-gold/icon-hunger.png',droplet:'icons-teal/icon-thirst.png',coin:'icons-gold/icon-coins.png'};
+ const assets={bolt:'icons/gold-icon-energy.png',apple:'icons/gold-icon-hunger.png',droplet:'icons/teal-icon-thirst.png',coin:'icons/gold-icon-coins.png'};
  const safe=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,v)):null;
- let root=null,parts={},last=-Infinity,lastLang='',dock=null;
- const icon=key=>'<img src="./assets/qafar-redesign-ui-kit/'+assets[key]+'" alt="" aria-hidden="true" decoding="async">';
+ let root=null,parts={},last=-Infinity,lastLang='',dock=null,rim=null;
+ const icon=key=>'<img src="./assets/qafar-redesign-ui-kit-v3-realistic/'+assets[key]+'" alt="" aria-hidden="true" decoding="async">';
  function mount(){
   if(root)return;
   root=document.createElement('section');root.id='qafarHudStats';root.hidden=true;root.setAttribute('role','group');root.setAttribute('data-no-i18n','');root.setAttribute('aria-label','مؤشرات حالة اللاعب');
@@ -40,7 +40,7 @@
  }
  function step(now,state,energy,flight=false){
   const active=document.body.classList.contains('game-active')&&!flight;
-  if(!active){if(root)root.hidden=true;if(dock)dock.hidden=true;return}
+  if(!active){if(root)root.hidden=true;if(dock)dock.hidden=true;if(rim)rim.hidden=true;return}
   if(now-last<250)return;
   last=now;mountDock();if(!state){if(root)root.hidden=true;return}
   mount();root.hidden=false;
@@ -54,6 +54,8 @@
  function mountDock(){
   if(!dock){dock=document.createElement('div');dock.id='qafarSecondaryActions';document.body.append(dock)}
   dock.hidden=false;
+  if(!rim){rim=document.createElement('div');rim.id='qafarMinimapRim';rim.setAttribute('aria-hidden','true');document.body.append(rim)}
+  rim.hidden=false;
   for(const id of ['strike','motionWheel','stanceKey','contextActions']){
    const el=document.getElementById(id);if(!el)continue;
    if(el.parentNode!==dock)dock.append(el);

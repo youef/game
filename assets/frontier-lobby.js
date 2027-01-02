@@ -284,7 +284,7 @@
      <button type="button" class="df-name" id="flAccount">${icon('person')}<div><span></span><strong id="flName" dir="auto"></strong></div>${icon('back')}</button>
      <button type="button" id="flServer">${icon('server')}<span><small>${t('غرفة اللعب','PLAY ROOM')}</small><b>${serverName(room)}</b></span>${icon('back')}</button>
      <div id="flLaunchState" class="df-launch-status" role="status"><i></i><span>${game?t('العودة إلى عالمك','RETURN TO YOUR WORLD'):t('يبدأ الاتصال عند الدخول','CONNECT ON ENTRY')}</span></div>
-     <button type="button" class="df-gold" id="flPlay"><span>${game?t('متابعة اللعب','RESUME'):t('ابدأ اللعب','PLAY')}</span>${icon('play')}</button>
+     <button type="button" class="df-gold" id="flPlay" data-v3-start="${!game&&!window.QafarOffline?.active}"><span>${game?t('متابعة اللعب','RESUME'):t('ابدأ اللعب','PLAY')}</span>${icon('play')}</button>
      <span id="flNote" role="alert"></span>
     </section>
     <div class="df-overlay" hidden><section class="df-panel" role="dialog" aria-modal="true" aria-labelledby="dfTitle"></section></div>`;

@@ -1,0 +1,1365 @@
+{
+  "root": "assets/qafar-redesign-ui-kit-v3-realistic/",
+  "scope": "Main menu, garage and vehicle tuning; not HUD or secondary dialogs",
+  "verified": "Original extracts inspected; alpha threshold 50 extents measured for all buttons, garage, panels, identity. Exact alpha art uses explicit sizing to compensate transparent margin; preserve native interactive DOM, aria-pressed, disabled and locale.",
+  "references": 71,
+  "used": [
+    {
+      "file": "buttons/btn-garage-pill.png",
+      "selector": "#frontierLobby:not(.editing)[dir=\"rtl\"] .df-tools #flGarage",
+      "state": "normal",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-circle-language-en.png",
+      "selector": "#frontierLobby:not(.editing)[dir=\"rtl\"] .df-tools #flLang",
+      "state": "Arabic menu switching to English",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-circle-settings.png",
+      "selector": "#frontierLobby:not(.editing) .df-tools #flGear",
+      "state": "normal",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-circle-download.png",
+      "selector": "#frontierLobby:not(.editing) .df-tools #flOffline",
+      "state": "normal",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-circle-night.png",
+      "selector": "#frontierLobby:not(.editing)[data-theme=\"dunes\"] .df-tools #flTheme",
+      "state": "daytime, switch to night",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-customize.png",
+      "selector": "#frontierLobby:not(.editing)[dir=\"rtl\"] .df-preview-actions #flStyle",
+      "state": "normal",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-reset-view.png",
+      "selector": "#frontierLobby:not(.editing)[dir=\"rtl\"][data-preview-character]:not([data-preview-character=\"\"]) .df-preview-actions #flInspect",
+      "state": "live ready preview, reset angle",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-start-play.png",
+      "selector": "#frontierLobby:not(.editing)[dir=\"rtl\"] .df-launch #flPlay[data-v3-start=\"true\"]",
+      "state": "normal",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-launch.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-top-actions .vg-launch-button",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-save-changes.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-actions .vg-primary",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-start-play-pressed.png",
+      "selector": "#frontierLobby:not(.editing)[dir=\"rtl\"] .df-launch #flPlay[data-v3-start=\"true\"]:active:not(:disabled)",
+      "state": "pressed",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-launch-pressed.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-top-actions .vg-launch-button:active:not(:disabled)",
+      "state": "pressed",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-save-changes-pressed.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-actions .vg-primary:active:not(:disabled)",
+      "state": "pressed",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-start-play-disabled.png",
+      "selector": "#frontierLobby:not(.editing)[dir=\"rtl\"] .df-launch #flPlay[data-v3-start=\"true\"]:disabled",
+      "state": "disabled",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-launch-disabled.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-top-actions .vg-launch-button:disabled",
+      "state": "disabled",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-save-changes-disabled.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-actions .vg-primary:disabled",
+      "state": "disabled",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-back.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-top-actions .vg-exit-button",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-edit-wrench.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-top-actions .vg-edit-button[aria-pressed=false]",
+      "state": "browse",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-show-view.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-top-actions .vg-edit-button[aria-pressed=true]",
+      "state": "tuning",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-back-to-showroom.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-actions .vg-back",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-undo-circle.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions .vg-reset",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-factory-color.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-form:has(.vg-palette) .vg-secondary",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-camera-front.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-camera button[data-view=front]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-camera-front-active.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-camera button[data-view=front][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-camera-side.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-camera button[data-view=side]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-camera-side-active.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-camera button[data-view=side][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-camera-doors.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-camera button[data-view=doors]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "buttons/btn-camera-doors-custom.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-camera button[data-view=doors][aria-pressed=true]",
+      "state": "doors open",
+      "screen": "garage/customization",
+      "usage": "Exact doors artwork plus teal border live state"
+    },
+    {
+      "file": "garage/v1-tab-paint-inactive.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-nav button[data-tab=paint][aria-pressed=false]",
+      "state": "inactive",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/v1-tab-paint-active.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-nav button[data-tab=paint][aria-pressed=true]",
+      "state": "active",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/v1-tab-glass-inactive.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-nav button[data-tab=glass][aria-pressed=false]",
+      "state": "inactive",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/v1-tab-glass-active.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-nav button[data-tab=glass][aria-pressed=true]",
+      "state": "active",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/v1-tab-height-inactive.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-nav button[data-tab=susp][aria-pressed=false]",
+      "state": "inactive",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/v1-tab-height-active.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-nav button[data-tab=susp][aria-pressed=true]",
+      "state": "active",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/v1-tab-text-inactive.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-nav button[data-tab=text][aria-pressed=false]",
+      "state": "inactive",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/v1-tab-text-active.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-nav button[data-tab=text][aria-pressed=true]",
+      "state": "active",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/v1-paint-swatch-white.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#f5f5f4\"][aria-pressed=false]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-white-selected.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#f5f5f4\"][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-black.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#171c23\"][aria-pressed=false]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-black-selected.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#171c23\"][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-gray.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#a9b6bf\"][aria-pressed=false]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-gray-selected.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#a9b6bf\"][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-red.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#b71d37\"][aria-pressed=false]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-red-selected.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#b71d37\"][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-blue.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#175b9b\"][aria-pressed=false]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-blue-selected.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#175b9b\"][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-green.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#23674f\"][aria-pressed=false]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-green-selected.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#23674f\"][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-gold.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#d5a448\"][aria-pressed=false]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-gold-selected.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#d5a448\"][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-sand.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#d0bd98\"][aria-pressed=false]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/v1-paint-swatch-sand-selected.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color=\"#d0bd98\"][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "V1 isolated swatches; V2 cutouts contain neighboring colors; actual paint values and saved state unchanged"
+    },
+    {
+      "file": "garage/finish-glossy.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-finishes button[data-finish=gloss]",
+      "state": "normal and selected",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/finish-matte.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-finishes button[data-finish=matte]",
+      "state": "normal and selected",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/v1-finish-metallic.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-finishes button[data-finish=metallic][aria-pressed=false]",
+      "state": "normal",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "garage/finish-metallic-active.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-finishes button[data-finish=metallic][aria-pressed=true]",
+      "state": "selected",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "panels/badge-live-3d.png",
+      "selector": "#frontierLobby:not(.editing)[dir=\"rtl\"][data-preview-character]:not([data-preview-character=\"\"]) #flPreviewState",
+      "state": "actual live character loaded",
+      "screen": "main menu",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "panels/badge-live-3d-garage.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"] .vg-hero[data-state=ready] .vg-live-badge",
+      "state": "actual live vehicle ready",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "panels/badge-live-3d-custom.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=\"rtl\"].vg-edit .vg-hero[data-state=ready] .vg-live-badge",
+      "state": "actual tuning model ready",
+      "screen": "garage/customization",
+      "usage": "Exact image bound to native state"
+    },
+    {
+      "file": "panels/v1-panel-xl-gold.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-stage-ready.vg-edit .vg-controls",
+      "state": "tuning surface, live controls",
+      "screen": "garage/customization",
+      "usage": "Blank gold surface carries actual interactive controls"
+    },
+    {
+      "file": "panels/v1-panel-lg-gold.png",
+      "selector": "#frontierLobby:not(.editing) .df-roster.df-single-picker",
+      "state": "live character identity card",
+      "screen": "main menu",
+      "usage": "Blank gold panel only; dynamic character name/index retained"
+    },
+    {
+      "file": "panels/v1-bar-bottom.png",
+      "selector": "#frontierLobby:not(.editing) .df-launch",
+      "state": "live account, server and launch",
+      "screen": "main menu",
+      "usage": "Blank dock only; live values and status retained"
+    },
+    {
+      "file": "buttons/btn-glass-blank.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse .vg-rail.vg-picker",
+      "state": "live vehicle name/index",
+      "screen": "garage/customization",
+      "usage": "Blank picker surface only"
+    },
+    {
+      "file": "identity/v1-frame-md.png",
+      "selector": ":is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-thumb[aria-pressed=true]",
+      "state": "actual selected thumbnail",
+      "screen": "garage/customization",
+      "usage": "Exact empty frame; actual vehicle image retained"
+    },
+    {
+      "file": "buttons/btn-arrow-left-big.png",
+      "selector": "#flPrevious",
+      "state": "normal",
+      "screen": "main/garage/tuning",
+      "usage": "Exact supplied artwork; live controls retained"
+    },
+    {
+      "file": "buttons/btn-arrow-right-big.png",
+      "selector": "#flNext",
+      "state": "normal",
+      "screen": "main/garage/tuning",
+      "usage": "Exact supplied artwork; live controls retained"
+    },
+    {
+      "file": "buttons/btn-primary-blank.png",
+      "selector": "#flPlay/offline/resume/English; .vg-launch-button/.vg-primary English",
+      "state": "normal",
+      "screen": "main/garage/tuning",
+      "usage": "Exact supplied artwork; live controls retained"
+    },
+    {
+      "file": "buttons/btn-glass-blank-md.png",
+      "selector": ".df-tools/.df-preview-actions or .vg-top-actions/.vg-actions; live locale-sensitive text",
+      "state": "normal",
+      "screen": "main/garage/tuning",
+      "usage": "Exact supplied artwork; live controls retained"
+    },
+    {
+      "file": "buttons/btn-primary-blank-md.png",
+      "selector": "#flPlay/offline/resume/English; .vg-launch-button/.vg-primary English",
+      "state": "normal",
+      "screen": "main/garage/tuning",
+      "usage": "Exact supplied artwork; live controls retained"
+    },
+    {
+      "file": "buttons/btn-arrow-left-square.png",
+      "selector": ".vg-cycle-prev",
+      "state": "normal",
+      "screen": "main/garage/tuning",
+      "usage": "Exact supplied artwork; live controls retained"
+    },
+    {
+      "file": "buttons/btn-arrow-right-square.png",
+      "selector": ".vg-cycle-next",
+      "state": "normal",
+      "screen": "main/garage/tuning",
+      "usage": "Exact supplied artwork; live controls retained"
+    }
+  ],
+  "unused": [
+    {
+      "file": "buttons/btn-back-custom.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/btn-paint-drop.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-bg-glass-stretch.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-bg-primary-stretch.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-close-lg.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-close-md.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-close-sm.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-menu-lg.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-menu-md.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-menu-sm.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-nav-next-lg.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-nav-next-md.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-nav-next-sm.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-nav-prev-lg.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-nav-prev-md.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-circle-nav-prev-sm.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-account.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-back.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-cancel.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-close.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-confirm.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-customize.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-garage.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-play-again.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-replay.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-settings.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-teal-account.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-teal-back.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-teal-cancel.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-teal-close.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-teal-confirm.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-teal-customize.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-teal-garage.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-teal-play-again.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-teal-replay.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-glass-teal-settings.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-launch-lg-disabled.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-launch-lg-normal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-launch-lg-pressed.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-launch-md-disabled.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-launch-md-normal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-launch-md-pressed.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-launch-xl-disabled.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-launch-xl-normal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-launch-xl-pressed.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-save-lg-disabled.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-save-lg-normal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-save-lg-pressed.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-save-md-disabled.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-save-md-normal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-save-md-pressed.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-save-xl-disabled.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-save-xl-normal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-save-xl-pressed.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-start-lg-disabled.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-start-lg-normal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-start-lg-pressed.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-start-md-disabled.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-start-md-normal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-start-md-pressed.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-start-xl-disabled.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-start-xl-normal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-primary-start-xl-pressed.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-square-close.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-square-empty.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "buttons/v1-btn-square-menu.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/car-thumbnail-selected.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/car-thumbnails-strip.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/card-custom-color.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/swatch-beige.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/swatch-black.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/swatch-blue.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/swatch-custom-rect.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/swatch-gold.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/swatch-green.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/swatch-red-selected.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/swatch-silver.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/swatch-white.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Cutout includes neighboring color(s) or depicts fixed vehicle; use isolated V1 state pairs and actual selected car."
+    },
+    {
+      "file": "garage/tab-glass.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/tab-height.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/tab-paint-active.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/tab-text.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/v1-badge-number-car.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "garage/v1-badge-number-character.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "garage/v1-camera-doors.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/v1-camera-front.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/v1-camera-rear.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "No corresponding current camera preset, user requested fewer controls; live drag/orbit remains."
+    },
+    {
+      "file": "garage/v1-camera-side.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/v1-camera-top.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "No corresponding current camera preset, user requested fewer controls; live drag/orbit remains."
+    },
+    {
+      "file": "garage/v1-finish-glossy.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/v1-finish-matte.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "garage/v1-paint-swatch-olive-selected.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "No matching current paint preset; do not silently add or mislabel paint values."
+    },
+    {
+      "file": "garage/v1-paint-swatch-olive.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "No matching current paint preset; do not silently add or mislabel paint values."
+    },
+    {
+      "file": "garage/v1-paint-swatch-orange-selected.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "No matching current paint preset; do not silently add or mislabel paint values."
+    },
+    {
+      "file": "garage/v1-paint-swatch-orange.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "No matching current paint preset; do not silently add or mislabel paint values."
+    },
+    {
+      "file": "garage/v1-paint-swatch-purple-selected.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "No matching current paint preset; do not silently add or mislabel paint values."
+    },
+    {
+      "file": "garage/v1-paint-swatch-purple.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "No matching current paint preset; do not silently add or mislabel paint values."
+    },
+    {
+      "file": "garage/v1-paint-swatch-teal-selected.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "No matching current paint preset; do not silently add or mislabel paint values."
+    },
+    {
+      "file": "garage/v1-paint-swatch-teal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "No matching current paint preset; do not silently add or mislabel paint values."
+    },
+    {
+      "file": "garage/v1-slider-0.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "garage/v1-slider-100.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "garage/v1-slider-25.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "garage/v1-slider-50.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "garage/v1-slider-75.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "identity/logo-original-game-transparent.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Preserve already approved cropped official logo; full truck graphic or large transparent margins are inappropriate to header scale. Exact identity art remains packaged."
+    },
+    {
+      "file": "identity/logo-original-text-square-2048.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Preserve already approved cropped official logo; full truck graphic or large transparent margins are inappropriate to header scale. Exact identity art remains packaged."
+    },
+    {
+      "file": "identity/v1-badge-hot.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "identity/v1-badge-locked.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "identity/v1-badge-new.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "identity/v1-badge-premium.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "identity/v1-divider-gold.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "identity/v1-divider-orange.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "identity/v1-divider-teal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "identity/v1-frame-lg.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "panels/card-character-yusuf.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/chip-paint-code.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/hint-drag-camera.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "panels/panel-account-login.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/panel-bottom-main.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/panel-car-selector.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/panel-car-stats.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/panel-customization-full.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/panel-game-room.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/v1-bar-energy.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "panels/v1-bar-health.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "panels/v1-bar-stamina.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "panels/v1-bar-top.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "panels/v1-card-car.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/v1-card-character.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/v1-card-player-health.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked specific player/vehicle/account/room/paint/index/state; actual live values cannot be replaced by fixed pixels. Blank panel art and live text used instead."
+    },
+    {
+      "file": "panels/v1-panel-lg-teal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "panels/v1-panel-md-gold.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "panels/v1-panel-md-teal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "panels/v1-panel-sm-gold.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "panels/v1-panel-sm-teal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "panels/v1-panel-xl-teal.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "panels/v1-popup-window.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Alternative size/style or duplicate visual; shipped as requested, not placed concurrently."
+    },
+    {
+      "file": "panels/v1-progress-loading-0.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "panels/v1-progress-loading-100.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "panels/v1-progress-loading-25.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "panels/v1-progress-loading-50.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "panels/v1-progress-loading-75.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    },
+    {
+      "file": "panels/v1-progress-loading-93.png",
+      "state": "packaged/not bound in this scope",
+      "screen": "menu/garage/tuning",
+      "usage": "Baked fixed progress values; actual continuous range must stay interactive and accurate. Other HUD category handled separately."
+    }
+  ]
+}

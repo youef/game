@@ -474,3 +474,94 @@ body #gameLobby#gameLobby .gl-settings button.selected{
 body #frontierLobby#frontierLobby .df-panel:not(.df-garage-panel) button:is([aria-current=page],[aria-pressed=true],.selected) svg,
 body #frontierLobby#frontierLobby .look button[aria-pressed=true]:not(.look-paint button) svg,
 body #gameMenu#gameMenu:not(.tuning-open) .menu-tab:is(.active,[aria-current=page],[aria-selected=true]) svg{color:#FFE3A3!important;stroke:currentColor}
+
+/* V3 Realistic exact transparent artwork. Preserve real DOM text, selection,
+ * focus, actions, dynamic dialog data and Hebrew/Arabic/English localization.
+ * Icons retain source alpha, normal teal / actual selection gold. No flattened
+ * reference screenshot or baked state text is rendered over live controls. */
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=characters]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-account.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=characters]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-account.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=world]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-map.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=world]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-map.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=garage]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-car.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=garage]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-car.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=tuning]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-garage.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=tuning]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-garage.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=store]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-shop.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=store]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-shop.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=quests]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-missions.png")}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=quests]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-missions.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=account]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-account.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=account]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-account.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=graphics]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-camera.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=graphics]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-camera.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=controls]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-hand.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=controls]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-hand.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=audio]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-sound.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=audio]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-sound.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=server]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-home.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=server]:is(.active,[aria-current=page],[aria-selected=true],[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-home.png")}
+body :is(#gameMenu:not(.tuning-open) .menu-tab[data-tab=characters],#gameMenu:not(.tuning-open) .menu-tab[data-tab=world],#gameMenu:not(.tuning-open) .menu-tab[data-tab=garage],#gameMenu:not(.tuning-open) .menu-tab[data-tab=tuning],#gameMenu:not(.tuning-open) .menu-tab[data-tab=store],#gameMenu:not(.tuning-open) .menu-tab[data-tab=quests],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=account],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=graphics],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=controls],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=audio],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=server])>svg{display:none!important}
+body :is(#gameMenu:not(.tuning-open) .menu-tab[data-tab=characters],#gameMenu:not(.tuning-open) .menu-tab[data-tab=world],#gameMenu:not(.tuning-open) .menu-tab[data-tab=garage],#gameMenu:not(.tuning-open) .menu-tab[data-tab=tuning],#gameMenu:not(.tuning-open) .menu-tab[data-tab=store],#gameMenu:not(.tuning-open) .menu-tab[data-tab=quests],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=account],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=graphics],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=controls],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=audio],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=server])::before{content:"";display:inline-block;flex:0 0 29px;width:29px;height:29px;background:var(--qf-v3-secondary-icon) center/contain no-repeat;pointer-events:none;vertical-align:middle}
+@media(max-height:450px) and (orientation:landscape){body :is(#gameMenu:not(.tuning-open) .menu-tab[data-tab=characters],#gameMenu:not(.tuning-open) .menu-tab[data-tab=world],#gameMenu:not(.tuning-open) .menu-tab[data-tab=garage],#gameMenu:not(.tuning-open) .menu-tab[data-tab=tuning],#gameMenu:not(.tuning-open) .menu-tab[data-tab=store],#gameMenu:not(.tuning-open) .menu-tab[data-tab=quests],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=account],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=graphics],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=controls],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=audio],#frontierLobby .df-panel:not(.df-garage-panel) nav button[data-page=server])::before{width:25px;height:25px;flex-basis:25px}}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=plane]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-plane.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=plane]:is(.active,[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-plane.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=car]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-car.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=car]:is(.active,[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-car.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=camera]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-camera.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=camera]:is(.active,[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-camera.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=audio]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-sound.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=audio]:is(.active,[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-sound.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=map]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-map.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=map]:is(.active,[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-map.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=compass]{--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/teal-icon-compass.png")}
+#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=compass]:is(.active,[aria-pressed=true]){--qf-v3-secondary-icon:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-compass.png")}
+body :is(#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=plane],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=car],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=camera],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=audio],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=map],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=compass]) .menu-card-icon svg{display:none!important}
+body :is(#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=plane],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=car],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=camera],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=audio],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=map],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=compass]) .menu-card-icon{background:var(--qf-v3-secondary-icon) center/100% 100% no-repeat!important;border-color:rgba(95,228,211,.25)!important}
+body :is(#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=plane],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=car],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=camera],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=audio],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=map],#gameMenu:not(.tuning-open) .menu-card[data-qf-icon=compass]):is(.active,[aria-pressed=true]) .menu-card-icon{border-color:rgba(255,215,130,.5)!important}
+
+/* Headers receive semantic source glyphs; keep all translated title text
+ * instead of showing a picture bearing Arabic-only labels. */
+body #frontierLobby .df-panel:not(.df-garage-panel) #dfTitle>svg{display:none!important}
+body #frontierLobby .df-panel:not(.df-garage-panel) #dfTitle::before,
+body #qafarOfflineMenu h2::before {
+ content:"";display:inline-block;width:31px;height:31px;vertical-align:middle;
+ margin-inline-end:5px;flex:none;background:center/contain no-repeat;pointer-events:none
+}
+body #frontierLobby .df-panel:not(.df-garage-panel) #dfTitle::before{background-image:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-settings.png")}
+body #qafarOfflineMenu h2::before{background-image:url("./qafar-redesign-ui-kit-v3-realistic/icons/gold-icon-download.png")}
+body #qafarOfflineMenu h2>svg{display:none!important}
+/* Reusable actual blank surfaces on comparable-width controls.
+ * Source PNG already has its own rounded frame/glow, so render as the only
+ * visual surface. The constant transparent 1px border preserves layout. */
+body #frontierLobby#frontierLobby .df-panel:not(.df-garage-panel) #dfSave,
+body #frontierLobby#frontierLobby .look-panel footer button[data-act=apply]{
+ background:transparent url("./qafar-redesign-ui-kit-v3-realistic/buttons/btn-primary-blank-md.png") center/100% 100% no-repeat!important;
+ border-color:transparent!important;box-shadow:none!important;
+}
+body #frontierLobby#frontierLobby .df-panel:not(.df-garage-panel) #dfSave:active:not(:disabled),
+body #frontierLobby#frontierLobby .look-panel footer button[data-act=apply]:active:not(:disabled){
+ filter:brightness(.83) saturate(1.08)!important;box-shadow:none!important;
+}
+body #frontierLobby#frontierLobby .df-panel:not(.df-garage-panel) #dfSave:disabled,
+body #frontierLobby#frontierLobby .look-panel footer button[data-act=apply]:disabled{
+ filter:saturate(.25)!important;opacity:.56!important;
+}
+/* Native artwork on universal settings/menu tabs only when inactive.
+ * The active state remains warm visible, no fake pressed marker. */
+body #frontierLobby#frontierLobby .df-panel:not(.df-garage-panel) nav button:not([aria-current=page]):not([aria-pressed=true]):not(:disabled),
+body #gameMenu#gameMenu:not(.tuning-open) .menu-tab:not(.active):not([aria-current=page]):not([aria-selected=true]):not(:disabled){
+ background:transparent url("./qafar-redesign-ui-kit-v3-realistic/buttons/v1-btn-bg-glass-stretch.png") center/108% 112% no-repeat!important;
+ border-color:transparent!important;box-shadow:none!important;
+}
+body #frontierLobby#frontierLobby .df-panel:not(.df-garage-panel) nav button:active:not(:disabled),
+body #gameMenu#gameMenu:not(.tuning-open) .menu-tab:active:not(:disabled){filter:brightness(.83)!important}
+/* Very wide native line, no stretched border/frame; no UI data baked into art. */
+body #gameMenu:not(.tuning-open) .menu-section-title,
+body #frontierLobby .df-panel:not(.df-garage-panel) .df-section-title,
+body #survivalUI .sv-menu h3,
+body #airportPublicPanel .ap-public-title{
+ border-bottom-color:transparent!important;background-image:url("./qafar-redesign-ui-kit-v3-realistic/identity/v1-divider-gold.png")!important;
+ background-repeat:no-repeat!important;background-position:center bottom!important;background-size:min(100%,186px) 18px!important;
+ padding-bottom:13px!important;
+}

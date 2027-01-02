@@ -1,0 +1,44 @@
+screen,selector_state,original_asset,status,reason
+HUD,#vitals and #qafarHudStats,buttons/btn-glass-blank.png,used,Blank frame behind real identity and stats
+HUD,#vitals b,icons/gold-icon-health.png,used,Actual heart icon replaces original character only
+HUD,#compass,icons/gold-icon-compass.png,used,Decorative icon beside live heading
+HUD,#top .menu-toggle normal expanded,icons/gold-icon-menu.png,used,Normal and actual expanded state teal rim
+HUD,#joy,hud/v1-joystick-base.png,used,No static knob
+HUD,#knob,hud/joystick-knob.png,used,Existing real joystick movement transform
+HUD,#act button data-qf-action jump,hud/btn-jump.png,used,Exact transparent normal art; on active disabled state filters; real live label and hit target
+HUD,#act button data-qf-action run,hud/btn-run.png,used,Exact transparent normal art; on active disabled state filters; real live label and hit target
+HUD,#act button data-qf-action car normal,icons/gold-icon-car.png,used,Semantic car icon only
+HUD,#act button data-qf-action car on,icons/teal-icon-car.png,used,Actual active state
+HUD,#qafarSecondaryActions buttons,buttons/btn-glass-blank-md.png,used,Exact blank; original control glyph/label; active and disabled states
+HUD,#contextActions hand-click,icons/gold-icon-hand.png,used,Only matching context; no duplicated SVG
+HUD,#contextActions hand-grab,icons/teal-icon-hand.png,used,Only matching context; no duplicated SVG
+HUD,#qafarHudStats energy,icons/gold-icon-energy.png,used,Real temporary run boost
+HUD,#qafarHudStats food,icons/gold-icon-hunger.png,used,Real hunger state
+HUD,#qafarHudStats water,icons/teal-icon-thirst.png,used,Real thirst state
+HUD,#qafarHudStats coins,icons/gold-icon-coins.png,used,Real wallet state
+HUD,#qafarMinimapRim,hud/v1-minimap-frame.png,used,Only annular outer ring; masked preprinted arrow and N; live canvas
+HUD,#hud speed car,icons/gold-icon-speed.png,used-if-hook,Real numeric speed; no emoji or baked 120
+HUD,#hud speed boat or ship,icons/teal-icon-boat.png,used-if-hook,Real numeric speed; matching vehicle type
+HUD,player card,hud/card-player-health.png,not-used,Baked identity portrait name health value
+HUD,heading,hud/compass-bar.png,not-used,Baked heading and static ticks
+HUD,heading,hud/v1-compass-bar.png,not-used,Baked heading
+HUD,minimap,hud/minimap-circle.png,not-used,Baked road map direction and position
+HUD,joystick,hud/joystick-full.png,not-used,Static knob conflicts with actual movement
+HUD,joystick,hud/v1-joystick-full.png,not-used,Static knob conflicts with actual movement
+HUD,joystick,hud/v1-joystick-knob.png,not-used,Alternate duplicate knob; V3 matching knob selected
+HUD,menu,hud/btn-menu-hamburger.png,not-used,Has baked backdrop and off-center edge; isolated exact PNG selected
+HUD,menu,hud/v1-btn-action-menu.png,not-used,Duplicate alternate circular menu; corrected menu remains square
+HUD,jump,hud/v1-btn-action-jump.png,not-used,Duplicate old variant; newer exact matching action selected
+HUD,run,hud/v1-btn-action-run.png,not-used,Duplicate old variant; newer exact matching action selected
+HUD,context,hud/v1-btn-action-interact.png,not-used,Generic hand circle cannot express all different genuine context controls
+HUD,health,hud/v1-stat-health.png,not-used,Baked health amount bar
+HUD,energy,hud/v1-stat-energy.png,not-used,Baked energy amount bar
+HUD,hunger,hud/v1-stat-hunger.png,not-used,Baked hunger amount bar
+HUD,thirst,hud/v1-stat-thirst.png,not-used,Baked thirst amount bar
+HUD,wallet,hud/v1-coins-counter.png,not-used,Baked fixed wallet value
+HUD,speed,hud/v1-speedometer.png,not-used,Baked fixed speed
+HUD,notifications,hud/v1-badge-notification-1.png,not-used,Fixed number no corresponding exact live count HUD state
+HUD,notifications,hud/v1-badge-notification-3.png,not-used,Fixed number no corresponding exact live count HUD state
+HUD,notifications,hud/v1-badge-notification-9.png,not-used,Fixed number no corresponding exact live count HUD state
+HUD,unique context glyphs,existing live game SVG,retained,No exact matching fist stance gesture and other unique context glyphs; avoids false duplicate hand meaning
+World,actual scene lighting and materials,no UI asset,unchanged,V3 is UI art not 3D environment material; previous real facade texture and shared clock preserved
