@@ -329,7 +329,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  function notify(text){
   if(writing){pendingNotice=text;return}
   if(!panel){worldNotice(text);return}
-  feedback=text;
+  feedback=text;window.FrontierVoices?.notify(text);
   const status=list.querySelector('.sv-feedback');if(status)status.textContent=text;
  }
  list.setAttribute('role','dialog');list.setAttribute('aria-modal','true');

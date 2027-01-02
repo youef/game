@@ -1,13 +1,14 @@
 // Local weather, surface contacts and camera. No extra world render passes.
-window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,audioSurfaceAt,indoor,blocked,rainM,hero,sharedWeather,audioBlocked=()=>false}){
+window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,audioSurfaceAt,indoor,blocked,rainM,hero,sharedWeather,audioBlocked=()=>false,voiceBlocked=audioBlocked}){
  const mobile=!!window.frontierMobile,rand=Math.random;
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
  let first=false,audio,noise,master,effectsBus,ducked=false,muted=!!window.frontierPrefs?.muted,level=.58*(window.frontierPrefs?.volume??80)/80;
  const audioActive=()=>!!window.frontierPlaying&&!S.paused&&!document.hidden&&!muted&&level>0&&!audioBlocked();
+ const voiceActive=()=>!!window.frontierPlaying&&!S.paused&&!document.hidden&&!muted&&level>0&&!voiceBlocked();
  const legacyShots=new Set(),legacyEvents={};
  const primed=window.FrontierGameplayAudio?.takeContext();
  const gameAudio=window.FrontierGameplayAudio?.create({audio:()=>audio,master:()=>effectsBus||master,noise:()=>noise,audible:audioActive,random:rand});
- const sharedSound={event:(name,data)=>gameAudio?.event(name,data),inspect:()=>({context:audio?.state||'locked',enabled:audioActive(),level,muted,ducked,legacyEvents:{...legacyEvents},...gameAudio?.inspect()}),isAudible:()=>audioActive()&&audio?.state==='running',volume:()=>Math.min(1,level/.725),voiceContext:()=>audio&&master?{audio,master}:null,unlock:()=>unlock()};
+ const sharedSound={event:(name,data)=>gameAudio?.event(name,data),inspect:()=>({context:audio?.state||'locked',enabled:audioActive(),level,muted,ducked,legacyEvents:{...legacyEvents},...gameAudio?.inspect()}),isAudible:()=>audioActive()&&audio?.state==='running',isNotificationAudible:()=>voiceActive()&&audio?.state==='running',volume:()=>Math.min(1,level/.725),voiceContext:()=>audio&&master?{audio,master}:null,unlock:()=>unlock()};
  window.FrontierGameSound=sharedSound;
  function unlock(){
   const Audio=window.AudioContext||window.webkitAudioContext;
@@ -371,12 +372,13 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  }
  function syncAudio(force=false){
   if(!master)return;
-  const enabled=audioActive();
-  if(!force&&master.enabled===enabled)return;
-  master.enabled=enabled;
+  const enabled=audioActive(),voiceEnabled=voiceActive(),wasEnabled=master.enabled;
+  if(!force&&wasEnabled===enabled&&master.voiceEnabled===voiceEnabled)return;
+  master.enabled=enabled;master.voiceEnabled=voiceEnabled;
   master.gain.cancelScheduledValues(audio.currentTime);
-  master.gain.setTargetAtTime(enabled?level:0,audio.currentTime,.025);
-  if(!enabled){window.dispatchEvent(new Event('frontier-audio-silenced'));gameAudio?.stopAll();for(const src of legacyShots)try{src.stop(audio.currentTime+.008)}catch{}legacyShots.clear();silenceBeds()}
+  master.gain.setTargetAtTime(enabled||voiceEnabled?level:0,audio.currentTime,.025);
+  if(!voiceEnabled||wasEnabled&&!enabled)window.dispatchEvent(new Event('frontier-audio-silenced'));
+  if(!enabled){gameAudio?.stopAll();for(const src of legacyShots)try{src.stop(audio.currentTime+.008)}catch{}legacyShots.clear();silenceBeds()}
  }
  function updateDuck(){if(!effectsBus||!audio)return;const speaking=!!window.FrontierVoices?.inspect?.().active||!!window.speechSynthesis?.speaking;if(speaking===ducked)return;ducked=speaking;effectsBus.gain.setTargetAtTime(speaking?.47:1,audio.currentTime,speaking?.035:.18)}
  window.addEventListener('frontier-voice-play',updateDuck);

@@ -271,7 +271,7 @@
    if(b.title!==tooltip){b.title=tooltip;b.setAttribute('aria-label',description)}
   }
   function text(b,s){if(b.textContent!==s)b.textContent=s}
-  function notify(ar,en){c.msg(label(ar,en))}
+  function notify(ar,en,voiceOpts){c.msg(label(ar,en),voiceOpts)}
   function position(x,z){const y=c.ground(x,z);return {x,y,z}}
   function open(p,r,kind){return finite(p)&&c.open(p.x,p.y,p.z,r,kind)}
   function direction(){
@@ -351,7 +351,7 @@
     const reply=now>=replyAt&&!b.npc.userData.sit&&!!b.npc.userData.motion;
     if(reply)replyAt=now+3200;
     npcAnimations.set(b.npc,{kind:'react',start:now,duration:1200,reply});
-    if(reply)notify('هههه! خذ هذي عاد 😄','Haha, catch this! 😄');else notify('هههه! 😄','Haha! 😄');
+    const voiceOpts={profile:b.npc.userData.woman?'female':'male'};if(reply)notify('هههه! خذ هذي عاد 😄','Haha, catch this! 😄',voiceOpts);else notify('هههه! 😄','Haha! 😄',voiceOpts);
    }
    if(!b.local&&b.victim===c.id()&&c.ready()){
     const me=c.snapshot();if(dist(b.to,{x:me.x,y:me.y+1.13,z:me.z})<1.9){

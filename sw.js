@@ -1,6 +1,6 @@
 'use strict';
 /* Explicit, integrity-checked single-player asset packs; online requests stay online. */
-const BUILD_HINT='59f165409e426d2319001';
+const BUILD_HINT='fbd47c432addbe78d3f7';
 const SCOPE=new URL(self.registration.scope),PREFIX='qafar-offline-pack-',META='qafar-offline-meta-v1';
 const at=p=>new URL(p,SCOPE).href,metaKey=at('.offline-ready'),markerKey=at('.offline-pack-complete');
 const versionOK=v=>typeof v==='string'&&/^[a-f0-9]{20}$/.test(v);
@@ -36,7 +36,7 @@ async function getPack(v,verify=false){
 }
 const historical=new Set(['assets/toyota_corolla.glb','assets/characters/Luffy_Rigged.glb','assets/portraits/luffy.png','assets/offline-manifest.json']);
 const sourceArchive=p=>/^assets\/(?:mughamarat-albar-ui-kit|qafar-loading-pack|qafar-logo|qafar-sfx-real|qafar-sfx|qafar-ui-kit)\/.*\.zip(?:\.part\d+)?$/i.test(p);
-const runtimePath=p=>['index.html','world.html','sw.js','manifest.webmanifest'].includes(p)||((p.startsWith('assets/')||p.startsWith('vendor/'))&&!historical.has(p)&&!sourceArchive(p)&&(!/^assets\/qafar-sfx(?:-real)?\//i.test(p)||/^assets\/qafar-sfx(?:-real)?\/(?:patrol|footsteps|jump|breathing|drift)\/[^/]+\.wav$/i.test(p))&&!p.startsWith('assets/offline-manifests/')&&!p.startsWith('assets/qafar-truck/')&&(!p.startsWith('assets/qafar-voices/')||p.startsWith('assets/qafar-voices/recordings/')||['assets/qafar-voices/voice-manifest.json','assets/qafar-voices/02-recording-list.csv','assets/qafar-voices/03-dynamic-segments.csv'].includes(p)));
+const runtimePath=p=>['index.html','world.html','sw.js','manifest.webmanifest'].includes(p)||((p.startsWith('assets/')||p.startsWith('vendor/'))&&!historical.has(p)&&!sourceArchive(p)&&(!/^assets\/qafar-sfx(?:-real)?\//i.test(p)||/^assets\/qafar-sfx(?:-real)?\/(?:patrol|footsteps|jump|breathing|drift)\/[^/]+\.wav$/i.test(p))&&(!p.startsWith('assets/qafar-voice-gaps/')||p.startsWith('assets/qafar-voice-gaps/recordings/')&&p.endsWith('.wav')||p==='assets/qafar-voice-gaps/voice-gaps-manifest.json')&&!p.startsWith('assets/offline-manifests/')&&!p.startsWith('assets/qafar-truck/')&&(!p.startsWith('assets/qafar-voices/')||p.startsWith('assets/qafar-voices/recordings/')||['assets/qafar-voices/voice-manifest.json','assets/qafar-voices/02-recording-list.csv','assets/qafar-voices/03-dynamic-segments.csv'].includes(p)));
 async function gitTreeManifest(){
  // Public repository metadata is a last-resort online-only update check, never
  // part of local play or authentication. No secret, token or user state is sent.

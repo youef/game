@@ -14,6 +14,7 @@ for name in ('index.html','world.html','sw.js','manifest.webmanifest','assets','
 records=[]
 for path in sorted(files,key=lambda x:x.relative_to(root).as_posix()):
  name=path.relative_to(root).as_posix()
+ if name.startswith('assets/qafar-voice-gaps/') and not (name.startswith('assets/qafar-voice-gaps/recordings/') and name.endswith('.wav') or name=='assets/qafar-voice-gaps/voice-gaps-manifest.json'):continue
  if (re.match(r'^assets/qafar-sfx(?:-real)?/',name,re.I) and not re.fullmatch(r'assets/qafar-sfx(?:-real)?/(?:patrol|footsteps|jump|breathing|drift)/[^/]+\.wav',name,re.I)):continue
  if re.search(r'^assets/(?:mughamarat-albar-ui-kit|qafar-loading-pack|qafar-logo|qafar-sfx-real|qafar-sfx|qafar-ui-kit)/.*\.zip(?:\.part\d+)?$',name,re.I) or name in excluded or name.startswith(('assets/offline-manifests/','assets/qafar-truck/')) or (name.startswith('assets/qafar-voices/') and not name.startswith('assets/qafar-voices/recordings/') and name not in {'assets/qafar-voices/voice-manifest.json','assets/qafar-voices/02-recording-list.csv','assets/qafar-voices/03-dynamic-segments.csv'}):continue
  data=path.read_bytes();git=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()

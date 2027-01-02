@@ -265,7 +265,7 @@ window.createPatrol=function({T,scene,player,S,base,combat,ground,cam,clearInput
  function arrestCity(release){
   if(custody||S.dead)return false;
   exitCar();clearInput();window.arsenal?.holster();alarm=0;fired=false;
-  custody=25;cityCustody={release};caption.hidden=false;document.body.classList.add('inCustody','cityCustodyActive');
+  custody=25;cityCustody={release};window.FrontierVoices?.playGap('general_system.gap_custody_countdown',{seconds_left:25});caption.hidden=false;document.body.classList.add('inCustody','cityCustodyActive');
   caption.firstElementChild.nextElementSibling.textContent='دوريات قفار　 /　 توقيف 07';
   signal.material.color.setHex(0xe74825);bars.position.x=0;
   Object.assign(S,{x,y,z,vy:0,grounded:true});player.position.set(x,y,z);
