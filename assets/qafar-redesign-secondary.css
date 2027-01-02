@@ -1,0 +1,320 @@
+/* QAFAR visual redesign: secondary UI only. This stylesheet is shared by
+ * index.html and world.html and intentionally never changes display, position,
+ * pointer-events, game state, audio, map drawing, native inputs or primary HUD.
+ * Every selector is scoped to the actual menu/dialog classes in the game. */
+
+/* Screens: download/first launch, game menu/pause, lobby settings/account,
+ * wardrobe, room management, land planning, survival workshop, airport
+ * terminal/service/role/comfort/rating, market and fishing logs. */
+body :is(#qafarOfflineMenu,#gameMenu:not(.tuning-open),#dfLand,#land-plans-panel,.world-room-panel,.airport-dialog,#airportHubPanel>div,#airportPublicPanel .ap-public-card,#survivalUI .sv-menu,#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel){
+ background:var(--qf-glass-deep)!important;
+ border:1px solid var(--qf-line)!important;
+ border-top-color:var(--qf-gold)!important;
+ border-bottom-color:rgba(95,228,211,.48)!important;
+ border-radius:var(--qf-radius)!important;
+ color:var(--qf-ink)!important;
+ box-shadow:var(--qf-glow)!important;
+ font-family:var(--qf-font)!important;
+ scrollbar-color:var(--qf-gold-deep) rgba(11,20,22,.55);
+ /* Subtle static glass; avoid animating backdrop blur in a moving scene. */
+ -webkit-backdrop-filter:blur(5px) saturate(112%)!important;
+ backdrop-filter:blur(5px) saturate(112%)!important;
+}
+#qafarOfflineMenu::backdrop,#dfLand::backdrop{
+ background:linear-gradient(145deg,rgba(13,19,22,.80),rgba(7,19,25,.86));
+ -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+}
+#airportPublicPanel,#airportHubPanel,#flightRolePicker,#airportShop,#flightComfort,#flightRating,#flightOnboardMenu{
+ background:rgba(7,15,19,.68)!important;
+ -webkit-backdrop-filter:blur(3px)!important;backdrop-filter:blur(3px)!important;
+}
+body #survivalUI.sv-open{background:rgba(7,16,20,.70)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#frontierLobby .df-overlay:not(:has(.df-garage-panel)){background:rgba(6,15,19,.69);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+
+/* The actual header, tab-list and section title text stays live. Gold highlights
+ * and teal lower reflections are CSS layers, not flattened reference imagery. */
+body :is(#qafarOfflineMenu header,#gameMenu:not(.tuning-open) .menu-head,#dfLand header,#survivalUI .sv-menu header,#frontierLobby .df-panel:not(.df-garage-panel) header,#frontierLobby .look-panel header,.airport-dialog header,#airportPublicPanel .ap-public-head){
+ background:linear-gradient(114deg,rgba(86,68,39,.29),rgba(15,26,29,.88) 46%,rgba(18,53,55,.38))!important;
+ border-bottom:1px solid rgba(255,231,184,.30)!important;
+ box-shadow:inset 0 1px 0 rgba(255,231,184,.20),0 2px 0 rgba(95,228,211,.07)!important;
+ color:var(--qf-ink)!important;
+}
+body :is(#qafarOfflineMenu h2,#dfLand h2,#dfLand h3,#frontierLobby .df-panel:not(.df-garage-panel) h2,#frontierLobby .df-section-title,#frontierLobby .look-panel h2,#frontierLobby .look-panel h3,#gameMenu:not(.tuning-open) .menu-title,#gameMenu:not(.tuning-open) .menu-section-title,#gameMenu:not(.tuning-open) h2,#gameMenu:not(.tuning-open) h3,#gameMenu:not(.tuning-open) .kit-heading,#survivalUI .sv-menu h2,#survivalUI .sv-menu h3,.airport-dialog h2,#airportPublicPanel h2,#airportPublicPanel .ap-public-title,#airportHubPanel h2){
+ color:var(--qf-gold)!important;
+ font-family:var(--qf-font)!important;
+ font-weight:850;
+ text-shadow:0 1px 4px rgba(0,0,0,.32);
+}
+body :is(#gameMenu:not(.tuning-open) .menu-tabs,#frontierLobby .df-panel:not(.df-garage-panel) nav,#frontierLobby .look-panel nav,#survivalUI .sv-menu nav,#survivalUI .sv-stock,#survivalUI .sv-menu footer,#frontierLobby .df-panel:not(.df-garage-panel) footer,#frontierLobby .look-panel footer){
+ background:linear-gradient(125deg,rgba(19,31,33,.75),rgba(7,17,24,.88))!important;
+ border-color:rgba(95,228,211,.22)!important;
+}
+body :is(#gameMenu:not(.tuning-open) .menu-body,#frontierLobby .df-panel:not(.df-garage-panel) .df-panel-body,#frontierLobby .look-content,#qafarOfflineMenu .off-body,#survivalUI .sv-body,.airport-dialog,#airportPublicPanel .ap-public-card,#airportHubPanel>div,#dfLand,#land-plans-panel){
+ overscroll-behavior:contain;
+ scrollbar-width:thin;
+ scrollbar-color:var(--qf-gold-deep) rgba(11,20,22,.48);
+}
+body :is(#gameMenu:not(.tuning-open) .menu-caption,#gameMenu:not(.tuning-open) .menu-card-sub,#gameMenu:not(.tuning-open) .menu-hint,#frontierLobby .df-panel:not(.df-garage-panel) small,#frontierLobby .look-panel small,#qafarOfflineMenu small,#qafarOfflineMenu .off-count,#qafarOfflineMenu .off-size,#qafarOfflineMenu .off-explain,#dfLand small,#airportPublicPanel .ap-public-muted,#airportPublicPanel .ap-public-head p,#airportHubPanel p,.airport-dialog header p,.airport-dialog small,.flight-comfort-option small){
+ color:var(--qf-muted)!important;
+}
+
+/* Secondary controls and cards. Selector exceptions protect paint color circles,
+ * weapon previews, photo images, interactive canvases and primary garage HUD. */
+body :is(#qafarOfflineMenu button,#dfLand button,.world-room-panel button,#gameLobby .gl-settings button,#land-plans-panel button:not([style*="background:"]),#frontierLobby .df-panel:not(.df-garage-panel) button,#frontierLobby .look-panel button:not(.look-paint button),#gameMenu:not(.tuning-open) :is(.menu-tab,.menu-card,.menu-location,.menu-setting-options button,.menu-close,.df-head-action,.garage-card,.journal-card,.journal-next,.journal-back,.passport-row,.passport-back,.photo-back,.photo-icon,.photo-actions button,.marine-menu-buttons button,.wx button),#survivalUI .sv-menu button:not(.finish-swatches button),.airport-dialog button,#airportPublicPanel button,#airportHubPanel button){
+ background:var(--qf-card)!important;
+ border-color:var(--qf-line-muted)!important;
+ border-radius:var(--qf-radius-small)!important;
+ box-shadow:var(--qf-card-glow)!important;
+ color:var(--qf-ink)!important;
+ font-family:var(--qf-font)!important;
+}
+body :is(#qafarOfflineMenu .off-close,#dfLand .land-x,#frontierLobby .df-panel:not(.df-garage-panel) #dfClose,#gameMenu:not(.tuning-open) .menu-close,.airport-dialog header button){
+ border-radius:50%!important;border-color:rgba(255,231,184,.50)!important;
+}
+body :is(#gameMenu:not(.tuning-open) .menu-card-icon,#gameMenu:not(.tuning-open) .menu-location-icon,#gameMenu:not(.tuning-open) .journal-icon,#gameMenu:not(.tuning-open) .passport-stamp,.airport-product .product-icon){
+ color:var(--qf-cyan)!important;background:rgba(24,54,55,.55)!important;
+ border:1px solid rgba(95,228,211,.30)!important;border-radius:var(--qf-radius-small)!important;
+}
+body :is(#gameMenu:not(.tuning-open) .menu-card-label,#gameMenu:not(.tuning-open) .menu-location-name,#gameMenu:not(.tuning-open) .garage-name,#gameMenu:not(.tuning-open) .passport-text strong,#gameMenu:not(.tuning-open) .journal-detail strong,#survivalUI .sv-brand,#airportPublicPanel .ap-public-product b){
+ color:var(--qf-ink)!important;
+}
+body :is(#gameMenu:not(.tuning-open) .menu-tab.active,#gameMenu:not(.tuning-open) .menu-tab[aria-current=page],#gameMenu:not(.tuning-open) .menu-tab[aria-selected=true],#gameMenu:not(.tuning-open) .menu-card[aria-pressed=true],#gameMenu:not(.tuning-open) .menu-card.active,#gameMenu:not(.tuning-open) .menu-setting-options button.active,#gameMenu:not(.tuning-open) .wx button[aria-pressed=true],#gameMenu:not(.tuning-open) .passport-row.tracked,#frontierLobby .df-panel:not(.df-garage-panel) button[aria-current=page],#frontierLobby .df-panel:not(.df-garage-panel) button[aria-pressed=true],#frontierLobby .look-panel button[aria-pressed=true]:not(.look-paint button),#survivalUI .sv-menu button[aria-pressed=true]:not(.finish-swatches button),.airport-dialog button.selected,.airport-dialog button[aria-pressed=true],#airportPublicPanel button.selected,#gameLobby .gl-settings button.selected){
+ background:var(--qf-selected)!important;border-color:var(--qf-gold-deep)!important;
+ color:var(--qf-gold)!important;box-shadow:var(--qf-selected-glow)!important;
+}
+/* Real submission/save/confirm and other known positive actions only. */
+body :is(#frontierLobby .df-panel:not(.df-garage-panel) #dfSave,#frontierLobby .look-panel [data-act=apply],#dfLand .land-action,#qafarOfflineMenu .off-main,#survivalUI .sv-primary>button:not([data-a^=sell-]):not([data-a^=improve-]),#airportPublicPanel .primary,#gameMenu:not(.tuning-open) .photo-icon.confirm,#gameMenu:not(.tuning-open) .marine-menu-start:not(:disabled),#gameMenu:not(.tuning-open) .photo-actions .photo-take){
+ background:var(--qf-action)!important;border-color:var(--qf-gold)!important;
+ color:#21160c!important;box-shadow:var(--qf-action-glow)!important;
+ font-weight:850;text-shadow:none!important;
+}
+body :is(#qafarOfflineMenu,#dfLand,#gameMenu:not(.tuning-open),#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel,.world-room-panel,#gameLobby .gl-settings,#survivalUI .sv-menu,.airport-dialog,#airportPublicPanel,#airportHubPanel,#land-plans-panel) :is(button,input,select,textarea):focus-visible{
+ outline:2px solid var(--qf-cyan)!important;outline-offset:2px!important;
+}
+body :is(#qafarOfflineMenu,#dfLand,#gameMenu:not(.tuning-open),#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel,.world-room-panel,#gameLobby .gl-settings,#survivalUI .sv-menu,.airport-dialog,#airportPublicPanel,#airportHubPanel,#land-plans-panel) button:disabled{
+ opacity:.6!important;filter:saturate(.68);box-shadow:none!important;
+}
+body :is(#qafarOfflineMenu,#dfLand,#gameMenu:not(.tuning-open),#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel,.world-room-panel,#gameLobby .gl-settings,#survivalUI .sv-menu,.airport-dialog,#airportPublicPanel,#airportHubPanel,#land-plans-panel) :is(input:not([type=color]):not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea){
+ background:rgba(5,18,24,.82)!important;color:var(--qf-ink)!important;
+ border:1px solid rgba(255,231,184,.36)!important;border-radius:var(--qf-radius-small)!important;
+ box-shadow:inset 0 1px 4px #0004!important;font-family:var(--qf-font)!important;
+}
+body :is(#qafarOfflineMenu,#dfLand,#gameMenu:not(.tuning-open),#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel,.world-room-panel,#gameLobby .gl-settings,#survivalUI .sv-menu,.airport-dialog,#airportPublicPanel,#airportHubPanel,#land-plans-panel) input::placeholder{color:#94aaa8}
+body :is(#qafarOfflineMenu,#gameMenu:not(.tuning-open),#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel,#survivalUI .sv-menu,.airport-dialog) input[type=range]{accent-color:var(--qf-cyan)}
+body :is(#gameMenu:not(.tuning-open) progress,#qafarOfflineMenu progress,#load progress,#qafarIntroProgress,#marineDiscoveryHud progress){accent-color:var(--qf-cyan);border:none;border-radius:8px;background:#1b3034}
+body :is(#gameMenu:not(.tuning-open) progress,#qafarOfflineMenu progress,#load progress,#qafarIntroProgress,#marineDiscoveryHud progress)::-webkit-progress-bar{background:#1b3034;border-radius:8px}
+body :is(#gameMenu:not(.tuning-open) progress,#qafarOfflineMenu progress,#load progress,#qafarIntroProgress,#marineDiscoveryHud progress)::-webkit-progress-value{background:linear-gradient(90deg,#1d7772,var(--qf-cyan));border-radius:8px}
+body :is(#gameMenu:not(.tuning-open) progress,#qafarOfflineMenu progress,#load progress,#qafarIntroProgress,#marineDiscoveryHud progress)::-moz-progress-bar{background:linear-gradient(90deg,#1d7772,var(--qf-cyan));border-radius:8px}
+
+/* Download modal / progress status and cinematic loading. Existing logo, intro
+ * video and actual progress values are untouched. */
+#qafarOfflineMenu .off-status{color:var(--qf-gold)!important;letter-spacing:.01em}
+#qafarOfflineMenu :is(.off-note,.off-warning){color:var(--qf-gold)!important}
+#qafarOfflineMenu .off-reuse{color:var(--qf-cyan)!important}
+#qafarOfflineMenu .off-actions{gap:9px}
+#qafarOfflineMenu progress{height:10px;box-shadow:0 0 5px #5fe4d32b}
+body #load{
+ background:radial-gradient(ellipse at 50% 72%,#59402033,transparent 56%),linear-gradient(155deg,#0b161e,#070d11 67%,#12282a)!important;
+ color:var(--qf-ink)!important;
+}
+#load .df-loading{
+ background:linear-gradient(143deg,rgba(34,45,42,.82),rgba(9,21,27,.89))!important;
+ border:1px solid var(--qf-line);border-bottom-color:rgba(95,228,211,.46);
+ border-radius:var(--qf-radius);box-shadow:var(--qf-glow);
+ padding:clamp(14px,3vw,32px);box-sizing:border-box;max-width:min(88vw,660px);
+}
+#load .df-loading h1,#load .df-loading-eyebrow,#load .df-progress b{color:var(--qf-gold)!important}
+#load .df-load-tip{color:var(--qf-muted)!important}
+#load .df-loading progress{height:9px;transform:none;border-radius:7px}
+#qafarIntro #qafarSplash{background:radial-gradient(ellipse at 50% 60%,#6d492933,transparent 50%),linear-gradient(150deg,#101c22,#04080b 63%,#103334)!important}
+#qafarIntro #qafarSkip{background:var(--qf-glass)!important;color:var(--qf-gold)!important;border:1px solid var(--qf-line)!important;border-radius:var(--qf-radius-small)!important;box-shadow:var(--qf-card-glow)!important;font-family:var(--qf-font)!important}
+#qafarIntro .qafar-strap{color:var(--qf-gold)!important}
+#qafarIntro .qafar-strap b{background:var(--qf-cyan)!important}
+#qafarIntro .qafar-film-caption{color:var(--qf-gold)!important}
+
+/* Big world/land map, destinations, pause, shops, quest cards and passport.
+ * The map canvas / SVG actual labels and marker colors stay intact. */
+#gameMenu:not(.tuning-open) :is(.menu-section-title,.kit-heading){border-bottom:1px solid rgba(255,231,184,.24);padding-block:4px 7px}
+#gameMenu:not(.tuning-open) .menu-body[data-section=world] svg[role=img]{border:1px solid var(--qf-line);box-shadow:var(--qf-card-glow);border-radius:var(--qf-radius-small)}
+body #gameMenu:not(.tuning-open) :is(.journal-stat,.passport-row,.journal-card,.marine-species-row,.photo-card,.bagGear,.bagContents span,.garage-foot,.wx-slot,.wx-global){
+ border-color:rgba(255,231,184,.27)!important;
+ border-radius:var(--qf-radius-small)!important;
+ background:var(--qf-card)!important;color:var(--qf-ink)!important;
+}
+body #gameMenu:not(.tuning-open) :is(.passport-score,.journal-total,.journal-count,.photo-count,.garage-kicker,.garage-credit a,.garage-new,.wx-schedule-head,.wx-slot[data-current=true] b){color:var(--qf-gold)!important}
+body #gameMenu:not(.tuning-open) :is(.passport-stamp,.journal-card.earned .journal-icon,.garage-card[data-ready=true] .garage-status,.wx-sync[data-synced=true]){color:var(--qf-cyan)!important}
+#gameMenu:not(.tuning-open) .garage-new{background:#594328!important;border-color:var(--qf-gold-deep)!important}
+#gameMenu:not(.tuning-open) .garage-action{color:#1b160c!important;background:var(--qf-action)!important;border-radius:9px}
+#gameMenu:not(.tuning-open) .garage-card:disabled .garage-action{color:var(--qf-muted)!important;background:#22363b!important}
+#gameMenu.weather-open:not(.tuning-open),#gameMenu:not(.tuning-open) .wx{--golden:var(--qf-gold);background:var(--qf-nav)!important}
+#gameMenu:not(.tuning-open) .wx-slot[data-current=true]{border-color:var(--qf-gold-deep)!important;box-shadow:var(--qf-selected-glow)}
+#gameMenu:not(.tuning-open) .wx-progress i{background:linear-gradient(90deg,#288580,var(--qf-cyan))!important}
+#gameMenu:not(.tuning-open) .passport-row.visited .passport-stamp{border-color:var(--qf-cyan)!important;color:var(--qf-cyan)!important}
+#gameMenu:not(.tuning-open) .weaponTile{
+ background:radial-gradient(ellipse at 50% 50%,#3c4945,#14282c 75%)!important;
+ border-radius:var(--qf-radius-small)!important;border-color:var(--qf-line-muted)!important;
+}
+#gameMenu:not(.tuning-open) .weaponTile[aria-pressed=true]{border-color:var(--qf-gold)!important;box-shadow:var(--qf-selected-glow)!important}
+#gameMenu:not(.tuning-open) .weaponTile:disabled{background:#16272b!important;color:var(--qf-muted)}
+#gameMenu:not(.tuning-open) .bagContents span{color:var(--qf-ink)}
+#dfLand output{color:var(--qf-gold)!important}
+#dfLand .land-sites button:disabled{color:var(--qf-cyan)!important;border-color:var(--qf-cyan)!important;opacity:1!important}
+#dfLand .land-people button{color:var(--qf-danger)!important}
+#land-plans-panel button[style*="background:"]{border:1px solid var(--qf-line-muted);color:var(--qf-ink);border-radius:7px}
+
+/* Building workshop, furniture catalog and Dar/Sahl survival screens. The live
+ * cost, inventory and model canvases remain the existing data and controls. */
+#survivalUI .sv-menu{--amber:var(--qf-gold);--ice:var(--qf-cyan)}
+#survivalUI .sv-menu :is(.sv-stock,.sv-body article,.sv-guide,.finish-view,.finish-controls){
+ background:var(--qf-card)!important;border-color:var(--qf-line-muted)!important;border-radius:var(--qf-radius-small)!important;
+}
+#survivalUI .sv-menu .sv-stage{
+ background-color:#17272b!important;border-color:var(--qf-line-muted)!important;
+ background-image:linear-gradient(0deg,#d6a45915 1px,transparent 1px),linear-gradient(90deg,#5fe4d315 1px,transparent 1px)!important;
+}
+#survivalUI .sv-menu :is(.sv-price,.sv-tip,.sv-feedback){color:var(--qf-gold)!important}
+#survivalUI .sv-menu footer [data-a=remove]{color:var(--qf-danger)!important}
+#survivalUI .finish-swatches button[aria-pressed=true],#frontierLobby .look-paint button[aria-pressed=true]{outline:2px solid var(--qf-gold)!important;outline-offset:2px;box-shadow:0 0 10px #ffd17570}
+#survivalUI .sv-menu header .helping{color:var(--qf-cyan)!important;border-color:var(--qf-cyan)!important}
+body #survivalUI .sv-placing{
+ background:var(--qf-glass)!important;border-color:var(--qf-line)!important;box-shadow:var(--qf-glow)!important;
+}
+body #survivalUI .sv-placing button[data-a=place]:enabled{background:var(--qf-action)!important;color:#201307!important;border-color:var(--qf-gold)!important;box-shadow:var(--qf-action-glow)!important}
+body #survivalUI .sv-build-hint{border:1px solid rgba(255,231,184,.45);background:var(--qf-nav);color:var(--qf-gold)}
+/* Apparel catalog swatches, sliders and preview canvas use original values. */
+#frontierLobby .look-view,#frontierLobby .look-field,#frontierLobby .look-slider,#frontierLobby .look-entry{
+ background-color:rgba(16,33,36,.75)!important;border-color:var(--qf-line-muted)!important;
+}
+#frontierLobby .look-panel .look-note{color:var(--qf-gold)!important}
+
+/* Airport gate, crew, café/shop, ticket/role, seating, cabin controls and
+ * marine helm, including the newer Sahl ship. Never tint actual canvas. */
+#airportPublicPanel .ap-public-status,.airport-dialog :is(.airport-role,.airport-route,.airport-product,.flight-comfort-option){
+ background:var(--qf-card)!important;border-color:var(--qf-line-muted)!important;border-radius:var(--qf-radius-small)!important;color:var(--qf-ink)!important;
+}
+body :is(#airportPublicPanel .ap-public-receipt,#airportReceipt,#flightComfortReceipt,#flightRatingReceipt){background:rgba(22,66,55,.64)!important;color:var(--qf-positive)!important;border-radius:10px}
+#airportBalance,#flightMealBalance{color:var(--qf-gold)!important}
+body :is(#airportBoard,#airportCafe,#airportRescue,#airportHubInteract,#airportHubGuide,.ap-public-launch,#airportMissionHint,#flightJourney,#flightSpeech,#flightFilmCaption,#travelPhotoNotice,#marineDiscoveryHud,#lootScanner){
+ background:var(--qf-glass)!important;border-color:var(--qf-line)!important;color:var(--qf-ink)!important;box-shadow:var(--qf-card-glow)!important;
+ font-family:var(--qf-font)!important;
+}
+body :is(#flightHUD .flight-instruments,#flightHUD button,#marineControls button,#marineControls .dial,#marineDiscoveryHud button,#snowToolbar){
+ background:var(--qf-glass)!important;border-color:var(--qf-line)!important;color:var(--qf-ink)!important;box-shadow:var(--qf-card-glow)!important;
+}
+body :is(#flightHUD button.on,#flightHUD button[aria-pressed=true],#marineControls button[aria-pressed=true],#marineControls button:active,#marineDiscoveryHud .marine-action:not(:disabled)){
+ background:var(--qf-selected)!important;border-color:var(--qf-cyan)!important;color:var(--qf-ink)!important;box-shadow:var(--qf-selected-glow)!important;
+}
+.flight-title strong,.flight-values b,#marineControls strong,.marine-status strong{color:var(--qf-gold)!important}
+.flight-values span,.flight-values small,#marineControls .dial small{color:var(--qf-muted)!important}
+.flight-tape i{background:linear-gradient(90deg,#2c9589,var(--qf-cyan))!important}
+#flightHUD button:focus-visible,#marineControls button:focus-visible,#marineDiscoveryHud button:focus-visible{outline:2px solid var(--qf-cyan);outline-offset:2px}
+#marineDiscoveryHud.bite .marine-action{color:#21160c!important;background:var(--qf-action)!important}
+
+/* Hospital/death and revive. The full-screen timed eyelids, camera and recovery
+ * remain the original theatrical action. Only an existing nonempty message is
+ * given a warm gold edged capsule so blank spans never cover the cinematics. */
+#hospitalSequence>span:not(:empty){
+ padding:.45em 1.15em!important;background:var(--qf-glass-deep)!important;
+ color:var(--qf-gold)!important;border:1px solid var(--qf-line)!important;
+ border-radius:var(--qf-radius)!important;box-shadow:var(--qf-glow)!important;
+ font-family:var(--qf-font)!important;text-shadow:0 1px 4px #000!important;
+}
+#orientationLock{font-family:var(--qf-font)!important;color:var(--qf-ink)!important;background:var(--qf-glass-deep)!important}
+
+/* Keep existing mobile landscape metrics and portrait scrolling. Larger Arabic
+ * text targets only secondary modal headings. Existing z-indices/visibility are
+ * not changed; no backdrop layers are applied to general game controls. */
+@media (max-height:500px) and (orientation:landscape){
+ body :is(#qafarOfflineMenu,.airport-dialog,#airportHubPanel>div,#airportPublicPanel .ap-public-card,#dfLand,#survivalUI .sv-menu,#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel){border-radius:12px!important}
+ #load .df-loading{padding:clamp(8px,2vh,14px)}
+ #load .df-loading h1{font-size:clamp(13px,3vh,20px)!important;margin-block:5px 12px}
+ body :is(#airportHubPanel>div,#airportPublicPanel .ap-public-card){max-height:88dvh}
+}
+@media(max-width:620px) and (orientation:portrait){
+ body :is(#qafarOfflineMenu,.airport-dialog,#airportHubPanel>div,#airportPublicPanel .ap-public-card,#dfLand){max-width:94vw}
+ body #gameMenu:not(.tuning-open){max-width:calc(100vw - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+}
+@media (prefers-reduced-motion:reduce){
+ body :is(#qafarOfflineMenu,#dfLand,#gameMenu:not(.tuning-open),#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel,#airportPublicPanel,#airportHubPanel,.airport-dialog,#survivalUI .sv-menu) button{transition-duration:0s}
+}
+@media(hover:hover){
+ body :is(#qafarOfflineMenu,#dfLand,#gameMenu:not(.tuning-open),#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel,.world-room-panel,#airportPublicPanel,#airportHubPanel,.airport-dialog,#survivalUI .sv-menu) button:enabled:hover:not(.look-paint button):not(.finish-swatches button){border-color:var(--qf-gold-deep)!important}
+}
+
+/* Unmodified PNG ornaments from the uploaded QAFAR-Redesign-UI-Kit.zip.
+ * Use actual nine-slice chrome; the panel image's center is opaque so do not
+ * fill its center, retaining translucent live-game glass. Stretch-button PNGs
+ * have no embedded text, making the real translated HTML labels authoritative. */
+body :is(#qafarOfflineMenu,#gameMenu:not(.tuning-open),#dfLand,#land-plans-panel,.world-room-panel,#survivalUI .sv-menu,#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel){
+ border-image-source:url("./qafar-redesign-ui-kit/panels/panel-md-gold.png")!important;
+ border-image-slice:85!important;border-image-width:14px!important;border-image-outset:2px!important;border-image-repeat:stretch!important;
+}
+body :is(.airport-dialog,#airportHubPanel>div,#airportPublicPanel .ap-public-card){
+ border-image-source:url("./qafar-redesign-ui-kit/panels/popup-window.png")!important;
+ border-image-slice:100!important;border-image-width:17px!important;border-image-outset:2px!important;border-image-repeat:stretch!important;
+}
+body :is(#qafarOfflineMenu .off-main,#dfLand .land-action,#frontierLobby .df-panel:not(.df-garage-panel) #dfSave,#frontierLobby .look-panel [data-act=apply],#airportPublicPanel .primary,#survivalUI .sv-primary>button:not([data-a^=sell-]):not([data-a^=improve-]),#gameMenu:not(.tuning-open) .photo-icon.confirm,#gameMenu:not(.tuning-open) .photo-actions .photo-take,#gameMenu:not(.tuning-open) .marine-menu-start:not(:disabled)){
+ border-image-source:url("./qafar-redesign-ui-kit/buttons/btn-bg-primary-stretch.png")!important;
+ border-image-slice:85 fill!important;border-image-width:12px!important;border-image-repeat:stretch!important;
+}
+body :is(#qafarOfflineMenu .off-secondary,#gameMenu:not(.tuning-open) .menu-tab:not(.active):not([aria-current=page]),#frontierLobby .df-panel:not(.df-garage-panel) .df-choices button:not([aria-pressed=true]),#dfLand .land-switch,#dfLand .land-import,#airportPublicPanel .ap-public-tabs button:not(.selected),#airportPublicPanel .ap-public-product:not(.selected),#survivalUI .sv-menu nav button:not([aria-pressed=true])){
+ border-image-source:url("./qafar-redesign-ui-kit/buttons/btn-bg-glass-stretch.png")!important;
+ border-image-slice:82 fill!important;border-image-width:10px!important;border-image-repeat:stretch!important;
+}
+body :is(#qafarOfflineMenu h2,#gameMenu:not(.tuning-open) .menu-section-title,#frontierLobby .df-panel:not(.df-garage-panel) #dfTitle,#airportPublicPanel .ap-public-title,#survivalUI .sv-menu h3){
+ background-image:url("./qafar-redesign-ui-kit/identity/divider-gold.png")!important;
+ background-position:center bottom!important;background-size:100% 6px!important;background-repeat:no-repeat!important;padding-bottom:7px;
+}
+#qafarOfflineMenu h2::before,#frontierLobby .df-panel:not(.df-garage-panel) #dfTitle::before{
+ content:"";display:inline-block;width:1.2em;height:1.2em;vertical-align:middle;margin-inline-end:.35em;background-repeat:no-repeat;background-position:center;background-size:contain;
+}
+#qafarOfflineMenu h2::before{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-download.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) #dfTitle::before{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-settings.png")}
+#frontierLobby .df-panel:not(.df-garage-panel) #dfTitle>svg{display:none}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=world]::before{
+ content:"";display:inline-block;flex:none;width:1.35em;height:1.35em;background:url("./qafar-redesign-ui-kit/icons-teal/icon-map.png") center/contain no-repeat;
+}
+#gameMenu:not(.tuning-open) .menu-tab[data-tab=world]>svg{display:none}
+/* Kit button has the same fixed shape in both input states; a subtle brightness
+ * response does not replace labels or touch behavior. */
+@media (pointer:coarse){
+ body :is(#qafarOfflineMenu .off-main,#dfLand .land-action,#frontierLobby .df-panel:not(.df-garage-panel) #dfSave,#frontierLobby .look-panel [data-act=apply],#airportPublicPanel .primary,#survivalUI .sv-primary>button):enabled:active{filter:brightness(.90)}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body :is(#qafarOfflineMenu,#gameMenu:not(.tuning-open),#dfLand,.world-room-panel,#survivalUI .sv-menu,#frontierLobby .df-panel:not(.df-garage-panel),#frontierLobby .look-panel,.airport-dialog,#airportHubPanel>div,#airportPublicPanel .ap-public-card){border-image-width:11px!important;border-image-outset:1px!important}
+ #qafarOfflineMenu h2,#gameMenu:not(.tuning-open) .menu-section-title,#frontierLobby .df-panel:not(.df-garage-panel) #dfTitle,#airportPublicPanel .ap-public-title,#survivalUI .sv-menu h3{padding-bottom:5px;background-size:100% 4px!important}
+}
+
+/* Actual separate pause surface and filmed detention/lawyer overlay, both
+ * authored by the current game, not by the general menu renderer. Their
+ * existing progress transforms, hidden state, actions, captions and audio
+ * remain untouched. Scope detention detection to inCustody and its own
+ * generated style/status descendants, since the source gives it no id. */
+#menuScrim{background:rgba(6,13,22,.43)!important}
+body #pauseOverlay{
+ color:var(--qf-ink)!important;background:radial-gradient(ellipse at center,rgba(18,40,60,.70),rgba(6,13,22,.88))!important;
+ -webkit-backdrop-filter:blur(4px)!important;backdrop-filter:blur(4px)!important;font-family:var(--qf-font)!important;
+}
+#pauseOverlay h1{color:var(--qf-gold)!important;font-family:var(--qf-font)!important;text-shadow:0 2px 14px #0008;border-bottom:1px solid var(--qf-line-muted);padding:0 22px 10px}
+#pauseOverlay p{color:var(--qf-muted)!important}
+#pauseOverlay #resumeGame{
+ background:var(--qf-action)!important;border:1px solid var(--qf-gold)!important;color:#21160c!important;box-shadow:var(--qf-action-glow)!important;border-radius:var(--qf-radius)!important;
+ font:850 clamp(14px,2.3vw,20px)/1.3 var(--qf-font)!important;
+ border-image-source:url("./qafar-redesign-ui-kit/buttons/btn-bg-primary-stretch.png")!important;border-image-slice:85 fill!important;border-image-width:12px!important;border-image-repeat:stretch!important;
+}
+#pauseOverlay #resumeGame:focus-visible{outline:2px solid var(--qf-cyan);outline-offset:3px}
+body.inCustody>div:has(>style):has(>div>div[role=status]){
+ background:linear-gradient(rgba(6,13,22,.78),transparent 24%,transparent 60%,rgba(6,13,22,.87))!important;
+ color:var(--qf-ink)!important;font-family:var(--qf-font)!important;
+}
+body.inCustody>div:has(>style):has(>div>div[role=status])>div:last-child{
+ box-sizing:border-box;padding:clamp(7px,1.4vw,14px) 14px!important;border:1px solid var(--qf-line)!important;
+ border-bottom-color:var(--qf-cyan)!important;border-radius:var(--qf-radius-small)!important;background:var(--qf-glass)!important;box-shadow:var(--qf-glow)!important;
+}
+body.inCustody>div:has(>style):has(>div>div[role=status])>div:first-of-type,
+body.inCustody>div:has(>style):has(>div>div[role=status])>div:last-child>small{color:var(--qf-gold)!important}
+body.inCustody>div:has(>style):has(>div>div[role=status])>div:last-child>div:last-child{background:#12283c!important;border-radius:5px;overflow:hidden}
+body.inCustody>div:has(>style):has(>div>div[role=status])>div:last-child>div:last-child>div{background:linear-gradient(90deg,var(--qf-gold-deep),var(--qf-cyan))!important}
+#gameLobby .gl-settings{
+ background:var(--qf-glass-deep)!important;color:var(--qf-ink)!important;border:1px solid var(--qf-line)!important;box-shadow:var(--qf-glow)!important;border-radius:var(--qf-radius)!important;
+}

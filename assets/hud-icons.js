@@ -56,7 +56,7 @@
    previous=label;
    const name=contextIcon(label,b),image=mask(name);
    if(!image)return;
-   b.classList.add('hud-context-icon');b.style.setProperty('--context-icon',image);
+   b.classList.add('hud-context-icon');b.dataset.qfIcon=name;b.style.setProperty('--context-icon',image);
    if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
    if(b.title!==label)b.title=label;
   };

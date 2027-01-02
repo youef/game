@@ -1,0 +1,401 @@
+/* QAFAR live-interface redesign: derived from the owner's 01/02/03
+   references; the original reactive DOM and 3D assets remain in use. */
+:root{
+ --qfg-ink:var(--qf-ink,#fff0d5);--qfg-muted:var(--qf-muted,#b5c0bc);
+ --qfg-gold:var(--qf-gold,#ffe7b8);--qfg-gold-deep:var(--qf-gold-deep,#d6a459);
+ --qfg-cyan:var(--qf-cyan,#5fe4d3);--qfg-orange:var(--qf-primary,#f47a12);
+ --qfg-dark:rgba(11,20,22,.87);--qfg-line:#d5ae77a8;
+ --qfg-surface:linear-gradient(140deg,#3a423dca 0%,#182122e5 31%,#10191be7 85%);
+ --qfg-goldglass:linear-gradient(155deg,#79542eae 0%,#252820e7 33%,#111a1be9);
+ --qfg-edge:inset 0 1px #ffe6b07d,inset 0 -1px #5fe4d353,0 2px 8px #0008;
+ --qfg-outline:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);
+}
+#frontierLobby:not(.editing) .df-backdrop:before{
+ background:linear-gradient(180deg,#070b10c4 0%,#080c1016 22%,#0a11121c 56%,#061013d9 100%),linear-gradient(90deg,#02101445,transparent 22%,transparent 78%,#03111350)
+}
+#frontierLobby:not(.editing) .df-backdrop:after{display:block;background:radial-gradient(ellipse at 50% 55%,#ffb76313,transparent 42%),linear-gradient(120deg,#f47a1210,transparent 32%,#5fe4d309 77%);pointer-events:none}
+#frontierLobby:not(.editing) .df-model{background:radial-gradient(ellipse at 50% 49%,#242f3029 0%,transparent 38%);overflow:hidden}
+#frontierLobby:not(.editing).preview-3d .df-model::before{content:"";position:absolute;display:block;pointer-events:none;z-index:-1;left:50%;bottom:calc(var(--df-picker) + 7px);transform:translateX(-50%) rotate(-4deg);width:clamp(160px,29%,400px);height:12%;border-radius:50%;background:radial-gradient(ellipse,#e89c2314 30%,#e89c2360 47%,#fff3b86b 49%,#e8912735 53%,transparent 67%)}
+#frontierLobby:not(.editing) .df-top{border-bottom:0!important}
+#frontierLobby:not(.editing) .df-top-tag,#frontierLobby:not(.editing) .qafar-brand-copy{display:none!important}
+#frontierLobby:not(.editing) .df-mark{height:clamp(51px,8vw,115px)!important;max-width:clamp(115px,20vw,224px)!important;filter:drop-shadow(0 4px 10px #000c)}
+#frontierLobby:not(.editing) .df-tools{gap:clamp(5px,1vw,12px)}
+#frontierLobby:not(.editing) .df-tools :is(#flTheme,#flLang,#flOffline,#flGear){
+ width:clamp(42px,5.2vw,62px)!important;height:clamp(42px,5.2vw,62px)!important;min-width:0!important;min-height:0!important;max-width:none;padding:0!important;border-radius:50%!important;
+ background:radial-gradient(circle at 35% 28%,#4c483baf,#202828f0 46%,#10191ce8 75%)!important;
+ color:var(--qfg-gold)!important;border:1px solid #e0c2879b!important;box-shadow:inset 0 0 0 3px #b69c6034,inset 0 0 0 4px #211b147e,0 2px 10px #0008!important
+}
+#frontierLobby:not(.editing) .df-tools :is(#flTheme,#flLang,#flOffline,#flGear) svg{color:var(--qfg-gold)!important}
+#frontierLobby:not(.editing) .df-tools :is(#flOffline,#flGear) span{display:none!important}
+#frontierLobby:not(.editing) .df-tools #flOffline.off-active{border-color:#5fe4d39f!important;color:var(--qfg-cyan)!important}
+#frontierLobby:not(.editing) .df-tools #flGarage{
+ min-height:clamp(42px,5.2vw,62px)!important;padding:0 clamp(9px,1.45vw,19px)!important;border-radius:14px!important;
+ border:1.5px solid #efd29dcf!important;background:linear-gradient(135deg,#4c4637f0,#1a2b2ce8)!important;
+ color:var(--qfg-gold)!important;box-shadow:inset 0 0 0 3px #dcb37726,inset 0 0 0 4px #211b1752,0 3px 12px #0008!important
+}
+#frontierLobby:not(.editing) .df-tools #flGarage svg{color:var(--qfg-gold)!important}
+#frontierLobby:not(.editing) .df-preview-info>span{
+ border-radius:7px!important;border-color:#b7a571a8!important;background:linear-gradient(140deg,#122a29e8,#101b20d8)!important;color:var(--qfg-ink)!important;
+ box-shadow:var(--qfg-edge),0 0 15px #5fe4d32b!important;padding:6px 10px!important
+}
+#frontierLobby:not(.editing) .df-preview-info>span::before{content:"";width:5px;height:5px;display:inline-block;vertical-align:middle;border-radius:50%;margin-inline-end:6px;background:var(--qfg-cyan);box-shadow:0 0 7px #5fe4d3}
+#frontierLobby:not(.editing) .df-cycle-nav button.df-cycle{
+ border-radius:50%!important;width:clamp(49px,6.7vw,76px)!important;height:clamp(49px,6.7vw,76px)!important;
+ color:var(--qfg-gold)!important;border:2px solid #e7c48c!important;
+ background:radial-gradient(circle at 42% 30%,#364b46e8,#142427ed 65%,#101819f9)!important;
+ box-shadow:inset 0 0 0 3px #f8d79728,inset 0 0 0 5px #5fe4d34a,inset 0 0 0 7px #202a22dc,0 0 13px #5fe4d335,0 6px 14px #0009!important
+}
+#frontierLobby:not(.editing) .df-cycle-nav .df-cycle svg{width:clamp(23px,3vw,34px)!important;height:clamp(23px,3vw,34px)!important;stroke-width:2.5}
+#frontierLobby:not(.editing) .df-roster.df-single-picker{width:min(800px,82%)!important;background:none!important;border:0!important;border-radius:0!important;padding:0 7px!important;gap:10px;box-shadow:none!important;isolation:isolate}
+#frontierLobby:not(.editing) .df-single-picker::before{content:"";position:absolute;inset:0 0 0 auto;width:52%;clip-path:var(--qfg-outline);background:linear-gradient(140deg,#a9905bba,#111a1bdc 9%,#122021e5 90%,#c6ad6e8f);border:1px solid #d4b67c92;box-shadow:var(--qfg-edge);z-index:-1;pointer-events:none}
+#frontierLobby:not(.editing)[dir=ltr] .df-single-picker::before{inset:0 auto 0 0}
+#frontierLobby:not(.editing) .df-single-picker .df-tag{color:var(--qfg-ink);padding-inline:10px;min-width:72px}
+#frontierLobby:not(.editing) .df-single-picker .df-tag b{color:var(--qfg-gold-deep)!important}
+#frontierLobby:not(.editing) .df-single-picker .df-tag::after{content:"";width:50px;height:4px;margin-top:3px;transform:skewX(-28deg);background:linear-gradient(90deg,#dfb46c 0% 18%,transparent 18% 23%,#dfb46c 23% 40%,transparent 40% 45%,#5fe4d3 45% 62%,transparent 62% 67%,#5fe4d33b 67% 95%)}
+#frontierLobby:not(.editing) .df-single-picker .df-identity{border-inline-start:1px solid #bfa27561;padding-inline-start:12px}
+#frontierLobby:not(.editing) .df-single-picker h1{font-size:clamp(25px,4.2vw,48px);color:var(--qfg-ink);line-height:1.07;text-shadow:0 2px 7px #0009;width:max-content;max-width:100%}
+#frontierLobby:not(.editing) .df-single-picker #flRole{color:#e2c9a6;margin-top:2px}
+#frontierLobby:not(.editing) .df-preview-actions{gap:8px;align-self:end;padding-bottom:2px}
+#frontierLobby:not(.editing) .df-preview-actions button,#frontierLobby:not(.editing) .df-preview-actions #flInspect{
+ background:var(--qfg-goldglass)!important;border:1px solid #e3bf8bae!important;color:var(--qfg-gold)!important;border-radius:11px!important;
+ box-shadow:var(--qfg-edge)!important;height:clamp(38px,6vh,49px);min-height:0
+}
+#frontierLobby:not(.editing) .df-preview-actions #flStyle{border-color:#f3bb7abb!important}
+#frontierLobby:not(.editing) .df-preview-actions #flInspect{color:#fff0d5!important}
+#frontierLobby:not(.editing) .df-launch{
+ width:min(94%,1180px);justify-self:center;grid-template-columns:minmax(0,1.08fr) minmax(0,.94fr) minmax(0,1.18fr);gap:4px 6px;
+ padding:7px;background:linear-gradient(150deg,#4f625d83,#172527e6 8%,#141d1fea 91%,#5fe4d35e)!important;border:1px solid #c7b28d98!important;border-radius:13px!important;box-shadow:var(--qfg-edge),0 0 13px #e9ab4430!important
+}
+#frontierLobby:not(.editing).account-signed-in .df-launch{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+#frontierLobby:not(.editing) .df-launch :is(#flAccount,#flServer){background:var(--qfg-surface)!important;border-color:#bca4718c!important;border-radius:7px;box-shadow:inset 0 1px #ffe7b827!important;color:var(--qfg-ink)!important}
+#frontierLobby:not(.editing) .df-launch :is(#flAccount,#flServer) svg{color:var(--qfg-gold-deep)!important}
+#frontierLobby:not(.editing) .df-launch #flPlay{
+ clip-path:var(--qfg-outline);background:linear-gradient(138deg,#ffcb74 0%,#ffa633 25%,#f47a12 45%,#e26403 100%)!important;border:2px solid #fff2c2!important;
+ box-shadow:inset 0 0 0 3px #b94f0870,inset 0 0 0 5px #ffe49a86,inset 0 4px 10px #ffefb45c,0 0 12px #ffbc5066!important;color:#15110c!important;
+ min-height:clamp(53px,9.2vh,88px);border-radius:0!important;font-weight:950
+}
+#frontierLobby:not(.editing) .df-launch-status{color:#c4d2c8!important}
+#frontierLobby:not(.editing) .df-launch-status i{background:var(--qfg-cyan)!important;box-shadow:0 0 6px #5fe4d3}
+@media(max-height:600px) and (orientation:landscape){
+ #frontierLobby:not(.editing),#frontierLobby:not(.editing)[dir=rtl]{--df-picker:49px;--df-pad:6px;--df-gap:4px}
+ #frontierLobby:not(.editing) .df-mark{height:46px!important;max-width:104px!important}
+ #frontierLobby:not(.editing) .df-tools :is(#flTheme,#flLang,#flOffline,#flGear){width:41px!important;height:41px!important}
+ #frontierLobby:not(.editing) .df-tools #flGarage{min-height:41px!important;font-size:11px}
+ #frontierLobby:not(.editing) .df-roster.df-single-picker{width:min(670px,86%)!important}
+ #frontierLobby:not(.editing) .df-single-picker h1{font-size:26px}
+ #frontierLobby:not(.editing) .df-cycle-nav button.df-cycle{width:48px!important;height:48px!important;min-width:44px!important;min-height:44px!important}
+ #frontierLobby:not(.editing) .df-launch{padding:4px 6px;width:min(96%,1120px);gap:3px}
+ #frontierLobby:not(.editing) .df-launch #flPlay{min-height:47px}
+}
+@media(max-width:700px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ #frontierLobby:not(.editing) .df-mark{height:39px!important;max-width:88px!important}
+ #frontierLobby:not(.editing) .df-tools{gap:4px}
+ #frontierLobby:not(.editing) .df-tools :is(#flTheme,#flLang,#flOffline,#flGear){width:34px!important;height:34px!important}
+ #frontierLobby:not(.editing) .df-tools #flGarage{min-height:34px!important;padding:0 6px!important}
+ #frontierLobby:not(.editing) .df-tools #flGarage span{display:none!important}
+ #frontierLobby:not(.editing) .df-roster.df-single-picker{width:100%!important;gap:5px}
+ #frontierLobby:not(.editing) .df-single-picker::before{width:68%}
+ #frontierLobby:not(.editing) .df-single-picker .df-tag{min-width:45px;padding-inline:3px}
+ #frontierLobby:not(.editing) .df-single-picker .df-tag::after{width:34px}
+ #frontierLobby:not(.editing) .df-single-picker h1{font-size:24px}
+ #frontierLobby:not(.editing) .df-preview-actions{gap:3px}
+ #frontierLobby:not(.editing) .df-launch{width:100%;padding:5px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"account server" "status status" "play play"}
+ #frontierLobby:not(.editing).account-signed-in .df-launch{grid-template-columns:minmax(0,1fr);grid-template-areas:"server" "status" "play"}
+}
+
+/* Real live workshop, exact model name / selection context, luminous amber
+   and cyan accents. Keep all widgets functional and away from the model. */
+.vg-studio{--vg-ink:var(--qfg-ink);--vg-muted:var(--qfg-muted);--vg-accent:var(--qfg-gold);--vg-surface:#122022;--vg-line:#bca77875}
+.vg-studio.vg-stage-ready .vg-header{background:linear-gradient(180deg,#091316e5,transparent 95%)!important;padding-block:4px 6px!important}
+.vg-studio .vg-header h2{color:#fff5e7!important;text-shadow:0 2px 6px #0008;font-size:clamp(18px,2.5vw,32px)!important}
+.vg-studio .vg-kicker{display:block!important;color:var(--qfg-cyan);font-size:9px;letter-spacing:.28em;text-align:center}
+.vg-studio .vg-head-main{display:flex;flex-direction:column-reverse;gap:0}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-top-actions button{
+ background:var(--qfg-surface)!important;color:var(--qfg-ink)!important;border:1px solid #c5b0899e!important;border-radius:10px!important;box-shadow:var(--qfg-edge)!important
+}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-top-actions .vg-launch-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions .vg-primary{
+ background:linear-gradient(145deg,#ffc16d,#f89023 32%,#f4770b 76%,#e06303)!important;color:#14100d!important;border:1px solid #ffedb7!important;
+ box-shadow:inset 0 1px #fff5d7c8,inset 0 0 0 2px #fdea922c,0 0 11px #f98e2749!important
+}
+.vg-studio.vg-stage-ready .vg-live-badge{background:#102a29d9!important;border:1px solid #6df5deae!important;color:var(--qfg-cyan)!important;box-shadow:0 0 10px #5fe4d32a!important}
+.vg-studio.vg-stage-ready .vg-hero-over{inset-block-start:4px;inset-inline-start:auto!important;left:50%;right:auto;transform:translateX(-50%);width:max-content;text-align:center;max-width:55%}
+.vg-studio.vg-stage-ready.vg-edit .vg-hero-over h3{font-size:clamp(17px,2.9vw,32px)!important;color:var(--qfg-ink)!important;text-shadow:0 3px 6px #000a}
+.vg-studio.vg-stage-ready.vg-edit .vg-hero-over small{display:block!important;color:#ebd6b0!important;letter-spacing:.1em;font-size:8px}
+.vg-studio .vg-live-spec{position:absolute;top:48%;left:9px;transform:translateY(-50%);width:clamp(118px,14%,192px);display:grid;gap:6px;z-index:2;pointer-events:none;color:var(--qfg-ink);
+ padding:11px 9px;background:linear-gradient(150deg,#3c4941cd,#16282bdc);border:1px solid #d1ba88ac;border-radius:11px;box-shadow:var(--qfg-edge);direction:rtl
+}
+.vg-studio[dir=ltr] .vg-live-spec{direction:ltr}
+.vg-studio.vg-edit .vg-live-spec{display:none!important}
+.vg-spec-row{display:grid;grid-template-columns:1fr auto;gap:3px 4px;font-size:10px;align-items:center}
+.vg-spec-label{font-weight:750}.vg-spec-value{color:var(--qfg-gold);font-weight:700;direction:ltr;white-space:nowrap}
+.vg-spec-track{grid-column:1/-1;display:block;height:6px;background:repeating-linear-gradient(105deg,#57615b 0 4px,#17262666 4px 6px);overflow:hidden;border-radius:2px}
+.vg-spec-fill{display:block;width:var(--vg-spec-level,0%);height:100%;background:repeating-linear-gradient(105deg,#f6b36d 0 4px,#3b372b 4px 6px)}
+.vg-spec-finish{border-top:1px solid #c9b49749;padding-top:7px;font-size:10px;text-align:center}
+.vg-studio.vg-browse .vg-camera{top:44%;bottom:auto!important;right:9px!important;left:auto!important;transform:translateY(-50%);display:grid;grid-template-columns:1fr;min-width:clamp(84px,11%,138px);background:none!important;border:0!important;box-shadow:none!important;gap:5px;padding:0}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{background:var(--qfg-surface)!important;border:1px solid #d3c29a9a!important;box-shadow:var(--qfg-edge)!important;border-radius:8px!important;color:var(--qfg-ink)!important;font-weight:800}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button[aria-pressed=true]{border-color:var(--qfg-cyan)!important;color:var(--qfg-cyan)!important;background:#182f2fdc!important;box-shadow:inset 0 0 0 1px #5fe4d346,0 0 10px #5fe4d35c!important}
+.vg-studio.vg-edit .vg-camera{left:50%!important;right:auto!important;bottom:2px!important;transform:translateX(-50%);background:none!important;border:0!important;box-shadow:none!important}
+.vg-studio.vg-stage-ready.vg-browse .vg-details{padding-inline:10px;font-size:10px;background:transparent}
+.vg-studio.vg-stage-ready .vg-details .vg-meter{background:#172324c9;border:1px solid #c4b6998c;padding:5px 7px;border-radius:7px}
+.vg-studio.vg-browse .vg-view{grid-template-rows:minmax(0,1fr) auto auto auto}
+.vg-studio.vg-browse .vg-rail.vg-picker{
+ width:min(565px,73%);min-height:55px;border-radius:0!important;clip-path:var(--qfg-outline);border-color:#cfb986ad!important;
+ background:linear-gradient(155deg,#77827585,#344b49d5 8%,#172729db 85%,#5fe4d351)!important;
+ box-shadow:inset 0 1px #ffe0aa65,inset 0 -1px #5fe4d37a,0 0 8px #5fe4d342!important
+}
+.vg-studio.vg-browse .vg-picker-name{font-size:clamp(15px,2.2vw,24px);color:var(--qfg-ink)}
+.vg-studio.vg-browse .vg-picker-index{color:var(--qfg-cyan)!important;font-weight:900}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-picker .vg-cycle{
+ background:var(--qfg-goldglass)!important;border-color:#f3ba7baa!important;color:var(--qfg-gold)!important;border-radius:10px!important;box-shadow:inset 0 0 0 2px #f6bc782a,0 0 9px #eab67936!important
+}
+.vg-studio .vg-thumb-strip{display:flex;justify-content:center;gap:6px;align-items:center;direction:ltr}
+.vg-studio .vg-thumb-strip[hidden]{display:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-thumb{width:35px;height:35px;min-height:0;min-width:0;border:1px solid #9b9f8d91;border-radius:50%;padding:2px;background:radial-gradient(ellipse,#42515494,#172529da);display:grid;place-items:center;color:var(--qfg-muted);overflow:hidden}
+.vg-studio .vg-thumb img{width:100%;height:100%;object-fit:contain;border-radius:inherit;filter:saturate(.88)}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-thumb[aria-pressed=true]{border:1px solid #ffb263;border-radius:8px;box-shadow:inset 0 0 0 1px #ffcf8d70,0 0 10px #ffa3436e;background:#54341eeb}
+.vg-thumb-police{font-size:7px;line-height:1}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-stage-ready.vg-edit .vg-controls{
+ border:1.5px solid #e1c594bf!important;border-radius:12px!important;background:linear-gradient(135deg,#3b4842d6,#17272bdd 34%,#111b1fe8 91%)!important;
+ box-shadow:inset 0 0 0 2px #b49b6c32,inset 0 1px #f9d5a87d,0 4px 18px #0008,0 0 10px #dab2752a!important
+}
+.vg-studio .vg-controls .vg-nav{gap:4px}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button{background:var(--qfg-surface)!important;border:1px solid #a9b7ad6b!important;border-radius:8px!important;box-shadow:inset 0 1px #fff2!important;font-weight:780}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[aria-pressed=true]{border-color:#fff1bf!important;color:var(--qfg-gold)!important;background:linear-gradient(150deg,#b48846cf,#60462cd6 50%,#302e25e0)!important;box-shadow:inset 0 0 0 2px #ffd47b45,inset 0 2px #fff2,0 0 10px #ffc26d45!important}
+.vg-studio .vg-group{border-color:#c2c3a46b!important;background:#1723265d!important;border-radius:10px!important}
+.vg-studio .vg-group legend{color:var(--qfg-ink)!important;font-size:clamp(13px,1.4vw,19px);font-weight:900}
+.vg-studio .vg-form:has(.vg-palette)>.vg-group:first-child{display:grid;grid-template-columns:1fr 1fr}
+.vg-studio .vg-form:has(.vg-palette)>.vg-group:first-child :is(.vg-note,.vg-palette){grid-column:1/-1}
+.vg-studio .vg-palette{gap:6px}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button{position:relative;border:1px solid #e2d8c2ad}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[aria-pressed=true]{outline-color:#ffd483!important;outline-offset:2px;box-shadow:0 0 14px #ffd483a1,inset 0 0 0 2px #fff5d76c!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[aria-pressed=true]::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff6dc;text-shadow:0 1px 4px #0008;font-size:clamp(13px,2vw,22px);font-weight:900}
+.vg-studio .vg-form:has(.vg-palette) .vg-custom{border:1px solid #c9be9d87;border-radius:8px;padding:5px 7px;background:#152022bd;justify-content:space-between;font-size:10px;gap:3px;min-width:0}
+.vg-studio .vg-color{width:clamp(29px,4vw,60px)!important;height:29px!important;border-color:#ebc5909c!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-secondary,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button{background:var(--qfg-surface)!important;border-color:#bab8a37f!important;color:var(--qfg-ink)!important;border-radius:8px!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button{position:relative;min-height:54px;overflow:hidden}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button[aria-pressed=true]{border-color:#ffdc97!important;background:linear-gradient(135deg,#b4924ade,#6a4d2ee0 42%,#3c3728e6)!important;box-shadow:inset 0 0 0 2px #ffe4a533,0 0 8px #ffc26d4e!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button[aria-pressed=true]::after{content:"✓";position:absolute;bottom:3px;right:6px;color:var(--qfg-gold)}
+.vg-studio .vg-finish-sample{box-shadow:0 1px 7px #0007}
+.vg-studio .vg-finishes button:has(.vg-finish-sample.metallic){background:linear-gradient(138deg,#61503d9c,#212b29df)!important}
+.vg-studio .vg-finishes button:has(.vg-finish-sample.metallic)[aria-pressed=true]{background:linear-gradient(134deg,#9e7640 0%,#ffe1a1b0 17%,#7c5728f2 36%,#372d1fec 78%)!important}
+.vg-studio .vg-finishes button:has(.vg-finish-sample:not(.matte):not(.metallic)){background:linear-gradient(134deg,#142c3c 25%,#7cacc481 40%,#223b4d 48%,#18282f 75%)!important}
+.vg-studio .vg-actions button{color:var(--qfg-ink)!important;background:var(--qfg-surface)!important;border-color:#c6b49885!important;border-radius:8px!important}
+@media(max-height:600px) and (orientation:landscape){
+ .vg-studio.vg-browse .vg-rail.vg-picker{min-height:43px;width:min(500px,75%)}
+ .vg-studio .vg-thumb{width:27px!important;height:27px!important}
+ .vg-studio .vg-thumb-strip{gap:4px}
+ .vg-studio .vg-live-spec{padding:7px;gap:4px}
+ .vg-spec-row,.vg-spec-finish{font-size:8px}
+ .vg-studio.vg-browse .vg-camera{min-width:70px}
+ .vg-studio.vg-stage-ready .vg-details .vg-meter{padding:2px 5px}
+ .vg-studio .vg-kicker{font-size:7px}
+ .vg-studio .vg-form:has(.vg-palette) .vg-custom{padding:3px 4px}
+ :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-finishes button{min-height:38px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .vg-studio .vg-live-spec{display:none!important}
+ .vg-studio.vg-browse .vg-camera{top:auto!important;bottom:3px!important;left:auto!important;right:4px!important;transform:none;display:flex;min-width:0}
+}
+@media(max-height:330px) and (orientation:landscape){.vg-studio .vg-thumb-strip{display:none}.vg-studio.vg-browse .vg-view{grid-template-rows:minmax(0,1fr) auto auto}}
+@media(max-width:600px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ .vg-studio .vg-live-spec{display:none!important}
+ .vg-studio.vg-browse .vg-camera{top:auto!important;bottom:3px!important;left:auto!important;right:4px!important;transform:none;display:flex;min-width:0}
+ .vg-studio.vg-browse .vg-rail.vg-picker{width:92%;min-height:46px}
+ .vg-studio.vg-browse .vg-view{grid-template-rows:minmax(220px,1fr) auto auto auto}
+ .vg-studio .vg-header h2{font-size:15px!important}
+}
+@media(prefers-reduced-motion:reduce){#frontierLobby:not(.editing) *, .vg-studio *{animation-duration:0s!important;transition-duration:0s!important}}
+
+/* Exact transparent components from the supplied UI kit. Keep live Arabic /
+   English labels, vehicle and character values, visual selection states and
+   accessibility. Only text-free chrome replaces the CSS decoration. */
+:root{
+ --qfg-gold:var(--qafar-gold-light,#FFE3A3);--qfg-gold-deep:var(--qafar-gold,#F5B83D);
+ --qfg-cyan:var(--qafar-teal-neon,#19E3D2);--qfg-orange:var(--qafar-orange-fire,#FF7A00);
+ --qfg-ink:var(--qafar-text-sand,#F0DDB4);--qfg-muted:var(--qafar-text-gray,#A9BCCB);
+ --qfg-kit-glass:url("./qafar-redesign-ui-kit/buttons/btn-bg-glass-stretch.png");
+ --qfg-kit-primary:url("./qafar-redesign-ui-kit/buttons/btn-bg-primary-stretch.png");
+ --qfg-kit-next:url("./qafar-redesign-ui-kit/buttons/btn-circle-nav-next-md.png");
+ --qfg-kit-prev:url("./qafar-redesign-ui-kit/buttons/btn-circle-nav-prev-md.png");
+}
+#frontierLobby:not(.editing) .df-tools #flGarage,
+#frontierLobby:not(.editing) .df-preview-actions button,
+#frontierLobby:not(.editing) .df-preview-actions #flInspect{
+ background:var(--qfg-kit-glass) center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important;color:var(--qfg-gold)!important
+}
+#frontierLobby:not(.editing) .df-tools :is(#flGear,#flTheme,#flOffline){position:relative}
+#frontierLobby:not(.editing) .df-tools :is(#flGear,#flTheme,#flOffline) svg{visibility:hidden}
+#frontierLobby:not(.editing) .df-tools :is(#flGear,#flTheme,#flOffline)::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46%;height:46%;background-position:center;background-size:contain;background-repeat:no-repeat;pointer-events:none}
+#frontierLobby:not(.editing) #flGear::before{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-settings.png")}
+#frontierLobby:not(.editing) #flTheme::before{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-night.png")}
+#frontierLobby:not(.editing)[data-theme=moon] #flTheme::before{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-day.png")}
+#frontierLobby:not(.editing) #flOffline::before{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-download.png")}
+#frontierLobby:not(.editing) #flOffline.off-active::before{background-image:url("./qafar-redesign-ui-kit/icons-teal/icon-download.png")}
+#frontierLobby:not(.editing) #flGarage svg,#frontierLobby:not(.editing) :is(#flStyle,#flInspect) svg{display:none!important}
+#frontierLobby:not(.editing) :is(#flGarage,#flStyle,#flInspect)::before{content:"";display:block;width:20px;height:20px;flex:none;background-position:center;background-size:contain;background-repeat:no-repeat;pointer-events:none}
+#frontierLobby:not(.editing) #flGarage::before{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-garage.png")}
+#frontierLobby:not(.editing) #flStyle::before{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-edit.png")}
+#frontierLobby:not(.editing) #flInspect::before{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-cube.png")}
+#frontierLobby:not(.editing).preview-3d #flInspect::before{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-replay.png")}
+#frontierLobby:not(.editing) .df-preview-info>span{background:var(--qfg-kit-glass) center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important;padding-inline:9px 13px!important}
+#frontierLobby:not(.editing) .df-cycle-nav button.df-cycle{background-color:transparent!important;border-color:transparent!important;box-shadow:0 0 13px #19e3d22a!important}
+#frontierLobby:not(.editing) .df-cycle-nav #flPrevious{background:var(--qfg-kit-prev) center/100% 100% no-repeat!important}
+#frontierLobby:not(.editing) .df-cycle-nav #flNext{background:var(--qfg-kit-next) center/100% 100% no-repeat!important}
+#frontierLobby:not(.editing) .df-cycle-nav button.df-cycle svg{visibility:hidden}
+#frontierLobby:not(.editing) .df-single-picker::before{background:url("./qafar-redesign-ui-kit/panels/panel-md-gold.png") center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;clip-path:none!important}
+#frontierLobby:not(.editing) .df-launch{background:url("./qafar-redesign-ui-kit/panels/bar-bottom.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important;padding:8px 12px!important}
+#frontierLobby:not(.editing) .df-launch #flPlay{
+ background:var(--qfg-kit-primary) center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important;clip-path:none!important
+}
+#frontierLobby:not(.editing) .df-launch #flPlay:active{filter:brightness(.86)}
+#frontierLobby:not(.editing) .df-launch :is(#flAccount,#flServer){background:var(--qfg-kit-glass) center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+#frontierLobby:not(.editing) #flAccount>svg:first-child{background:url("./qafar-redesign-ui-kit/icons-gold/icon-account.png") center/contain no-repeat}
+#frontierLobby:not(.editing) #flAccount>svg:first-child path{visibility:hidden}
+
+.vg-studio .vg-live-spec{background: url("./qafar-redesign-ui-kit/panels/panel-sm-gold.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+.vg-studio.vg-browse .vg-rail.vg-picker{background:url("./qafar-redesign-ui-kit/panels/panel-sm-teal.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important;clip-path:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-picker .vg-cycle{border-color:transparent!important;background-color:transparent!important;box-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-picker .vg-cycle-prev{background:var(--qfg-kit-prev) center/contain no-repeat!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-picker .vg-cycle-next{background:var(--qfg-kit-next) center/contain no-repeat!important}
+.vg-studio .vg-picker .vg-cycle svg{visibility:hidden}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-top-actions button,
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions button{
+ background:var(--qfg-kit-glass) center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important
+}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-top-actions .vg-launch-button,:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-actions .vg-primary{
+ background:var(--qfg-kit-primary) center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important
+}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio :is(.vg-launch-button,.vg-primary):active{filter:brightness(.85)}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button{background:var(--qfg-kit-glass) center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-camera button[data-view=front]{background:url("./qafar-redesign-ui-kit/garage/camera-front.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-camera button[data-view=side]{background:url("./qafar-redesign-ui-kit/garage/camera-side.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-camera button[data-view=doors]{background:url("./qafar-redesign-ui-kit/garage/camera-doors.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-camera button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #19e3d27c,0 0 9px #19e3d25e!important;border-color:#19e3d2a3!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-stage-ready.vg-edit .vg-controls{background:url("./qafar-redesign-ui-kit/panels/panel-lg-gold.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important;padding:12px!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab]:not([data-tab=stripe]){
+ background-color:transparent!important;background-repeat:no-repeat!important;background-position:center!important;background-size:100% 100%!important;
+ border-color:transparent!important;box-shadow:none!important;color:var(--qfg-ink)!important
+}
+.vg-studio .vg-nav button[data-tab]:not([data-tab=stripe]) svg{visibility:hidden}
+.vg-studio .vg-nav button[data-tab]:not([data-tab=stripe]) span{align-self:end;transform:translateY(2px)}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab=paint]{background-image:url("./qafar-redesign-ui-kit/garage/tab-paint-inactive.png")!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab=paint][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/tab-paint-active.png")!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab=glass]{background-image:url("./qafar-redesign-ui-kit/garage/tab-glass-inactive.png")!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab=glass][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/tab-glass-active.png")!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab=susp]{background-image:url("./qafar-redesign-ui-kit/garage/tab-height-inactive.png")!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab=susp][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/tab-height-active.png")!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab=text]{background-image:url("./qafar-redesign-ui-kit/garage/tab-text-inactive.png")!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab=text][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/tab-text-active.png")!important}
+.vg-studio .vg-palette button{outline:none!important;border-color:transparent!important;border-radius:0!important;background-color:transparent!important;background-position:center!important;background-repeat:no-repeat!important;background-size:100% 100%!important;box-shadow:none!important}
+.vg-studio .vg-palette button[aria-pressed=true]::after{content:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#f5f5f4"]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-white.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#f5f5f4"][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-white-selected.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#171c23"]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-black.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#171c23"][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-black-selected.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#a9b6bf"]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-gray.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#a9b6bf"][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-gray-selected.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#b71d37"]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-red.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#b71d37"][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-red-selected.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#175b9b"]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-blue.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#175b9b"][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-blue-selected.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#23674f"]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-green.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#23674f"][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-green-selected.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#d5a448"]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-gold.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#d5a448"][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-gold-selected.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#d0bd98"]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-sand.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button[data-color="#d0bd98"][aria-pressed=true]{background-image:url("./qafar-redesign-ui-kit/garage/paint-swatch-sand-selected.png")!important;background-color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[data-finish=metallic]{background:url("./qafar-redesign-ui-kit/garage/finish-metallic.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[data-finish=metallic]>*{opacity:0}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[data-finish=matte]{background:url("./qafar-redesign-ui-kit/garage/finish-matte.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[data-finish=matte]>*{opacity:0}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[data-finish=gloss]{background:url("./qafar-redesign-ui-kit/garage/finish-glossy.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[data-finish=gloss]>*{opacity:0}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[aria-pressed=true]{border-color:#FFE3A3!important;box-shadow:0 0 9px #f5b83d85!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[aria-pressed=true]::after{bottom:4px;right:7px;color:#fff0c4}
+@media(max-height:600px) and (orientation:landscape){#frontierLobby:not(.editing) .df-launch{padding:5px 9px!important}:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-stage-ready.vg-edit .vg-controls{padding:7px!important}}
+
+/* Mobile test refinements: clean live labels and a larger vehicle focal area. */
+#frontierLobby:not(.editing):not([data-theme=moon]) .df-backdrop{
+ background-size:112% auto!important;background-position:52% 0%!important
+}
+#frontierLobby:not(.editing):not([data-theme=moon]) .df-backdrop:before{
+ background:linear-gradient(180deg,#070b10b8 0%,#080c1010 24%,#0a111218 53%,#091317b0 73%,#081215f5 94%),linear-gradient(90deg,#02101445,transparent 22%,transparent 78%,#03111350)
+}
+@media(max-aspect-ratio:4/5){#frontierLobby:not(.editing):not([data-theme=moon]) .df-backdrop{background-size:auto 100%!important;background-position:54% top!important}}
+.vg-studio .vg-live-spec{
+ background:linear-gradient(150deg,#20353aeb,#0a1721e9)!important;border:1px solid #b7a46b9c!important;
+ border-radius:8px!important;box-shadow:inset 0 1px #ffe3a34a,0 0 9px #19e3d21a!important;gap:7px;padding:10px 8px!important;
+}
+.vg-studio .vg-spec-track{display:none!important}
+.vg-studio .vg-spec-row{font-size:11px!important;line-height:1.2;padding:3px 0;border-bottom:1px solid #abbdbe24}
+.vg-studio .vg-spec-finish{padding-top:3px;border-top:0;font-size:9px}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse .vg-picker .vg-cycle.vg-cycle-prev{
+ background:var(--qfg-kit-prev) center/contain no-repeat!important;background-color:transparent!important;border-color:transparent!important;box-shadow:none!important
+}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse .vg-picker .vg-cycle.vg-cycle-next{
+ background:var(--qfg-kit-next) center/contain no-repeat!important;background-color:transparent!important;border-color:transparent!important;box-shadow:none!important
+}
+.vg-studio .vg-picker .vg-cycle svg{visibility:visible!important;width:20px!important;height:20px!important;color:#FFE3A3;filter:drop-shadow(0 1px 2px #0007)}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse .vg-rail.vg-picker{background:url("./qafar-redesign-ui-kit/panels/panel-sm-teal.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab]:not([data-tab=stripe]){
+ background-size:110% 110%!important;min-height:43px;font-size:11px!important
+}
+.vg-studio .vg-nav button[data-tab]:not([data-tab=stripe]) span{transform:translateY(1px);font-weight:790}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-palette button{background-size:133% 133%!important}
+@media(max-height:500px) and (orientation:landscape){
+ :is(#frontierLobby,#gameMenu,.vg-test) .vg-studio .vg-nav button[data-tab]:not([data-tab=stripe]){min-height:36px;font-size:10px!important}
+ .vg-studio .vg-controls{gap:4px!important}
+ .vg-studio .vg-live-spec{gap:4px;padding:7px!important}
+ .vg-studio .vg-spec-row{font-size:10px!important;padding:2px 0}
+}
+
+/* V2 source crops match the reference artwork itself. Only individually
+   complete assets are used; cropped swatches with neighboring colors and
+   cards with hardcoded car/player/stat data are intentionally excluded. */
+:root{
+ --qfg-kit-glass:url("./qafar-redesign-ui-kit/v2/buttons/btn-glass-blank.png");
+ --qfg-kit-primary:url("./qafar-redesign-ui-kit/v2/buttons/btn-primary-blank.png");
+ --qfg-kit-next:url("./qafar-redesign-ui-kit/v2/buttons/btn-arrow-right-big.png");
+ --qfg-kit-prev:url("./qafar-redesign-ui-kit/v2/buttons/btn-arrow-left-big.png");
+}
+#frontierLobby:not(.editing) .df-tools #flGear{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-circle-settings.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+#frontierLobby:not(.editing) .df-tools #flGear::before{display:none}
+#frontierLobby:not(.editing) .df-tools #flOffline:not(.off-active){background:url("./qafar-redesign-ui-kit/v2/buttons/btn-circle-download.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+#frontierLobby:not(.editing) .df-tools #flOffline:not(.off-active)::before{display:none}
+#frontierLobby:not(.editing):not([data-theme=moon]) .df-tools #flTheme{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-circle-night.png") center/100% 100% no-repeat!important;border-color:transparent!important;box-shadow:none!important}
+#frontierLobby:not(.editing):not([data-theme=moon]) .df-tools #flTheme::before{display:none}
+#frontierLobby:not(.editing)[dir=rtl] .df-tools #flLang{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-circle-language-en.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important;border-color:transparent!important;box-shadow:none!important}
+#frontierLobby:not(.editing)[dir=rtl] .df-tools #flGarage{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-garage-pill.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important;border-color:transparent!important;box-shadow:none!important}
+#frontierLobby:not(.editing)[dir=rtl] .df-tools #flGarage::before{display:block;background:none}
+#frontierLobby:not(.editing)[dir=rtl].preview-3d:not([data-preview-character=""]) .df-preview-info>span{background:url("./qafar-redesign-ui-kit/v2/panels/badge-live-3d.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important}
+#frontierLobby:not(.editing)[dir=rtl].preview-3d:not([data-preview-character=""]) .df-preview-info>span::before{background:transparent;box-shadow:none}
+#frontierLobby:not(.editing)[dir=rtl] #flStyle{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-customize.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important}
+#frontierLobby:not(.editing)[dir=rtl].preview-3d #flInspect{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-reset-view.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important}
+#frontierLobby:not(.editing)[dir=rtl] #flStyle::before,#frontierLobby:not(.editing)[dir=rtl].preview-3d #flInspect::before{background:none}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse .vg-picker .vg-cycle.vg-cycle-prev{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-arrow-left-square.png") center/contain no-repeat!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio.vg-browse .vg-picker .vg-cycle.vg-cycle-next{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-arrow-right-square.png") center/contain no-repeat!important}
+.vg-studio .vg-picker .vg-cycle svg{opacity:.25!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl].vg-browse .vg-hero[data-state=ready] .vg-live-badge{background:url("./qafar-redesign-ui-kit/v2/panels/badge-live-3d-garage.png") center/100% 100% no-repeat!important;color:transparent!important;border-color:transparent!important;box-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl].vg-edit .vg-hero[data-state=ready] .vg-live-badge{background:url("./qafar-redesign-ui-kit/v2/panels/badge-live-3d-custom.png") center/100% 100% no-repeat!important;color:transparent!important;border-color:transparent!important;box-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-camera button[data-view=front]{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-camera-front.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-camera button[data-view=side]{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-camera-side.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-camera button[data-view=doors]{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-camera-doors.png") center/100% 100% no-repeat!important;color:transparent!important;text-shadow:none!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-camera button[data-view=front][aria-pressed=true]{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-camera-front-active.png") center/100% 100% no-repeat!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-camera button[data-view=side][aria-pressed=true]{background:url("./qafar-redesign-ui-kit/v2/buttons/btn-camera-side-active.png") center/100% 100% no-repeat!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-nav button[data-tab=glass]{background:url("./qafar-redesign-ui-kit/v2/garage/tab-glass.png") center/100% 100% no-repeat!important;color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-nav button[data-tab=susp]{background:url("./qafar-redesign-ui-kit/v2/garage/tab-height.png") center/100% 100% no-repeat!important;color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-nav button[data-tab=text]{background:url("./qafar-redesign-ui-kit/v2/garage/tab-text.png") center/100% 100% no-repeat!important;color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-nav button[data-tab=paint][aria-pressed=true]{background:url("./qafar-redesign-ui-kit/v2/garage/tab-paint-active.png") center/100% 100% no-repeat!important;color:transparent!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-nav button[data-tab]:not([data-tab=paint]):not([data-tab=stripe]) span,
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-nav button[data-tab=paint][aria-pressed=true] span{opacity:0}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[data-finish=metallic][aria-pressed=true]{background:url("./qafar-redesign-ui-kit/v2/garage/finish-metallic-active.png") center/100% 100% no-repeat!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[data-finish=matte]{background:url("./qafar-redesign-ui-kit/v2/garage/finish-matte.png") center/100% 100% no-repeat!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[data-finish=gloss]{background:url("./qafar-redesign-ui-kit/v2/garage/finish-glossy.png") center/100% 100% no-repeat!important}
+:is(#frontierLobby,#gameMenu,.vg-test) .vg-studio[dir=rtl] .vg-finishes button[data-finish=metallic][aria-pressed=true]::after{content:none!important}
+@media(max-width:700px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ #frontierLobby:not(.editing)[dir=rtl] .df-tools #flGarage{background:var(--qfg-kit-glass) center/100% 100% no-repeat!important}
+ #frontierLobby:not(.editing)[dir=rtl] .df-tools #flGarage::before{background:url("./qafar-redesign-ui-kit/icons-gold/icon-garage.png") center/contain no-repeat!important}
+ #frontierLobby:not(.editing)[dir=rtl] #flStyle,#frontierLobby:not(.editing)[dir=rtl].preview-3d #flInspect{background:var(--qfg-kit-glass) center/100% 100% no-repeat!important}
+ #frontierLobby:not(.editing)[dir=rtl] #flStyle::before{background:url("./qafar-redesign-ui-kit/icons-gold/icon-edit.png") center/contain no-repeat!important}
+ #frontierLobby:not(.editing)[dir=rtl].preview-3d #flInspect::before{background:url("./qafar-redesign-ui-kit/icons-gold/icon-replay.png") center/contain no-repeat!important}
+}

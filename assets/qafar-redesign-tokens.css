@@ -1,0 +1,22 @@
+/* QAFAR shared tokens. Exact alias mapping from the user's unmodified
+   qafar-redesign-ui-kit/colors/colors.css, linked immediately before this file.
+   Original palette source remains the authoritative values. */
+:root{
+ --qf-nav:rgba(10,22,34,.88);
+ --qf-ink:var(--qafar-text-white,#FFFFFF);--qf-muted:var(--qafar-text-gray,#A9BCCB);--qf-sand:var(--qafar-text-sand,#F0DDB4);
+ --qf-gold:var(--qafar-gold-light,#FFE3A3);--qf-gold-deep:var(--qafar-gold,#F5B83D);--qf-cyan:var(--qafar-teal-neon,#19E3D2);
+ --qf-primary:var(--qafar-orange-fire,#FF7A00);--qf-primary-hi:var(--qafar-orange-light,#FFB03A);--qf-primary-lo:var(--qafar-orange-dark,#D94F00);
+ --qf-radius:clamp(12px,2vw,22px);--qf-radius-small:clamp(9px,1.3vw,15px);
+ --qf-font:'Noto Sans Arabic',Tahoma,'Arial',system-ui,-apple-system,sans-serif;
+ --qf-glass:linear-gradient(132deg,rgba(18,40,60,.73),rgba(10,22,34,.91) 60%,rgba(6,13,22,.92));
+ --qf-glass-deep:linear-gradient(135deg,rgba(18,40,60,.94),rgba(10,22,34,.96) 48%,rgba(6,13,22,.96));
+ --qf-card:linear-gradient(128deg,rgba(18,40,60,.70),rgba(10,22,34,.78) 45%,rgba(6,13,22,.88));
+ --qf-line:rgba(255,227,163,.55);--qf-line-muted:rgba(240,221,180,.26);
+ --qf-glow:0 16px 38px rgba(0,0,0,.42),0 0 15px rgba(245,184,61,.08),inset 0 1px 0 rgba(255,227,163,.24),inset 0 -1px 0 rgba(25,227,210,.22);
+ --qf-card-glow:0 3px 10px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,227,163,.12);
+ --qf-selected:linear-gradient(136deg,rgba(185,122,18,.45),rgba(18,40,60,.94) 60%,rgba(11,124,116,.29));
+ --qf-selected-glow:0 0 0 1px rgba(255,227,163,.32),0 0 9px rgba(245,184,61,.20),inset 0 -2px 0 rgba(255,227,163,.9);
+ --qf-action:linear-gradient(130deg,var(--qf-primary-hi) 0%,var(--qf-primary-hi) 32%,var(--qf-primary) 77%,var(--qf-primary-lo) 100%);
+ --qf-action-glow:0 0 0 1px rgba(255,227,163,.33),0 4px 15px rgba(255,122,0,.27),inset 0 1px 0 rgba(255,227,163,.83),inset 0 -1px 0 rgba(185,122,18,.46);
+ --qf-positive:var(--qafar-success,#2EE6A8);--qf-danger:var(--qafar-danger,#FF4D5E);--qf-water:var(--qf-cyan);
+}

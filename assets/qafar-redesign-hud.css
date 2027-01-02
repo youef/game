@@ -1,0 +1,254 @@
+/* QAFAR | HUD direction from user reference 04. No screenshot layers or static
+   player data. Existing controls, input capture, HUD text and canvas stay live. */
+body.game-active{
+ --qf-hud-left:calc(clamp(13px,4.1vw,74px) + env(safe-area-inset-left,0px));
+ --qf-hud-right:calc(clamp(13px,4.1vw,74px) + env(safe-area-inset-right,0px));
+ --qf-hud-top:calc(clamp(10px,2.1dvh,24px) + env(safe-area-inset-top,0px));
+ --qf-hud-bottom:calc(clamp(14px,6.5dvh,64px) + env(safe-area-inset-bottom,0px));
+ --qf-card-w:clamp(183px,21.2vw,328px);
+ --qf-card-h:clamp(49px,10dvh,77px);
+ --qf-status-h:clamp(32px,5.1dvh,42px);
+ --qf-menu-key:clamp(44px,9.5dvh,68px);
+ --qf-map-size:clamp(90px,25.7dvh,190px);
+ --qf-rim:#d6a459;
+ --qf-glass:linear-gradient(150deg,rgba(49,37,24,.83),rgba(13,20,23,.89) 62%,rgba(12,24,27,.84));
+ --qf-rings:0 0 0 1px rgba(255,231,184,.55),0 0 0 3px rgba(214,164,89,.22),0 0 0 5px rgba(95,228,211,.11),0 5px 22px #0007,inset 0 0 0 2px #ffe7b826;
+ --key:clamp(50px,13.2dvh,84px);
+ --gutter:clamp(7px,1.6dvh,13px);
+ --step:calc(var(--key) + var(--gutter));
+ --pad-x:var(--qf-hud-right);--pad-y:var(--qf-hud-bottom);
+}
+body.game-active #vitals{
+ left:var(--qf-hud-left)!important;top:var(--qf-hud-top)!important;
+ width:var(--qf-card-w)!important;height:var(--qf-card-h)!important;
+ box-sizing:border-box;transform:none!important;
+ display:grid;grid-template-columns:clamp(32px,6.8dvh,52px) minmax(26px,1fr) auto auto;
+ grid-template-rows:minmax(16px,1fr) clamp(5px,1.15dvh,10px);
+ gap:clamp(3px,.7dvh,7px) clamp(4px,.8vw,10px);
+ padding:clamp(5px,.85dvh,9px)!important;
+ border:1px solid var(--qf-gold,#ffe7b8)!important;
+ border-radius:clamp(12px,2.4dvh,20px)!important;
+ color:var(--qf-ink,#fff0d5);
+ background:var(--qf-glass)!important;box-shadow:var(--qf-rings)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body.game-active #vitals #hudPortrait{
+ border:1px solid var(--qf-gold-deep,#d6a459)!important;
+ border-radius:clamp(7px,1.5dvh,12px);box-shadow:inset 0 0 8px #f8bf6133;
+}
+body.game-active #vitals #hudName{font-size:clamp(12px,1.6dvh,18px);line-height:1.15;text-shadow:0 1px 3px #000}
+body.game-active #vitals b{font-size:clamp(15px,2.2dvh,21px);color:#ff6576}
+body.game-active #vitals #lifeValue{font-size:clamp(11px,1.8dvh,19px);font-weight:850;letter-spacing:.03em}
+body.game-active #vitals i{height:100%!important;border:1px solid #4ccab744;background:#0b211ebf!important;box-sizing:border-box;border-radius:2px;transform:skewX(-15deg);mask-image:repeating-linear-gradient(90deg,black 0 calc(10% - 2px),transparent calc(10% - 2px) 10%)}
+body.game-active #vitals #lifeFill{background:linear-gradient(90deg,#25d19b,#55ffe0);box-shadow:inset 0 1px #d7ffee99}
+body.game-active #vitals[data-level=low] #lifeFill{background:linear-gradient(90deg,#e09935,#ffdc79)}
+body.game-active #vitals[data-level=critical] #lifeFill{background:linear-gradient(90deg,#da4258,#ff7080)}
+body.game-active #top{right:var(--qf-hud-right)!important;top:var(--qf-hud-top)!important;left:auto!important;width:auto}
+body.game-active #top .menu-toggle{width:var(--qf-menu-key)!important;height:var(--qf-menu-key)!important;box-sizing:border-box;background:var(--qf-glass)!important;border:1px solid var(--qf-gold-deep,#d6a459)!important;border-radius:clamp(13px,2.7dvh,23px)!important;box-shadow:var(--qf-rings)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:var(--qf-ink,#fff0d5)}
+body.game-active #top .menu-toggle svg{width:clamp(20px,4.2dvh,31px);height:clamp(20px,4.2dvh,31px);stroke:currentColor}
+body.game-active #miniMap{
+ top:var(--qf-hud-top)!important;right:calc(var(--qf-hud-right) + var(--qf-menu-key) + 13px)!important;
+ width:var(--qf-map-size)!important;height:var(--qf-map-size)!important;box-sizing:border-box;border-radius:50%;
+ border:2px solid var(--qf-gold,#ffe7b8)!important;
+ background:rgba(17,27,27,.8)!important;box-shadow:var(--qf-rings)!important;pointer-events:none
+}
+body.game-active #compass{
+ top:var(--qf-hud-top)!important;left:50%;right:auto;transform:translateX(-50%);
+ width:clamp(168px,28vw,410px);min-width:0;box-sizing:border-box;
+ padding:clamp(3px,.6dvh,7px) 0 clamp(12px,2.1dvh,20px);
+ color:var(--qf-ink,#fff0d5);font:800 clamp(12px,1.7dvh,19px)/1.15 system-ui,sans-serif;
+ background:linear-gradient(90deg,transparent 1%,#172a31ba 25%,#142228d9 50%,#172a31ba 75%,transparent 99%)!important;
+ border-top:1px solid #d6a45948;border-bottom:1px solid #70e0cf35;
+ border-radius:0!important;box-shadow:none;pointer-events:none;
+}
+body.game-active #compass:before{height:clamp(8px,1.7dvh,12px);opacity:.8}
+body.game-active #compass:after{border-bottom-color:var(--qf-gold,#ffe7b8);filter:drop-shadow(0 0 4px #ffab55b8)}
+body.game-active #joy{
+ left:var(--qf-hud-left)!important;bottom:var(--qf-hud-bottom)!important;
+ width:clamp(102px,28.2dvh,194px)!important;height:clamp(102px,28.2dvh,194px)!important;box-sizing:border-box;
+ background:radial-gradient(circle,#23272724 0 45%,#372b1760 46% 63%,#182c29a6 64% 69%,#1e211bb0 70%)!important;
+ border:2px solid var(--qf-gold,#ffe7b8)!important;box-shadow:var(--qf-rings),inset 0 0 0 5px #69f1d763!important;
+ touch-action:none;pointer-events:auto;
+}
+body.game-active #joy:before{inset:17%;border:1px solid #ffe7b87a;box-shadow:0 0 12px #f6c76e15;pointer-events:none}
+body.game-active #joy:after{background:#fff0d5;filter:drop-shadow(0 2px 2px #000);pointer-events:none}
+body.game-active #knob{
+ left:34.5%;top:34.5%;width:31%;height:31%;box-sizing:border-box;
+ background:radial-gradient(circle at 34% 26%,#fffdf6 0,#eee9de 26%,#b9b9ae 62%,#706f69 100%)!important;
+ border:1px solid #fff5de!important;box-shadow:0 2px 10px #000a,inset 0 -4px 7px #53493b59!important;
+ pointer-events:none;
+}
+body.game-active #act,body.game-active #act.ride-ready,body.game-active #act:not(.ride-ready){
+ right:var(--qf-hud-right)!important;bottom:var(--qf-hud-bottom)!important;gap:var(--gutter)!important;
+ grid-template-columns:repeat(2,var(--key));grid-template-rows:repeat(2,var(--key));grid-template-areas:"jump ride" "run .";
+ pointer-events:none;
+}
+body.game-active #act:not(.ride-ready){grid-template-columns:var(--key);grid-template-areas:"jump" "run"}
+body.game-active :is(#act button,#stanceKey,#motionWheel,#contextActions>button,#bf){
+ background:var(--qf-glass)!important;border:1px solid var(--qf-gold,#ffe7b8)!important;
+ box-shadow:var(--qf-rings)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#fff4df;
+}
+body.game-active #act button{
+ width:var(--key)!important;height:var(--key)!important;box-sizing:border-box;border-radius:50%!important;
+ font-size:0!important;touch-action:none;pointer-events:auto;
+}
+body.game-active #act button svg{width:clamp(25px,5.6dvh,39px)!important;height:clamp(25px,5.6dvh,39px)!important;stroke:currentColor}
+body.game-active #act button.on,body.game-active #act button:active{background:linear-gradient(145deg,#745329e8,#12423de9)!important;border-color:var(--qf-cyan,#5fe4d3)!important;box-shadow:var(--qf-rings),inset 0 0 18px #6dffdb35!important}
+body.game-active #contextActions>button{border-radius:50%!important}
+body.game-active #contextActions{bottom:calc(var(--qf-hud-bottom) + 2*var(--step) + 3px)}
+body.game-active #strike,body.game-active #act.ride-ready~#strike{right:calc(var(--qf-hud-right) + var(--step));bottom:var(--qf-hud-bottom)}
+body.game-active #bf{right:calc(var(--qf-hud-right) + 2*var(--step))!important;bottom:calc(var(--qf-hud-bottom) + var(--step))!important}
+body.game-active #act button:focus-visible,body.game-active #top button:focus-visible{outline:2px solid var(--qf-cyan,#5fe4d3);outline-offset:4px}
+/* The four compact indicators are read-only and update only from real game
+   state (survival stats, temporary run boost, wallet), not the design image. */
+#qafarHudStats{display:none}
+body.game-active #qafarHudStats:not([hidden]){
+ position:fixed;z-index:8;left:var(--qf-hud-left);top:calc(var(--qf-hud-top) + var(--qf-card-h) + 7px);
+ width:var(--qf-card-w);height:var(--qf-status-h);box-sizing:border-box;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr);align-items:center;gap:4px;padding:4px 7px;
+ border:1px solid #d6a45975;border-radius:9px;
+ background:linear-gradient(145deg,#30281cba,#111c20e8);color:#fff0d5;
+ box-shadow:0 3px 12px #0006,inset 0 1px #ffe7b824;
+ pointer-events:none;white-space:nowrap;direction:ltr;
+}
+#qafarHudStats[hidden],body:not(.game-active) #qafarHudStats,body:has(#survivalUI.sv-open) #qafarHudStats{display:none!important}
+#qafarHudStats .qf-stat{min-width:0;display:grid;gap:3px;align-items:center}
+#qafarHudStats .qf-stat-head{min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:3px;font:800 clamp(9px,1.45dvh,12px)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#qafarHudStats .qf-stat-head svg{width:clamp(10px,2.1dvh,16px);height:clamp(10px,2.1dvh,16px);flex:none;color:var(--stat-color);stroke:currentColor}
+#qafarHudStats .qf-stat-track{height:4px;border-radius:2px;background:#ffffff24;overflow:hidden;box-shadow:inset 0 1px 2px #0004}
+#qafarHudStats .qf-stat-track span{display:block;height:100%;background:var(--stat-color);width:0;border-radius:2px;transition:width .22s linear}
+#qafarHudStats .qf-stat-energy{--stat-color:#f6ce68}
+#qafarHudStats .qf-stat-food{--stat-color:#90de91}
+#qafarHudStats .qf-stat-water{--stat-color:#68c8ed}
+#qafarHudStats .qf-stat-coins{--stat-color:#ffcf6d;display:flex;align-items:center;justify-content:center;border-left:1px solid #dfbe8444;padding-left:3px}
+#qafarHudStats .qf-stat-value{overflow:hidden;text-overflow:ellipsis}
+#qafarHudStats .qf-stat[data-low=true] .qf-stat-value{color:#ff8d88}
+body.game-active #weaponTray{
+ left:var(--qf-hud-left)!important;top:calc(var(--qf-hud-top) + var(--qf-card-h) + var(--qf-status-h) + 14px)!important
+}
+body.game-active #airMeter{left:var(--qf-hud-left)!important;top:calc(var(--qf-hud-top) + var(--qf-card-h) + var(--qf-status-h) + 13px)!important}
+body.game-active #questTrack{left:var(--qf-hud-left)!important;top:calc(var(--qf-hud-top) + var(--qf-card-h) + var(--qf-status-h) + 65px)!important}
+body.game-active #survivalUI:not(.sv-open){left:var(--qf-hud-left)!important;top:calc(var(--qf-hud-top) + var(--qf-card-h) + var(--qf-status-h) + 14px)!important}
+body.game-active #snowToolbar{top:var(--snow-top,calc(var(--qf-hud-top) + var(--qf-card-h) + var(--qf-status-h) + 63px));left:var(--snow-left,var(--qf-hud-left))}
+body.game-active:has(#snowToolbar:not([hidden])) #questTrack{top:calc(var(--qf-hud-top) + var(--qf-card-h) + var(--qf-status-h) + 138px)!important}
+body.game-active #hud[data-notice=false]:not(:empty){
+ background:var(--qf-glass)!important;border:1px solid #d6a4598f!important;color:#fff5e0;
+ box-shadow:0 3px 16px #0008;border-radius:11px;font-weight:800;letter-spacing:.025em;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+@media(max-height:520px) and (orientation:landscape){
+ body.game-active{--qf-hud-left:calc(clamp(12px,2.4vw,26px) + env(safe-area-inset-left,0px));--qf-hud-right:calc(clamp(12px,2.4vw,26px) + env(safe-area-inset-right,0px));--qf-hud-bottom:calc(clamp(11px,4dvh,19px) + env(safe-area-inset-bottom,0px));--qf-card-w:clamp(160px,21.6vw,205px);--qf-card-h:clamp(43px,11dvh,57px);--qf-status-h:32px;--qf-menu-key:clamp(42px,10.8dvh,51px);--qf-map-size:clamp(81px,26dvh,124px);--key:clamp(46px,13dvh,63px);--gutter:7px}
+ body.game-active #compass{width:clamp(134px,25vw,238px);font-size:12px}
+ body.game-active #vitals{grid-template-columns:clamp(29px,7.5dvh,37px) minmax(23px,1fr) auto auto;gap:3px 4px}
+ body.game-active #joy{width:clamp(86px,26dvh,124px)!important;height:clamp(86px,26dvh,124px)!important}
+ body.game-active #qafarHudStats{gap:2px;padding:4px 5px}
+ body.game-active #weaponTray{max-width:min(39vw,220px)}
+ body.game-active #survivalHotbar{max-width:calc(100vw - var(--qf-hud-left) - 132px - var(--qf-hud-right) - 3*var(--step) - 12px)}
+ body.game-active #questTrack{max-width:27vw}
+}
+@media(orientation:landscape) and (max-height:330px){
+ body.game-active{--qf-card-h:39px;--qf-status-h:29px;--qf-menu-key:40px;--qf-map-size:79px;--key:44px;--qf-card-w:151px}
+ body.game-active #qafarHudStats .qf-stat-head{font-size:9px}
+}
+@media(orientation:portrait) and (max-width:700px),(max-aspect-ratio:4/5){
+ body.game-active{--qf-hud-left:calc(10px + env(safe-area-inset-left,0px));--qf-hud-right:calc(10px + env(safe-area-inset-right,0px));--qf-hud-top:calc(11px + env(safe-area-inset-top,0px));--qf-hud-bottom:calc(91px + env(safe-area-inset-bottom,0px));--qf-card-w:clamp(151px,45vw,204px);--qf-card-h:47px;--qf-status-h:32px;--qf-menu-key:44px;--qf-map-size:clamp(78px,28vw,118px);--key:clamp(44px,12vw,58px)}
+ body.game-active #miniMap{top:calc(var(--qf-hud-top) + var(--qf-menu-key) + 10px)!important;right:var(--qf-hud-right)!important}
+ body.game-active #compass{left:var(--qf-hud-left);right:auto;transform:none;top:calc(var(--qf-hud-top) + var(--qf-card-h) + var(--qf-status-h) + 12px)!important;width:var(--qf-card-w);font-size:11px}
+ body.game-active #weaponTray{top:calc(var(--qf-hud-top) + var(--qf-card-h) + var(--qf-status-h) + 55px)!important}
+ body.game-active #airMeter{top:calc(var(--qf-hud-top) + var(--qf-card-h) + var(--qf-status-h) + 55px)!important}
+ body.game-active #questTrack{top:calc(var(--qf-hud-top) + var(--qf-card-h) + var(--qf-status-h) + 105px)!important}
+ body.game-active #joy{width:clamp(91px,27vw,123px)!important;height:clamp(91px,27vw,123px)!important}
+ body.game-active #survivalHotbar{max-width:93vw!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+}
+@media(prefers-reduced-motion:reduce){#qafarHudStats .qf-stat-track span{transition:none}}
+
+/* The original user-supplied transparent kit replaces the purely decorative
+   surfaces. Frames containing baked text, values or a fixed map arrow are
+   deliberately NOT used as gameplay data. */
+body.game-active #vitals{
+ background:url("./qafar-redesign-ui-kit/buttons/btn-bg-glass-stretch.png") center/108% 120% no-repeat!important;
+ border-color:transparent!important;box-shadow:0 4px 16px #0006!important;
+ padding-inline:clamp(10px,1vw,19px)!important;
+}
+body.game-active #compass{
+ background:url("./qafar-redesign-ui-kit/panels/bar-top.png") center/107% 124% no-repeat!important;
+ border:0;box-shadow:none;padding-inline:8px;
+}
+body.game-active #top .menu-toggle[aria-expanded]{
+ background:url("./qafar-redesign-ui-kit/buttons/btn-square-menu.png") center/112% 112% no-repeat!important;
+ border:0!important;box-shadow:none!important;
+}
+body.game-active #top .menu-toggle[aria-expanded] svg{opacity:0}
+body.game-active #top .menu-toggle[aria-expanded=true]{filter:brightness(1.25)}
+body.game-active #joy{
+ background:url("./qafar-redesign-ui-kit/hud/joystick-base.png") center/108% 108% no-repeat!important;
+}
+body.game-active #joy:after{display:none}
+body.game-active #knob{
+ background:url("./qafar-redesign-ui-kit/hud/joystick-knob.png") center/112% 112% no-repeat!important;
+ border:0!important;box-shadow:0 3px 8px #0006!important
+}
+body.game-active #act button[data-qf-action=jump],
+body.game-active #act button[data-qf-action=run]{
+ border:0!important;box-shadow:none!important;
+}
+body.game-active #act button[data-qf-action=jump]{background:url("./qafar-redesign-ui-kit/hud/btn-action-jump.png") center/111% 111% no-repeat!important}
+body.game-active #act button[data-qf-action=run]{background:url("./qafar-redesign-ui-kit/hud/btn-action-run.png") center/111% 111% no-repeat!important}
+body.game-active #act button[data-qf-action=car]{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-car.png")!important;background-size:56% 56%!important;background-position:center!important;background-repeat:no-repeat!important;background-color:#0a1622f1!important}
+body.game-active #act button:is([data-qf-action=jump],[data-qf-action=run],[data-qf-action=car]) svg{opacity:0}
+body.game-active #act button:is([data-qf-action=jump],[data-qf-action=run]):is(.on,:active){filter:brightness(1.3) drop-shadow(0 0 4px #19e3d2b4)}
+body.game-active #contextActions>button[data-qf-icon=hand-click]{background:url("./qafar-redesign-ui-kit/hud/btn-action-interact.png") center/111% 111% no-repeat!important;border:0!important;box-shadow:none!important}
+body.game-active #contextActions>button[data-qf-icon=hand-click]::before{opacity:0}
+#qafarHudStats .qf-stat-head img{width:clamp(10px,2.1dvh,16px);height:clamp(10px,2.1dvh,16px);object-fit:contain;display:block;flex:none;pointer-events:none}
+body.game-active #hud[data-notice=false]:not(:empty)::before{content:"";display:inline-block;width:16px;height:16px;vertical-align:middle;margin-right:4px;background:url("./qafar-redesign-ui-kit/icons-gold/icon-speed.png") center/contain no-repeat}
+/* Use only the outer ring pixels from the original map frame. Its center,
+   baked north/arrow and background are masked so the live map is never hidden
+   or substituted. The extra element has zero pointer handling. */
+#qafarMinimapRim{display:none;pointer-events:none}
+body.game-active #qafarMinimapRim{
+ position:fixed;z-index:8;left:auto;top:var(--qf-hud-top);right:calc(var(--qf-hud-right) + var(--qf-menu-key) + 13px);
+ width:var(--qf-map-size);height:var(--qf-map-size);border-radius:50%;
+ background:url("./qafar-redesign-ui-kit/hud/minimap-frame.png") center/118% 118% no-repeat;
+ -webkit-mask-image:radial-gradient(circle closest-side,transparent 87%,#000 90%,#000 99%,transparent 101%);
+ mask-image:radial-gradient(circle closest-side,transparent 87%,#000 90%,#000 99%,transparent 101%);
+}
+body.game-active:has(#miniMap[style*="display: block"]) #qafarMinimapRim{display:block}
+@media(orientation:portrait) and (max-width:700px),(max-aspect-ratio:4/5){
+ body.game-active #qafarMinimapRim{top:calc(var(--qf-hud-top) + var(--qf-menu-key) + 10px);right:var(--qf-hud-right)}
+}
+
+#qafarMinimapRim[hidden]{display:none!important}
+
+/* User-supplied matching V2 artwork. The health card uses its outer image
+   slices only; the baked portrait, name and value are never rendered.
+   Joystick uses V2 ring/knob separately so pointer input is still live.
+   Jump/run contain only their intended static action glyphs. */
+body.game-active #vitals{
+ background:linear-gradient(145deg,#49321edb,#1e221fef 68%,#152020e9)!important;
+ border:clamp(4px,.8dvh,7px) solid transparent!important;
+ border-image:url("./qafar-redesign-ui-kit/v2/hud/card-player-health.png") 25 29 stretch!important;
+ border-radius:clamp(12px,2.4dvh,20px)!important;
+ padding-inline:clamp(6px,.6vw,11px)!important;padding-block:clamp(3px,.55dvh,6px)!important;
+ box-shadow:0 4px 16px #0006!important;
+}
+body.game-active #joy:before{
+ content:"";display:block;position:absolute;inset:-3%;border:0;box-shadow:none;pointer-events:none;
+ background:url("./qafar-redesign-ui-kit/v2/hud/joystick-full.png") center/100% 100% no-repeat;
+ -webkit-mask-image:radial-gradient(circle closest-side,transparent 77%,black 79%,black 94%,transparent 97%);
+ mask-image:radial-gradient(circle closest-side,transparent 77%,black 79%,black 94%,transparent 97%);
+}
+body.game-active #knob{
+ background:url("./qafar-redesign-ui-kit/v2/hud/joystick-knob.png") center top/120% 120% no-repeat!important;
+ border-radius:50%;border:0!important;box-shadow:0 3px 8px #0008!important;
+}
+body.game-active #act button[data-qf-action=jump]{
+ background:url("./qafar-redesign-ui-kit/v2/hud/btn-jump.png") center/100% 100% no-repeat!important;
+}
+body.game-active #act button[data-qf-action=run]{
+ background:url("./qafar-redesign-ui-kit/v2/hud/btn-run.png") center/100% 100% no-repeat!important;
+}
+body.game-active #qafarMinimapRim{
+ background:url("./qafar-redesign-ui-kit/v2/hud/minimap-circle.png") center/100% 100% no-repeat;
+ -webkit-mask-image:radial-gradient(circle closest-side,transparent 89%,black 92%,black 98%,transparent 100%);
+ mask-image:radial-gradient(circle closest-side,transparent 89%,black 92%,black 98%,transparent 100%);
+}

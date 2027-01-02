@@ -529,6 +529,6 @@ window.createSummitGear=function({THREE:T,scene,S,player,avatar,pose,peaks,camps
   }
  }
  function explore(rank){const prize=upgrade(rank);addStock();sync();return prize}
- return {get kit(){return (helmet.on?1:0)|(vest.on?2:0)|(pack.on?4:0)},explore,tick,collect,inventory,mitigate,fly,hang,mark,get boosted(){return energy>0},get open(){return wing.visible},
+ return {get kit(){return (helmet.on?1:0)|(vest.on?2:0)|(pack.on?4:0)},explore,tick,collect,inventory,mitigate,fly,hang,mark,get boosted(){return energy>0},get energySeconds(){return energy},get open(){return wing.visible},
   get count(){return items.filter(it=>it.left).length}};
 };

@@ -165,7 +165,7 @@ window.createCityServices = function(api) {
       for(const [id,[label,,english,type]] of catalog){
         const card=document.createElement('button');card.type='button';card.className='garage-card';card.dataset.vehicle=id;card.setAttribute('aria-label',tr('استدعاء '+label,'Summon '+english));card.onclick=()=>summon(id);
         const picture=document.createElement('div');picture.className='garage-image';
-        const img=document.createElement('img');img.src='./assets/showroom/'+id+'.webp?v=hilux20';img.alt=tr(label,english);img.loading='lazy';img.decoding='async';picture.append(img);
+        const img=document.createElement('img');img.src=id==='police-corolla'?'./assets/qafar-redesign-ui-kit/icons-gold/icon-car.png':'./assets/showroom/'+id+'.webp?v=hilux20';img.alt=tr(label,english);img.loading='lazy';img.decoding='async';picture.append(img);
         const badge=document.createElement('span');badge.className='garage-status';picture.append(badge);
         if(id==='hilux'||id==='corolla'||id==='gulf-hilux-vigo'){const fresh=document.createElement('span');fresh.className='garage-new';fresh.textContent=tr('جديدة','NEW');picture.append(fresh)}
         const info=document.createElement('div');info.className='garage-info';
