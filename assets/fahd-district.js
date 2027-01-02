@@ -2,7 +2,7 @@
 (function(G){
  const X=-1100,Z=-510,Y=4.2,deck=Y+.205,road=Y+.082;
  const xs=[-94,-31.5,31.5,94],zs=[-97,-35,35,97],avenues=[-125,-62.75,0,62.75,125],streets=[-128,-66,0,66,128];
- const blocks=[],lots=[],routes=[];
+ const blocks=[],lots=[],routes=[],lotColors=[];
  for(const x of xs)for(const z of zs){
   const type=Math.abs(x)>50||Math.abs(z)>50?'villa':x<0?z<0?'park':'mosque':z<0?'market':'school';
   blocks.push({x,z,type});
@@ -11,6 +11,8 @@
     routes.push([-22,22].map(t=>({x:X+x+(horizontal?t:side*25),y:deck,z:Z+z+(horizontal?side*25:t)})));
    }
    if(type==='villa')for(const a of [-1,1]){
+    const col=2*xs.indexOf(x)+(a>0?1:0),row=2*zs.indexOf(z)+(side>0?1:0);
+    lotColors.push(5*col+3*row);
     lots.push({kind:'dar24',x:X+x+12*a,y:deck,z:Z+z+12*side,r:side===1?0:2});
    }
   }
@@ -268,11 +270,11 @@
   }
   const design=G.createDiyarBuild({S:context,edge:[],structures:cameraSites});
   const local=(p,x,z)=>p.r?[p.x-x,p.z-z]:[x-p.x,z-p.z];
-  const colors=[0xfffbf1,0xeacaa8,0xeee6dc,0xd8c7b5];
-  // One draw for distant villa shells. Only the near ring owns articulated gates and interiors.
-  function shell(){
+  // Batch each finish channel across the entire district. Glazing stays neutral.
+  function shell(channel){
    const pos=[],normal=[],color=[],ix=[],cube=new T.BoxGeometry();
    function panel(x,y,z,w,h,d,tint){
+    if((tint===beige?1:tint===wood?2:tint===glass?3:0)!==channel)return;
     const offset=pos.length/3,a=cube.attributes,c=new T.Color(tint).convertSRGBToLinear();
     for(let i=0;i<a.position.count;i++){
      pos.push(x+w*a.position.getX(i),y+h*a.position.getY(i),z+d*a.position.getZ(i));
@@ -309,13 +311,19 @@
    g.setIndex(ix);cube.dispose();
    return g;
   }
-  const far=new T.InstancedMesh(shell(),new T.MeshStandardMaterial({vertexColors:true,roughness:.68}),lots.length);
-  far.frustumCulled=false;far.receiveShadow=far.castShadow=true;root.add(far);
-  const hidden=new T.Matrix4().makeScale(0,0,0),styles=[],pool=[];
+  const far=[0,1,2,3].map(channel=>{
+   const mesh=new T.InstancedMesh(shell(channel),new T.MeshStandardMaterial({vertexColors:true,roughness:.68}),lots.length);
+   mesh.frustumCulled=false;mesh.receiveShadow=mesh.castShadow=true;root.add(mesh);
+   return mesh;
+  });
+  const hidden=new T.Matrix4().makeScale(0,0,0),pool=[];
   for(const [i,p] of lots.entries()){
-   const idx=(i*7+Math.floor(i/4))%4;
+   const idx=lotColors[i]%home.finishes.length;
    const transform=new T.Matrix4().makeRotationY(p.r*Math.PI/2).setPosition(p.x-X,0,p.z-Z);
-   far.setMatrixAt(i,transform);far.setColorAt(i,new T.Color(colors[idx]).convertSRGBToLinear());
+   far.forEach((mesh,j)=>{
+    mesh.setMatrixAt(i,transform);
+    if(j<3)mesh.setColorAt(i,new T.Color(home.finishes[idx][j]).convertSRGBToLinear());
+   });
    homes.push({p,idx,i,transform,...design.shapes(p)});
   }
   const template=()=>home.model(T,'dar24');
@@ -323,10 +331,7 @@
   function enter(v){
    if(!master)master=template();
    const m=pool.pop()||master.clone(true);
-   if(!styles[v.idx]){
-    const a=mat('plaster').clone();a.color.set(colors[v.idx]).convertSRGBToLinear();styles[v.idx]=a;
-   }
-   m.getObjectByName('plaster').material=styles[v.idx];
+   home.style(m,v.idx);
    m.position.set(v.p.x-X,0,v.p.z-Z);m.rotation.y=v.p.r*Math.PI/2;
    root.add(m);v.m=m;
   }
@@ -341,8 +346,11 @@
     if(close!==!!v.m||v.changed){
      if(close&&!v.m)enter(v);
      if(!close&&v.m){root.remove(v.m);pool.push(v.m);v.m=null}
-     far.setMatrixAt(v.i,close||v.excluded?hidden:v.transform);
-     far.instanceMatrix.needsUpdate=true;v.changed=false;
+     for(const mesh of far){
+      mesh.setMatrixAt(v.i,close||v.excluded?hidden:v.transform);
+      mesh.instanceMatrix.needsUpdate=true;
+     }
+     v.changed=false;
     }
     if(close){
     home.step(v,S,dt,local);
@@ -398,13 +406,20 @@
    if(!contains(x,z,15))return 1;
    return design.camera(x,y,z,ex,ey,ez);
   }
+  const publicRoofs=[
+   {x:X-31.5,z:Z+38,w:30.6,d:26.6,base:deck,h:6.275},
+   {x:X-31.5,z:Z+23.2,w:30,d:3.95,base:deck,h:4.71},
+   {x:X+31.5,z:Z-40,w:40,d:17,base:deck,h:5.595},
+   {x:X+31.5,z:Z+43,w:40,d:15,base:deck,h:8.24}
+  ];
+  const weatherShelters=[...publicRoofs,...homes.map(v=>({...home.cover(v.p),get disabled(){return v.excluded}}))];
   function sheltered(x,y,z){
+   if(!contains(x,z))return false;
    if(y<deck+home.roof&&inside(x,z))return true;
-   return (y<deck+6&&Math.abs(x-X+31.5)<14.8&&Math.abs(z-Z-38)<13)||
-    (y<deck+5.34&&Math.abs(x-X-31.5)<20&&Math.abs(z-Z+40)<8.5);
+   return publicRoofs.some(b=>y<b.base+b.h&&Math.abs(x-b.x)<=b.w/2&&Math.abs(z-b.z)<=b.d/2);
   }
   step(0);
-  return {root,homes,step,inside,sheltered,surface,collide,nearby,camera,reserve};
+  return {root,homes,step,inside,weatherShelters,sheltered,surface,collide,nearby,camera,reserve};
  }
  G.FahdDistrict={create,contains,entry,points,routes,map,lots,blocks};
 })(window);

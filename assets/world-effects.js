@@ -1,5 +1,5 @@
 // Local weather, surface contacts and camera. No extra world render passes.
-window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,audioSurfaceAt,indoor,blocked,rainM,hero,sharedWeather,audioBlocked=()=>false,voiceBlocked=audioBlocked}){
+window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,asphalt,citySurface,locomotion:m,ground,surface=ground,materialAt,audioSurfaceAt,indoor,blocked,rainM,roofUniforms,hero,sharedWeather,audioBlocked=()=>false,voiceBlocked=audioBlocked}){
  const mobile=!!window.frontierMobile,rand=Math.random;
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
  let first=false,audio,noise,master,effectsBus,ducked=false,muted=!!window.frontierPrefs?.muted,level=.58*(window.frontierPrefs?.volume??80)/80;
@@ -313,14 +313,15 @@ window.createWorldEffects=function({THREE:T,scene,S,cam,player,A,sun,sky,water,a
  for(let i=0;i<dustPos.length;i++)dustPos[i]=rand()*40-20;
  dustGeo.setAttribute('position',new T.BufferAttribute(dustPos,3));
  const haze={value:0},dust=new T.Points(dustGeo,new T.ShaderMaterial({
-  transparent:true,depthWrite:false,uniforms:{fxTime:clock,fxDust:haze},
-  vertexShader:`uniform float fxTime,fxDust;varying float opacity;
+  transparent:true,depthWrite:false,uniforms:{...roofUniforms,fxTime:clock,fxDust:haze},
+  vertexShader:`uniform float fxTime,fxDust;varying float opacity;varying vec3 dustPoint;
    void main(){vec3 p=position;p.x=mod(p.x+20.+fxTime*10.,40.)-20.;
    p.z=mod(p.z+20.+fxTime*2.,40.)-20.;p.y=p.y*.4+sin(fxTime*2.+p.x*.18);
+   dustPoint=(modelMatrix*vec4(p,1.)).xyz;
    vec4 eye=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*eye;
    gl_PointSize=clamp(50./max(1.,-eye.z),1.,13.);
    opacity=fxDust*.52*(1.-smoothstep(10.,20.,length(p)));}`,
-  fragmentShader:`varying float opacity;void main(){gl_FragColor=vec4(.94,.68,.36,opacity*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5))));}`
+  fragmentShader:window.FrontierWinter.exposure+`varying vec3 dustPoint;varying float opacity;void main(){gl_FragColor=vec4(.94,.68,.36,opacity*winterOpen(dustPoint)*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5))));}`
  }));scene.add(dust);dust.frustumCulled=false;dust.visible=false;
  const line=new T.BufferGeometry(),xyz=new Float32Array(3*18);
  line.setAttribute('position',new T.BufferAttribute(xyz,3));

@@ -2,6 +2,37 @@
 (function(){
  const cycle=window.FrontierClimate.cycle;
  const next=id=>cycle[(cycle.indexOf(id)+1)%cycle.length];
+ // Geometry is in metres, using the same yaw and world position as the placed part.
+ let revision=0;
+ function invalidate(){revision++}
+ function coverFor(p){
+  const {kind,x,y:base,z}=p;
+  if(kind==='roof')return {x,z,w:4,d:4,base,h:0};
+  if(kind==='dar24')return window.SaudiHome.cover(p);
+  const spec=window.diyar?.[kind];
+  if(spec?.category!=='ready')return null;
+  const b={x,z,base,w:spec.w,d:spec.d,yaw:(p.r||0)*Math.PI/2,h:spec.h};
+  // The parapets are higher than the actual slabs. Tent heights follow the sewn panels.
+  if(kind==='qasr')b.h=3.374;
+  if(kind==='villa')b.h=3.707;
+  if(kind==='bayt'||kind==='safari'){
+   b.w=8.32;b.d=8.17;
+   b.heightAt=(u,v)=>{
+    const t=Math.abs(u)/4.16;
+    return base+(kind==='safari'?4.797-1.951*t-.16*Math.abs(v/4.085):
+      3.805-1.03*t-.254*Math.sin(Math.PI*t)-.116*Math.sin(v*Math.PI/4.085)**2);
+   };
+  }
+  return b;
+ }
+ function underRoof(b,x,y,z){
+  const dx=x-b.x,dz=z-b.z;
+  if(b.disabled||Math.abs(dx)+Math.abs(dz)>b.w+b.d)return false;
+  const c=Math.cos(b.yaw||0),s=Math.sin(b.yaw||0),u=dx*c-dz*s,v=dx*s+dz*c;
+  if(Math.abs(u)>b.w/2||Math.abs(v)>b.d/2)return false;
+  const ceiling=b.heightAt?b.heightAt(u,v):b.base+(b.h??4.5);
+  return ceiling!=null&&y<ceiling;
+ }
  // A single 128 m neighbourhood mask for ceilings and player-built roofs.
  // Heights are encoded relative to the local ground, in quarter metres.
  function shelterMap(T){
@@ -15,7 +46,7 @@
    function paint(x,z,w,d,top,yaw=0,heightAt=null){
     const u=(x-origin.x)*2,v=(z-origin.z)*2,r=Math.hypot(w,d);
     if(u+r<0||u-r>=size||v+r<0||v-r>=size)return;
-    const h=Math.min(255,Math.floor((top-origin.y)*4));
+    const h=Math.min(255,Math.round((top-origin.y)*4));
     if(h<1)return;
     const c=Math.cos(yaw),s=Math.sin(yaw);
     for(let j=Math.max(0,Math.floor(v-r));j<Math.min(size,v+r);j++){
@@ -23,20 +54,24 @@
       const dx=i+.5-u,dz=j+.5-v;
       if(Math.abs(dx*c-dz*s)>w||Math.abs(dx*s+dz*c)>d)continue;
       const ceil=heightAt?heightAt((dx*c-dz*s)/2,(dx*s+dz*c)/2):top;
-      if(ceil===null||!Number.isFinite(ceil))continue;const nh=heightAt?Math.min(255,Math.floor((ceil-origin.y)*4)):h;if(nh<1)continue;
+      if(ceil===null||!Number.isFinite(ceil))continue;const nh=heightAt?Math.min(255,Math.round((ceil-origin.y)*4)):h;if(nh<1)continue;
       const k=4*(j*size+i);bytes[k]=Math.max(bytes[k],nh);
      }
     }
    }
-   for(const b of buildings)paint(b.x,b.z,b.weatherHalfExtents?b.w*2:b.w,b.weatherHalfExtents?b.d*2:b.d,b.base+(b.h??4.5),b.yaw,b.heightAt);
-   if(parts)for(const {p} of parts)if(p.kind==='roof')paint(p.x,p.z,4,4,p.y);
+   function stamp(b){
+    if(!b||b.disabled)return;
+    paint(b.x,b.z,b.weatherHalfExtents?b.w*2:b.w,b.weatherHalfExtents?b.d*2:b.d,b.base+(b.h??4.5),b.yaw,b.heightAt);
+   }
+   for(const b of buildings)stamp(b);
+   if(parts)for(const record of parts)stamp(record.cover===undefined?coverFor(record.p):record.cover);
    map.needsUpdate=true;
   }
   function inside(x,y,z){
    const i=Math.floor((x-origin.x)*2),j=Math.floor((z-origin.z)*2);
    if(i<0||i>=size||j<0||j>=size)return false;
    const h=bytes[4*(j*size+i)];
-   return h>0&&y<origin.y+h*.25-.32;
+   return h>0&&y<origin.y+h*.25-.14;
   }
   return {map,origin,update,inside};
  }
@@ -47,7 +82,7 @@
   vec2 uv=(p.xz-winterOrigin.xz)/128.;
   if(any(lessThan(uv,vec2(0.)))||any(greaterThanEqual(uv,vec2(1.))))return 1.;
   float h=texture2D(winterRoofs,uv).r;
-  return h<.001?1.:step(winterOrigin.y+h*63.75-.32,p.y);
+  return h<.001?1.:step(winterOrigin.y+h*63.75-.14,p.y);
  }`;
  // Instancing, wind and skinning have already placed the vertex by this point.
  const surfaceVertex=`
@@ -220,17 +255,18 @@
   // Bind the initial world before the first render, and catch streamed districts
   // and new construction at a bounded rate while snow is present.
   scene.traverse(visit);
-  let check=0,refresh=0;
+  let check=0,refresh=0,seenRevision=-1;
   A.snow??=0;A.cover??=0;A.blizzard??=0;
   function step(dt,S,cam,height,tier,inside,parts,climate){
    const snowy=A.snow>.002||A.cover>.001;
    shared.winterDepth.value=A.cover;
    flakes.visible=A.snow>.01&&!S.over&&!inside;
-   if(!snowy){check=refresh=0;return}
-   if((refresh-=dt)<=0||Math.abs(S.x-roof.origin.x-64)>24||Math.abs(S.z-roof.origin.z-64)>24||
+   if(!snowy&&!(A.rain>.01||A.dust>.01)){check=refresh=0;return}
+   if(seenRevision!==revision||(refresh-=dt)<=0||Math.abs(S.x-roof.origin.x-64)>24||Math.abs(S.z-roof.origin.z-64)>24||
       Math.abs(S.y-roof.origin.y-20)>10){
-    roof.update(S,shelters,parts?.());refresh=1;
+    roof.update(S,shelters,parts?.());refresh=1;seenRevision=revision;
    }
+   if(!snowy){check=0;return}
    if((check-=dt)<=0){scene.traverseVisible(visit);check=.85}
    uniforms.seconds.value=climate?.seconds??(uniforms.seconds.value+dt);
    const t=uniforms.seconds.value;
@@ -244,7 +280,7 @@
    const baseline=tier===0?1800:tier===1?3400:capacity;
    flakes.geometry.setDrawRange(0,Math.min(capacity,Math.round(baseline*(1+.42*A.blizzard))));
   }
-  return {step,inside:roof.inside};
+  return {step,inside:roof.inside,roofUniforms:{winterRoofs:shared.winterRoofs,winterOrigin:shared.winterOrigin}};
  }
- window.FrontierWinter={create,cycle,next,shelterMap,bindSurface};
+ window.FrontierWinter={create,cycle,next,shelterMap,bindSurface,exposure,underRoof,coverFor,invalidate};
 })();

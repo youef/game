@@ -324,6 +324,40 @@
   }
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(index);g.computeVertexNormals();return g;
  }
+ // Plaster, cut stone and stained timber. Keep a shared set per finish for pooled houses.
+ const finishes=[
+  [0xfffaf1,0xbad3da,0xa8c8d3], [0xd48666,0xffdec4,0xffd5a7],
+  [0xb3c4a4,0xe2d7b7,0xb8cab2], [0xf5d595,0xc39974,0xd7b595],
+  [0x91b8ca,0xe2ebf2,0x93bde0], [0xf2c5bc,0xb78583,0xeab4aa],
+  [0xe4d9c4,0x82939e,0x8da9bd], [0x79b2a8,0xe0ece1,0x97d5c6],
+  [0xc6b3cd,0xede2e9,0xbca8c4], [0xffebc6,0xca845e,0xffb986],
+  [0xb59075,0xf2dbc2,0xceb499], [0xe8edee,0x83a99c,0xbccfbe]
+ ];
+ const finishMaterials=[];
+ function style(model,index,grade=0){
+  const palette=finishes[index],cache=finishMaterials[index]??=[];
+  for(const mesh of model.children){
+   const channel=mesh.name==='plaster'?0:mesh.name==='stone'?1:mesh.name.startsWith('slide')?2:-1;
+   if(channel<0)continue;
+   // Upgraded houses own their tinted copies. Keep the reinforcement when moving a house.
+   if(grade&&mesh.material.userData.baseColor){
+    const base=mesh.material.userData.baseColor.setHex(palette[channel]).convertSRGBToLinear();
+    mesh.material.color.copy(base).multiplyScalar(Math.pow(.85,grade));
+    continue;
+   }
+   if(!cache[channel]){
+    const m=mesh.material.clone();
+    m.color.setHex(palette[channel]).convertSRGBToLinear();
+    cache[channel]=m;
+   }
+   mesh.material=cache[channel];
+  }
+ }
+ // Only the enclosed 15 m square is roofed. The rest of the 24 m plot is open.
+ function cover(p){
+  const r=(p.r||0)&3;
+  return {x:p.x+(r<2?-2.5:2.5),z:p.z+(r===0||r===3?-2.5:2.5),w:15,d:15,base:p.y,h:roof};
+ }
  function model(T,id){
   const root=new T.Group(),groups=new Map();
   for(const p of plans[id].pieces){
@@ -394,5 +428,5 @@
  function slabs(p,rect){
   return [lower,upper].flatMap((floor,i)=>floor.map(([x,z,w,d])=>({...rect(p,w,d,.208,x,z),y:p.y+H*(i+1)-.208})));
  }
- G.SaudiHome={slabs,plans,step,surface,model,material,roof};
+ G.SaudiHome={finishes,style,cover,slabs,plans,step,surface,model,material,roof};
 })(window);

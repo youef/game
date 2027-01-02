@@ -93,7 +93,7 @@ window.startSurvival=async function({suburb,scene,S,ground,gradePlots=()=>{},wat
  state.terrain.forEach(editTerrain);
  const outdoor=['fence','gate','farm','pool','paving','pergola','cabana'];
  const toolTier=id=>Math.min(5,Math.max(1,Number(state.tiers[id])||1));
- const parts=[],nodes=[],chips=[];
+ const parts=[],nodes=[],chips=[],weatherCovers=[];
  const design=window.createDiyarBuild({S,edge,structures,ground,water,blocked,nodes,t:(a,b)=>window.GameI18n.t(a,b)});
  const {ready,decor,inside}=design;
  let moving=null,range=0,requestId=0;
@@ -202,15 +202,23 @@ window.startSurvival=async function({suburb,scene,S,ground,gradePlots=()=>{},wat
    for(const y of [.45,.75,1.05,1.74])block(rail,steelMat,0,y,1.61,.7,.06,.06);
   }
  }
+ function styleHouse(model,p){
+  if(p.kind!=='dar24'||p.finish)return;
+  const home=window.SaudiHome;
+  const n=home.finishes.length,k=5*Math.round(p.x/4)+7*Math.round(p.z/4);
+  home.style(model,((k%n)+n)%n,p.grade);
+ }
  function attach(p,collection=parts,variant=p.kind){
   // Remote and restored pieces reserve their footprint during streaming.
   const m=models[variant]?mesh(variant,p.x,p.y,p.z,p.r,p.finish):new T.Group();
   const record={p,m,own:collection===parts,...design.shapes(p)};
+  if(models[variant])styleHouse(m,p);
   if(!models[variant]){
    m.position.set(p.x,p.y,p.z);m.rotation.y=p.r*Math.PI/2;root.add(m);
    loadModel(variant).then(model=>{
     if(!m.parent)return;
-    m.add(model.clone(true));if(p.grade)reinforce(record);
+    const instance=model.clone(true);styleHouse(instance,p);
+    m.add(instance);if(p.grade)reinforce(record);
    }).catch(()=>worldNotice(window.GameI18n.t('تعذر تحميل قطعة البناء','Failed to load a building piece')));
   }
 
@@ -737,6 +745,7 @@ window.startSurvival=async function({suburb,scene,S,ground,gradePlots=()=>{},wat
    if(moving){
     Object.assign(moving.p,p);Object.assign(moving,design.shapes(p));
     moving.m.position.set(p.x,p.y,p.z);moving.m.rotation.y=p.r*Math.PI/2;
+    if(p.kind==='dar24')styleHouse(moving.m.getObjectByName('plaster')?.parent||moving.m,moving.p);
     closeBuild();refreshSites();save();notify(t('تم نقل القطعة','Item moved'));return;
    }
    const [,w,s]=recipes[kind];if(!pay(w,s))return;
@@ -811,6 +820,12 @@ window.startSurvival=async function({suburb,scene,S,ground,gradePlots=()=>{},wat
  }
  function refreshSites(){
   suburb?.reserve(structures());
+  weatherCovers.length=0;
+  for(const record of structures()){
+   record.cover=window.FrontierWinter.coverFor(record.p);
+   if(record.cover)weatherCovers.push(record.cover);
+  }
+  window.FrontierWinter.invalidate();
   rebuildPools();gradePlots(design.plots(),structures());
   for(const node of nodes){
    const {x,z}=node.m.position;
@@ -910,6 +925,9 @@ window.startSurvival=async function({suburb,scene,S,ground,gradePlots=()=>{},wat
    if(saveTime>=5){saveTime=0;
     if(state.hunger<18||state.thirst<18)notify(state.thirst<18?'العطش مرتفع · اجمع الماء واشرب':'الجوع مرتفع · اجمع الثمار وكُل');save()}
   }
+ },sheltered(x,y,z){
+  for(const b of weatherCovers)if(window.FrontierWinter.underRoof(b,x,y,z))return true;
+  return false;
  },inVilla(x,z,y){
   for(const {p,area} of structures())if(p.kind==='dar24'&&inside(area,x,z)){
    const [u,v]=local(p,x,z);
