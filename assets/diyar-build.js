@@ -52,7 +52,8 @@ window.createDiyarBuild=function({S,edge,structures,ground,water,blocked,nodes,t
  function height(v){
   if(v.p.kind==='dar24'&&S.y-v.p.y>2.9){
    const p=v.p,angle=p.r*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle);
-   if(window.SaudiHome.surface((S.x-p.x)*c-(S.z-p.z)*s,(S.x-p.x)*s+(S.z-p.z)*c,S.y-p.y)>3.4)return p.y+3.45;
+   const h=window.SaudiHome.surface((S.x-p.x)*c-(S.z-p.z)*s,(S.x-p.x)*s+(S.z-p.z)*c,S.y-p.y);
+   if(h===3.45||h===window.SaudiHome.roof)return p.y+h;
   }
   if(ready(v.p.kind)||v.p.kind==='floor'||v.p.kind==='roof')return v.p.y;
   if(v.p.kind==='paving')return v.p.y+.12;
@@ -99,7 +100,7 @@ window.createDiyarBuild=function({S,edge,structures,ground,water,blocked,nodes,t
    const q=v.p;
    if(q.kind==='dar24'&&overlap(box,v.area,.025)){
     if(!v.own||!floor||v.solids.some(b=>b.y<p.y+box.h&&b.y+b.h>p.y&&overlap(box,b,.04))||
-     overlap(box,rect(q,2.55,5,4,-8.75,-1.16))||overlap(box,rect(q,2,7,3,-2.5,8.5)))return fail(busy());
+     overlap(box,rect(q,4.78,5.7,4,-7.66,-1.16))||overlap(box,rect(q,2,7,3,-2.5,8.5)))return fail(busy());
     if(p.y-q.y>3&&!inside(rect(q,15,15,1,-2.5,-2.5),x,z,-Math.max(box.w,box.d)))return fail(busy());
     continue;
    }

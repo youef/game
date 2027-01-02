@@ -7,7 +7,7 @@ const S={y:0},build=createDiyarBuild({S,edge:[]});
 for(const id of Object.keys(SaudiHome.plans)){
  const model=SaudiHome.model(T,id);
  assert(model.children.length);
- for(const m of model.children)assert(m.geometry.attributes.position.array.every(Number.isFinite));
+ model.traverse(m=>{if(m.isMesh)assert(m.geometry.attributes.position.array.every(Number.isFinite))});
  assert(require('fs').existsSync('assets/survival/previews/'+id+'.webp'));
 }
 for(let r=0;r<4;r++){
@@ -37,4 +37,21 @@ for(let i=0;i<queue.length;i++){
 for(const y of [0,3.45])for(const [x,z] of [[-7,3],[-6.7,-6.4],[-4.3,-6.3],[.3,-6.6],[2.4,-3.3],[3.6,.1],[2.1,3],[-2,0]]){
  assert(queue.some(([u,h,v])=>h===y&&Math.hypot(x-u/10,z-v/10)<.75),[x,y,z].join());
 }
+assert(queue.some(([u,h,v])=>h===SaudiHome.roof&&Math.abs(u)<8&&v< -35),"Reach rooftop majlis");
 console.log('Dar routes passed',queue.length);
+// Place on the owner's actual deck, never on the roof while standing downstairs.
+for(const r of [0,1,2,3]){
+ const house={...p,r,y:4.44},record={p:house,own:true,...build.shapes(house)};
+ const a=r*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
+ const builder=createDiyarBuild({S,edge:[],structures:()=>[record],ground:()=>4.2,water:()=>false,blocked:()=>false,nodes:[],t:a=>a});
+ for(const level of [0,3.45,6.9]){
+  S.y=house.y+level;S.x=0;S.z=0;S.fa=a;
+  const target=builder.place('darPalm',r,2.25);
+  assert(!target.reason,target.reason);
+  assert.equal(target.p.y,S.y);
+  assert(Math.hypot(target.p.x-2.25*s,target.p.z-2.25*c)<.001);
+ }
+ S.fa=a-Math.PI/2;
+ assert(builder.place('darWard',r,6.4).reason,'stairs remain usable');
+}
+console.log('Dar 3 floors x 4 orientations, placement and stair protection passed');

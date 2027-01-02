@@ -46,6 +46,7 @@ window.createPedestrians=function({roads,width,city,ring,walkHeight,residents,sc
    }
   }
  }
+ for(const path of window.FahdDistrict?.routes||[])route(path.map(q=>({...q})));
  function sample(p,time){
   const {length,points,speed,phase}=p,span=length/speed+1.5;
   const t=(time+phase*span*2)%(2*span),back=t>=span,u=t%span;

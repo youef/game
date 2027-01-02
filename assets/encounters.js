@@ -1,5 +1,5 @@
 // Keep the same scene node through contact, combat, carrying and recovery.
-window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,residents,ground,pose,rig,ready,character,transport}){
+window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,residents,ground,pose,rig,ready,character,transport,insideHome}){
  const active=new Map(),contacts=new WeakSet(),pick=a=>a[Math.floor(Math.random()*a.length)];
  let reply=null,held=null,time=0,speakAt=0;
  function* people(){
@@ -9,7 +9,7 @@ window.createEncounters=function({S,guards,camp,paths,combat,patrol,msg,resident
  }
  const dist=p=>Math.hypot(S.x-p.x,S.z-p.z);
  function collide(){
-  if(!ready())return;
+  if(!ready()||insideHome?.())return;
   for(const n of people()){
    if(n.down)continue;
    const p=n.g.position,d=dist(p);

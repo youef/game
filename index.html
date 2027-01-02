@@ -41,7 +41,7 @@ world.allow='fullscreen; autoplay; clipboard-write';
 const source=new URL('./world.html'+location.search+location.hash,location.href);
 source.searchParams.delete('intro');
 source.searchParams.delete('fastpack');source.searchParams.delete('packbuild');if(source.searchParams.get('offline')!=='1')source.searchParams.set('packbuild',PACK_BUILD);
-source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14','snowplay15','snowzones16','snowhud17','sharedwx18','climate15','airport33','garage19','hilux20','icons21','airport22','airport22b','roadlabels23','flight24','passenger25','bridge26','cabin27','lobby28','snow-reply29','sahl30','helm31','dar32','yusuf29','qafar1'].filter(Boolean).join('-'));
+source.searchParams.set('v',[source.searchParams.get('v'),'controls2','poseground2','cradlepro2','drape5','handrest6','sky7','look8','forest10','falls11','hunt12','winter14','snowplay15','snowzones16','snowhud17','sharedwx18','climate15','airport33','garage19','hilux20','icons21','airport22','airport22b','roadlabels23','flight24','passenger25','bridge26','cabin27','lobby28','snow-reply29','sahl30','helm31','dar32','fahd2','yusuf29','qafar1'].filter(Boolean).join('-'));
 let mounted=false;
 function mountWorld(){if(mounted)return;mounted=true;world.src=source.href;document.body.append(world);syncViewport()}
 function viewportLayout(w,h,coarse){

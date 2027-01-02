@@ -1,5 +1,5 @@
 // Four-metre bays and three-metre storeys. Local Z points towards the front.
-window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,blocked,damage,hand,bones={},pose,motion,canCarry=()=>true,clearInput=()=>{},editTerrain=()=>{},active,notify:worldNotice}){
+window.startSurvival=async function({suburb,scene,S,ground,gradePlots=()=>{},water,blocked,damage,hand,bones={},pose,motion,canCarry=()=>true,clearInput=()=>{},editTerrain=()=>{},active,notify:worldNotice}){
  const T=THREE,{recipes,tools,edges:edge}=window.survivalCatalog;
  const names={wood:'خشب',stone:'حجر',food:'ثمار',water:'ماء'};
  const models={},root=new T.Group();root.name='Survival settlement';scene.add(root);
@@ -296,7 +296,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
  const button=(a,content,attrs='')=>'<button type="button" data-a="'+a+'" '+attrs+'>'+content+'</button>';
  const label=k=>t((recipes[k]||tools[k]||[names[k]])[0],kit[k]?.en||labels[k]||k);
- const image=k=>'<img alt="" draggable="false" src="./assets/survival/previews/'+(k==='cabana'?'pergola':k)+'.webp'+(tools[k]?'?v=grips1':'')+'">';
+ const image=k=>'<img alt="" draggable="false" src="./assets/survival/previews/'+(k==='cabana'?'pergola':k)+'.webp'+(tools[k]?'?v=grips1':window.SaudiHome?.plans[k]?'?v=fahd1':'')+'">';
  const ui=document.createElement('section');ui.id='survivalUI';ui.dir=t('rtl','ltr');ui.dataset.noI18n='';document.body.append(ui);
  const camp=t('مخيم البقاء','Field camp'),interact=t('تفاعل','Interact');
  ui.innerHTML='<div class="sv-bar">'+button('menu',icon('camp')+'<span>'+camp+'</span>')+button('use',icon('use')+'<span>'+interact+'</span>')+'</div><div class="sv-placing" hidden>'+button('place',icon('check')+t('تثبيت','Place'))+button('rotate',icon('rotate')+t('تدوير','Rotate'))+button('join','')+button('level','')+button('range','')+button('cancel',icon('close'),'aria-label="'+t('إلغاء','Cancel')+'"')+'</div><section class="sv-menu" aria-label="'+camp+'" hidden></section>';
@@ -414,7 +414,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   list.dataset.tab=tab;
   const building=['build','decor','ready'].includes(tab),catalog=building?recipes:tools,inventory=tab==='pack';
   const cafe=inventory?(window.FrontierTerminal?.SHOP||[]).filter(p=>(state.airportFood?.[p.id]||0)>0):[],cafeItem=k=>cafe.find(p=>'cafe-'+p.id===k);
-  const keys=inventory?[...resources,...cafe.map(p=>'cafe-'+p.id)]:Object.keys(catalog).filter(id=>tab==='ready'?ready(id):tab==='decor'?decor(id):!decor(id)&&!ready(id));
+  const keys=inventory?[...resources,...cafe.map(p=>'cafe-'+p.id)]:Object.keys(catalog).filter(id=>tab==='ready'?ready(id):tab==='decor'?decor(id):(!decor(id)&&!ready(id))||(tab==='build'&&!!window.SaudiHome?.plans[id]));
   if(!keys.includes(selected))selected=keys[0];
   const art=k=>cafeItem(k)?'<span style="font-size:clamp(32px,6vw,64px)">'+cafeItem(k).icon+'</span>':image(inventory?resourceArt[k]:k);
   const itemLabel=k=>cafeItem(k)?.name||label(k);
@@ -810,6 +810,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   visitors.set(owner,{records,tags,texture,signature});if(!batch)refreshSites();
  }
  function refreshSites(){
+  suburb?.reserve(structures());
   rebuildPools();gradePlots(design.plots(),structures());
   for(const node of nodes){
    const {x,z}=node.m.position;
@@ -909,8 +910,15 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    if(saveTime>=5){saveTime=0;
     if(state.hunger<18||state.thirst<18)notify(state.thirst<18?'العطش مرتفع · اجمع الماء واشرب':'الجوع مرتفع · اجمع الثمار وكُل');save()}
   }
+ },inVilla(x,z,y){
+  for(const {p,area} of structures())if(p.kind==='dar24'&&inside(area,x,z)){
+   const [u,v]=local(p,x,z);
+   if(u>=-10&&u<=5&&v>=-10&&v<=5&&(y==null||y-p.y<window.SaudiHome.roof))return true;
+  }
+  return false;
  },onDeck(x,z,y){
   for(const {p,area} of structures()){
+   if(p.kind==='dar24'&&inside(area,x,z)&&y>=p.y-.25&&y<=p.y+7.1)return true;
    if(ready(p.kind)&&Math.abs(p.y-y)<.05&&inside(area,x,z))return true;
    if((p.kind==='floor'||p.kind==='roof')&&Math.abs(p.y-y)<.05&&Math.abs(p.x-x)<=2.03&&Math.abs(p.z-z)<=2.03)return true;
   }
