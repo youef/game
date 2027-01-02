@@ -1,0 +1,270 @@
+// Local metres. The street faces +Z, parking is along the east boundary.
+(function(G){
+ const catalog={
+  dar24:['فيلا الدار · دوران وحوش','Dar courtyard villa',24,24,7.45,145,185],
+  darSofa:['كنبة بوكليه','Bouclé sofa',2.6,.92,.92,7,1],
+  darBed:['سرير جوز مبطّن','Walnut bed',2,2.16,1.2,9,1],
+  darTable:['طاولة رخام','Marble dining set',2.7,2,.99,6,4],
+  darTV:['وحدة شاشة عائمة','Media console',2.45,.45,1.9,6,2],
+  darWard:['خزانة شرائح','Slatted wardrobe',1.85,.6,2.45,7,1],
+  darKitchen:['مطبخ بجزيرة تحضير','Kitchen suite',3.45,2.55,2.45,11,6],
+  darBath:['مغسلة ومرآة','Vanity',1.15,.54,1.95,3,3],
+  darLav:['كرسي حمام','Toilet',.55,.81,.82,1,3],
+  darWash:['غسالة أمامية','Front load washer',.72,.72,.93,2,4],
+  darDesk:['مكتب منزلي','Workstation',1.65,1.38,1.45,5,2],
+  darPalm:['حوض نخيل','Palm planter',1,1,2.1,2,2],
+  darStone:['لوح حجر مشطوف','Stone panel',3.96,.18,3,1,5],
+  darGlass:['واجهة زجاج وبرونز','Bronze window',3.96,.18,3,2,3],
+  darWood:['قاطع خشب','Timber screen',1.8,.14,2.8,5,0],
+  darTile:['بلاط رخام','Marble inlay',1.98,1.98,0,0,2],
+  darGate:['بوابة سيارة آلية','Automatic garage gate',6,.35,2.7,6,6],
+  darDoor:['باب سحب آلي','Automatic entry',3.4,.3,2.7,4,2]
+ };
+ const plans={};
+ function plan(id){
+  const pieces=[],solids=[],gates=[],chairs=[];
+  let X=0,Z=0,Y=0,R=0;
+  function part(m,x,y,z,w,h,d,round=0,door=''){
+   const c=Math.cos(R),s=Math.sin(R);
+   pieces.push({m,x:X+x*c+z*s,y:Y+y,z:Z+z*c-x*s,w,h,d,r:R,round,door});
+  }
+  function solid(x,z,w,d,h,y=0,door=''){solids.push([x,z,w,d,h,y,door])}
+  function furnishing(k,x=0,z=0,y=0,q=0){
+   X=x;Z=z;Y=y;R=q*Math.PI/2;
+   const [,,w,d,h]=catalog[k];
+   if(k==='darKitchen'){solid(x,z-.96,3.45,.64,2.45,y);solid(x,z+.9,2.21,.73,1.01,y)}else if(h)solid(x,z,q%2?d:w,q%2?w:d,h,y);
+   const b=part;
+   if(k==='darSofa'){
+    b('walnut',0,.16,0,2.44,.22,.8,.06);
+    for(let i=-1;i<=1;i++){
+     b('linen',i*.765,.38,.065,.755,.26,.74,.105);
+     b('linen',i*.765,.67,-.32,.753,.56,.24,.104);
+     chairs.push([x+i*.765*Math.cos(R),z-i*.765*Math.sin(R),y+.51,R]);
+    }
+    for(const s of [-1,1]){b('linen',s*1.21,.44,0,.18,.55,.91,.075);b('jade',s*.973,.69,-.08,.36,.37,.19,.085)}
+   }else if(k==='darBed'){
+    b('walnut',0,.23,0,2,.32,2.13,.06);b('linen',0,.49,0,1.94,.26,2,.09);
+    b('jade',0,.68,-1,2,1.05,.15,.07);b('jade',0,.65,.46,1.97,.1,1.04,.04);
+    for(const s of [-1,1])b('white',s*.46,.7,-.63,.8,.18,.44,.085);
+   }else if(k==='darTable'){
+    b('marble',0,.8,0,2.51,.1,.92,.045);
+    for(const s of [-1,1]){
+     b('bronze',s*.78,.38,0,.23,.76,.6);
+     for(let i=-1;i<=1;i++){b('walnut',i*.79,.25,s*.73,.43,.5,.44,.05);b('jade',i*.79,.69,s*.93,.49,.6,.105,.05)}
+    }
+   }else if(k==='darKitchen'){
+    b('walnut',0,.46,-.96,3.4,.92,.6);b('marble',0,.95,-.96,3.45,.07,.64);
+    for(let i=-2;i<=2;i++){b('white',i*.68,2.06,-1.06,.67,.78,.42,.012);b('bronze',i*.68,.73,-.64,.27,.025,.025)}
+    b('black',.78,1,-.96,.79,.03,.51);b('steel',-.78,1,-.96,.67,.04,.42);
+    b('steel',-.78,1.16,-1.18,.04,.34,.04);b('steel',-.78,1.32,-1.06,.04,.04,.26);
+    b('jade',0,.46,.9,2.14,.92,.68);b('marble',0,.965,.9,2.21,.09,.73,.04);
+   }else if(k==='darTV'||k==='darDesk'){
+    const tv=k==='darTV',a=tv?.32:.74,t=tv?-.12:-.44;
+    b('walnut',0,a,t,tv?2.44:1.64,tv?.38:.09,tv?.31:.48,.035);
+    for(const s of [-1,1])b('bronze',s*w*.39,a/2,t,.06,a,.29);
+    b('black',0,tv?1.25:1.1,t,tv?2:.87,tv?1.13:.56,.08,.035);
+    b('steel',0,a+.16,t,.12,.34,.06);
+    if(!tv)b('jade',0,.25,.36,.54,.5,.54,.1);
+   }else if(k==='darBath'){
+    b('walnut',0,.42,0,1.12,.82,.51);b('marble',0,.86,0,1.15,.09,.54);
+    b('white',0,.97,0,.7,.15,.37,.07);b('steel',0,1.54,-.24,.95,.8,.05);
+   }else if(k==='darWash'||k==='darLav'){
+    if(k==='darWash'){b('white',0,.46,0,.72,.92,.72,.04);b('black',0,.41,.353,.49,.49,.06,.029);b('steel',0,.8,.36,.53,.09,.025)}
+    else{b('white',0,.245,.06,.53,.49,.65,.17);b('white',0,.43,-.3,.54,.8,.19,.06)}
+   }else if(k==='darPalm'){
+    b('stone',0,.36,0,.91,.72,.91,.12);b('walnut',0,1,0,.13,1,.13);
+    for(let i=0;i<8;i++){R=i*Math.PI/4;b('leaf',0,1.46+i%3*.13,.23,.26,.64,.46,.129)}
+   }else if(k==='darGlass'){
+    b('glass',0,1.5,0,3.95,3,.06);
+    for(let i=-2;i<=2;i++)b('bronze',i*.97,1.5,0,.06,3,.18);
+   }else if(k==='darStone'||k==='darTile')b(k==='darTile'?'marble':'stone',0,h/2,0,w,h||.025,d);
+   else{
+    if(k==='darWard')b('walnut',0,h/2,0,w,h,d-.05);
+    for(let i=0;i<19;i++)b('oak',(i-9)*w/19,h/2,(d-.14)/2,.068,h,.13);
+   }
+   X=Z=Y=R=0;
+  }
+  function gate(x,z,w,y=0,car=false){
+   const key='slide'+gates.length;
+   if(car)part('stone',x,2.73,z,w+.16,.36,.36);
+   gates.push({x,z,w,y,car,key});solid(x,z,w,.22,2.55,y,key);
+   for(const s of [-1,1]){
+    const name=key+s;
+    part('walnut',x+s*w/4,y+1.27,z,w/2-.02,2.54,.12,0,name);
+    for(let j=0;j<8;j++)part('oak',x+s*(j+.5)*w/16,y+1.27,z+.075,.027,2.49,.036,0,name);
+    part('bronze',x+s*.12,y+1.19,z+.13,.043,.82,.05,0,name);
+   }
+  }
+  if(id==='darGate'||id==='darDoor')gate(0,0,id==='darGate'?5.6:1.65,0,id==='darGate');
+  else if(id!=='dar24')furnishing(id);
+  else{
+   const H=3.45;
+   function wall(x,z,w,d,y=0,h=H,m='plaster'){
+    part(m,x,y+h/2,z,w,h,d);solid(x,z,w,d,h,y);
+   }
+   function line(x,z,len,y,vertical=false,gaps=[]){
+    let a=0;
+    function span(start,end,h=H,base=y,m='plaster'){
+     const l=end-start,c=(end+start)/2;
+     if(l>.005)wall(x+(vertical?0:c),z+(vertical?c:0),vertical?.19:l,vertical?l:.19,base,h,m);
+    }
+    for(const [center,w,win] of gaps){
+     const l=center-w/2,r=center+w/2;span(a,l);
+     if(win){
+      span(l,r,.79,y,'stone');span(l,r,1.88,y+.79,'glass');
+      for(const p of [l,center,r])part('bronze',x+(vertical?0:p),y+1.73,z+(vertical?p:0),vertical?.24:.055,1.93,vertical?.055:.24);
+     }
+     span(l,r,H-2.67,y+2.67);a=r;
+    }
+    span(a,len);
+   }
+   part('stone',0,-.135,0,23.98,.25,23.98);
+   part('marble',-2.5,-.028,-2.5,15,.056,15);
+   for(const x of [-11.86,11.86])wall(x,0,.24,24,0,2.5,'stone');
+   wall(0,-11.86,23.6,.24,0,2.5,'stone');
+   for(const [x,w] of [[-7.66,8.4],[1.93,7.46],[11.58,.56]])wall(x,11.82,w,.24,0,2.6,'stone');
+   gate(-2.63,11.82,1.66);gate(8.48,11.82,5.64,0,true);
+   for(const x of [-3.58,-1.68,5.55,11.42]){
+    part('walnut',x,1.37,11.8,.23,2.74,.37);part('light',x,2.25,12,.08,.55,.04);
+   }
+   part('marble',-2.63,.002,8.3,2.35,.025,6.4);
+   for(const y of [0,H]){
+    line(-10,-10,15,y,false,[[2,1.8,1],[6.4,2,1],[12,2,1]]);
+    for(const x of [-10,5])line(x,-10,15,y,true,[[2,1.5,1],[7.2,1.4,1],[12.5,2,1]]);
+    line(-10,5,15,y,false,[[2.24,2.45,1],[7.5,2,y>0],[12.7,2.5,1]]);
+    line(-10,-5.6,15,y,false,[[3.4,1.12],[5.64,1.15],[10.32,1.15]]);
+    for(const x of [-5.5,-1])line(x,-10,4.4,y,true);
+    line(1.52,-5.6,4.8,y,true,[[2.49,1.35]]);
+    line(1.52,-.8,3.48,y);line(1.52,1.18,3.48,y);
+    line(3.17,-.8,1.98,y,true,[[.76,1.15]]);
+    line(1.52,-.8,1.98,y,true,[[.76,1.15]]);
+    line(-7.48,-3.6,4.93,y,true);
+    line(-10,1.33,4.9,y,false,y?[[3.65,1.22]]:[[1.27,1.66],[3.65,1.22]]);
+    if(!y){
+     line(-5.1,1.33,3.67,0,true,[[1.2,1.25]]);
+     line(1.52,1.02,3.98,0,true,[[2.46,1.3]]);
+     line(-1,-7.28,6,0,false,[[4.3,1.19]]);
+     line(.8,-10,2.72,0,true,[[1.3,1.14]]);
+    }else{
+     line(-5.5,-4,4.5,H,false,[[3.5,1.1]]);
+     line(-5.5,-5.6,1.6,H,true);
+     line(-1,-5.6,1.6,H,true,[[.8,1.1]]);
+    }
+    for(const x of [-9.88,-5.13,1.47,4.87]){
+     part('stone',x,y+1.72,5.17,.36,3.44,.46);
+     part('light',x,y+2.26,5.411,.07,.66,.03);
+    }
+    part('stone',-2.5,y+3.31,5.23,15.45,.29,.71);
+    for(const [x,z] of [[-7.7,-7.8],[-3.25,-7.8],[2.9,-8.2],[-2,0],[-7,3],[3,3]]){
+     part('bronze',x,y+3.2,z,1.28,.11,.44);part('light',x,y+3.13,z,1.21,.05,.39);
+    }
+    furnishing('darKitchen',3.25,-3.21,y,0);
+    furnishing('darBath',2.28,.79,y,2);furnishing('darLav',4.49,.1,y,3);
+    furnishing('darBed',-8.42,-8.55,y);furnishing('darBed',-3.03,-8.55,y);
+    furnishing('darWard',-5.99,-8.6,y,3);
+    furnishing('darSofa',-2.4,-2.76,y);furnishing('darTV',-4.81,-.64,y,1);
+    furnishing('darTable',3.28,3.01,y,1);furnishing('darSofa',-7.68,4.38,y,2);
+   }
+   gate(-2.5,5,2);
+   furnishing('darWash',4.38,-9.39);furnishing('darWard',-.13,-9.5);
+   furnishing('darBed',3.18,-8.55,H);furnishing('darDesk',-.26,3.6,H,2);
+   furnishing('darWard',-1.48,-8.03,H,3);
+
+   wall(-8.74,-3.6,2.52,.16,0,2.95,'oak');
+   for(const y of [0,H]){
+    part('jade',-2.5,y+.009,-.45,3.4,.018,2.56);
+    part('linen',-2.5,y+.019,-.45,3.23,.006,2.4);
+   }
+   for(const x of [-9,-5,.35,4])furnishing('darPalm',x,6.34);
+   // Straight stair spanning a dedicated void. Upper landing opens at the rear.
+   for(let i=0;i<19;i++){
+    const h=H*(i+1)/19,z=1.21-(i+.5)*4.81/19;
+    part('oak',-8.76,h-.09,z,2.34,.18,.26);
+    part('light',-8.76,h-.044,z+.132,2.24,.015,.012);
+   }
+   for(const [x,z,w,d] of [[-1.24,-2.5,12.48,15],[-8.74,-6.8,2.52,6.4],[-8.74,3.16,2.52,3.68]])
+    part('marble',x,H-.104,z,w,.208,d);
+   part('stone',-2.5,6.99,-2.5,15.42,.26,15.45);
+   for(const x of [-9.88,4.88])part('stone',x,7.3,-2.5,.24,.42,15);
+   for(const z of [-9.9,4.9])part('stone',-2.5,7.3,z,15,.42,.24);
+  }
+  return {pieces,solids,gates,chairs};
+ }
+ const mats={};
+ function material(T,m){
+  if(mats[m])return mats[m];
+  const colors={stone:0xdbc6a5,white:0xfff9ee,plaster:0xfff1da,marble:0xfff7ed,linen:0xe7cfab,oak:0xc08753,walnut:0x75442a,jade:0x255456,bronze:0xa57942,black:0x101a21,steel:0x93b4c3,glass:0x58949e,leaf:0x416135,light:0xffdf91};
+  const metal=['steel','bronze'].includes(m);
+  const a=new T.MeshStandardMaterial({name:m,color:new T.Color(colors[m]).convertSRGBToLinear(),metalness:metal?.64:.03,roughness:metal||['glass','marble','black'].includes(m)?.24:.74});
+  if(m==='light'){a.emissive.setHex(0xffc775);a.emissiveIntensity=1.45}
+  if(m==='glass'){a.transparent=true;a.opacity=.42;a.depthWrite=false}
+  const file={stone:'rock',oak:'timber',walnut:'timber',plaster:'plaster',marble:'marble'}[m];
+  if(file&&typeof document!=='undefined'){
+   const load=s=>{
+    const t=new T.TextureLoader().load('./assets/'+(m==='marble'?'airport':'building')+'-textures/'+file+'-'+s+'.webp');
+    t.wrapS=t.wrapT=T.RepeatWrapping;return t;
+   };
+   a.map=load('color-512');a.map.encoding=T.sRGBEncoding;
+   if(['marble','plaster'].includes(m)){a.normalMap=load('normal-256');a.normalScale.setScalar(.28)}
+   else{a.bumpMap=load('bump-256');a.bumpScale=.025}
+   if(m==='marble')a.roughnessMap=load('roughness-256');
+  }
+  return mats[m]=a;
+ }
+ function model(T,id){
+  const root=new T.Group(),groups=new Map();
+  for(const p of plans[id].pieces){
+   const key=p.door||p.m;
+   let batch=groups.get(key);
+   if(!batch)groups.set(key,batch={xyz:[],uv:[],idx:[],mat:p.m});
+   const {w,h,d,round:r}=p,geo=new T.BoxGeometry(w,h,d,r?4:1,r?4:1,r?4:1),pos=geo.attributes.position;
+   const half=new T.Vector3(w/2-r,h/2-r,d/2-r),neg=half.clone().negate(),v=new T.Vector3(),c=v.clone();
+   const start=batch.xyz.length/3;
+   for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos,i);
+    if(r){c.copy(v).clamp(neg,half);v.sub(c).normalize().multiplyScalar(r).add(c);pos.setXYZ(i,v.x,v.y,v.z)}
+    const n=geo.attributes.normal;
+    batch.uv.push((n.getX(i)?v.z:v.x)/1.65,(n.getY(i)?v.z:v.y)/1.65);
+   }
+   geo.rotateY(p.r);geo.translate(p.x,p.y,p.z);
+   for(const a of pos.array)batch.xyz.push(a);
+   for(const a of geo.index.array)batch.idx.push(a+start);
+   geo.dispose();
+  }
+  for(const [key,b] of groups){
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.xyz,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.setIndex(b.idx);g.computeVertexNormals();
+   const m=new T.Mesh(g,material(T,b.mat));m.name=key;m.castShadow=m.receiveShadow=true;root.add(m);
+  }
+  return root;
+ }
+ function surface(u,v,y){
+  if(u< -10||u>5||v< -10||v>5)return 0;
+  if(u< -7.48&&v>=-3.6&&v<1.32)return Math.min(19,Math.max(0,Math.ceil((1.21-v)*19/4.81)))*3.45/19;
+  return y>=2.97?3.45:0;
+ }
+ function step(record,S,dt,local){
+  const {m,p,solids}=record,plan=plans[p.kind];
+  if(!plan?.gates.length)return;
+  const actor=S.car||S,[x,z]=local(p,actor.x,actor.z);
+  if(Math.abs(x)>25||Math.abs(z)>25)return;
+  for(const gate of plan.gates){
+   const {w,key,car}=gate;
+   const open=Math.abs(x-gate.x)<w*.5+(car?1.65:.76)&&Math.abs(z-gate.z)<(car?8:2.75)&&Math.abs(S.y-p.y)<2.9;
+   const b=solids.find(o=>o.door===key);
+   b.progress=Math.max(0,Math.min(1,(b.progress||0)+(open?1:-1)*dt*(car?1.65:3.2)));
+   b.h=b.progress>.89?0:2.55;
+   for(const side of [-1,1]){
+    const leaf=m.getObjectByName(key+side);
+    if(leaf){if(car){leaf.scale.y=1-.999*b.progress;leaf.position.y=b.progress*2.54}else leaf.position.x=side*w*.52*b.progress}
+   }
+  }
+ }
+ for(const [id,[ar,en,w,d,h,wood,stone]] of Object.entries(catalog)){
+  const data=plans[id]=plan(id);
+  G.diyar[id]={ar,en,w,d,h,wood,stone,category:id==='dar24'?'ready':'decor',solids:data.solids};
+ }
+ function slabs(p,rect){
+  return [[-1.24,-2.5,12.48,15],[-8.74,-6.8,2.52,6.4],[-8.74,3.16,2.52,3.68],[-2.5,-2.5,15,15]].map(([x,z,w,d],i)=>({...rect(p,w,d,.21,x,z),y:p.y+(i===3?6.84:3.24)}));
+ }
+ G.SaudiHome={slabs,plans,step,surface,model};
+})(window);

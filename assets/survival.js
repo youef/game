@@ -8,6 +8,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  const buildFinishes=window.FrontierBuildFinishes,finishesReady=buildFinishes?.prepare(T);
  function loadModel(id){
   if(models[id])return Promise.resolve(models[id]);
+  if(window.SaudiHome?.plans[id])return Promise.resolve(models[id]=window.SaudiHome.model(T,id));
   if(!loading.has(id))loading.set(id,loader.loadAsync('./assets/survival/'+id+'.glb?v='+(tools[id]?'grips1':kit[id]?'diyar1':'14')).then(async({scene:model})=>{
    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
    if(tools[id])window.FieldGrips.finish(T,model,true);
@@ -476,7 +477,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   panel=false;closeBuild();placementFinish=finish;kind=id;moving=existing;
   if(moving){moving.m.visible=false;rotation=moving.p.r}
   else if(ready(kind)||decor(kind))rotation=((Math.round(S.fa/(Math.PI/2))+2)%4+4)%4;
-  range=ready(kind)?8:2.25;
+  range=kind==="dar24"?18:ready(kind)?8:2.25;
   ghost=mesh(id,0,0,0,0,finish);
   if(finish&&['door','gate'].includes(id)){
    const leaf=modern.model('leaf',finish);leaf.position.set(-.67,0,-.09);ghost.add(leaf);
@@ -726,7 +727,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   if(a==='cancel'){closeBuild();return}
   if(a==='join'){joinPools=!joinPools;preview();return}
   if(a==='range'){
-   const choices=ready(kind)?[8,10,12]:[1.25,1.75,2.25,2.75,3.25];
+   const choices=kind==="dar24"?[16,18,20,22]:ready(kind)?[8,10,12]:[1.25,1.75,2.25,2.75,3.25];
    range=choices[(choices.indexOf(range)+1)%choices.length];preview();return;
   }
   if(a==='rotate'){rotation=(rotation+1)%4;preview();return}
@@ -853,6 +854,11 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
  const seatLayout={loungeChair:[.578,.045,[0]],armchair:[.531,.16,[0]],diwan:[.531,.16,[-.68,0,.68]],sadu:[.22,.06,[-.44,.44]]};
  function nearSeats(check){
   for(const {p,m} of structures()){
+   if(window.SaudiHome?.plans[p.kind]&&m.parent){
+    const r=p.r*Math.PI/2,c=Math.cos(r),s=Math.sin(r);
+    for(const [u,v,h,a] of window.SaudiHome.plans[p.kind].chairs)
+     check({x:p.x+c*u+s*v,z:p.z-s*u+c*v,y:p.y+h,angle:r+a,label:'كنبة الدار',anchor:m});
+   }
    const layout=seatLayout[p.kind];
    if(!layout||!m.parent||Math.hypot(S.x-p.x,S.z-p.z)>4)continue;
    const [height,front,slots]=layout,angle=p.r*Math.PI/2,s=Math.sin(angle),c=Math.cos(angle);
@@ -861,6 +867,7 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   }
  }
  return {structures,flightRefreshment(){if(writing||cloud?.busy)return false;state.airportFood=state.airportFood&&typeof state.airportFood==='object'?state.airportFood:{};state.airportFood.water=Math.max(0,Number(state.airportFood.water)||0)+1;save();render();return true},buyAirportFood(id){if(writing||cloud?.busy)return {ok:false,reason:'انتظر اكتمال العملية السابقة'};const result=window.FrontierTerminal?.buyShopItem(state,id);if(result?.ok){save();render()}return result||{ok:false,reason:'المقهى غير متاح'}},creditAirportJob(kind,token){if(writing||cloud?.busy)return {ok:false,reason:"انتظر اكتمال العملية السابقة"};const result=window.FrontierAirportActivities?.applyReward(state,kind,token);if(result?.ok&&result.credited){save();render()}return result||{ok:false,reason:"خدمات المطار غير متاحة"}},credit(amount){if(!Number.isInteger(amount)||amount<1||amount>32)return false;state.coins+=amount;save();return true},nearSeats,swingTool,get carrying(){return !!held?.visible},poolAt,shareBuild,receiveBuild,removeBuild,camera:design.camera,tick(dt){
+  for(const v of structures())if(v.m.visible&&window.SaudiHome?.plans[v.p.kind])window.SaudiHome.step(v,S,dt,local);
   ui.hidden=!active();hotbar.hidden=ui.hidden||panel;updateInteraction();
   if(held)held.visible=!ui.hidden&&canCarry()&&!window.arsenal?.armed;
   if(ui.hidden)return;
@@ -910,6 +917,9 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
   return false;
  },surface(x,z,y,base){let h=base;
   for(const {p,area} of structures()){
+   if(p.kind==='dar24'&&inside(area,x,z)){
+    const [u,v]=local(p,x,z);h=Math.max(h,p.y+window.SaudiHome.surface(u,v,y-p.y));continue;
+   }
    if(ready(p.kind)&&inside(area,x,z)&&p.y<=y+.48){h=Math.max(h,p.y);continue}
    if(!['stairs','floor','roof','paving','farm','pool'].includes(p.kind)||Math.abs(x-p.x)>2.03||Math.abs(z-p.z)>2.03)continue;
    const [u,v]=local(p,x,z);let top=p.y;
@@ -925,6 +935,10 @@ window.startSurvival=async function({scene,S,ground,gradePlots=()=>{},water,bloc
    if(p.kind==='stairs'){if(Math.abs(u)>.79)continue;top+=Math.min(3,Math.max(0,Math.ceil((2-v)*3.5)*3/14))}
    if(top<=y+.48)h=Math.max(h,top);
   }return h;
+ },homeCollision(pos,rad){
+  const x=pos.x,z=pos.z;
+  for(const v of structures())if(window.SaudiHome?.plans[v.p.kind]&&v!==moving)design.collide(pos,rad,v);
+  return x!==pos.x||z!==pos.z;
  },collide(pos,rad){
   for(const node of nodes){
    if(!node.m.visible || !['tree','ore'].includes(node.type))continue;

@@ -34,7 +34,7 @@ window.createDiyarBuild=function({S,edge,structures,ground,water,blocked,nodes,t
  function shapes(p){
   const spec=kit[p.kind],area=footprint(p);
   let solids=[];
-  if(spec?.solids)solids=spec.solids.map(([x,z,w,d,h])=>rect(p,w,d,h,x,z));
+  if(spec?.solids)solids=spec.solids.map(([x,z,w,d,h,base=0,door])=>({...rect(p,w,d,h,x,z),y:p.y+base,door}));
   else if(p.kind==='arcade')solids=[rect(p,1,.32,3,-1.5),rect(p,1,.32,3,1.5)];
   else if(spec?.h>0)solids=[area];
   return {area,solids,claim:claim(p)};
@@ -50,6 +50,10 @@ window.createDiyarBuild=function({S,edge,structures,ground,water,blocked,nodes,t
   }
  }
  function height(v){
+  if(v.p.kind==='dar24'&&S.y-v.p.y>2.9){
+   const p=v.p,angle=p.r*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle);
+   if(window.SaudiHome.surface((S.x-p.x)*c-(S.z-p.z)*s,(S.x-p.x)*s+(S.z-p.z)*c,S.y-p.y)>3.4)return p.y+3.45;
+  }
   if(ready(v.p.kind)||v.p.kind==='floor'||v.p.kind==='roof')return v.p.y;
   if(v.p.kind==='paving')return v.p.y+.12;
  }
@@ -64,7 +68,7 @@ window.createDiyarBuild=function({S,edge,structures,ground,water,blocked,nodes,t
   if(house){
    if(inside(box,S.x,S.z,.6))return fail(t('تراجع خطوة عن المبنى','Step away from the building'));
    if(all.some(v=>overlap(box,v.area,1.95)))return fail(busy());
-   if(nodes.some(n=>n.m.visible&&inside(box,n.m.position.x,n.m.position.z,1.8)))return fail(t('أزل الموارد من الموقع أولاً','Clear the resources first'));
+   if(kind!=="dar24"&&nodes.some(n=>n.m.visible&&inside(box,n.m.position.x,n.m.position.z,1.8)))return fail(t('أزل الموارد من الموقع أولاً','Clear the resources first'));
    const rx=Math.ceil(box.w/4)*4,rz=Math.ceil(box.d/4)*4;
    for(let a=-rx;a<=rx;a+=4)for(let b=-rz;b<=rz;b+=4){
     if(blocked(x+a,z+b,3.1)||water(x+a,z+b))return fail(t('ابتعد عن الطرق والماء والمباني','Avoid roads, water and buildings'));
@@ -93,6 +97,12 @@ window.createDiyarBuild=function({S,edge,structures,ground,water,blocked,nodes,t
   if(box.h&&inside(box,S.x,S.z,.46))return fail(t('أبعد القطعة عن اللاعب','Move the item away from you'));
   for(const v of all){
    const q=v.p;
+   if(q.kind==='dar24'&&overlap(box,v.area,.025)){
+    if(!v.own||!floor||v.solids.some(b=>b.y<p.y+box.h&&b.y+b.h>p.y&&overlap(box,b,.04))||
+     overlap(box,rect(q,2.55,5,4,-8.75,-1.16))||overlap(box,rect(q,2,7,3,-2.5,8.5)))return fail(busy());
+    if(p.y-q.y>3&&!inside(rect(q,15,15,1,-2.5,-2.5),x,z,-Math.max(box.w,box.d)))return fail(busy());
+    continue;
+   }
    if(!overlap(box,v.area,.025)||Math.abs(q.y-p.y)>2.7)continue;
    if(!v.own)return fail(busy());
    if(ready(q.kind)){
@@ -115,7 +125,7 @@ window.createDiyarBuild=function({S,edge,structures,ground,water,blocked,nodes,t
   return false;
  }
  function push(pos,r,b){
-  if(S.y>=b.y+b.h||S.y+1.7<=b.y)return;
+  if(!b.h||S.y>=b.y+b.h||S.y+1.7<=b.y)return;
   const dx=pos.x-b.x,dz=pos.z-b.z;
   const u=b.w+r-Math.abs(dx),v=b.d+r-Math.abs(dz);
   if(u<=0||v<=0)return;
@@ -145,7 +155,9 @@ window.createDiyarBuild=function({S,edge,structures,ground,water,blocked,nodes,t
    if(m?.visible===false)continue;
    if(!inside(area,x,z,Math.max(Math.abs(dx),Math.abs(dz))+.6))continue;
    for(const b of solids)if(b.h>1)clip(b);
-   if(ready(p.kind))clip({...area,y:p.y+(['bayt','safari'].includes(p.kind)?2.53:3.08),h:1.6});
+   if(p.kind==='dar24'){
+    for(const b of window.SaudiHome.slabs(p,rect))clip(b);
+   }else if(ready(p.kind))clip({...area,y:p.y+(['bayt','safari'].includes(p.kind)?2.53:3.08),h:1.6});
    else if(edge.includes(p.kind)&&!p.open&&!kit[p.kind])clip(area);
    else if(p.kind==='roof'&&!p.landing&&y<p.y)clip({...area,y:p.y-.17,h:.17});
   }
