@@ -153,7 +153,7 @@ body #survivalHotbar button[data-a=menu]{position:sticky;inset-inline-end:0;z-in
 <link rel="stylesheet" href="./assets/qafar-redesign-hud.css?v=exactv320270102">
 <script src="./assets/qafar-redesign-hud.js?v=exactv320270102"></script>
 <script src="./assets/qafar-redesign-world.js?v=exactv320270102"></script>
-<script src="./assets/qafar-pastoral-oasis.js?v=oasis20270102"></script>
+<script src="./assets/qafar-pastoral-oasis.js?v=oasisgreen20270102"></script>
 
 </head><body>
 <canvas id="cv"></canvas>
@@ -540,6 +540,7 @@ for(const span of bridges){
  rivers.push({x:mid.x,z:mid.z,dx,dz,level,length:65,width:5.5});
 }
 function riverPoint(r,t){
+ if(r.oasis)return {x:r.x+t,z:OASIS.riverZ(r,t)};
  const bend=Math.sin(t*.065)*3.2;
  return {x:r.x+r.dx*t-r.dz*bend,z:r.z+r.dz*t+r.dx*bend};
 }
@@ -948,6 +949,15 @@ tmat.onBeforeCompile=shader=>{
 nightLighting.ground(tmat);
 const landscapeQuality=window.FrontierWorldLandscape?.create({T:THREE,mobile:window.frontierMobile,archive:window.FrontierAirportVisuals});
 landscapeQuality?.terrain(tmat);
+// Spring turf uses world-space terrain colour, not a flat decal or screenshot. The rest of the map is untouched.
+const oasisTerrainCompile=tmat.onBeforeCompile;tmat.onBeforeCompile=shader=>{oasisTerrainCompile(shader);shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ float oe=min(min(vW2.x+862.,-538.-vW2.x),min(vW2.y-500.,829.-vW2.y));
+ float om=smoothstep(0.,24.,oe);if(om>0.){
+ float oc=length(vW2-vec2(-820.,540.));oc=min(oc,length(vW2-vec2(-736.,540.)));oc=min(oc,length(vW2-vec2(-648.,540.)));oc=min(oc,length(vW2-vec2(-570.,587.)));oc=min(oc,length(vW2-vec2(-820.,625.)));oc=min(oc,length(vW2-vec2(-736.,625.)));oc=min(oc,length(vW2-vec2(-648.,625.)));
+ float ot=texture2D(uD,vW2*.043).r;float op=0.8+0.16*sin(vW2.x*.061+vW2.y*.035);float meadow=om*smoothstep(16.,36.,oc)*op;
+ if(vW2.y<675.)meadow*=mix(.22,1.,smoothstep(2.,6.,abs(vW2.x+700.)));
+ vec3 turf=mix(vec3(.062,.17,.028),vec3(.15,.31,.069),clamp(ot,.0,1.));diffuseColor.rgb=mix(diffuseColor.rgb,turf,meadow);}`)};
+
 function landscapeBiome(x,y,z,slope){
  if(!landscapeQuality)return [0,0,0];
  const k=mi(x,z),hardscape=AIRPORT.contains(x,z,3)||Math.max(Math.abs(x-CITY.x),Math.abs(z-CITY.z))<120;
@@ -1731,6 +1741,7 @@ for(let i=0;i<1250;i++){
  if(!(i%2))addT(i%4?5:3,x,z,.8+rnd(i,3,952));
 }
 SITES.camps.forEach((c,ci)=>{for(let i=0;i<10;i++){const a=rnd(ci,i,831)*6.28,d=44+rnd(ci,i,832)*18,x=c.x+Math.cos(a)*d,z=c.z+Math.sin(a)*d;if(free(x,z,6,-8))addT(i%3?6:5,x,z,.8+.5*rnd(ci,i,833))}});
+for(const [x,z,s,t] of OASIS.treePoints(rnd,!!window.frontierMobile)){if(!isW(x,z)&&OASIS.waterAt(x,z,2)===null&&roadClearance(x,z)>8)addT(t,x,z,s)}
 TT.forEach(T=>{if(!T.list.length)return;localDetails(T.list,(ids,group)=>{T.parts.forEach(p=>{const im=new THREE.InstancedMesh(p.g,p.m,ids.length);ids.forEach((i,k)=>{const t=T.list[i];const [x,z,s,a,sx,sy,sz,tx,tz,tn]=t;Q.setFromEuler(EU0.set(tx,a,tz));M4.compose(V3.set(x,hAt(x,z)-.05,z),Q,SC.set(s*sx,s*sy,s*sz)).multiply(p.mat);im.setMatrixAt(k,M4);im.setColorAt(k,col.setRGB(tn,tn*(.96+.05*((i*7)%5)/5),tn*.92))});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;group.add(im)});});
  if(T.cr)T.list.forEach(t=>OB.push([t[0],t[1],T.cr*t[2]]))});
 // grass: realistic multi-blade tufts
@@ -2913,7 +2924,7 @@ SITES.camps.forEach((c,ci)=>{const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw),L=(lx,l
  [[-3.2,5.2],[3.2,5.4],[.3,8.8]].forEach(([lx,lz],k)=>{const [x,z]=L(lx,lz),g=mkPerson(k===2?'boy':'man',ci+k);sitP(g,true);g.position.set(x,hAt(x,z),z);g.rotation.y=Math.atan2(c.fire[0]-x,c.fire[1]-z);scene.add(g);NPS.push({g,fixed:true,ph:k*2.1})});
  const wander=(kind,sd,lx,lz,rad,dog,pasture=false)=>{const home=pasture?c.pasture:{x:L(0,3)[0],z:L(0,3)[1]},p=pasture?[home.x+lx,home.z+lz]:L(lx,lz),[x,z]=p,g=dog?mkDog(sd):mkPerson(kind,sd);g.position.set(x,surfaceAt(x,z),z);g.visible=false;scene.add(g);NPS.push({g,k:dog?'dog':kind,x,z,h:rnd(ci,sd,901)*6.28,st:0,t:rnd(ci,sd,902)*3,cx:home.x,cz:home.z,rad:pasture?home.rad:rad,ph:rnd(ci,sd,903)*6,sp:0,fast:false})};
  wander('man',ci+4,-4,4,20,false,true);wander('woman',ci+5,-6,-6,14);wander('woman',ci+6,6,-6,14);wander('boy',ci+7,2,9,24);wander('boy',ci+8,-4,12,24);wander('girl',ci+9,5,12,24);wander('girl',ci+10,-8,8,24);wander('x',ci,5,8,26,true,true);wander('x',ci+1,-5,7,26,true,true)});
-const pastoralLife=OASIS.create({T:THREE,scene,hAt,isW,OB,rnd,mobile:!!window.frontierMobile});
+const pastoralLife=OASIS.create({T:THREE,scene,hAt,isW,OB,rnd,mobile:!!window.frontierMobile,externalTrees:true});
 // ======== sheep ========
 const WL=[.92,.89,.8],DK=[.17,.13,.1],sl=[{g:wool(1),m:mx4(0,.64,0,.3,.29,.52),c:WL},{g:wool(3),m:mx4(0,.7,.3,.27,.27,.3),c:WL},{g:wool(5),m:mx4(0,.68,-.32,.27,.27,.3),c:WL},{g:ICO(.095,.12,.17),m:mx4(0,.78,.62,1,1,1),c:DK},{g:ICO(.09,.025,.05,0),m:mx4(.12,.84,.57,1,1,1),c:DK},{g:ICO(.09,.025,.05,0),m:mx4(-.12,.84,.57,1,1,1),c:DK},{g:ICO(.07,.07,.08),m:mx4(0,.72,-.58,1,1,1),c:WL}];
 [[.14,.3],[-.14,.3],[.14,-.3],[-.14,-.3]].forEach(([x,z])=>sl.push({g:new THREE.CylinderGeometry(.034,.028,.42,6),m:mx4(x,.21,z,1,1,1),c:DK}));
@@ -2945,7 +2956,7 @@ function npcStep(dt,tm){NPS.forEach(n=>{if(n.engaged){n.campNear=true;return}con
  if(v>0)walkAgent(n,v,dt,.35);n.sp+=(v-n.sp)*Math.min(1,dt*6);const y=surfaceAt(n.x,n.z),g=n.g;g.position.set(n.x,y,n.z);g.rotation.y=n.h;
  if(dog){const u=g.userData,w=Math.sin(tm*(4+n.sp*3)+n.ph)*clamp(n.sp/2,0,1)*.7;u.legs[0].rotation.x=w;u.legs[3].rotation.x=w;u.legs[1].rotation.x=-w;u.legs[2].rotation.x=-w;u.tail.rotation.z=Math.sin(tm*(follow?14:4)+n.ph)*(follow?.6:.15)}
  else animP(g,n.sp,tm,n.ph)})}
-function pastoralStep(dt,tm){pastoralLife.step(dt,tm,S,(n,x,z)=>{const p={x,z};resolve(p,.65,n);resolveV(p,.65,null);if(!OASIS.safe(p.x,p.z,n.cx,n.cz,12,.6)||isW(p.x,p.z))return false;n.x=p.x;n.z=p.z;return true})}
+function pastoralStep(dt,tm){oasisRippleTime.value=tm;pastoralLife.step(dt,tm,S,(n,x,z)=>{const p={x,z};resolve(p,.65,n);resolveV(p,.65,null);if(!OASIS.safe(p.x,p.z,n.cx,n.cz,12,.6)||isW(p.x,p.z))return false;n.x=p.x;n.z=p.z;return true})}
 function suspendCampLife(tm){
  pastoralLife.root.visible=false;
  if(campSuspended)return;campSuspended=true;
@@ -3880,6 +3891,9 @@ POI.push(['جزيرة الأنشطة',ix,iz]);
 // River surfaces and animated fish in the sea, shallows and rivers.
 const riverMat=new THREE.MeshPhongMaterial({color:0x278c91,transparent:true,opacity:.71,shininess:75,side:THREE.DoubleSide,depthWrite:false});
 const riverFoam=new THREE.MeshBasicMaterial({color:0xc7ebe0,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false});
+const oasisRippleTime={value:0},oasisRiverMat=new THREE.MeshPhongMaterial({color:0x176f81,specular:0x55939d,shininess:75,side:THREE.DoubleSide});
+oasisRiverMat.onBeforeCompile=shader=>{shader.uniforms.uOasisT=oasisRippleTime;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vOasisRiver;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOasisRiver=(modelMatrix*vec4(position,1.)).xz;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vOasisRiver;uniform float uOasisT;').replace('#include <color_fragment>','#include <color_fragment>\nfloat rip=.08*sin(vOasisRiver.x*1.7+vOasisRiver.y*.84+uOasisT*1.5)*sin(vOasisRiver.y*2.3-uOasisT*.9);diffuseColor.rgb*=.90+rip;');};
+
 for(const r of rivers){
  const verts=[],indices=[],foamV=[],foamI=[];
  for(let i=0;i<=64;i++){
@@ -3892,7 +3906,7 @@ for(const r of rivers){
    foamI.push(b,b+1,b+4,b+1,b+5,b+4,b+2,b+3,b+6,b+3,b+7,b+6)}
  }
  function strip(v,idx,mat){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.renderOrder=3;scene.add(m)}
- strip(verts,indices,riverMat);strip(foamV,foamI,riverFoam);
+ strip(verts,indices,r.oasis?oasisRiverMat:riverMat);strip(foamV,foamI,riverFoam);
 }
 const fish=[];
 for(let i=0;i<(window.frontierMobile?32:95);i++){
