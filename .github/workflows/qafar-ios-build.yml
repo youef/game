@@ -1,0 +1,49 @@
+name: QAFAR iOS build verification
+on:
+  push:
+    branches: [qafar-ios-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qafar-ios-build
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - name: Checkout app project
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout current game
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: game-source
+          persist-credentials: false
+      - name: Verify current source and toolchain
+        run: |
+          git -C game-source rev-parse HEAD | tee source-commit.txt
+          xcodebuild -version
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+      - name: Test native loopback file server
+        run: bash ios/tests/smoke_http.sh
+      - name: Build unsigned app and verify bundled catalog
+        run: bash ios/build.sh unsigned ../game-source
+      - name: Read app settings
+        run: |
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' ios/build/DerivedData/Build/Products/Release-iphoneos/QAFAR.app/Info.plist
+          file ios/build/DerivedData/Build/Products/Release-iphoneos/QAFAR.app/QAFAR
+          unzip -tq ios/build/QAFAR-UNSIGNED-NOT-INSTALLABLE.ipa
+          cat ios/build/native-build-report.json
+      - name: Save unsigned build and report (no signing secrets)
+        uses: actions/upload-artifact@v4
+        with:
+          name: QAFAR-UNSIGNED-NOT-INSTALLABLE
+          path: |
+            ios/build/QAFAR-UNSIGNED-NOT-INSTALLABLE.ipa
+            ios/build/native-build-report.json
+            source-commit.txt
+          retention-days: 7
