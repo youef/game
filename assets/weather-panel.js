@@ -40,7 +40,7 @@
    </div>
    <div class="wx-global">
     <span class="wx-globe" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></svg></span>
-    <div><strong>${t('طقس واحد لكل اللاعبين','One climate for all players')}</strong><small>${t('دورة تلقائية · ١٥ دقيقة · جميع الغرف','Automatic · 15 min · all rooms')}</small></div>
+    <div><strong>${t('طقس واحد لكل اللاعبين','One climate for all players')}</strong><small>${t('دورة تلقائية · ٣ دقائق لكل طقس · جميع الغرف','Automatic · 3 min per weather · all rooms')}</small></div>
     <span class="wx-sync"></span>
    </div>
    <div class="wx-schedule-head">${t('توقعات العالم','World forecast')}</div>
@@ -58,7 +58,7 @@
     now.innerHTML=glyph(current)+'<div><small>'+t('الطقس الآن','Current weather')+'</small><strong>'+name(current)+'</strong></div>';
     upcoming.textContent=t('التالي · ','Next · ')+name(next);
     list.replaceChildren();
-    for(let j=0;j<8;j++){
+    for(let j=0;j<window.FrontierClimate.cycle.length;j++){
      const id=window.FrontierClimate.cycle[(index+j)%window.FrontierClimate.cycle.length],card=document.createElement('div');
      card.className='wx-slot';card.dataset.current=String(j===0);card.setAttribute('role','listitem');
      card.innerHTML=glyph(id)+'<b>'+name(id)+'</b><small></small>';card.dataset.offset=j;list.appendChild(card);
