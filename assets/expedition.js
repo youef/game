@@ -305,7 +305,7 @@ window.createExpedition=function(ctx){
   }
   return false;
  }
- const waterLevel=()=>window.PrehistoricIsland?.riverLevel?.(S.x,S.z)||0;
+ const waterLevel=()=>ctx.waterLevelAt?.(S.x,S.z)??window.PrehistoricIsland?.riverLevel?.(S.x,S.z)??0;
  function waterY(dt,t){
   const max=Math.max(0,waterLevel()-hAt(S.x,S.z)-1.34);
   depth=Math.min(max,Math.max(0,depth+(dive?2.65:-4.2)*dt));
