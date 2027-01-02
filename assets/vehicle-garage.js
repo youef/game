@@ -142,7 +142,7 @@ G.render=function(body,api){
    const paint=group(tr('لون الهيكل','Body paint'),tr('اختر لوناً أو أنشئ لونك الخاص','Choose a preset or your own color'));
    const colors=put(paint,'div','vg-palette'),swatches=[];
    const selectColor=c=>{p.color=c;picker.value=c||'#b5c1c6';for(const b of swatches)b.setAttribute('aria-pressed',String(b.dataset.color===c));update()};
-   for(const [c,label] of [['#f5f5f4',tr('أبيض','White')],['#171c23',tr('أسود','Black')],['#a9b6bf',tr('فضي','Silver')],['#b71d37',tr('أحمر','Red')],['#175b9b',tr('أزرق','Blue')],['#23674f',tr('أخضر','Green')],['#d5a448',tr('ذهبي','Gold')],['#d0bd98',tr('رملي','Sand')]]){const b=button(colors,'',()=>selectColor(c));b.dataset.color=c;b.style.background=c;b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(p.color===c));swatches.push(b)}
+   for(const [c,label] of [['#f5f5f4',tr('أبيض','White')],['#171c23',tr('أسود','Black')],['#a9b6bf',tr('فضي','Silver')],['#b71d37',tr('أحمر','Red')],['#175b9b',tr('أزرق','Blue')],['#23674f',tr('أخضر','Green')],['#d5a448',tr('ذهبي','Gold')],['#d0bd98',tr('رملي','Sand')]]){const b=button(colors,'',()=>selectColor(c));b.dataset.color=c;b.style.background=c;b.style.setProperty('--vg-paint',c);b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(p.color===c));swatches.push(b)}
    const custom=put(paint,'label','vg-custom');put(custom,'span','',tr('لون مخصص','Custom color'));const picker=put(custom,'input','vg-color');picker.type='color';picker.value=p.color||'#b5c1c6';picker.setAttribute('aria-label',tr('لون مخصص','Custom color'));picker.oninput=()=>selectColor(picker.value);
    button(paint,tr('لون المصنع','Factory color'),()=>selectColor(''),'vg-secondary');
    const finish=group(tr('خامة الطلاء','Paint finish')),finishes=put(finish,'div','vg-finishes');
@@ -194,7 +194,7 @@ G.render=function(body,api){
   const fullHeight=(!editing||sidePanel)?w.height:Math.min(w.height,Math.max(h.bottom,d.bottom)-w.top+6);
   Object.assign(surface.style,{left:'0px',top:'0px',width:w.width+'px',height:fullHeight+'px'});
   const wideBrowse=!editing&&window.innerWidth>760&&h.width>=640&&h.height>=160;
-  const edge=wideBrowse?Math.min(105,h.width*.11):Math.min(7,h.width*.015),vertical=0,bottomReserve=editing?Math.min(14,h.height*.055):0;
+  const edge=wideBrowse?Math.min(105,h.width*.11):Math.min(7,h.width*.015),vertical=0,bottomReserve=editing?Math.min(24,h.height*.09):0;
   surface.dataset.fitWidth=String(Math.max(1,h.width-2*edge));surface.dataset.fitHeight=String(Math.max(1,h.height-2*vertical-bottomReserve+(editing?10:18)));
   surface.dataset.fitCenterX=String(h.left-w.left+h.width/2);surface.dataset.fitCenterY=String(h.top-w.top+h.height/2-bottomReserve/2);
   surface.style.setProperty('--vg-fit-width',(h.width-2*edge)+'px');surface.style.setProperty('--vg-fit-left',(h.left-w.left+edge)+'px');

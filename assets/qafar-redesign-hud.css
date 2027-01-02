@@ -162,93 +162,77 @@ body.game-active #hud[data-notice=false]:not(:empty){
 }
 @media(prefers-reduced-motion:reduce){#qafarHudStats .qf-stat-track span{transition:none}}
 
-/* The original user-supplied transparent kit replaces the purely decorative
-   surfaces. Frames containing baked text, values or a fixed map arrow are
-   deliberately NOT used as gameplay data. */
-body.game-active #vitals{
- background:url("./qafar-redesign-ui-kit/buttons/btn-bg-glass-stretch.png") center/108% 120% no-repeat!important;
- border-color:transparent!important;box-shadow:0 4px 16px #0006!important;
- padding-inline:clamp(10px,1vw,19px)!important;
+
+/* Live surfaces, coherent type and no preprinted UI crop. */
+body.game-active{
+ --qf-card-w:clamp(205px,27vw,360px);--qf-card-h:clamp(52px,12dvh,78px);
+ --qf-status-h:43px;--qf-menu-key:clamp(46px,12dvh,68px);
+ --qf-map-size:clamp(110px,33dvh,182px);--key:clamp(52px,15dvh,81px);
+ --qf-secondary:clamp(48px,12.9dvh,67px);
+ --qf-rings:0 3px 9px #0008,inset 0 0 0 2px #ffe3a31d;
+ --qf-glass:linear-gradient(155deg,#2a2922ed,#101d25ee 72%);
 }
-body.game-active #compass{
- background:url("./qafar-redesign-ui-kit/panels/bar-top.png") center/107% 124% no-repeat!important;
- border:0;box-shadow:none;padding-inline:8px;
+body.game-active #vitals{grid-template-columns:clamp(35px,8.2dvh,51px) minmax(27px,1fr) auto auto;gap:4px 5px;padding:5px 7px!important}
+body.game-active #vitals #hudName{font-size:clamp(14px,2.6dvh,19px)}
+body.game-active #vitals #lifeValue{font-size:clamp(13px,2.1dvh,18px)}
+body.game-active #vitals i{mask-image:none;border-radius:4px;transform:none}
+body.game-active #compass{width:clamp(170px,28vw,380px);font-size:clamp(14px,2.3dvh,18px);line-height:1.15;padding-block:6px 16px;border:1px solid #f5b83d65;border-radius:12px!important;background:linear-gradient(90deg,#14232da0,#101c26ed,#14232da0)!important}
+body.game-active #miniMap{border:3px solid #ffe3a3!important;box-shadow:0 0 0 2px #d89d47,0 0 0 4px #19e3d233,0 4px 15px #0009!important}
+body.game-active #top .menu-toggle{border:1px solid #ffe3a3!important}
+body.game-active #joy{border:2px solid #ffe3a3!important;box-shadow:inset 0 0 0 5px #19e3d239,0 4px 14px #0008!important}
+body.game-active #act button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px!important}
+body.game-active #act button .control-label{display:block!important;font-size:clamp(11px,1.7dvh,14px)!important;font-weight:750;line-height:1.12!important}
+body.game-active #act button svg{opacity:1!important;width:clamp(24px,5.2dvh,34px)!important;height:clamp(24px,5.2dvh,34px)!important}
+body.game-active #act:not(.ride-ready){grid-template-columns:var(--key);grid-template-rows:repeat(2,var(--key));grid-template-areas:"jump" "run"}
+body.game-active #act.ride-ready{grid-template-columns:var(--key);grid-template-rows:repeat(3,var(--key));grid-template-areas:"ride" "jump" "run"}
+body.game-active #bd:not(.visible){display:none!important}
+#qafarSecondaryActions{display:none}
+body.game-active #qafarSecondaryActions:not([hidden]){position:fixed;z-index:31;right:calc(var(--qf-hud-right) + var(--key) + 12px);bottom:var(--qf-hud-bottom);display:grid;grid-template-columns:repeat(3,var(--qf-secondary));grid-auto-rows:minmax(48px,var(--qf-secondary));gap:7px;max-height:47dvh;overflow:auto;overscroll-behavior:contain;pointer-events:none;align-content:end}
+body.game-active #qafarSecondaryActions #contextActions:not([hidden]){display:contents}
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey,#contextActions>button){
+ position:static!important;inset:auto!important;transform:none!important;float:none!important;margin:0!important;padding:4px!important;
+ width:100%!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:0!important;box-sizing:border-box;
+ border:1px solid #e9bd6ba8!important;border-radius:13px!important;background:var(--qf-glass)!important;
+ box-shadow:var(--qf-rings)!important;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;
+ color:#ffeac5!important;font:750 11px/1.12 system-ui,sans-serif!important;text-align:center;pointer-events:auto;touch-action:manipulation;
 }
-body.game-active #top .menu-toggle[aria-expanded]{
- background:url("./qafar-redesign-ui-kit/buttons/btn-square-menu.png") center/112% 112% no-repeat!important;
- border:0!important;box-shadow:none!important;
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey,#contextActions>button)[hidden]{display:none!important}
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey,#contextActions>button) svg{display:block!important;opacity:1!important;width:22px!important;height:22px!important;margin:0!important;flex:none}
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey,#contextActions>button).on,
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey,#contextActions>button):active{background:linear-gradient(135deg,#655126,#12483e)!important;border-color:#19e3d2!important}
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey){font-size:0!important}
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey)::after{content:attr(data-qf-label);font:750 11px/1.12 system-ui,sans-serif;color:#ffeac5}
+body.game-active #qafarSecondaryActions #motionWheel::before{display:none!important}
+body.game-active #qafarSecondaryActions #contextActions>button{overflow:hidden;text-overflow:ellipsis}
+body.game-active #qafarSecondaryActions #contextActions>button::before{width:22px!important;height:22px!important;flex:none}
+body.game-active #qafarSecondaryActions #contextActions>button:has(svg)::before{display:none!important}
+body.game-active:has(#gameMenu.open) #qafarSecondaryActions,body.game-active.sailing #qafarSecondaryActions,body.game-active.flight-active #qafarSecondaryActions,body.game-active:has(#survivalUI.sv-open) #qafarSecondaryActions{display:none!important}
+#qafarHudStats .qf-stat-head{font-size:12px;gap:4px}
+#qafarHudStats .qf-stat-head img{width:15px;height:15px;object-fit:contain;flex:none}
+#qafarHudStats .qf-stat-caption{font-size:11px;line-height:1.12;font-weight:650;color:#ffe3a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qafarHudStats .qf-stat-coins{display:grid;justify-content:stretch;padding-left:4px}
+#qafarHudStats .qf-stat-track{height:4px}
+#qafarHudStats .qf-stat{gap:2px}
+body.game-active #hud[data-notice=false]:not(:empty){font-size:14px}
+@media(max-height:520px) and (orientation:landscape){
+ body.game-active{--qf-card-w:clamp(202px,27vw,275px);--qf-card-h:53px;--qf-status-h:43px;--qf-map-size:clamp(104px,32dvh,146px);--key:clamp(52px,15dvh,66px)}
+ body.game-active #survivalHotbar{max-width:calc(100vw - var(--qf-hud-left) - 124px - var(--qf-hud-right) - var(--key) - 3 * (var(--qf-secondary) + 7px) - 16px)!important}
 }
-body.game-active #top .menu-toggle[aria-expanded] svg{opacity:0}
-body.game-active #top .menu-toggle[aria-expanded=true]{filter:brightness(1.25)}
-body.game-active #joy{
- background:url("./qafar-redesign-ui-kit/hud/joystick-base.png") center/108% 108% no-repeat!important;
+@media(orientation:landscape) and (max-width:700px){
+ body.game-active{--qf-card-w:195px;--qf-card-h:50px;--qf-status-h:41px;--qf-map-size:98px;--qf-secondary:48px;--key:48px}
+ body.game-active #compass{width:155px;font-size:13px}
+ body.game-active #qafarSecondaryActions:not([hidden]){grid-template-columns:repeat(2,var(--qf-secondary))}
+ body.game-active #survivalHotbar{max-width:calc(100vw - 320px)!important}
 }
-body.game-active #joy:after{display:none}
-body.game-active #knob{
- background:url("./qafar-redesign-ui-kit/hud/joystick-knob.png") center/112% 112% no-repeat!important;
- border:0!important;box-shadow:0 3px 8px #0006!important
-}
-body.game-active #act button[data-qf-action=jump],
-body.game-active #act button[data-qf-action=run]{
- border:0!important;box-shadow:none!important;
-}
-body.game-active #act button[data-qf-action=jump]{background:url("./qafar-redesign-ui-kit/hud/btn-action-jump.png") center/111% 111% no-repeat!important}
-body.game-active #act button[data-qf-action=run]{background:url("./qafar-redesign-ui-kit/hud/btn-action-run.png") center/111% 111% no-repeat!important}
-body.game-active #act button[data-qf-action=car]{background-image:url("./qafar-redesign-ui-kit/icons-gold/icon-car.png")!important;background-size:56% 56%!important;background-position:center!important;background-repeat:no-repeat!important;background-color:#0a1622f1!important}
-body.game-active #act button:is([data-qf-action=jump],[data-qf-action=run],[data-qf-action=car]) svg{opacity:0}
-body.game-active #act button:is([data-qf-action=jump],[data-qf-action=run]):is(.on,:active){filter:brightness(1.3) drop-shadow(0 0 4px #19e3d2b4)}
-body.game-active #contextActions>button[data-qf-icon=hand-click]{background:url("./qafar-redesign-ui-kit/hud/btn-action-interact.png") center/111% 111% no-repeat!important;border:0!important;box-shadow:none!important}
-body.game-active #contextActions>button[data-qf-icon=hand-click]::before{opacity:0}
-#qafarHudStats .qf-stat-head img{width:clamp(10px,2.1dvh,16px);height:clamp(10px,2.1dvh,16px);object-fit:contain;display:block;flex:none;pointer-events:none}
-body.game-active #hud[data-notice=false]:not(:empty)::before{content:"";display:inline-block;width:16px;height:16px;vertical-align:middle;margin-right:4px;background:url("./qafar-redesign-ui-kit/icons-gold/icon-speed.png") center/contain no-repeat}
-/* Use only the outer ring pixels from the original map frame. Its center,
-   baked north/arrow and background are masked so the live map is never hidden
-   or substituted. The extra element has zero pointer handling. */
-#qafarMinimapRim{display:none;pointer-events:none}
-body.game-active #qafarMinimapRim{
- position:fixed;z-index:8;left:auto;top:var(--qf-hud-top);right:calc(var(--qf-hud-right) + var(--qf-menu-key) + 13px);
- width:var(--qf-map-size);height:var(--qf-map-size);border-radius:50%;
- background:url("./qafar-redesign-ui-kit/hud/minimap-frame.png") center/118% 118% no-repeat;
- -webkit-mask-image:radial-gradient(circle closest-side,transparent 87%,#000 90%,#000 99%,transparent 101%);
- mask-image:radial-gradient(circle closest-side,transparent 87%,#000 90%,#000 99%,transparent 101%);
-}
-body.game-active:has(#miniMap[style*="display: block"]) #qafarMinimapRim{display:block}
 @media(orientation:portrait) and (max-width:700px),(max-aspect-ratio:4/5){
- body.game-active #qafarMinimapRim{top:calc(var(--qf-hud-top) + var(--qf-menu-key) + 10px);right:var(--qf-hud-right)}
+ body.game-active{--qf-card-w:clamp(205px,59vw,260px);--qf-card-h:53px;--qf-status-h:43px;--qf-map-size:clamp(100px,28vw,128px);--key:clamp(46px,13vw,62px);--qf-secondary:46px}
+ body.game-active #compass{width:var(--qf-card-w);font-size:13px}
+ body.game-active #qafarSecondaryActions:not([hidden]){bottom:calc(var(--qf-hud-bottom) + 2*var(--step) + 9px);right:var(--qf-hud-right);grid-template-columns:repeat(2,var(--qf-secondary))}
 }
-
-#qafarMinimapRim[hidden]{display:none!important}
-
-/* User-supplied matching V2 artwork. The health card uses its outer image
-   slices only; the baked portrait, name and value are never rendered.
-   Joystick uses V2 ring/knob separately so pointer input is still live.
-   Jump/run contain only their intended static action glyphs. */
-body.game-active #vitals{
- background:linear-gradient(145deg,#49321edb,#1e221fef 68%,#152020e9)!important;
- border:clamp(4px,.8dvh,7px) solid transparent!important;
- border-image:url("./qafar-redesign-ui-kit/v2/hud/card-player-health.png") 25 29 stretch!important;
- border-radius:clamp(12px,2.4dvh,20px)!important;
- padding-inline:clamp(6px,.6vw,11px)!important;padding-block:clamp(3px,.55dvh,6px)!important;
- box-shadow:0 4px 16px #0006!important;
-}
-body.game-active #joy:before{
- content:"";display:block;position:absolute;inset:-3%;border:0;box-shadow:none;pointer-events:none;
- background:url("./qafar-redesign-ui-kit/v2/hud/joystick-full.png") center/100% 100% no-repeat;
- -webkit-mask-image:radial-gradient(circle closest-side,transparent 77%,black 79%,black 94%,transparent 97%);
- mask-image:radial-gradient(circle closest-side,transparent 77%,black 79%,black 94%,transparent 97%);
-}
-body.game-active #knob{
- background:url("./qafar-redesign-ui-kit/v2/hud/joystick-knob.png") center top/120% 120% no-repeat!important;
- border-radius:50%;border:0!important;box-shadow:0 3px 8px #0008!important;
-}
-body.game-active #act button[data-qf-action=jump]{
- background:url("./qafar-redesign-ui-kit/v2/hud/btn-jump.png") center/100% 100% no-repeat!important;
-}
-body.game-active #act button[data-qf-action=run]{
- background:url("./qafar-redesign-ui-kit/v2/hud/btn-run.png") center/100% 100% no-repeat!important;
-}
-body.game-active #qafarMinimapRim{
- background:url("./qafar-redesign-ui-kit/v2/hud/minimap-circle.png") center/100% 100% no-repeat;
- -webkit-mask-image:radial-gradient(circle closest-side,transparent 89%,black 92%,black 98%,transparent 100%);
- mask-image:radial-gradient(circle closest-side,transparent 89%,black 92%,black 98%,transparent 100%);
-}
+#qafarMinimapRim{display:none!important}
+/* Existing runtime gates often toggle inline display rather than [hidden].
+   They must win over the button layout rules, including paused/loading. */
+body.game-active #qafarSecondaryActions :is(#strike,#motionWheel,#stanceKey,#contextActions>button):is([style*="display: none"],[style*="display:none"]){display:none!important}
+body.game-active #qafarSecondaryActions #contextActions:is([style*="display: none"],[style*="display:none"],[hidden]){display:none!important}
+body.game-active:has(#load) #qafarSecondaryActions{display:none!important}
+body.game-active #knob{border-radius:50%!important}

@@ -26,18 +26,18 @@ async function load(T,id,signal){
  root.userData.worldModelId=id;g.FrontierWheelMotion?.prepare(T,root,id==='police-corolla'?'corolla':id);if(id==='police-corolla')g.FrontierPolice.dress(T,root);return root
 }
 function create(host,notify){
- const T=g.THREE,G=g.FrontierVehicleGarage;let renderer,scene,camera,environment,shadow,studio,root=null,modelId='',shared=false,loader=null,disposed=false,revision=0,frame=0,changeTimer=0,profile={},angle=.96,elevation=.17,distance=1,baseDistance=7,target=T?new T.Vector3(0,.9,0):null,canvas,lastWidth=0,lastHeight=0,lastTruckFrame=0,bounds=null,fitPoints=null,shapeSignature='',renderW=0,renderH=0,settleTimer=0,interactionUntil=0,truckFitDirty=false;
+ const T=g.THREE,G=g.FrontierVehicleGarage;let renderer,scene,camera,environment,shadow,studio,root=null,modelId='',shared=false,loader=null,disposed=false,revision=0,frame=0,changeTimer=0,profile={},angle=.96,elevation=.17,distance=1,baseDistance=7,target=T?new T.Vector3(0,.9,0):null,canvas,lastWidth=0,lastHeight=0,lastTruckFrame=0,wheelContacts=[],bounds=null,fitPoints=null,shapeSignature='',renderW=0,renderH=0,settleTimer=0,interactionUntil=0,truckFitDirty=false;
  if(!T||!G){notify('fallback');return {show(){notify('fallback')},update(){},view(){},zoom(){},dispose(){}}}
  try{
   renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:false});
-  renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;
+  renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;
   renderer.setPixelRatio(1);
   canvas=renderer.domElement;canvas.className='vg-canvas';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Interactive 3D vehicle');canvas.tabIndex=0;host.append(canvas);
   scene=new T.Scene();scene.background=new T.Color(0x111a22);camera=new T.PerspectiveCamera(36,1,.08,100);
   studio=new T.Group();scene.add(studio);
   const mat=(c,metalness=.1,roughness=.6)=>new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),metalness,roughness});
-  const graphite=mat(0x18252a,.48,.63),dark=mat(0x0b1013,.34,.66),steel=mat(0x52666a,.82,.32),gunmetal=mat(0x25343a,.72,.42),floor=mat(0x3f4849,.29,.36),red=mat(0x53352a,.62,.35),black=mat(0x0e1518,.18,.74);
-  const lum=c=>new T.MeshBasicMaterial({color:new T.Color(c).convertSRGBToLinear(),toneMapped:false});const gold=lum(0xe1b16c),light=lum(0xfff0d4),cool=lum(0x43f1d9),amber=lum(0xffa65a);
+  const graphite=mat(0x18252a,.48,.63),dark=mat(0x0b1013,.34,.66),steel=mat(0x52666a,.82,.32),gunmetal=mat(0x25343a,.72,.42),floor=mat(0x263135,.41,.30),red=mat(0x53352a,.62,.35),black=mat(0x0e1518,.18,.74);
+  const lum=c=>new T.MeshBasicMaterial({color:new T.Color(c).convertSRGBToLinear(),toneMapped:false});const gold=lum(0xe1b16c),light=lum(0xffead0),cool=lum(0x9ad3ce),amber=lum(0xe4a36a),edgeTeal=lum(0x77c9bf);
   const mesh=(geo,m,x=0,y=0,z=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);studio.add(o);return o};
   const box=(w,h,d,m,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z);
   function textureCanvas(width,height,paint){const c=document.createElement('canvas');c.width=width;c.height=height;const ctx=c.getContext('2d');paint(ctx,width,height);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
@@ -45,27 +45,29 @@ function create(host,notify){
   let seed=9127;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   const concrete=textureCanvas(512,512,(c,w,h)=>{
    const pixels=c.createImageData(w,h);
-   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;const a=130+Math.sin(x*.024)*5+Math.sin(y*.028+x*.012)*4+(rng()-.5)*24;pixels.data[i]=a;pixels.data[i+1]=a+2;pixels.data[i+2]=a+4;pixels.data[i+3]=255}
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;const broad=Math.sin(x*.013+y*.009)*2.4+Math.cos(y*.023-x*.013)*2.4+Math.sin((x+y)*.052)*1.8;const a=106+broad+Math.sin(y*.24)*1.2+(rng()-.5)*21;pixels.data[i]=a;pixels.data[i+1]=a+2;pixels.data[i+2]=a+4;pixels.data[i+3]=255}
    c.putImageData(pixels,0,0);
    for(let n=0;n<1800;n++){const x=rng()*w,y=rng()*h;c.fillStyle=n%3?'rgba(198,201,199,.13)':'rgba(16,20,22,.13)';c.fillRect(x,y,1+rng()*2,1+rng()*2)}
-   c.strokeStyle='rgba(12,19,24,.35)';c.lineWidth=2;c.beginPath();c.moveTo(0,0);c.lineTo(w,0);c.lineTo(w,h);c.stroke();
-   c.strokeStyle='rgba(190,199,204,.13)';c.lineWidth=1;c.beginPath();c.moveTo(0,3);c.lineTo(w-3,3);c.lineTo(w-3,h);c.stroke();
-  });concrete.wrapS=concrete.wrapT=T.RepeatWrapping;concrete.repeat.set(8,8);floor.map=concrete;floor.envMapIntensity=.83;
+   c.strokeStyle='rgba(12,19,24,.15)';c.lineWidth=2;c.beginPath();c.moveTo(0,0);c.lineTo(w,0);c.lineTo(w,h);c.stroke();
+   c.strokeStyle='rgba(190,199,204,.05)';c.lineWidth=1;c.beginPath();c.moveTo(0,3);c.lineTo(w-3,3);c.lineTo(w-3,h);c.stroke();
+  });concrete.wrapS=concrete.wrapT=T.RepeatWrapping;concrete.repeat.set(8,8);floor.map=concrete;floor.envMapIntensity=.55;
+  const rough=textureCanvas(256,256,(c,w,h)=>{let pixels=c.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;const a=162+10*Math.sin(x*.031+y*.017)+7*Math.cos(y*.075-x*.022)+(rng()-.5)*12;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=a;pixels.data[i+3]=255}c.putImageData(pixels,0,0)});rough.encoding=T.LinearEncoding;rough.wrapS=rough.wrapT=T.RepeatWrapping;rough.repeat.set(5,5);floor.roughnessMap=rough;floor.roughness=.74;
   const plane=mesh(new T.PlaneGeometry(34,34),floor,0,-.055,0);plane.rotation.x=-Math.PI/2;
   // Circular exhibition dais, flush with the tires. Physically based
   // reflective materials and low-cost light streak decals, not a second
   // mirrored scene or a flattened reference screenshot.
-  const bay=mat(0x273136,.48,.28);bay.map=concrete;bay.envMapIntensity=.92;
+  const bay=mat(0x202d31,.51,.22);bay.map=concrete;bay.envMapIntensity=.72;bay.roughnessMap=rough;bay.roughness=.56;
   const trim=mat(0x6f5a42,.78,.28),deck=mat(0x243238,.48,.31);
   mesh(new T.CylinderGeometry(3.94,3.98,.040,80),trim,0,-.049,0);
   mesh(new T.CylinderGeometry(3.82,3.82,.012,80),bay,0,-.024,0);
   const ring=(r,w,m,y=-.014)=>{const q=mesh(new T.RingGeometry(r-w,r,80),m,0,y,0);q.rotation.x=-Math.PI/2;return q};
-  ring(3.91,.027,amber);ring(3.79,.021,cool);ring(3.60,.02,deck);ring(3.51,.015,steel);
-  for(let i=0;i<16;i++){const q=mesh(new T.RingGeometry(3.66,3.70,8,1,0,.19),i%4===0?amber:cool,0,-.012,0);q.rotation.set(-Math.PI/2,0,i*Math.PI/8)}
+  ring(3.91,.022,amber);ring(3.79,.018,edgeTeal);ring(3.60,.02,deck);ring(3.51,.015,steel);
+  for(let i=0;i<16;i++){const q=mesh(new T.RingGeometry(3.66,3.70,8,1,0,.19),i%4===0?amber:edgeTeal,0,-.012,0);q.rotation.set(-Math.PI/2,0,i*Math.PI/8)}
   const floorMark=textureCanvas(512,96,(c,w,h)=>{c.clearRect(0,0,w,h);c.font='italic 800 62px sans-serif';c.fillStyle='#edc48b';c.textAlign='center';c.fillText('QAFAR',w/2,68);c.strokeStyle='#82e7d7';c.lineWidth=2;c.beginPath();c.moveTo(18,83);c.lineTo(w-18,83);c.stroke()});
   const brandFloor=mesh(new T.PlaneGeometry(2.1,.394),new T.MeshBasicMaterial({map:floorMark,transparent:true,depthWrite:false}),0,-.008,3.32);brandFloor.rotation.x=-Math.PI/2;
   const reflection=(rgb)=>textureCanvas(128,512,(c,w,h)=>{const grad=c.createLinearGradient(0,0,w,0);grad.addColorStop(0,'rgba('+rgb+',0)');grad.addColorStop(.5,'rgba('+rgb+',.17)');grad.addColorStop(1,'rgba('+rgb+',0)');c.fillStyle=grad;c.fillRect(0,0,w,h);c.globalCompositeOperation='destination-in';const edge=c.createLinearGradient(0,0,0,h);edge.addColorStop(0,'rgba(0,0,0,0)');edge.addColorStop(.24,'rgba(0,0,0,1)');edge.addColorStop(.77,'rgba(0,0,0,1)');edge.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=edge;c.fillRect(0,0,w,h)});
-  for(const [rgb,x] of [['94,240,226',-6.2],['249,172,103',6.2]]){const tex=reflection(rgb),m=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,opacity:.82});for(const z of [-3.5,3.5]){const q=mesh(new T.PlaneGeometry(2.0,7.2),m,x,-.042,z);q.rotation.x=-Math.PI/2}}
+  for(const [rgb,x] of [['114,199,187',-4.85],['244,175,98',4.85]]){const tex=reflection(rgb),m=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,opacity:.76,toneMapped:false});for(const z of [-2.8,2.8]){const q=mesh(new T.PlaneGeometry(1.85,6.2),m,x,-.043,z);q.rotation.x=-Math.PI/2}}
+  const glowMat=new T.MeshBasicMaterial({color:new T.Color(0x6bb4a9).convertSRGBToLinear(),transparent:true,opacity:.075,depthWrite:false,toneMapped:false});ring(3.86,.19,glowMat,-.011);
   const tireMat=mat(0x090b0e,.02,.94),rimMat=mat(0x818d98,.72,.36),cabinet=mat(0x353d3e,.50,.43),shutter=mat(0x243037,.61,.44);
   const signage=(title,sub,code)=>textureCanvas(512,128,(c,w,h)=>{c.fillStyle='#111b23';c.fillRect(0,0,w,h);c.fillStyle='#ff6900';c.fillRect(12,14,5,100);c.fillStyle='#edf1f4';c.font='bold 31px sans-serif';c.fillText(title,32,48);c.fillStyle='#afbac3';c.font='19px sans-serif';c.fillText(sub,33,82);c.fillStyle='#ffb45b';c.font='bold 24px monospace';c.textAlign='right';c.fillText(code,w-22,110)});
   const signMat=new T.MeshBasicMaterial({map:signage('QAFAR','MOTOR STUDIO','BAY 01')});
@@ -106,7 +108,7 @@ function create(host,notify){
   for(const x of [-3.6,3.6]){box(1.18,.20,9.2,gunmetal,x,5.95,0);box(1.03,.06,8.94,light,x,5.81,0)}
   box(1.64,.20,4.4,gunmetal,0,6.1,0);box(1.48,.045,4.18,light,0,5.95,0);
   // Broad rim-light panels, placed beyond the maximum orbit radius.
-  for(const x of [-9.25,9.25])for(const z of [-6.2,6.2]){box(.22,3.4,1.2,gunmetal,x,2.35,z);box(.045,3.23,1.05,cool,x+(x<0?.134:-.134),2.35,z)}
+  for(const x of [-9.25,9.25])for(const z of [-6.2,6.2]){box(.22,3.4,1.15,gunmetal,x,2.35,z);box(.048,3.20,.07,edgeTeal,x+(x<0?.134:-.134),2.35,z-.43);box(.048,3.20,.07,light,x+(x<0?.134:-.134),2.35,z+.43)}
   // Batch static props by material and primitive shape; this keeps the richer
   // workshop to a small number of draw calls even on a phone.
   studio.updateMatrixWorld(true);
@@ -122,7 +124,8 @@ function create(host,notify){
   // Elliptic multilayer contact shadow tracks the vehicle footprint. The
   // contact core is darker, while soft edges join naturally into the floor.
   const shadowTex=textureCanvas(256,256,(c,w,h)=>{const grad=c.createRadialGradient(128,128,18,128,128,127);grad.addColorStop(0,'rgba(0,0,0,.88)');grad.addColorStop(.42,'rgba(0,0,0,.66)');grad.addColorStop(.72,'rgba(0,0,0,.24)');grad.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=grad;c.fillRect(0,0,w,h)});
-  shadow=mesh(new T.PlaneGeometry(6,6),new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}),0,-.01,0);shadow.rotation.x=-Math.PI/2;
+  shadow=mesh(new T.PlaneGeometry(6,6),new T.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:.66,depthWrite:false}),0,-.01,0);shadow.rotation.x=-Math.PI/2;
+  const wheelShadow=new T.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:.71,depthWrite:false});for(let i=0;i<4;i++){const c=mesh(new T.PlaneGeometry(.80,.88),wheelShadow,0,-.004,0);c.rotation.x=-Math.PI/2;c.visible=false;wheelContacts.push(c)}
   // Wide rectangular studio luminaires in a neutral-to-warm panorama.
   // PMREM converts this one procedural map into physically-based reflections.
   const eq=textureCanvas(1024,512,(pc,w,h)=>{
@@ -131,7 +134,7 @@ function create(host,notify){
    pc.fillStyle='#fff1d9';pc.fillRect(0,0,w,40);
   });eq.mapping=T.EquirectangularReflectionMapping;
   const pmrem=new T.PMREMGenerator(renderer);environment=pmrem.fromEquirectangular(eq);scene.environment=environment.texture;eq.dispose();pmrem.dispose();
-  const key=new T.DirectionalLight(0xfff0d8,1.65),fill=new T.DirectionalLight(0xaeece9,.58),rim=new T.DirectionalLight(0xffbc87,1.12);
+  const key=new T.DirectionalLight(0xffe6c6,1.85),fill=new T.DirectionalLight(0xd0ece7,.46),rim=new T.DirectionalLight(0xffb67c,1.25);
   key.position.set(3,7,4);fill.position.set(-5,4,1);rim.position.set(-2,6,-6);scene.add(key,fill,rim,new T.HemisphereLight(0xd7e8e8,0x463a31,.48));
  }catch(e){renderer?.dispose?.();renderer?.forceContextLoss?.();notify('fallback',e);return {show(){notify('fallback')},update(){},view(){},zoom(){},dispose(){}}}
  // Projection fit in world units, against the exact safe rectangle instead
@@ -150,6 +153,7 @@ function create(host,notify){
   for(const o of meshes){const a=o.geometry.attributes.position,skip=Math.min(step,Math.max(1,Math.floor(a.count/8)));for(let i=0;i<a.count;i+=skip){v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);for(const dir of dirs){const val=v.x*dir.x+v.y*dir.y+v.z*dir.z;if(val>dir.value){dir.value=val;if(!dir.p)dir.p=new T.Vector3();dir.p.copy(v)}}}}
   fitPoints=dirs.filter(dir=>dir.p).map(dir=>dir.p.sub(target).multiplyScalar(1.035));if(fitPoints.length<6)fitPoints=null;shapeSignature=String(profile.front||0)+'/'+String(profile.rear||0);
   shadow.position.x=target.x;shadow.position.z=target.z;shadow.scale.set(Math.max(.30,s.x/4.25),Math.max(.35,s.z/4.8),1);
+  const pivots=root.children.filter(o=>o.userData?.frontierWheel),point=new T.Vector3();wheelContacts.forEach((contact,i)=>{contact.visible=!!pivots[i];if(contact.visible){pivots[i].getWorldPosition(point);contact.position.set(point.x,-.004,point.z)}});
  }
  function cameraFit(width,height,fitWidth,fitHeight,centerX,centerY){
   const n=new T.Vector3(Math.sin(angle)*Math.cos(elevation),Math.sin(elevation),Math.cos(angle)*Math.cos(elevation));
@@ -181,7 +185,7 @@ function create(host,notify){
  }
  function interaction(){interactionUntil=performance.now()+150;clearTimeout(settleTimer);settleTimer=setTimeout(schedule,175);schedule()}
  function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
- function releaseModel(){if(!root)return;if(modelId==='qafar-truck')g.FrontierQafarTruck.dispose(root);G.apply(T,root,modelId,{});scene.remove(root);disposeTree(root,shared);root=null;bounds=null;fitPoints=null}
+ function releaseModel(){if(!root)return;if(modelId==='qafar-truck')g.FrontierQafarTruck.dispose(root);G.apply(T,root,modelId,{});scene.remove(root);disposeTree(root,shared);root=null;bounds=null;fitPoints=null;wheelContacts.forEach(c=>c.visible=false)}
  async function show(id,p,prototype){
   if(disposed)return;const ticket=++revision;loader?.abort();loader=new AbortController();const request=loader;clearTimeout(changeTimer);releaseModel();modelId=id;profile=p;notify('loading',id);canvas.hidden=true;
   let next=null,borrowed=!!prototype;

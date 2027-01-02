@@ -3,9 +3,9 @@
 (function(){
  const atmosphere=window.FrontierAtmosphere;
  const grades={
-  sunset:{y:.135,sc:[1,.71,.39],si:1.86,hi:.61,hs:[.58,.68,.86],hg:[.46,.32,.20],
-   top:[.055,.115,.235],hor:[.95,.51,.22],fc:[.95,.51,.22],cl:.61,cd:.13,
-   fn:310,ff:2430,ex:.96,lamp:.38,L:.82},
+  sunset:{y:.115,sc:[1,.56,.24],si:2.05,hi:.68,hs:[.39,.55,.82],hg:[.35,.24,.15],
+   top:[.018,.048,.125],hor:[.95,.35,.085],fc:[.90,.34,.115],cl:.67,cd:.20,
+   fn:240,ff:2200,ex:.90,lamp:.54,L:.77},
   dawn:{y:.155,sc:[1,.78,.51],si:1.43,hi:.75,hs:[.57,.70,.9],hg:[.44,.34,.24],
    top:[.075,.18,.34],hor:[.87,.55,.30],fc:[.87,.55,.30],cl:.41,cd:.10,
    fn:180,ff:1700,ex:1.02,L:.86}
@@ -21,6 +21,30 @@
   night:{zen:[.007,.012,.035],horizon:[.026,.044,.077],ground:[.006,.008,.014],sun:[.13,.19,.32],az:-1.07}
  };
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+ // Existing facade batches retain every proxy/instance and physics bound.
+ // One shared low-resolution masonry texture, no additional meshes, draw
+ // calls, shadows or external downloads. Subtle seams are visible close-up.
+ function cityFinish(T,facades,glass,trim,pave){
+  if(!T?.DataTexture||!facades?.length)return;
+  const w=128,data=new Uint8Array(w*w*4);let seed=4819;
+  for(let y=0;y<w;y++)for(let x=0;x<w;x++){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const seam=(y%32===0||((x+(y>>5)*16)%64===0))?.77:1;
+   const damp=.92+((seed>>>24)/255)*.08;
+   const i=(y*w+x)*4,v=Math.round(255*damp*seam);
+   data[i]=v;data[i+1]=v;data[i+2]=Math.min(255,v+3);data[i+3]=255;
+  }
+  const texture=new T.DataTexture(data,w,w,T.RGBAFormat,T.UnsignedByteType);
+  texture.encoding=T.sRGBEncoding;texture.wrapS=texture.wrapT=T.RepeatWrapping;
+  texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter;
+  texture.generateMipmaps=true;texture.needsUpdate=true;
+  const hues=[0xb7ae99,0xc7b28b,0x798997,0xaeaa99,0x687a82];
+  facades.forEach((m,i)=>{if(!m.map){m.map=texture;m.color.setHex(hues[i%hues.length]);m.roughness=.77;m.metalness=.06;m.needsUpdate=true}});
+  if(glass){glass.color.setHex(0x465e6d);glass.roughness=.22;glass.metalness=.46;glass.emissive.setHex(0x132b39);glass.emissiveIntensity=.24}
+  if(trim){trim.color.setHex(0x59666d);trim.roughness=.44}
+  if(pave){pave.color.setHex(0x9a9587);pave.roughness=.87}
+ }
+
  function bucket(state){
   const id=(state?.blend??1)<.54?state.previous:state?.current;
   if(id==='sunset'||id==='dawn')return id;
@@ -112,5 +136,5 @@
   if(next!==desired)desired=next;
   if(!owner||cached.get(next)!==owner)request();
  }
- window.QafarRedesignWorld={step,bucket,skyPixels};
+ window.QafarRedesignWorld={step,bucket,skyPixels,cityFinish};
 })();

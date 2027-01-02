@@ -157,21 +157,23 @@
     const note=t('المعاينة ثلاثية الأبعاد غير متاحة الآن. يمكنك الاختيار والتخصيص بالصورة.','3D preview is unavailable. You can still select and customize with artwork.');
     artwork(note);if(studio&&q('flStudioFallback'))q('flStudioFallback').hidden=false;
    };
-   let renderer,scene,actor,cam,contact,contactTex,actorBounds=null;
+   let renderer,scene,actor,cam,contact,contactTex,groundRing=null,groundRim=null,actorBounds=null;
    try{
     renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
     scene=new T.Scene();actor=F.rig();cam=new T.PerspectiveCamera(22,1,.1,14);
    }catch{renderer?.dispose?.();renderer?.forceContextLoss?.();unavailable();return}
    previewBlocked=false;shell.dataset.previewFailed='false';
-   const sun=new T.DirectionalLight(0xfff1dd,1.38),rim=new T.DirectionalLight(0xb9dcff,1.16),fill=new T.DirectionalLight(0xf4f5ff,.52);
+   const sun=new T.DirectionalLight(0xffead4,1.24),rim=new T.DirectionalLight(0xc6e5f3,.91),fill=new T.DirectionalLight(0xfff3de,.48);
    sun.position.set(-2,3,3);rim.position.set(2,2,-3);fill.position.set(2,1,4);
-   scene.add(actor,sun,rim,fill,new T.HemisphereLight(0xf1f5ff,0x796452,.68));
+   scene.add(actor,sun,rim,fill,new T.HemisphereLight(0xf1eadf,0x796452,.57));
    // A soft floor contact is part of the live scene, not an unrelated CSS oval.
    const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;const shadowCtx=shadowCanvas.getContext('2d');
    if(shadowCtx){const tint=shadowCtx.createRadialGradient(64,64,3,64,64,63);tint.addColorStop(0,'rgba(0,0,0,.9)');tint.addColorStop(.32,'rgba(0,0,0,.62)');tint.addColorStop(.72,'rgba(0,0,0,.18)');tint.addColorStop(1,'rgba(0,0,0,0)');shadowCtx.fillStyle=tint;shadowCtx.fillRect(0,0,128,128);contactTex=new T.CanvasTexture(shadowCanvas);contact=new T.Mesh(new T.PlaneGeometry(1.25,.86),new T.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false}));contact.rotation.x=-Math.PI/2;contact.position.set(0,-.026,0);scene.add(contact)}
+   const makeRing=(r,w,color,opacity)=>{const m=new T.MeshBasicMaterial({color:new T.Color(color).convertSRGBToLinear(),transparent:true,opacity,depthWrite:false,toneMapped:false});const q=new T.Mesh(new T.RingGeometry(r-w,r,56),m);q.rotation.x=-Math.PI/2;q.position.y=-.018;scene.add(q);return q};
+   groundRing=makeRing(.73,.018,0xf3b96d,.57);groundRim=makeRing(.80,.012,0x6fbcb4,.34);
    renderer.outputEncoding=T.sRGBEncoding;
    renderer.toneMapping=T.ACESFilmicToneMapping;
-   renderer.toneMappingExposure=.93;
+   renderer.toneMappingExposure=.91;
    actor.rotation.y=.18;
    cam.position.set(0,1.14,4.86);cam.lookAt(0,.891,0);
    canvas.tabIndex=0;canvas.setAttribute('role','img');
@@ -185,9 +187,9 @@
     const width=Math.round(w*ratio),height=Math.round(h*ratio);
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
     cam.aspect=w/h;
-    const [target,z]=zoom==='face'?[1.55,1.21]:zoom==='torso'?[1.175,2.85]:[actorBounds?.center??.882,Math.max(4.15,(actorBounds?.height??1.78)/(2*Math.tan(cam.fov*Math.PI/360)*.90)+.25)];
+    const [target,z]=zoom==='face'?[1.55,1.21]:zoom==='torso'?[1.175,2.85]:[actorBounds?.center??.882,Math.max(4.15,(actorBounds?.height??1.78)/(2*Math.tan(cam.fov*Math.PI/360)*.94)+.25)];
     const distance=Math.max(z,z*.51/cam.aspect);cam.position.set(0,target+.025*distance,distance);
-    if(contact)contact.visible=zoom==='full';cam.lookAt(0,target,0);cam.updateProjectionMatrix();draw();
+    if(contact)contact.visible=zoom==='full';if(groundRing)groundRing.visible=zoom==='full';if(groundRim)groundRim.visible=zoom==='full';cam.lookAt(0,target,0);cam.updateProjectionMatrix();draw();
    }
    let frame=0,windFrame=0,lastWind=0,revision=0,selectTimer=0;
    function windPreview(now){
@@ -219,7 +221,7 @@
       cancelAnimationFrame(windFrame);
       if(draped(look)&&prefs.motion&&!reducedMotion())windFrame=requestAnimationFrame(windPreview);
       actor.updateMatrixWorld(true);const box=new T.Box3().setFromObject(actor),h=box.max.y-box.min.y;actorBounds=Number.isFinite(h)&&h>1.1&&h<2.5?{center:(box.max.y+box.min.y)/2,height:h}:null;
-      if(contact)contact.position.set(0,actorBounds?box.min.y-.023:-.026,0);
+      if(contact)contact.position.set(0,actorBounds?box.min.y-.023:-.026,0);if(groundRing)groundRing.position.y=actorBounds?box.min.y-.019:-.022;if(groundRim)groundRim.position.y=actorBounds?box.min.y-.02:-.021;
       q('flPortrait').hidden=true;canvas.hidden=false;shell.dataset.previewCharacter=actor.userData.frontierCharacter||requestedId;resize();
       if(q('flStudioFallback'))q('flStudioFallback').hidden=true;
       setPreviewState(t('معاينة 3D مباشرة','LIVE 3D'),t('اسحب لتدوير الشخصية، والسهمان للتبديل.','Drag to rotate · arrows switch explorers.'));
@@ -231,7 +233,7 @@
     window.removeEventListener('resize',resize);
     canvas.removeEventListener('webglcontextlost',lost);revision++;clearTimeout(selectTimer);
     cancelAnimationFrame(windFrame);cancelAnimationFrame(frame);
-    F.release(actor);contact?.geometry.dispose();contact?.material.dispose();contactTex?.dispose();renderer.dispose();renderer.forceContextLoss?.();canvas.remove();
+    F.release(actor);contact?.geometry.dispose();contact?.material.dispose();contactTex?.dispose();groundRing?.geometry.dispose();groundRing?.material.dispose();groundRim?.geometry.dispose();groundRim?.material.dispose();renderer.dispose();renderer.forceContextLoss?.();canvas.remove();
    }};
    q('flNote').textContent='';
    q('flOutfit').hidden=true;const action=q('flInspect');action.innerHTML=icon('rotate')+'<span>'+t('إعادة العرض','Reset view')+'</span>';action.title=t('إعادة زاوية المعاينة','Reset preview angle');action.setAttribute('aria-label',action.title);

@@ -8,19 +8,19 @@
  ];
  const assets={bolt:'icons-gold/icon-energy.png',apple:'icons-gold/icon-hunger.png',droplet:'icons-teal/icon-thirst.png',coin:'icons-gold/icon-coins.png'};
  const safe=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,v)):null;
- let root=null,rim=null,parts={},last=-Infinity,lastLang='';
+ let root=null,parts={},last=-Infinity,lastLang='',dock=null;
  const icon=key=>'<img src="./assets/qafar-redesign-ui-kit/'+assets[key]+'" alt="" aria-hidden="true" decoding="async">';
  function mount(){
   if(root)return;
   root=document.createElement('section');root.id='qafarHudStats';root.hidden=true;root.setAttribute('role','group');root.setAttribute('data-no-i18n','');root.setAttribute('aria-label','مؤشرات حالة اللاعب');
   for(const [name,ar,en,key,max] of specs){
    const el=document.createElement('div');el.className='qf-stat qf-stat-'+name;
-   el.innerHTML='<div class="qf-stat-head">'+icon(key)+'<span class="qf-stat-value">—</span></div>'+(max===null?'':'<i class="qf-stat-track" aria-hidden="true"><span></span></i>');
+   el.innerHTML='<div class="qf-stat-head">'+icon(key)+'<span class="qf-stat-value">—</span></div><span class="qf-stat-caption"></span>'+(max===null?'':'<i class="qf-stat-track" aria-hidden="true"><span></span></i>');
    if(max!==null){el.setAttribute('role','meter');el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuemax',String(max))}
-   root.append(el);parts[name]={el,value:el.querySelector('.qf-stat-value'),fill:el.querySelector('.qf-stat-track span'),max,seen:null,label:''};
+   root.append(el);parts[name]={el,value:el.querySelector('.qf-stat-value'),caption:el.querySelector('.qf-stat-caption'),fill:el.querySelector('.qf-stat-track span'),max,seen:null,label:''};
   }
   document.body.append(root);
-  rim=document.createElement('div');rim.id='qafarMinimapRim';rim.setAttribute('aria-hidden','true');document.body.append(rim);
+
  }
  function compact(v,ar){
   if(v===null)return '—';
@@ -31,6 +31,7 @@
   const p=parts[name],n=v===null?null:name==='energy'?Math.ceil(v):Math.floor(v);
   if(p.seen===n&&p.label===label)return;
   p.seen=n;p.label=label;p.el.setAttribute('aria-label',label);
+  p.caption.textContent=ar?({energy:'تعزيز',food:'شبع',water:'ارتواء',coins:'عملات'})[name]:({energy:'Boost',food:'Food',water:'Water',coins:'Coins'})[name];
   const text=n===null?'—':name==='coins'?compact(n,ar):name==='energy'?n+(ar?'ث':'s'):String(n);
   if(p.value.textContent!==text)p.value.textContent=text;
   p.el.title=label+': '+(n===null?'—':name==='coins'?new Intl.NumberFormat(ar?'ar-SA':'en-US').format(n):text);
@@ -39,13 +40,39 @@
  }
  function step(now,state,energy,flight=false){
   const active=document.body.classList.contains('game-active')&&!flight;
-  if(!active||!state){if(root&&!root.hidden)root.hidden=true;if(rim)rim.hidden=true;return}
-  if(now-last<250&&root&&!root.hidden)return;
-  last=now;mount();root.hidden=false;if(rim)rim.hidden=false;
+  if(!active){if(root)root.hidden=true;if(dock)dock.hidden=true;return}
+  if(now-last<250)return;
+  last=now;mountDock();if(!state){if(root)root.hidden=true;return}
+  mount();root.hidden=false;
   const ar=window.GameI18n?.get?.()!=='en',lang=ar?'ar':'en';
   if(lang!==lastLang){root.setAttribute('aria-label',ar?'مؤشرات حالة اللاعب':'Player status');lastLang=lang}
   const vals={energy:safe(energy,30),food:safe(state.hunger,100),water:safe(state.thirst,100),coins:safe(state.coins,Number.MAX_SAFE_INTEGER)};
   for(const [name,arabic,english] of specs)render(name,vals[name],ar?arabic:english,ar);
+ }
+ // Relocate the original buttons exactly once. Their event listeners, inline
+ // visibility and contextual eligibility remain authoritative.
+ function mountDock(){
+  if(!dock){dock=document.createElement('div');dock.id='qafarSecondaryActions';document.body.append(dock)}
+  dock.hidden=false;
+  for(const id of ['strike','motionWheel','stanceKey','contextActions']){
+   const el=document.getElementById(id);if(!el)continue;
+   if(el.parentNode!==dock)dock.append(el);
+   if(id==='contextActions')continue;
+   const fallback={strike:'ضرب',motionWheel:'الحركات',stanceKey:'انحناء'}[id];
+   const name=id==='motionWheel'? (window.GameI18n?.get?.()==='en'?'Gestures':'الحركات') : (el.getAttribute('aria-label')||el.dataset.label||el.title||fallback);
+   el.dataset.qfLabel=name.replace(/\s*[([][^)\]]*[)\]]\s*$/,'').trim();
+  }
+ }
+ let footprintSource=null,footprintCount=-1,footprints=[];
+ function mapCity(ctx,mapX,mapY,size,boxes){
+  if(!Array.isArray(boxes))return;
+  if(boxes!==footprintSource||boxes.length!==footprintCount){
+   footprintSource=boxes;footprintCount=boxes.length;
+   footprints=boxes.filter(b=>b.camera&&b.w>=5&&b.d>=5&&[b.x,b.z,b.w,b.d].every(Number.isFinite));
+  }
+  ctx.save();ctx.fillStyle='#c7aa7955';ctx.strokeStyle='#e5be7869';ctx.lineWidth=1;
+  for(const b of footprints){const x=mapX(b.x-b.w/2),y=mapY(b.z+b.d/2),w=mapX(b.x+b.w/2)-x,h=mapY(b.z-b.d/2)-y;if(x>size||y>size||x+w<0||y+h<0)continue;ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h)}
+  ctx.restore();
  }
  // Draw only validated, current peer coordinates from the existing room
  // state; the minimap is still generated from live world roads/position.
@@ -60,5 +87,5 @@
   if(count){ctx.fillStyle='#6fe5d6';ctx.strokeStyle='#142524';ctx.lineWidth=1.4;ctx.fill();ctx.stroke()}
   ctx.restore();
  }
- window.QafarRedesignHUD={step,mapPeers};
+ window.QafarRedesignHUD={step,mapPeers,mapCity};
 })();
